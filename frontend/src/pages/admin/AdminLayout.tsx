@@ -451,6 +451,7 @@ export default function AdminLayout() {
             className="h-screen supports-[height:100dvh]:h-dvh w-full overflow-hidden flex bg-[var(--tnl-surface)] text-[var(--tnl-body)]"
             data-testid="admin-root-shell"
         >
+            <a href="#admin-main" className="tnl-skip-link">{t("adminSkipToContent")}</a>
             {/* Desktop Viewport-Locked Sidebar */}
             <aside
                 className="hidden lg:flex w-64 shrink-0 h-full flex-col overflow-hidden border-r border-white/10"
@@ -546,10 +547,12 @@ export default function AdminLayout() {
 
                 {/* Zone 2: Independent Scrollable Content Canvas */}
                 <main
+                    id="admin-main"
+                    tabIndex={-1}
                     ref={mainScrollRef}
                     data-testid="admin-main-scroll"
                     data-lenis-prevent
-                    className="flex-1 min-h-0 overflow-y-auto overscroll-contain"
+                    className="flex-1 min-h-0 overflow-y-auto overscroll-contain focus:outline-none"
                 >
                     <div className="p-4 sm:p-6 lg:p-8">
                         <Outlet />

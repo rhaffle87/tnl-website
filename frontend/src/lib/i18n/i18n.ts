@@ -181,6 +181,7 @@ export const STRINGS = {
     carousel_close: "Close image preview",
     carousel_lightbox: "Image preview lightbox",
     location_link: "View on map",
+    skip_to_content: "Skip to main content",
   },
   id: {
     nav_home: "Beranda",
@@ -357,6 +358,7 @@ export const STRINGS = {
     carousel_close: "Tutup pratinjau gambar",
     carousel_lightbox: "Pratinjau gambar",
     location_link: "Lihat di peta",
+    skip_to_content: "Lewati ke konten utama",
   },
 } as const;
 

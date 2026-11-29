@@ -573,6 +573,25 @@
     padding-block: 0.75rem;
   }
 
+  .tnl-skip-link {
+    position: fixed;
+    top: -100px;
+    left: 8px;
+    z-index: 100;
+    padding: 10px 18px;
+    border-radius: 10px;
+    background: var(--tnl-surface);
+    color: var(--tnl-heading);
+    border: 1px solid var(--tnl-border);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: top 120ms ease-in-out;
+  }
+  .tnl-skip-link:focus {
+    top: 8px;
+  }
+
   .tnl-btn {
     border-radius: var(--tnl-radius-button);
     min-height: 50px;

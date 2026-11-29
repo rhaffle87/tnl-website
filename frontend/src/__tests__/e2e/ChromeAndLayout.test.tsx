@@ -79,7 +79,7 @@ describe("Chrome and Layout Components", () => {
     try {
       renderWithProviders(<SmoothScrollProvider><SiteFooter /></SmoothScrollProvider>);
       screen.getByTestId("footer-back-to-top-button").click();
-      expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
+      expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });
     } finally {
       matchMedia.mockRestore();
     }

@@ -138,13 +138,14 @@ async def withdraw_registration(reg_id: str, request: Request):
 
 
 @router.get("/registrations/export", dependencies=[Depends(require("registrations:read"))])
-async def export_registrations(event_id: str | None = None, status: str | None = None):
+async def export_registrations(event_id: str | None = None, status: str | None = None, request: Request = None):
     query: dict = {}
     if event_id:
         query["event_id"] = event_id
     if status in STATUSES:
         query["status"] = status
     regs = await db.registrations.find(query).sort("created_at", 1).to_list(5000)
+    await audit(request, "export", "registrations", None, {"format": "csv", "count": len(regs)})
     keys: list[str] = []
     for r in regs:
         for k in (r.get("data") or {}):
@@ -169,7 +170,7 @@ async def export_registrations(event_id: str | None = None, status: str | None =
 
 
 @router.get("/registrations/export-excel", dependencies=[Depends(require("registrations:read"))])
-async def export_registrations_excel(event_id: str | None = None, status: str | None = None):
+async def export_registrations_excel(event_id: str | None = None, status: str | None = None, request: Request = None):
     import openpyxl
     from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
     from openpyxl.utils import get_column_letter
@@ -180,6 +181,7 @@ async def export_registrations_excel(event_id: str | None = None, status: str | 
     if status in STATUSES:
         query["status"] = status
     regs = await db.registrations.find(query).sort("created_at", 1).to_list(5000)
+    await audit(request, "export", "registrations", None, {"format": "xlsx", "count": len(regs)})
 
     wb = openpyxl.Workbook()
     ws = wb.active
@@ -253,7 +255,7 @@ async def checkin(payload: CheckinIn, request: Request):
     if reg.get("status") != "accepted" and not (override and len(reason) >= 10):
         raise HTTPException(409, "Only accepted registrations may check in. An override requires an explicit reason.")
     await change_registration(reg["event_id"], reg["id"], status="attended")
-    cert = reg.get("certificate_code") or secrets.token_hex(4).upper()
+    cert = reg.get("certificate_code") or secrets.token_hex(6).upper()
     await db.registrations.update_one({"id": reg["id"], "status": "attended"},
                                       {"$set": {"certificate_code": cert}})
     overridden = reg.get("status") != "accepted"

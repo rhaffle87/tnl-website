@@ -291,6 +291,7 @@ function MaintenanceNotice() {
 
 export default function SiteLayout() {
     useHeadTags();
+    const { t } = useLocale();
     useSettings();
     const location = useLocation();
     const isHome = location.pathname === "/";
@@ -308,10 +309,11 @@ export default function SiteLayout() {
     return (
         <SmoothScrollProvider>
             <div className="flex min-h-svh flex-col" style={{ background: "var(--background)" }}>
+                <a href="#main-content" className="tnl-skip-link">{t("skip_to_content")}</a>
                 <MaintenanceNotice />
                 <SiteHeader />
                 <ReadingProgressBar />
-                <main className="flex-1">
+                <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
                     <Outlet />
                 </main>
                 {isHome ? <SiteCollaborationBand /> : null}

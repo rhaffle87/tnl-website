@@ -17,9 +17,10 @@ from lib.publishing import (
     sanitize_block, sanitize_blocks,
 )
 from lib.serialize import jsonable
-from lib.settings import get_settings
+from lib.settings import get_settings, invalidate_settings_cache
 from models.content import PageDoc
 from models.core import BlockAdd, BlockPatch, PagePatch, PageUpsert, ReorderIn, SettingsUpdate, ThemeTokens
+from routers.content import PRIVATE_FIELDS
 
 router = APIRouter(prefix="/admin", tags=["pages-settings"])
 
@@ -301,6 +302,7 @@ async def update_settings(payload: SettingsUpdate, request: Request):
         patch["announcement"]["version"] = prev + 1
     patch["updated_at"] = datetime.now(timezone.utc)
     await db.settings.update_one({"id": "settings"}, {"$set": patch}, upsert=True)
+    invalidate_settings_cache()
     await invalidate_public_cache("settings", "stats")
     await audit(request, "update", "settings", "settings", {"keys": list(patch.keys())})
     return jsonable(await get_settings())
@@ -374,6 +376,7 @@ async def save_theme_draft(payload: ThemeTokens, request: Request):
     tokens = payload.model_dump()
     report = theme_contrast_report(tokens)
     await db.settings.update_one({"id": "settings"}, {"$set": {"theme.draft": tokens}}, upsert=True)
+    invalidate_settings_cache()
     await audit(request, "update", "theme", "draft")
     return {"draft": tokens, "contrast": report}
 
@@ -390,6 +393,7 @@ async def publish_theme(request: Request, payload: ThemeTokens | None = None):
             "failing": failing,
         })
     await db.settings.update_one({"id": "settings"}, {"$set": {"theme.draft": draft, "theme.published": draft, "theme_tokens": draft}}, upsert=True)
+    invalidate_settings_cache()
     await invalidate_public_cache("settings")
     await audit(request, "publish", "theme", "published")
     return {"published": draft, "contrast": report}
@@ -399,11 +403,27 @@ async def publish_theme(request: Request, payload: ThemeTokens | None = None):
 async def reset_theme(request: Request):
     tokens = ThemeTokens().model_dump()
     await db.settings.update_one({"id": "settings"}, {"$set": {"theme.draft": tokens}}, upsert=True)
+    invalidate_settings_cache()
     await audit(request, "reset", "theme", "draft")
     return {"draft": tokens, "contrast": theme_contrast_report(tokens)}
 
 
 # ---------------------------------------------------------------- audit log
+def _redacted_audit_detail(doc: dict):
+    """Strip personal fields from restore snapshots: audit:read is held by read-only
+    roles that content reads redact, so the audit view must redact them too. The
+    hash chain is computed on the stored document and is never rewritten."""
+    detail = doc.get("detail")
+    if not isinstance(detail, dict):
+        return detail
+    restore = detail.get("restore")
+    fields = PRIVATE_FIELDS.get(doc.get("resource") or "")
+    if isinstance(restore, dict) and fields:
+        restore = {k: v for k, v in restore.items() if k not in fields}
+        detail = {**detail, "restore": restore}
+    return detail
+
+
 AUDIT_RANGES = {
     "hour": timedelta(hours=1),
     "day": timedelta(days=1),
@@ -429,7 +449,12 @@ async def list_audit(limit: int = 100, offset: int = 0, action: str | None = Non
     q = _audit_query(action, period)
     total = await db.audit_log.count_documents(q)
     docs = await db.audit_log.find(q).sort("created_at", -1).skip(offset).limit(min(limit, 500)).to_list(500)
-    return {"items": jsonable(docs), "total": total}
+    items = []
+    for d in docs:
+        d = dict(d)
+        d["detail"] = _redacted_audit_detail(d)
+        items.append(jsonable(d))
+    return {"items": items, "total": total}
 
 
 @router.get("/audit/verify", dependencies=[Depends(require("audit:read"))])
@@ -454,7 +479,7 @@ async def export_audit(period: str | None = None, limit: int = 1000, offset: int
         when = d.get("created_at")
         w.writerow([when.isoformat() if hasattr(when, "isoformat") else when,
                     d.get("actor_email"), d.get("action"), d.get("resource"),
-                    d.get("target_id") or "", str(d.get("detail") or "")])
+                    d.get("target_id") or "", str(_redacted_audit_detail(d) or "")])
     return Response(content=buf.getvalue(), media_type="text/csv",
                     headers={"Content-Disposition": 'attachment; filename="tnl-audit-log.csv"',
                              **({"X-Audit-Truncated": "true"} if len(docs) >= limit else {})})

@@ -80,6 +80,7 @@ async def reset_rate_limits(monkeypatch):
     server = fakeredis.FakeServer()
     monkeypatch.setattr(lib.rate_limit, "_limiter", None)
     monkeypatch.setattr(lib.cache, "_cache", None)
+    lib.settings.invalidate_settings_cache()
     monkeypatch.setattr(
         lib.rate_limit.redis,
         "from_url",

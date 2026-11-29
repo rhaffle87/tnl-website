@@ -301,7 +301,8 @@ async def sitemap():
             body.append(f"    <lastmod>{lastmod}</lastmod>")
         body.append("  </url>")
     body.append("</urlset>")
-    return Response(content="\n".join(body), media_type="application/xml")
+    return Response(content="\n".join(body), media_type="application/xml",
+                    headers={"Cache-Control": "public, max-age=600"})
 
 
 @router.head("/robots.txt", include_in_schema=False)

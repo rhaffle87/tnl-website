@@ -78,6 +78,7 @@ export function useMembers(params?: { status?: string; batch?: string }): UseQue
     queryFn: () => apiGet<Member[]>(`/public/members${qs ? `?${qs}` : ""}`),
     retry: false,
     staleTime: STALE,
+    placeholderData: (previousData) => previousData,
   });
 }
 
@@ -110,6 +111,7 @@ export function usePost(slug: string | undefined): UseQueryResult<Post> {
     queryFn: () => apiGet<Post>(`/public/posts/${slug}`),
     enabled: Boolean(slug),
     retry: false,
+    staleTime: STALE,
   });
 }
 
@@ -119,6 +121,7 @@ export function useEvents(type?: string): UseQueryResult<LabEvent[]> {
     queryFn: () => apiGet<LabEvent[]>(`/public/events${type ? `?type=${type}` : ""}`),
     retry: false,
     staleTime: STALE,
+    placeholderData: (previousData) => previousData,
   });
 }
 
@@ -128,6 +131,7 @@ export function useEvent(slug: string | undefined): UseQueryResult<LabEvent> {
     queryFn: () => apiGet<LabEvent>(`/public/events/${slug}`),
     enabled: Boolean(slug),
     retry: false,
+    staleTime: STALE,
   });
 }
 
@@ -137,6 +141,7 @@ export function useActivities(category?: string): UseQueryResult<Activity[]> {
     queryFn: () => apiGet<Activity[]>(`/public/activities${category ? `?category=${category}` : ""}`),
     retry: false,
     staleTime: STALE,
+    placeholderData: (previousData) => previousData,
   });
 }
 
@@ -160,6 +165,7 @@ export function usePublications(params?: { year?: number; ptype?: string; member
     queryFn: () => apiGet<Publication[]>(`/public/publications${qs ? `?${qs}` : ""}`),
     retry: false,
     staleTime: STALE,
+    placeholderData: (previousData) => previousData,
   });
 }
 
@@ -174,6 +180,7 @@ export function usePublicCollection(key: string | undefined, params?: { limit?: 
     enabled: Boolean(key),
     retry: false,
     staleTime: STALE,
+    placeholderData: (previousData) => previousData,
   });
 }
 

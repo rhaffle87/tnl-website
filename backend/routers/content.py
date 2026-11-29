@@ -45,6 +45,9 @@ PRIVATE_FIELDS = {
     "practicum": ("resources", "shifts"),
 }
 HTML_FIELDS = {"posts": ("body", "body_id")}
+# Member profile fields rendered as links on the public site; every value must pass the
+# site URL policy so a javascript:/data: URI can never reach a visitor's click.
+MEMBER_URL_FIELDS = ("photo_url", "cv_url", "linkedin", "instagram", "github", "scholar", "sinta", "scopus")
 SEARCH_FIELDS = {
     "posts": ("title", "excerpt", "category"),
     "members": ("name", "division", "batch", "position"),
@@ -187,6 +190,11 @@ def _validate_content(resource: str, payload: dict) -> dict:
         raise HTTPException(422, detail="Status must be draft or published.")
     if resource == "events" and doc.get("capacity", 0) < 0:
         raise HTTPException(422, detail="Event capacity cannot be negative.")
+    if resource == "members":
+        for field in MEMBER_URL_FIELDS:
+            value = doc.get(field)
+            if isinstance(value, str) and value:
+                doc[field] = safe_url(value, field)
     return doc
 
 

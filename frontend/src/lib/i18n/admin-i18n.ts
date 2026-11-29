@@ -158,6 +158,7 @@ export const ADMIN_STRINGS = {
     adminConfirmQuestion: "Are you sure?",
     adminLightMode: "Light mode",
     adminDarkMode: "Dark mode",
+    adminSkipToContent: "Skip to main content",
   },
   id: {
     ...ADMIN_WORKFLOW_STRINGS.id,
@@ -303,6 +304,7 @@ export const ADMIN_STRINGS = {
     adminConfirmQuestion: "Apakah Anda yakin?",
     adminLightMode: "Mode terang",
     adminDarkMode: "Mode gelap",
+    adminSkipToContent: "Lewati ke konten utama",
   },
 } as const;
 

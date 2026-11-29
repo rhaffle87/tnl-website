@@ -590,7 +590,8 @@ async def verify_certificate(code: str, request: Request):
 
 @router.get("/certificates/{code}/pdf")
 @router.get("/public/certificates/{code}/download")
-async def certificate_pdf(code: str):
+async def certificate_pdf(code: str, request: Request):
+    await rate_limit_async("cert_pdf", f"cert-pdf:{client_ip(request)}", 30, 300)
     reg = await db.registrations.find_one({"certificate_code": code.upper()})
     if (not reg or not await registration_data_is_servable(reg)
             or reg.get("status") != "attended" or not reg.get("certificate_code")

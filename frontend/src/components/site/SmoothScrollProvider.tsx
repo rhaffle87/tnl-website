@@ -110,17 +110,20 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
         if (lenisRef.current) {
             lenisRef.current.scrollTo(target, { offset: -96, ...options });
         } else if (typeof window !== "undefined") {
+            // The fallback path serves reduced-motion / touch users: never animate.
+            const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+            const behavior: ScrollBehavior = options?.immediate || reduceMotion ? "auto" : "smooth";
             if (typeof target === "number") {
-                window.scrollTo({ top: target, behavior: options?.immediate ? "instant" : "smooth" });
+                window.scrollTo({ top: target, behavior });
             } else if (typeof target === "string") {
                 const el = document.querySelector(target);
                 if (el) {
                     const top = el.getBoundingClientRect().top + window.scrollY + (options?.offset ?? -96);
-                    window.scrollTo({ top, behavior: options?.immediate ? "instant" : "smooth" });
+                    window.scrollTo({ top, behavior });
                 }
             } else if (target instanceof HTMLElement) {
                 const top = target.getBoundingClientRect().top + window.scrollY + (options?.offset ?? -96);
-                window.scrollTo({ top, behavior: options?.immediate ? "instant" : "smooth" });
+                window.scrollTo({ top, behavior });
             }
         }
     };

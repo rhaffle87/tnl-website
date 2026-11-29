@@ -202,6 +202,11 @@ export function MediaPickerModal({
             toast.error(t("adminMediaSelectAtLeastOne"));
             return;
         }
+        const missingAlt = selectedItems.filter((it) => it.kind === "image" && !(it.alt ?? "").trim());
+        if (missingAlt.length > 0) {
+            toast.error(t("adminMediaAltRequiredInsert"));
+            return;
+        }
         onSelect(selectedItems);
         onOpenChange(false);
     };
