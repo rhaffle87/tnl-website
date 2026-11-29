@@ -19,8 +19,14 @@ describe("Signal Editorial CMS blocks", () => {
  it("renders CMS hero copy and links with an explicitly illustrative fallback", () => {
   renderWithProviders(<BlockRenderer blocks={[{ id: "h", hidden: false, type: "hero", props: hero }]} />);
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Connected research");
-  expect(screen.getByRole("link", { name: /Explore/ })).toHaveAttribute("href", "/activity?tab=rd");
-  expect(screen.getByTestId("hero-network-illustration")).toBeInTheDocument();
+   expect(screen.getByRole("link", { name: /Explore/ })).toHaveAttribute("href", "/activity?tab=rd");
+   const network = screen.getByTestId("hero-network-illustration");
+   expect(network).toBeInTheDocument();
+   expect(network.querySelector(".signal-network-links")).toBeInTheDocument();
+   const nodes = network.querySelectorAll(".signal-network-node");
+   expect(nodes).toHaveLength(8);
+   expect(nodes[0].getAttribute("style")).toContain("220ms");
+   expect(nodes[7].getAttribute("style")).toContain("605ms");
   expect(screen.getByText(/Network illustration/)).toBeInTheDocument();
  });
  it("uses existing CMS hero image fields instead of a hardcoded stock image", () => {

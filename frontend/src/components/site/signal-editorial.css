@@ -97,5 +97,11 @@
 .signal-network svg { width: 100%; height: auto; margin-block: .5rem; }
 .signal-network-grid { opacity: .14; }
 .signal-network-orbit { opacity: .5; }
+@keyframes signal-network-links-in { from { opacity: .12; transform: scale(.975); } to { opacity: .62; transform: scale(1); } }
+@keyframes signal-network-node-in { from { opacity: 0; transform: scale(.72); } to { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: no-preference) {
+  .signal-network-links { transform-box: fill-box; transform-origin: center; animation: signal-network-links-in 620ms cubic-bezier(.22,.8,.25,1) both; }
+  .signal-network-node { transform-box: fill-box; transform-origin: center; animation: signal-network-node-in 340ms cubic-bezier(.22,.8,.25,1) both; }
+}
 @media (max-width: 767px) { .signal-hero-layout { grid-template-columns: minmax(0,1fr); gap: 2.5rem; } .signal-hero h1 { font-size: var(--tnl-type-h1); } .signal-hero-figure { max-width: 32rem; width: 100%; } .signal-network svg { max-height: 290px; } }
 @media (prefers-reduced-motion: no-preference) { .signal-hero-copy { animation: signal-enter .55s ease-out both; } @keyframes signal-enter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } } }

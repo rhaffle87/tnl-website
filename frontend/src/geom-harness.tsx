@@ -24,6 +24,7 @@ import { MediaPickerModal, InlineMediaField } from "@/components/admin/media";
 import ContentManager from "@/pages/admin/ContentManager";
 import ContentEditor from "@/pages/admin/ContentEditor";
 import AdminLayout from "@/pages/admin/AdminLayout";
+import { SignalHero } from "@/components/site/SignalHero";
 
 const params = new URLSearchParams(window.location.search);
 const only = params.get("only") ?? "media";
@@ -65,6 +66,17 @@ const SETTINGS = {
         style: announcementStyle,
         version: 999,
     },
+};
+
+const HERO = {
+    badge: "ITS / Research",
+    title_before: "Connected",
+    title_accent: "research",
+    intro: "Applied research across enterprise networking, optical transport, and cloud infrastructure.",
+    primary_label: "Explore activities",
+    primary_url: "/activity",
+    secondary_label: "Join the lab",
+    secondary_url: "/contact",
 };
 
 const MEMBERS = [
@@ -174,7 +186,9 @@ function adminRoutes() {
 }
 
 createRoot(document.getElementById("root")!).render(
-    only === "media"
+    only === "hero"
+        ? shell(<SignalHero props={HERO} />)
+        : only === "media"
         ? shell(
               <MediaPickerModal
                   open

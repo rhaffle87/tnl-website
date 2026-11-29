@@ -34,6 +34,43 @@ test.beforeEach(async ({ page }) => {
     });
 });
 
+test.describe("Signal hero motion", () => {
+    test("stays within the viewport and honors reduced-motion preference", async ({ page }) => {
+        await page.goto("/geom.html?only=hero");
+        await expect(page.locator('[data-testid="hero-network-illustration"]')).toBeVisible();
+
+        const overflowByWidth = [];
+        for (const width of [390, 1024, 1440]) {
+            await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+            overflowByWidth.push(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth));
+        }
+        expect(overflowByWidth).toEqual([0, 0, 0]);
+
+        const defaultMotion = await page.evaluate(() => ({
+            nodeCount: document.querySelectorAll(".signal-network-node").length,
+            labelSize: getComputedStyle(document.querySelector(".signal-network svg text")!).fontSize,
+            links: getComputedStyle(document.querySelector(".signal-network-links")!).animationName,
+            firstNode: getComputedStyle(document.querySelector(".signal-network-node")!).animationName,
+        }));
+        expect(defaultMotion.nodeCount).toBe(8);
+        expect(defaultMotion.labelSize).toBe("18px");
+        expect(defaultMotion.links).toBe("signal-network-links-in");
+        expect(defaultMotion.firstNode).toBe("signal-network-node-in");
+
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        const reducedMotion = await page.evaluate(() => ({
+            links: getComputedStyle(document.querySelector(".signal-network-links")!).animationName,
+            node: getComputedStyle(document.querySelector(".signal-network-node")!).animationName,
+            nodeOpacity: getComputedStyle(document.querySelector(".signal-network-node")!).opacity,
+            overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        }));
+        expect(reducedMotion.links).toBe("none");
+        expect(reducedMotion.node).toBe("none");
+        expect(reducedMotion.nodeOpacity).toBe("1");
+        expect(reducedMotion.overflow).toBeLessThanOrEqual(1);
+    });
+});
+
 test.describe("Media picker geometry", () => {
     test("desktop: widescreen modal, thumbnail cards stay >= 120px, nothing is clipped", async ({ page }, testInfo) => {
         test.skip(testInfo.project.name !== "desktop", "desktop project only");

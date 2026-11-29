@@ -36,10 +36,10 @@ export function SignalHero({ props }: { props: Record<string, unknown> }) {
                             <div className="signal-network-top"><span>NETWORK / TNL</span><span>01 — 04</span></div>
                             <svg viewBox="0 0 520 430" fill="none">
                                 <g className="signal-network-grid" stroke="currentColor" strokeWidth=".6">{[80,160,240,320,400,480].map(x => <path key={`v${x}`} d={`M${x} 0V430`} />)}{[55,135,215,295,375].map(y => <path key={`h${y}`} d={`M0 ${y}H520`} />)}</g>
-                                <g stroke="currentColor" strokeWidth="1.5"><path d="M80 295L240 135L400 215L240 375L80 295L80 135L240 55L400 135L400 215M240 135V375M80 135L240 215L400 135M240 55V135M240 215L80 295" /></g>
+                                <g className="signal-network-links" stroke="currentColor" strokeWidth="1.5"><path d="M80 295L240 135L400 215L240 375L80 295L80 135L240 55L400 135L400 215M240 135V375M80 135L240 215L400 135M240 55V135M240 215L80 295" /></g>
                                 <g className="signal-network-orbit" stroke="currentColor"><ellipse cx="240" cy="215" rx="185" ry="185" strokeDasharray="3 9" /></g>
-                                {[[80,295],[240,135],[400,215],[240,375],[80,135],[240,55],[400,135],[240,215]].map(([cx,cy], index) => <g key={index}><circle cx={cx} cy={cy} r={index === 1 ? 10 : 5} fill="currentColor" /><circle cx={cx} cy={cy} r={index === 1 ? 19 : 12} stroke="currentColor" strokeOpacity=".3" /></g>)}
-                                <g fill="currentColor" fontSize="10" fontFamily="monospace"><text x="96" y="119">01 / ACCESS</text><text x="260" y="127">02 / COMPUTE</text><text x="415" y="240">03 / EDGE</text><text x="259" y="395">04 / CLOUD</text></g>
+                                <g className="signal-network-nodes">{[[80,295],[240,135],[400,215],[240,375],[80,135],[240,55],[400,135],[240,215]].map(([cx,cy], index) => <g key={index} className="signal-network-node" style={{ animationDelay: `${220 + index * 55}ms` }}><circle cx={cx} cy={cy} r={index === 1 ? 10 : 5} fill="currentColor" /><circle cx={cx} cy={cy} r={index === 1 ? 19 : 12} stroke="currentColor" strokeOpacity=".3" /></g>)}</g>
+                                <g fill="currentColor" fontSize="18" fontFamily="monospace"><text x="96" y="119">01 / ACCESS</text><text x="260" y="127">02 / COMPUTE</text><text x="415" y="240">03 / EDGE</text><text x="259" y="395">04 / CLOUD</text></g>
                             </svg>
                             <div className="signal-network-bottom"><span>TELECOMMUNICATION<br />NETWORKS LABORATORY</span><span aria-hidden="true">↗</span></div>
                         </div>
