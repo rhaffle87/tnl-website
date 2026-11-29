@@ -227,6 +227,7 @@ jobs:
           env -u TNL_ALERTMANAGER_WEBHOOK_URL -u TNL_ALERTMANAGER_BEARER_TOKEN_FILE \
             python scripts/monitoring/render-alertmanager-config.py \
             --output "$RUNNER_TEMP/alertmanager-no-delivery.yml"
+          chmod 644 "$RUNNER_TEMP/alertmanager-no-delivery.yml"
           docker run --rm --network none \
             -v "$RUNNER_TEMP/alertmanager-no-delivery.yml:/tmp/alertmanager.yml:ro" \
             --entrypoint /bin/amtool \
