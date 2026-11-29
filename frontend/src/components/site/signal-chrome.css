@@ -378,6 +378,31 @@
 .signal-footer-top:hover { color: var(--footer-ink); }
 .signal-footer-top:hover svg { transform: translateY(-2px); }
 
+/* Large-type wordmark: a footer.design-style closing mark. Decorative only —
+   the accessible identity stays the linked h2 above. */
+.signal-footer-wordmark {
+    display: grid;
+    gap: .55rem;
+    margin-top: clamp(2.25rem, 4vw, 3.25rem);
+}
+.signal-footer-wordmark-text {
+    color: transparent;
+    -webkit-text-stroke: 1px color-mix(in srgb, var(--footer-ink) 42%, transparent);
+    font-size: clamp(2.5rem, 8.5vw, 8rem);
+    font-weight: 650;
+    line-height: 1.02;
+    letter-spacing: -.03em;
+    text-transform: uppercase;
+}
+@supports not (-webkit-text-stroke: 1px black) {
+    .signal-footer-wordmark-text { color: color-mix(in srgb, var(--footer-ink) 30%, transparent); }
+}
+.signal-footer-wordmark-meta {
+    font: 500 .75rem/1.5 var(--font-mono);
+    letter-spacing: .11em;
+    text-transform: uppercase;
+}
+
 @media (min-width: 768px) {
     .signal-collaboration-inner { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); }
     .signal-collaboration-inner .signal-join { justify-self: end; }

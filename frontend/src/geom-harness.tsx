@@ -18,7 +18,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "./index.css";
 import { LocaleProvider } from "@/components/site/SiteLayout";
-import { AnnouncementPopup } from "@/components/site/Chrome";
+import { SiteFooter, AnnouncementPopup } from "@/components/site/Chrome";
 import { MemberSections } from "@/components/site/MemberSections";
 import { MediaPickerModal, InlineMediaField } from "@/components/admin/media";
 import ContentManager from "@/pages/admin/ContentManager";
@@ -188,7 +188,9 @@ function adminRoutes() {
 createRoot(document.getElementById("root")!).render(
     only === "hero"
         ? shell(<SignalHero props={HERO} />)
-        : only === "media"
+        : only === "footer"
+          ? shell(<SiteFooter />)
+          : only === "media"
         ? shell(
               <MediaPickerModal
                   open

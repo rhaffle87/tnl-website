@@ -214,4 +214,18 @@ describe("Signal Editorial chrome", () => {
     expect(contact.querySelector(".signal-footer-address [data-testid='footer-address']")).not.toBeNull();
     expect(contact.querySelectorAll("a.signal-footer-icon-link")).toHaveLength(2);
   });
+
+  it("closes with a decorative large-type wordmark and small-type location meta", () => {
+    vi.mocked(useSettings).mockReturnValue({
+      data: { site_title: "Signal Research Studio", site_title_id: "Studio Riset Sinyal" },
+    } as ReturnType<typeof useSettings>);
+    renderWithProviders(<SiteFooter />, { route: "/" });
+    const footer = screen.getByTestId("site-footer");
+    const wordmark = footer.querySelector('[data-testid="footer-wordmark"]')!;
+    expect(wordmark).toHaveAttribute("aria-hidden", "true");
+    expect(wordmark.querySelector(".signal-footer-wordmark-text")).toHaveTextContent("Signal Research Studio");
+    expect(wordmark.querySelector(".signal-footer-wordmark-meta")).toHaveTextContent("Surabaya");
+    expect(footer.querySelectorAll("h2")).toHaveLength(1);
+    expect(footer.querySelectorAll("h3")).toHaveLength(3);
+  });
 });

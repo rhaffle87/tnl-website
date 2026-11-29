@@ -57,7 +57,9 @@ describe("Chrome and Layout Components", () => {
     expect(screen.getByText(/Ruang B-301|Room B-301/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Departemen Teknik Elektro|Department of Electrical/i).length).toBeGreaterThan(0);
     expect(footer.querySelectorAll("h2")).toHaveLength(1);
-    expect(container.querySelector(".signal-footer-wordmark")).toBeNull();
+    // The closing wordmark is decorative only: it must stay aria-hidden so the
+    // linked h2 remains the lab identity's single accessible name.
+    expect(container.querySelector(".signal-footer-wordmark")).toHaveAttribute("aria-hidden", "true");
     expect(footer.querySelectorAll("svg text")).toHaveLength(0);
     expect(footer.querySelectorAll("nav")).toHaveLength(2);
 
