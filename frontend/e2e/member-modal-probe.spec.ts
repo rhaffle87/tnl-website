@@ -133,13 +133,18 @@ test("deployed public interactions preserve profiles, filters, and theme behavio
   test.skip(!origin, "Set TNL_SMOKE_URL to verify a deployment");
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addLocatorHandler(page.getByTestId("announcement-popup"), async () => {
+    await page.getByTestId("announcement-close-button").click();
+  });
   await page.goto(`${origin}/member`);
-  const announcement = page.getByTestId("announcement-popup");
-  if (await announcement.isVisible()) await page.keyboard.press("Escape");
   const trigger = page.locator(".member-profile-action").first();
   await trigger.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
+  if (await page.evaluate(() => typeof document.startViewTransition === "function")) {
+    await expect.poll(() => page.evaluate(() => window.memberTransitions?.[0]?.ready)).toBe("ready");
+  }
   await expect.poll(() => page.locator('[style*="view-transition-name"]').count()).toBe(0);
   await expect(page.getByTestId("member-modal-close-button")).toBeFocused();
   await page.screenshot({ path: `${shots}/production-member-${testInfo.project.name}.png` });
@@ -160,8 +165,10 @@ test("deployed public interactions preserve profiles, filters, and theme behavio
   await expect(page.getByTestId("news-category-all-button")).toHaveAttribute("aria-pressed", "true");
   await page.goto(`${origin}/`);
   await expect(page.getByTestId("stats-grid")).toBeVisible();
-  for (const dark of [false, true]) {
-    await page.evaluate((enabled) => document.documentElement.classList.toggle("dark", enabled), dark);
+  for (let toggle = 0; toggle < 2; toggle++) {
+    const wasDark = await page.evaluate(() => document.documentElement.classList.contains("dark"));
+    await page.getByTestId("theme-toggle-button").click();
+    await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(!wasDark);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   }
   expect(errors).toEqual([]);
