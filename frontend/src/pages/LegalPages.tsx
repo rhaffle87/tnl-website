@@ -122,7 +122,7 @@ export function PrivacyPage() {
             </header>
 
             {/* Main Content Layout */}
-            <div className="tnl-container py-12 md:py-16">
+            <div className="tnl-container tnl-section">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
                     {/* Sticky Left Sidebar (4 Columns) */}
                     <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-6 print:hidden">
@@ -764,7 +764,7 @@ export function TermsPage() {
             </header>
 
             {/* Main Content Layout */}
-            <div className="tnl-container py-12 md:py-16">
+            <div className="tnl-container tnl-section">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
                     {/* Sticky Left Sidebar (4 Columns) */}
                     <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-6 print:hidden">

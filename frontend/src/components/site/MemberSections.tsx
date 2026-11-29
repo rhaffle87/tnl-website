@@ -7,11 +7,11 @@ import "@/pages/activity-editorial.css";
 import "@/components/site/member-profile.css";
 import { useSearchParams } from "react-router-dom";
 import { m, AnimatePresence } from "motion/react";
-import { DIALOG_TRANSITION, SPRING_MICRO } from "@/lib/motion/presets";
+import { DIALOG_TRANSITION } from "@/lib/motion/presets";
 import { BookOpen, Briefcase, ExternalLink, FileText, Github, Instagram, Linkedin, Mail, Users, X } from "lucide-react";
 import { pick, useLocale } from "@/lib/i18n/i18n";
 import { useMembers, usePublications } from "@/lib/api/hooks";
-import { EmptyState, SectionHeading, Spinner } from "@/components/site/Primitives";
+import { EmptyState, FilterChip, SectionHeading, Spinner } from "@/components/site/Primitives";
 import type { Member } from "@/lib/types/types";
 
 const ACTIVE_DIVISIONS = ["BPH", "Academic", "Research", "Social", "Internal", "External"];
@@ -227,7 +227,7 @@ function MemberCard({ member, onOpen, testId }: { member: Member; onOpen: () => 
             className="member-directory-card flex h-full flex-col overflow-hidden text-left"
             data-testid={testId}
         >
-            <div className="tnl-parallax-media relative aspect-[3/4] w-full shrink-0 overflow-hidden bg-[var(--muted)]">
+            <div className="tnl-parallax-media relative aspect-[3/4] w-full shrink-0 overflow-hidden bg-[var(--muted)]" style={{ viewTransitionName: "member-portrait" }}>
                 {member.photo_url && failedPhoto !== member.photo_url ? (
                     <img
                         src={member.photo_url}
@@ -386,7 +386,7 @@ function MemberModal({ member, onClose }: { member: Member; onClose: () => void 
                     >
                         <X className="h-4 w-4" aria-hidden="true" />
                     </button>
-                    <div className="member-profile-portrait">
+                    <div className="member-profile-portrait" style={{ viewTransitionName: member.photo_url ? "member-portrait" : undefined }}>
                         {member.photo_url && failedPhoto !== member.photo_url ? (
                             <img
                                 src={member.photo_url}
@@ -574,6 +574,18 @@ export function MemberSections() {
     const [searchParams] = useSearchParams();
     const highlightId = searchParams.get("highlight");
 
+    // Shared-element morph (card portrait → dialog portrait) via the View Transitions API.
+    // Skipped when unsupported or under prefers-reduced-motion; the AnimatePresence scale
+    // animation still plays as the only motion in that case.
+    const openMember = (member: Member) => {
+        const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        if (!reduce && typeof document !== "undefined" && typeof document.startViewTransition === "function") {
+            document.startViewTransition(() => setSelected(member));
+            return;
+        }
+        setSelected(member);
+    };
+
     const list = useMemo(() => members ?? [], [members]);
 
     useEffect(() => {
@@ -649,7 +661,7 @@ export function MemberSections() {
 
     return (
         <div className="member-editorial">
-            {head ? <HeadBanner member={head} onOpen={() => setSelected(head)} /> : null}
+            {head ? <HeadBanner member={head} onOpen={() => openMember(head)} /> : null}
 
             <section className="tnl-section pt-0" data-testid="lecturers-section">
                 <div className="tnl-container">
@@ -690,7 +702,7 @@ export function MemberSections() {
                                     type="button"
                                     role="tab"
                                     aria-selected={true}
-                                    className="rounded-full border px-4 py-2 text-sm font-medium transition-colors"
+                                    className="relative inline-flex min-h-[44px] items-center rounded-full border px-4 py-2 text-sm font-medium transition-colors"
                                     style={{ background: "var(--primary)", color: "var(--primary-foreground)", borderColor: "var(--primary)" }}
                                     data-testid="member-active-batches-tab"
                                 >
@@ -698,33 +710,15 @@ export function MemberSections() {
                                 </button>
                             ) : (
                                 alumniBatches.map((b) => (
-                                    <button
+                                    <FilterChip
                                         key={b}
-                                        type="button"
                                         role="tab"
-                                        aria-selected={activeAlumniBatch === b}
-                                        onClick={() => setAlumniBatch(b)}
-                                        className="relative rounded-full border px-4 py-2 text-sm font-medium transition-colors"
-                                        style={{
-                                            borderColor: activeAlumniBatch === b ? "var(--primary)" : "var(--tnl-border)",
-                                        }}
-                                        data-testid={`member-batch-${b.replace("/", "-")}-tab`}
-                                    >
-                                        {activeAlumniBatch === b ? (
-                                            <m.span
-                                                layoutId="member-alumni-batch-pill"
-                                                className="absolute inset-0 rounded-full"
-                                                style={{ background: "var(--primary)" }}
-                                                transition={SPRING_MICRO}
-                                            />
-                                        ) : null}
-                                        <span
-                                            className="relative z-10"
-                                            style={{ color: activeAlumniBatch === b ? "var(--primary-foreground)" : "inherit" }}
-                                        >
-                                            Batch {b}
-                                        </span>
-                                    </button>
+                                        label={`Batch ${b}`}
+                                        active={activeAlumniBatch === b}
+                                        onSelect={() => setAlumniBatch(b)}
+                                        layoutId="member-alumni-batch-pill"
+                                        testId={`member-batch-${b.replace("/", "-")}-tab`}
+                                    />
                                 ))
                             )}
                         </div>
@@ -732,32 +726,14 @@ export function MemberSections() {
                         {/* Right: Active vs Alumni toggle */}
                         <div className="flex gap-2">
                             {(["active", "alumni"] as const).map((s) => (
-                                <button
+                                <FilterChip
                                     key={s}
-                                    type="button"
-                                    onClick={() => setStatusFilter(s)}
-                                    aria-pressed={statusFilter === s}
-                                    className="relative rounded-full border px-4 py-2 text-sm font-medium transition-colors"
-                                    style={{
-                                        borderColor: statusFilter === s ? "var(--primary)" : "var(--tnl-border)",
-                                    }}
-                                    data-testid={`member-status-${s}-filter`}
-                                >
-                                    {statusFilter === s ? (
-                                        <m.span
-                                            layoutId="member-status-pill"
-                                            className="absolute inset-0 rounded-full"
-                                            style={{ background: "var(--primary)" }}
-                                            transition={SPRING_MICRO}
-                                        />
-                                    ) : null}
-                                    <span
-                                        className="relative z-10"
-                                        style={{ color: statusFilter === s ? "var(--primary-foreground)" : "inherit" }}
-                                    >
-                                        {s === "active" ? t("active") : t("alumni")}
-                                    </span>
-                                </button>
+                                    label={s === "active" ? t("active") : t("alumni")}
+                                    active={statusFilter === s}
+                                    onSelect={() => setStatusFilter(s)}
+                                    layoutId="member-status-pill"
+                                    testId={`member-status-${s}-filter`}
+                                />
                             ))}
                         </div>
                     </div>
@@ -784,7 +760,7 @@ export function MemberSections() {
                                     {/* Consistent 5-column grid for ALL divisions */}
                                     <div className="member-directory-grid">
                                         {group.members.map((m) => (
-                                            <MemberCard key={m.id} member={m} onOpen={() => setSelected(m)} testId={`assistant-card-${m.id}`} />
+                                            <MemberCard key={m.id} member={m} onOpen={() => openMember(m)} testId={`assistant-card-${m.id}`} />
                                         ))}
                                     </div>
                                 </div>

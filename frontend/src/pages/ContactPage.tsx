@@ -214,7 +214,7 @@ export default function ContactPage() {
             </header>
 
             {/* 2. Main 2-Column Asymmetric Content */}
-            <div className="tnl-container py-12 md:py-16">
+            <div className="tnl-container tnl-section">
                 <div className="editorial-contact-layout">
                     {/* Left Column (5 Cols): Direct Channels & Lab Desk Cards */}
                     <div className="editorial-contact-directory">

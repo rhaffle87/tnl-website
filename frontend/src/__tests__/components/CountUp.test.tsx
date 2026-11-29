@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { CountUp } from "@/components/site/CountUp";
 
 const originalIO = global.IntersectionObserver;
@@ -60,13 +60,15 @@ describe("CountUp", () => {
     it("counts up to the final value once visible and never animates non-numeric values", async () => {
         mockMatchMedia(false);
         mockVisibleObserver();
-        vi.useFakeTimers();
         const { rerender, container } = render(<CountUp value="40" />);
-        const ticking = container.querySelector("[aria-hidden='true']") as HTMLElement;
-        await act(async () => {
-            await vi.advanceTimersByTimeAsync(1400);
-        });
-        expect(ticking).toHaveTextContent("40");
+        // The MotionValue drive runs on rAF, so wait until the animation settles
+        // and the settled final value is rendered.
+        await vi.waitFor(
+            () => {
+                expect(container.querySelector("[aria-hidden='true']")).toHaveTextContent("40");
+            },
+            { timeout: 3000 },
+        );
         expect(container.querySelector(".sr-only")).toHaveTextContent("40");
         rerender(<CountUp value="B-301" />);
         expect(container.querySelector("[aria-hidden='true']")).toHaveTextContent("B-301");

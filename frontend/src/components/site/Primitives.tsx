@@ -1,8 +1,10 @@
 // Small presentational primitives shared by the public site.
 
 import type { ReactNode } from "react";
+import { m } from "motion/react";
 import { Inbox } from "lucide-react";
 import { cn } from "@/lib/utils/utils";
+import { SPRING_MICRO } from "@/lib/motion/presets";
 
 export function SectionHeading({
     title,
@@ -164,12 +166,51 @@ export function Breadcrumb({ items }: { items: { label: string; to?: string }[] 
     );
 }
 
+export function FilterChip({
+    label,
+    active,
+    onSelect,
+    layoutId,
+    role,
+    testId,
+}: {
+    label: string;
+    active: boolean;
+    onSelect: () => void;
+    layoutId?: string;
+    role?: "tab";
+    testId?: string;
+}) {
+    return (
+        <button
+            type="button"
+            role={role}
+            aria-selected={role === "tab" ? active : undefined}
+            onClick={onSelect}
+            className="relative inline-flex min-h-[44px] items-center rounded-full border px-4 py-2 text-sm font-medium transition-colors"
+            style={{ borderColor: active ? "var(--primary)" : "var(--tnl-border)" }}
+            data-testid={testId}
+        >
+            {active && layoutId ? (
+                <m.span
+                    layoutId={layoutId}
+                    className="absolute inset-0 rounded-full"
+                    style={{ background: "var(--primary)" }}
+                    transition={SPRING_MICRO}
+                />
+            ) : null}
+            <span className="relative z-10" style={{ color: active ? "var(--primary-foreground)" : "inherit" }}>
+                {label}
+            </span>
+        </button>
+    );
+}
+
 export function formatDate(value: string | null | undefined, locale: "en" | "id"): string {
     if (!value) return "";
     const d = new Date(value);
     if (Number.isNaN(d.getTime())) return value;
-    return d.toLocaleDateString(locale === "id" ? "id-ID" : "en-GB", {
-        day: "numeric",
+    return d.toLocaleDateString(locale === "id" ? "id-ID" : "en-GB", {        day: "numeric",
         month: "long",
         year: "numeric",
     });

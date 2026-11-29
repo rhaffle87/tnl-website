@@ -184,8 +184,7 @@ export default function OpenHousePage() {
                                                 : (locale === "id" ? "PENDAFTARAN DITUTUP" : "REGISTRATION CLOSED")}
                                         </span>
                                     </span>
-                                ) : (
-                                    <span className="inline-flex items-center gap-2 rounded-lg bg-[var(--gsm-bg-elevated)] text-[var(--gsm-emerald)] px-3 py-1.5 border border-[var(--gsm-emerald)] font-semibold text-xs" data-testid="open-house-status-open">
+                                ) : (                                    <span className="inline-flex items-center gap-2 rounded-lg bg-[var(--gsm-bg-elevated)] text-[var(--gsm-emerald)] px-3 py-1.5 border border-[var(--gsm-emerald)] font-semibold text-xs tabular-nums" data-testid="open-house-status-open">
                                         <CheckCircle2 className="h-4 w-4" />
                                         <span>
                                             {locale === "id"

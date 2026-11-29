@@ -302,8 +302,8 @@
     --card-foreground: var(--gsm-text-primary);
     --popover: var(--gsm-bg-surface);
     --popover-foreground: var(--gsm-text-primary);
-    --primary: var(--gsm-accent);
-    --primary-foreground: #111613;
+    --primary: var(--gsm-primary);
+    --primary-foreground: #ffffff;
     --secondary: var(--gsm-bg-elevated);
     --secondary-foreground: var(--gsm-text-primary);
     --muted: var(--gsm-bg-elevated);

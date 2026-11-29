@@ -3,8 +3,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { m } from "motion/react";
-import { SPRING_MICRO } from "@/lib/motion/presets";
 import { handleSpotlightPointerMove } from "@/components/site/SpotlightCard";
 import {
     Activity as ActivityIcon,
@@ -24,7 +22,7 @@ import {
 import { pick, pickProp, useLocale } from "@/lib/i18n/i18n";
 import { categoryKey, localizeCategory } from "@/lib/i18n/categoryLabels";
 import { useMembers, usePartners, usePosts, usePublicCollection, useSettings, useStats } from "@/lib/api/hooks";
-import { EmptyState, SectionHeading, Spinner, formatDate } from "@/components/site/Primitives";
+import { EmptyState, FilterChip, SectionHeading, Spinner, formatDate } from "@/components/site/Primitives";
 import { PublicRequestError } from "@/components/site/PublicRequestError";
 import { MemberSections } from "@/components/site/MemberSections";
 import { ContactForm } from "@/components/site/ContactForm";
@@ -98,19 +96,32 @@ function StatsBlock() {
     ];
     return (
         <section className="border-y" style={{ background: "var(--gsm-obsidian)", borderColor: "var(--tnl-inverse-border)" }} data-testid="block-stats">
-            <div className="tnl-container grid grid-cols-2 divide-y sm:divide-y-0 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x divide-[var(--tnl-inverse-border)] py-8 lg:py-10">
+            <div className="tnl-container grid grid-cols-2 lg:grid-cols-6 gap-px" style={{ backgroundColor: "var(--tnl-inverse-border)" }} data-testid="stats-grid">
                 {failed ? (
-                    <p className="col-span-full mb-2 text-center text-sm" style={{ color: "var(--tnl-inverse-muted)" }}>
+                    <p className="col-span-full my-2 text-center text-sm" style={{ color: "var(--tnl-inverse-muted)" }}>
                         {t("no_backend_note")}
                     </p>
                 ) : null}
-                {items.map((item) => (
-                    <div key={item.key} className="tnl-scroll-reveal flex flex-col items-center justify-center text-center px-4 py-5 sm:py-2" data-testid={`stat-${item.key}`}>
-                        <div className="text-[38px] lg:text-[52px] font-bold font-mono tracking-tight tabular-nums leading-none" style={{ color: "var(--tnl-tan)" }}>
-                            <CountUp value={item.value} />
-                        </div>
-                        <div className="mt-2.5 text-xs lg:text-sm font-medium tracking-wide uppercase text-center" style={{ color: "var(--tnl-inverse-muted)" }}>
-                            {item.label}
+                {items.map((item, idx) => (
+                    <div
+                        key={item.key}
+                        className={`tnl-scroll-reveal flex flex-col justify-between p-5 sm:p-6 lg:p-7 ${idx === 0 ? "col-span-2 lg:col-span-2" : "col-span-1 lg:col-span-2"}`}
+                        style={{ background: idx === 0 ? "color-mix(in srgb, var(--gsm-primary) 26%, var(--gsm-obsidian))" : "var(--gsm-obsidian)" }}
+                        data-testid={`stat-${item.key}`}
+                    >
+                        <div className={idx === 0 ? "" : "text-left sm:text-right"}>
+                            <div
+                                className={`font-bold font-mono tracking-tight tabular-nums leading-none ${idx === 0 ? "text-[52px] lg:text-[72px]" : "text-[34px] lg:text-[44px]"}`}
+                                style={{ color: idx === 0 ? "var(--gsm-accent)" : "var(--tnl-tan)" }}
+                            >
+                                <CountUp value={item.value} />
+                            </div>
+                            <div
+                                className={`tnl-mono-label mt-2.5 uppercase ${idx === 0 ? "" : "sm:text-right"}`}
+                                style={{ color: "var(--tnl-inverse-muted)" }}
+                            >
+                                {item.label}
+                            </div>
                         </div>
                     </div>
                 ))}
@@ -181,7 +192,7 @@ function AboutBlock({ props }: { props: Record<string, unknown> }) {
                                 : [];
                             return (
                                 <div key={tile.name ?? tile.title ?? i} className="pt-6 first:pt-0" data-testid={`about-topic-${i}`}>
-                                    <div className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--tnl-muted)]">
+                                    <div className="tnl-mono-label text-[var(--tnl-muted)]">
                                         {eyebrow}
                                     </div>
                                     <p className="mt-2 text-sm leading-relaxed text-[var(--tnl-body)]">{description}</p>
@@ -417,46 +428,22 @@ export function NewsFeedBlock({ props }: { props: Record<string, unknown> }) {
                             data-testid="news-search-input"
                         />
                         <div className="flex flex-wrap gap-2">
-                            <button
-                                type="button"
-                                onClick={() => { setCategory(""); setPage(1); }}
-                                className="relative inline-flex min-h-[44px] items-center rounded-full border px-4 py-2 text-sm font-medium transition-colors"
-                                style={{ borderColor: category === "" ? "var(--primary)" : "var(--tnl-border)" }}
-                                data-testid="news-category-all-button"
-                            >
-                                {category === "" ? (
-                                    <m.span
-                                        layoutId="news-category-active-pill"
-                                        className="absolute inset-0 rounded-full"
-                                        style={{ background: "var(--primary)" }}
-                                        transition={SPRING_MICRO}
-                                    />
-                                ) : null}
-                                <span className="relative z-10" style={{ color: category === "" ? "var(--primary-foreground)" : "inherit" }}>
-                                    {t("all_categories")}
-                                </span>
-                            </button>
+                            <FilterChip
+                                label={t("all_categories")}
+                                active={category === ""}
+                                onSelect={() => { setCategory(""); setPage(1); }}
+                                layoutId="news-category-active-pill"
+                                testId="news-category-all-button"
+                            />
                             {categories.map((c) => (
-                                <button
+                                <FilterChip
                                     key={c}
-                                    type="button"
-                                    onClick={() => { setCategory(c); setPage(1); }}
-                                    className="relative inline-flex min-h-[44px] items-center rounded-full border px-4 py-2 text-sm font-medium transition-colors"
-                                    style={{ borderColor: category === c ? "var(--primary)" : "var(--tnl-border)" }}
-                                    data-testid={`news-category-${categoryKey(c)}-button`}
-                                >
-                                    {category === c ? (
-                                        <m.span
-                                            layoutId="news-category-active-pill"
-                                            className="absolute inset-0 rounded-full"
-                                            style={{ background: "var(--primary)" }}
-                                            transition={SPRING_MICRO}
-                                        />
-                                    ) : null}
-                                    <span className="relative z-10" style={{ color: category === c ? "var(--primary-foreground)" : "inherit" }}>
-                                        {localizeCategory(c, locale)}
-                                    </span>
-                                </button>
+                                    label={localizeCategory(c, locale)}
+                                    active={category === c}
+                                    onSelect={() => { setCategory(c); setPage(1); }}
+                                    layoutId="news-category-active-pill"
+                                    testId={`news-category-${categoryKey(c)}-button`}
+                                />
                             ))}
                         </div>
                     </div>
@@ -606,7 +593,7 @@ function PartnersBlock({ props }: { props: Record<string, unknown> }) {
                     {p.name.replace("Institut Teknologi Sepuluh Nopember", "ITS Surabaya")}
                 </span>
                 <span
-                    className="mt-1 rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider whitespace-nowrap"
+                    className="tnl-mono-label mt-1 rounded-full px-2.5 py-0.5 font-bold whitespace-nowrap"
                     style={{
                         background: "color-mix(in srgb, var(--tnl-tan) 18%, transparent)",
                         color: "var(--tnl-tan-text)",
@@ -701,7 +688,7 @@ function ContactPanelBlock() {
                             <Icon className="h-5 w-5" style={{ color: "var(--tnl-link)" }} />
                         </div>
                         <div>
-                            <div className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--tnl-tan-text)" }}>
+                            <div className="tnl-mono-label font-bold" style={{ color: "var(--tnl-tan-text)" }}>
                                 {label}
                             </div>
                             {href ? (

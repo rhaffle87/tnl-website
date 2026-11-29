@@ -508,6 +508,11 @@ export function SiteFooter({
                         </div>
                     </div>
 
+                    <div className="signal-footer-wordmark" aria-hidden="true" data-testid="footer-wordmark">
+                        <span className="signal-footer-wordmark-text">{title}</span>
+                        <span className="signal-footer-wordmark-meta">Surabaya · 7.2818°S 112.7949°E · UTC+7</span>
+                    </div>
+
                     <div className="signal-footer-utility">
                         <p className="signal-footer-institution" data-testid="footer-institution-line">
                             © {new Date().getFullYear()} Departemen Teknik Elektro, ITS Surabaya.
@@ -606,7 +611,7 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
             />
 
             <div className="flex items-start justify-between gap-4 px-5 pt-5 sm:px-7 sm:pt-6">
-                <span className="inline-flex items-center gap-2 rounded-full border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] px-2.5 py-1 text-xs font-bold uppercase tracking-widest text-[var(--tnl-body)]">
+                <span className="tnl-mono-label inline-flex items-center gap-2 rounded-full border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] px-2.5 py-1 font-bold uppercase text-[var(--tnl-body)]">
                     <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[var(--tnl-green)]" />
                     {t("announcement")}
                 </span>
