@@ -138,10 +138,15 @@ test("deployed public interactions preserve profiles, filters, and theme behavio
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.addLocatorHandler(page.getByTestId("announcement-popup"), async () => {
-    await page.getByTestId("announcement-close-button").click();
-  });
   await page.goto(`${origin}/member`);
+  const settingsResponse = await page.request.get(`${origin}/api/public/settings`);
+  expect(settingsResponse.ok()).toBe(true);
+  const settings = await settingsResponse.json();
+  if (settings.announcement?.enabled) {
+    await expect(page.getByTestId("announcement-popup")).toBeVisible();
+    await page.getByTestId("announcement-close-button").click();
+    await expect(page.getByTestId("announcement-popup")).toBeHidden();
+  }
   const trigger = page.locator(".member-profile-action").first();
   await trigger.click();
   const dialog = page.getByRole("dialog");
