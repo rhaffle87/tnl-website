@@ -16,7 +16,7 @@ BACKEND = os.environ.get("STORAGE_BACKEND", "local").lower()
 
 def safe_name(filename: str) -> str:
     base = re.sub(r"[^A-Za-z0-9._-]", "_", filename or "file")[-80:]
-    return f"{uuid.uuid4().hex[:10]}_{base}"
+    return f"{uuid.uuid4().hex[:16]}_{base}"
 
 
 # Content types positively identified from magic bytes, with the one extension

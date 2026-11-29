@@ -48,6 +48,7 @@ const FOLDERS = [
     { value: "pages", label: "adminMediaFolderPages" as const },
     { value: "general", label: "adminMediaFolderGeneral" as const },
 ].filter((f) => f.value !== "test");
+const LAB_PHOTOS_FOLDER = { value: "lab-photos", label: "adminPagesLabPhotos" as const };
 
 function formatBytes(bytes?: number): string {
     if (!bytes || bytes <= 0) return "0 B";
@@ -78,6 +79,7 @@ export function MediaPickerModal({
 }: MediaPickerModalProps) {
     const qc = useQueryClient();
     const t = useAdminT();
+    const folderOptions = defaultFolder === "lab-photos" ? [...FOLDERS, LAB_PHOTOS_FOLDER] : FOLDERS;
     const [activeTab, setActiveTab] = useState<"library" | "upload">("library");
 
     // Search and filter states
@@ -351,7 +353,7 @@ export function MediaPickerModal({
                 <DialogHeader data-testid="media-picker-header" className="shrink-0 h-auto min-h-14 py-3 md:h-14 md:py-0 px-5 border-b border-[var(--tnl-border)] flex flex-row flex-wrap md:flex-nowrap items-center justify-between gap-4 space-y-0">
                     <div className="flex items-center gap-3 min-w-0">
                         <DialogTitle className="text-base font-bold flex items-center gap-2 whitespace-nowrap">
-                            <ImageIcon className="h-4 w-4 shrink-0 text-[var(--tnl-green)]" />
+                            <ImageIcon className="h-4 w-4 shrink-0 text-[var(--tnl-link)]" />
                             <span>{t("adminMediaLibrary")}</span>
                         </DialogTitle>
                         <span className="text-xs px-2 py-0.5 rounded-full font-medium whitespace-nowrap border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] text-[var(--tnl-body)]">
@@ -441,7 +443,7 @@ export function MediaPickerModal({
                                     wrapperClassName="w-40 shrink-0"
                                     data-testid="media-picker-folder"
                                 >
-                                    {FOLDERS.map((f) => (
+                                    {folderOptions.map((f) => (
                                         <option key={f.value} value={f.value}>
                                             {t(f.label)}
                                         </option>
@@ -490,7 +492,7 @@ export function MediaPickerModal({
                                     </div>
                                 ) : isLoading ? (
                                     <div className="h-full flex items-center justify-center">
-                                        <Loader2 className="h-6 w-6 animate-spin text-[var(--tnl-green)]" />
+                                        <Loader2 className="h-6 w-6 animate-spin text-[var(--tnl-link)]" />
                                     </div>
                                 ) : items.length === 0 ? (
                                     <div className="h-full flex flex-col items-center justify-center text-center p-6 text-[var(--tnl-body)]">
@@ -512,7 +514,7 @@ export function MediaPickerModal({
                                                     type="button"
                                                     aria-pressed={active}
                                                     onClick={() => handleSelectAsset(asset)}
-                                                    className={`group relative flex flex-col rounded-xl overflow-hidden border text-left transition-all bg-[var(--tnl-surface-2)] focus:outline-hidden ${
+                                                    className={`group relative flex flex-col rounded-xl overflow-hidden border text-left transition-all bg-[var(--tnl-surface-2)] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--tnl-link)] focus-visible:ring-offset-2 ${
                                                         active
                                                             ? "ring-2 ring-[var(--tnl-green)] border-[var(--tnl-green)] shadow-md"
                                                             : "border-[var(--tnl-border)] hover:border-[var(--tnl-green)]/60"
@@ -723,11 +725,11 @@ export function MediaPickerModal({
                                 className="w-full flex flex-col items-center justify-center text-center cursor-pointer"
                                 data-testid="media-picker-dropzone"
                             >
-                                <div className="h-12 w-12 rounded-full bg-[var(--tnl-green)]/10 flex items-center justify-center text-[var(--tnl-green)] mb-3">
+                                <div className="h-12 w-12 rounded-full bg-[var(--tnl-link)]/10 flex items-center justify-center text-[var(--tnl-link)] mb-3">
                                     <UploadCloud className="h-6 w-6" aria-hidden="true" />
                                 </div>
                                 <p className="text-sm font-semibold text-[var(--tnl-heading)]">
-                                    {t("adminDropFiles")} <span className="text-[var(--tnl-green)] underline">{t("adminBrowse")}</span>
+                                    {t("adminDropFiles")} <span className="text-[var(--tnl-link)] underline">{t("adminBrowse")}</span>
                                 </p>
                                 <p className="text-xs text-[var(--tnl-body)] mt-1" data-testid="media-picker-drop-hint">
                                     {t("adminDropFileTypes")}
@@ -758,7 +760,7 @@ export function MediaPickerModal({
                                     className="text-xs"
                                     data-testid="media-picker-upload-folder"
                                 >
-                                    {FOLDERS.filter((f) => f.value !== "all").map((f) => (
+                                    {folderOptions.filter((f) => f.value !== "all").map((f) => (
                                         <option key={f.value} value={f.value}>
                                             {t(f.label)}
                                         </option>
@@ -829,7 +831,7 @@ export function MediaPickerModal({
                                                     <span
                                                         role="status"
                                                         aria-live="polite"
-                                                        className="flex items-center gap-1 text-[var(--tnl-green)] text-xs font-semibold"
+                                                        className="flex items-center gap-1 text-[var(--tnl-emerald-text)] text-xs font-semibold"
                                                     >
                                                         <CheckCircle2 className="h-3.5 w-3.5" /> {t("adminReady")}
                                                     </span>

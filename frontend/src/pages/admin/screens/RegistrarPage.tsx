@@ -325,7 +325,7 @@ export function RegistrarPage() {
                 </AdminCard>
                 <AdminCard className="!p-4" testId="checkin-kpi-attended">
                     <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--tnl-tan-text)" }}>{t("adminRegistrarKpiAttended")}</p>
-                    <p className="mt-1 text-2xl font-bold tabular-nums" style={{ color: "var(--tnl-green)" }}>{attended} <span className="text-base font-medium">· {attendedPct}%</span></p>
+                    <p className="mt-1 text-2xl font-bold tabular-nums" style={{ color: "var(--tnl-link)" }}>{attended} <span className="text-base font-medium">· {attendedPct}%</span></p>
                     <p className="mt-2 text-xs" style={{ color: "var(--tnl-tan-text)" }}>{t("adminRegistrarKpiAttendedSub")}</p>
                 </AdminCard>
                 <AdminCard className="!p-4" testId="checkin-kpi-pending">
@@ -392,7 +392,7 @@ export function RegistrarPage() {
                         <div
                             className={`mt-3 flex items-start gap-3 rounded-lg border px-3 py-2.5 text-sm ${
                                 checkinResult.ok
-                                    ? "border-[var(--tnl-green)] bg-[var(--tnl-green)]/10 text-[var(--tnl-green)]"
+                                    ? "border-[var(--tnl-emerald-text)] bg-[var(--gsm-emerald)]/10 text-[var(--tnl-emerald-text)]"
                                     : "border-[var(--tnl-danger-border)] bg-[var(--tnl-danger)]/10 text-[var(--tnl-danger)]"
                             }`}
                             role={checkinResult.ok ? "status" : "alert"}
@@ -435,7 +435,7 @@ export function RegistrarPage() {
                                     {reg.nim ? <p className="mt-0.5 font-mono text-xs">{reg.nim}</p> : null}
                                 </div>
                                 <div className="flex flex-col items-end gap-1">
-                                    <span className="shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold capitalize" style={{ borderColor: "var(--tnl-border)", color: reg.status === "attended" ? "var(--tnl-green)" : "var(--tnl-tan-text)" }}>
+                                    <span className="shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold capitalize" style={{ borderColor: "var(--tnl-border)", color: reg.status === "attended" ? "var(--tnl-link)" : "var(--tnl-tan-text)" }}>
                                         {reg.status}
                                     </span>
                                     {reg.anonymized ? <AdminStatusBadge variant="neutral">{t("adminRegistrarAnonymizedBadge")}</AdminStatusBadge> : null}
@@ -540,8 +540,8 @@ export function RegistrarPage() {
                                                 <a
                                                     href={`/api/certificates/${reg.certificate_code}/pdf`}
                                                     download
-                                                    className="inline-flex items-center gap-1 rounded-[6px] border px-2 py-0.5 text-xs font-mono font-semibold transition-colors hover:border-[var(--tnl-green)]"
-                                                    style={{ borderColor: "var(--tnl-border)", color: "var(--tnl-green)" }}
+                                                    className="inline-flex items-center gap-1 rounded-[6px] border px-2 py-0.5 text-xs font-mono font-semibold transition-colors hover:border-[var(--tnl-link)]"
+                                                    style={{ borderColor: "var(--tnl-border)", color: "var(--tnl-link)" }}
                                                     title={t("adminRegistrarDownloadCert")}
                                                     data-testid={`download-cert-${reg.id}`}
                                                 >
@@ -562,7 +562,7 @@ export function RegistrarPage() {
                                                     className={`rounded-[6px] border px-2.5 py-1 text-xs font-medium capitalize transition-colors ${
                                                         reg.status === "attended"
                                                             ? "bg-[var(--tnl-green)] text-white border-[var(--tnl-green)]"
-                                                            : "hover:border-[var(--tnl-green)] hover:text-[var(--tnl-green)]"
+                                                            : "hover:border-[var(--tnl-link)] hover:text-[var(--tnl-link)]"
                                                     }`}
                                                     style={{ borderColor: reg.status === "attended" ? undefined : "var(--tnl-border)" }}
                                                     data-testid={`registration-attended-${reg.id}`}

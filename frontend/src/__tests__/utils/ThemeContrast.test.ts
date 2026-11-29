@@ -52,4 +52,24 @@ describe("Semantic interactive text palette",()=>{
  it("opts body copy into prettier wrapping to avoid orphan words",()=>{
   expect(css).toMatch(/\bp\s*\{[^}]*text-wrap:\s*pretty/);
  });
+ it("defines mixed emerald text tokens and accessible dark input border contrast",()=>{
+  const rootBlock=css.slice(css.indexOf(":root {")).split("\n}")[0];
+  const darkBlock=css.slice(css.indexOf(".dark {")).split("\n}")[0];
+  expect(rootBlock).toMatch(/--tnl-emerald-text:\s*color-mix/);
+  expect(darkBlock).toMatch(/--tnl-emerald-text:\s*color-mix/);
+  const darkBorderMatch=darkBlock.match(/--gsm-border-input:\s*rgba\([^)]*,\s*([\d.]+)\)/);
+  expect(darkBorderMatch).not.toBeNull();
+  expect(Number(darkBorderMatch?.[1])).toBeGreaterThanOrEqual(0.3);
+ });
+ it("avoids dark-mode unreadable --tnl-green foreground text across primary admin screens",()=>{
+  for(const rel of [
+   "src/pages/admin/AdminDashboard.tsx",
+   "src/pages/admin/AdminLayout.tsx",
+   "src/pages/admin/screens/RegistrarPage.tsx",
+   "src/components/admin/media/MediaPickerModal.tsx",
+  ]){
+   const source=readFileSync(rel,"utf8");
+   expect(source,rel).not.toMatch(/text-\[var\(--tnl-green\)\]|color:\s*["']var\(--tnl-green\)["']/);
+  }
+ });
 });

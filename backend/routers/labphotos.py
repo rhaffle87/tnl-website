@@ -8,16 +8,16 @@ stops telling visitors the photo is not B-301.
 """
 
 import os
-from datetime import datetime, timezone
-from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 
 from lib.auth import audit, require
-from lib.cache import invalidate_public_cache
 from lib.db import db
 from lib.serialize import jsonable
-from lib.storage import put_object, safe_name, sniff_content_type
+from lib.practicum_access import media_path_is_restricted
+from lib.storage import delete_object, sniff_content_type
+from routers.media import build_media_doc
+from routers.siteadmin import _get_page, _save_page
 
 router = APIRouter(tags=["lab-photos"])
 
@@ -56,10 +56,20 @@ def _is_illustrative(url: str | None, alt: str | None) -> bool:
 
 
 async def _home() -> dict:
-    page = await db.pages.find_one({"slug": "home"})
+    """Working (draft-aware) view of the home page, carrying _cms_version for _save_page."""
+    page = await db.pages.find_one({"slug": "home"}, {"id": 1})
     if not page:
         raise HTTPException(status_code=404, detail="The home page does not exist.")
-    return page
+    return await _get_page(page["id"])
+
+
+def _delete_uploaded_file(media_doc: dict) -> None:
+    key = media_doc.get("key")
+    if not key:
+        return
+    base = key.rsplit(".", 1)[0]
+    for path in {key, f"{base}.webp", *(f"{base}-{size}.webp" for size in (480, 960, 1600))}:
+        delete_object(path)
 
 
 def _read_slot(page: dict, slot: dict) -> dict:
@@ -92,8 +102,9 @@ async def list_lab_photos():
 
 @router.post("/admin/lab-photos/{slot_id}", dependencies=[Depends(require("media:manage"))])
 async def replace_lab_photo(slot_id: str, request: Request,
-                            file: UploadFile = File(...), alt: str = Form(...)):
-    """Upload a real photo into a slot. Alt text is mandatory, as everywhere else."""
+                            file: UploadFile | None = File(None), alt: str = Form(...),
+                            media_id: str | None = Form(None)):
+    """Upload or select an image for a slot. Alt text is mandatory."""
     slot = _slot(slot_id)
     if not alt.strip():
         raise HTTPException(status_code=422, detail="Alt text is required: describe what the photo shows.")
@@ -102,30 +113,36 @@ async def replace_lab_photo(slot_id: str, request: Request,
             status_code=422,
             detail="This is a real photo of the laboratory — remove the \u201cnot a photo of Room B-301\u201d note from the alt text.",
         )
-    data = await file.read()
-    if len(data) > MAX_BYTES:
-        raise HTTPException(status_code=413, detail="Photos must be under 10 MB.")
-    sniffed = sniff_content_type(data)
-    if not sniffed or sniffed[0] not in IMAGE_TYPES:
-        raise HTTPException(status_code=422, detail="File content does not match a real JPG, PNG or WebP image.")
-    ctype, ext = sniffed
-    stem = os.path.splitext(file.filename or "photo.jpg")[0]
-    filename = safe_name(f"{stem}{ext}")
-    key = f"lab-photos/{filename}"
-    url = put_object(data, key, ctype)
-    media_doc = {
-        "id": str(uuid4()), "filename": filename, "url": url, "key": key,
-        "alt": alt.strip(), "folder": "lab-photos", "kind": "image",
-        "content_type": ctype, "bytes": len(data), "sizes": {},
-        "created_at": datetime.now(timezone.utc),
-    }
-    await db.media.insert_one(media_doc)
-
     page = await _home()
     blocks = page.get("blocks", [])
     block = next((b for b in blocks if b.get("type") == slot["block"]), None)
     if not block:
         raise HTTPException(status_code=409, detail="That block is no longer on the home page.")
+
+    uploaded = False
+    if media_id:
+        if file is not None:
+            raise HTTPException(status_code=422, detail="Choose an existing image or upload a file, not both.")
+        media_doc = await db.media.find_one({"id": media_id.strip()})
+        key_or_url = (media_doc or {}).get("key") or (media_doc or {}).get("url") or ""
+        if not media_doc or media_doc.get("kind") != "image" or not media_doc.get("url"):
+            raise HTTPException(status_code=404, detail="Image not found.")
+        if media_doc.get("folder") == "uploads" or media_path_is_restricted(key_or_url):
+            raise HTTPException(status_code=422, detail="Private or restricted images cannot be used in public page slots.")
+    else:
+        if file is None:
+            raise HTTPException(status_code=422, detail="Select an image or upload a file.")
+        data = await file.read()
+        if len(data) > MAX_BYTES:
+            raise HTTPException(status_code=413, detail="Photos must be under 10 MB.")
+        sniffed = sniff_content_type(data)
+        if not sniffed or sniffed[0] not in IMAGE_TYPES:
+            raise HTTPException(status_code=422, detail="File content does not match a real JPG, PNG or WebP image.")
+        ctype, ext = sniffed
+        media_doc = build_media_doc(data, ctype, ext, file.filename or f"photo{ext}", alt.strip(), "lab-photos")
+        await db.media.insert_one(media_doc)
+        uploaded = True
+    url = media_doc["url"]
     props = dict(block.get("props") or {})
 
     if slot["index"] is None:
@@ -146,14 +163,17 @@ async def replace_lab_photo(slot_id: str, request: Request,
             props["note_id"] = ""
     block["props"] = props
 
-    await db.pages.update_one(
-        {"id": page["id"]},
-        {"$set": {"blocks": blocks, "updated_at": datetime.now(timezone.utc)}},
-    )
-    await invalidate_public_cache("pages")
-    await audit(request, "replace", "lab-photo", slot_id, {"filename": media_doc["filename"]})
+    page["blocks"] = blocks
+    try:
+        await _save_page(page, request)
+    except Exception:
+        if uploaded:
+            await db.media.delete_one({"id": media_doc["id"]})
+            _delete_uploaded_file(media_doc)
+        raise
+    await audit(request, "replace", "lab-photo", slot_id, {"filename": media_doc.get("filename") or media_doc.get("key") or media_doc["id"]})
     page = await _home()
-    return jsonable({"ok": True, "slot": _read_slot(page, slot), "media_id": media_doc["id"]})
+    return jsonable({"ok": True, "slot": _read_slot(page, slot), "media_id": media_doc["id"], "url": url})
 
 
 @router.delete("/admin/lab-photos/{slot_id}", dependencies=[Depends(require("media:manage"))])
@@ -177,11 +197,8 @@ async def clear_lab_photo(slot_id: str, request: Request):
             images.pop(slot["index"])
         props["images"] = images
     block["props"] = props
-    await db.pages.update_one(
-        {"id": page["id"]},
-        {"$set": {"blocks": blocks, "updated_at": datetime.now(timezone.utc)}},
-    )
-    await invalidate_public_cache("pages")
+    page["blocks"] = blocks
+    await _save_page(page, request)
     await audit(request, "clear", "lab-photo", slot_id, {})
     page = await _home()
     return jsonable({"ok": True, "slot": _read_slot(page, slot)})

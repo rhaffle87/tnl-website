@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, screen } from "@testing-library/react";
 import { AnnouncementPopup, isRegistrationTarget } from "@/components/site/Chrome";
-import { useSettings } from "@/lib/api/hooks";
+import { useEvents, useSettings } from "@/lib/api/hooks";
 import { renderWithProviders } from "./test-utils";
 
 vi.mock("@/lib/api/hooks", () => ({
@@ -31,11 +31,18 @@ describe("AnnouncementPopup CMS content", () => {
     vi.useRealTimers();
   });
 
-  it("falls back to the legacy register CTA when the CMS has no call to action", () => {
+  it("uses a neutral fallback when the legacy registration destination has no selected event", () => {
     showPopup({ enabled: true, title: "Cisco training", body: "Room B-301.", version: 1 });
     const cta = screen.getByTestId("announcement-cta-button");
-    expect(cta).toHaveTextContent("Register now");
+    expect(cta).toHaveTextContent("Read more");
     expect(cta).toHaveAttribute("href", "/activity?tab=events");
+  });
+
+  it("treats a non-array event response as no selectable event", () => {
+    vi.mocked(useEvents).mockReturnValue({ data: { items: [] } } as never);
+    showPopup({ enabled: true, title: "News update", url: "/news", version: 9 });
+    expect(screen.getByTestId("announcement-popup")).toBeInTheDocument();
+    expect(screen.getByTestId("announcement-cta-button")).toHaveTextContent("Read more");
   });
 
   it("renders the CMS call-to-action label and target verbatim", () => {
@@ -110,19 +117,38 @@ describe("AnnouncementPopup CMS content", () => {
   });
 
   it("keeps \"Register now\" when the target really is a registration page", () => {
+    vi.mocked(useEvents).mockReturnValue({ data: [{ id: "event-open", slug: "open-house-tnl", status: "published", reg_status: "open" }] } as never);
     showPopup({ enabled: true, title: "Cisco training", body: "Room B-301.", url: "/activity?tab=events", version: 6 });
     const cta = screen.getByTestId("announcement-cta-button");
     expect(cta).toHaveTextContent("Register now");
     expect(cta).toHaveAttribute("href", "/activity?tab=events");
   });
+
+  it("uses the event selected by the CTA route instead of another event's status", () => {
+    vi.mocked(useEvents).mockReturnValue({ data: [
+      { id: "closed-id", slug: "closed-event", status: "published", reg_status: "closed" },
+      { id: "open-id", slug: "open-event", status: "published", reg_status: "open" },
+    ] } as never);
+    showPopup({ enabled: true, title: "Open event", body: "Register.", url: "/activity/events/open-event", version: 7 });
+    expect(screen.getByTestId("announcement-cta-button")).toHaveTextContent("Register now");
+  });
+
+  it("uses a neutral label when the selected event is closed even if another event is open", () => {
+    vi.mocked(useEvents).mockReturnValue({ data: [
+      { id: "open-id", slug: "open-event", status: "published", reg_status: "open" },
+      { id: "closed-id", slug: "closed-event", status: "published", reg_status: "closed" },
+    ] } as never);
+    showPopup({ enabled: true, title: "Closed event", body: "Registration closed.", url: "/activity/events/closed-event", version: 8 });
+    expect(screen.getByTestId("announcement-cta-button")).toHaveTextContent("Read more");
+  });
 });
 
 describe("isRegistrationTarget", () => {
   it("only accepts registration destinations", () => {
-    for (const yes of ["/activity", "/activity?tab=events", "/events", "/join", "/open-house/"]) {
+    for (const yes of ["/activity", "/activity?tab=events", "/activity/events/workshop", "/events", "/join", "/open-house/"]) {
       expect(isRegistrationTarget(yes), yes).toBe(true);
     }
-    for (const no of ["/news", "/news/cisco", "/member", "/contact", "https://labtnl.site/news", ""]) {
+    for (const no of ["/activity?tab=practicum", "/news", "/news/cisco", "/member", "/contact", "https://labtnl.site/news", ""]) {
       expect(isRegistrationTarget(no), no).toBe(false);
     }
   });

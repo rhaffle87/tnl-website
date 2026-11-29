@@ -39,9 +39,22 @@ describe("MediaCarousel accessibility", () => {
     fireEvent.click(slide!);
     expect(onImageClick).toHaveBeenCalledWith(0);
 
+    expect(screen.getByTestId("carousel-counter")).toHaveTextContent("01 / 02");
     expect(screen.getByRole("button", { name: STRINGS.id.carousel_zoom_in })).toBeInTheDocument();
     expect(container.innerHTML).not.toContain("#111613");
     expect(container.innerHTML).not.toContain("#C4B393");
+  });
+
+  it("switches slides on horizontal pointer swipe without altering button controls", () => {
+    setLocale("en");
+    const { container } = renderWithProviders(
+      <FadeCarousel images={images} intervalMs={100000} />,
+    );
+    const carousel = container.firstElementChild as HTMLElement;
+    expect(screen.getByTestId("carousel-counter")).toHaveTextContent("01 / 02");
+    fireEvent.pointerDown(carousel, { clientX: 240 });
+    fireEvent.pointerUp(carousel, { clientX: 160 });
+    expect(screen.getByTestId("carousel-counter")).toHaveTextContent("02 / 02");
   });
 
   it("localizes all lightbox controls and removes raw colours", () => {

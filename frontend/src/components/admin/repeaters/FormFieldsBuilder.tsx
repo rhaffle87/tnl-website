@@ -522,7 +522,7 @@ export function FormFieldsBuilder({
                                                         <button
                                                             type="button"
                                                             onClick={() => addOption(idx)}
-                                                            className="inline-flex items-center gap-1 text-xs text-[var(--gsm-primary)] dark:text-[var(--gsm-emerald)] hover:underline"
+                                                            className="inline-flex items-center gap-1 text-xs text-[var(--tnl-link)] hover:underline"
                                                             data-testid={`${testId}-add-option-${idx}`}
                                                         >
                                                             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -574,7 +574,7 @@ export function FormFieldsBuilder({
                     <button
                         type="button"
                         onClick={addQuestion}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-dashed px-3 py-2 text-xs font-medium transition-colors hover:border-[var(--gsm-emerald)] hover:text-[var(--gsm-primary)] dark:hover:text-[var(--gsm-emerald)] w-full justify-center"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-dashed px-3 py-2 text-xs font-medium transition-colors hover:border-[var(--gsm-emerald)] hover:text-[var(--tnl-link)] w-full justify-center"
                         style={{ borderColor: "var(--tnl-border)", color: "var(--foreground)" }}
                         data-testid={`${testId}-add-question`}
                     >

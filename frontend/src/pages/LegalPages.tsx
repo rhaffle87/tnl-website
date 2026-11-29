@@ -13,14 +13,40 @@ import {
     Sparkles,
 } from "lucide-react";
 import { useLocale } from "@/lib/i18n/i18n";
+import { usePage } from "@/lib/api/hooks";
+import { BlockRenderer } from "@/components/site/Blocks";
+import type { Block, PageDoc } from "@/lib/types/types";
 import { useSmoothScroll } from "@/components/site/SmoothScrollProvider";
 
 export const POLICY_VERSION = "2026.1";
 export const EFFECTIVE_DATE = "20 November 2026";
 export const EFFECTIVE_DATE_EN = "November 20, 2026";
 
+function legalCmsContent(page: PageDoc | undefined, locale: "en" | "id") {
+    const blocks = page?.blocks ?? [];
+    const hero = blocks.find((block) => !block.hidden && block.type === "inner_hero");
+    const title = locale === "id"
+        ? hero?.props.title_id ?? hero?.props.title ?? page?.title_id ?? page?.title
+        : hero?.props.title ?? hero?.props.title_id ?? page?.title ?? page?.title_id;
+    const description = locale === "id"
+        ? hero?.props.description_id ?? hero?.props.description
+        : hero?.props.description ?? hero?.props.description_id;
+    const authoredBlocks: Block[] = blocks.filter((block) =>
+        !block.hidden &&
+        (block.type === "rich_text" || block.type === "html") &&
+        (typeof block.props.html === "string" || typeof block.props.html_id === "string")
+    );
+    return {
+        title: typeof title === "string" ? title.trim() : "",
+        description: typeof description === "string" ? description.trim() : "",
+        blocks: authoredBlocks,
+    };
+}
+
 export function PrivacyPage() {
     const { locale } = useLocale();
+    const { data: cmsPage } = usePage("privacy");
+    const cmsContent = legalCmsContent(cmsPage, locale);
     const isId = locale === "id";
     const [activeSection, setActiveSection] = useState<string>("sec-1");
 
@@ -89,12 +115,12 @@ export function PrivacyPage() {
                         </div>
 
                         <h1 className="utility-title mt-6">
-                            {isId ? "Kebijakan Privasi" : "Privacy Policy"}
+                            {cmsContent.title || (isId ? "Kebijakan Privasi" : "Privacy Policy")}
                         </h1>
                         <p className="legal-intro">
-                            {isId
+                            {cmsContent.description || (isId
                                 ? "Keterbukaan lengkap tata kelola, pemrosesan, dan pelindungan data pribadi di Laboratorium Jaringan Telekomunikasi (TNL) Departemen Teknik Elektro FTEIC ITS sesuai amanat Undang-Undang No. 27 Tahun 2022 tentang Pelindungan Data Pribadi."
-                                : "Comprehensive transparency on personal data governance, processing, and protection at the Telecommunication Network Laboratory (TNL), Department of Electrical Engineering FTEIC ITS in accordance with Indonesian Personal Data Protection Law No. 27/2022."}
+                                : "Comprehensive transparency on personal data governance, processing, and protection at the Telecommunication Network Laboratory (TNL), Department of Electrical Engineering FTEIC ITS in accordance with Indonesian Personal Data Protection Law No. 27/2022.")}
                         </p>
 
                         {/* Action buttons */}
@@ -140,7 +166,7 @@ export function PrivacyPage() {
                                         className={`w-full text-left py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-between ${
                                             activeSection === sec.id
                                                 ? "text-[var(--tnl-heading)] font-bold"
-                                                : "text-[var(--tnl-body)] hover:bg-black/[0.03] dark:hover:bg-white/[0.04] hover:text-[var(--tnl-heading)]"
+                                                : "text-[var(--tnl-body)] hover:bg-[var(--gsm-bg-elevated)] hover:text-[var(--tnl-heading)]"
                                         }`}
                                         aria-current={activeSection === sec.id ? "location" : undefined}
                                         data-testid={`toc-link-${sec.id}`}
@@ -190,7 +216,7 @@ export function PrivacyPage() {
                             </p>
                             <a
                                 href="mailto:telconnetlab@gmail.com?subject=[Permintaan%20UU%20PDP]%20Hak%20Subjek%20Data"
-                                className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-2.5 text-xs font-semibold hover:border-[var(--gsm-emerald)] hover:text-[var(--tnl-body)] transition-colors"
+                                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-[var(--tnl-border)] bg-[var(--tnl-surface)] px-3 py-2.5 text-xs font-semibold hover:border-[var(--gsm-emerald)] hover:text-[var(--tnl-body)] transition-colors"
                             >
                                 <Mail className="h-3.5 w-3.5" />
                                 <span>telconnetlab@gmail.com</span>
@@ -222,7 +248,7 @@ export function PrivacyPage() {
                                     </>
                                 )}
                             </p>
-                            <div className="legal-note p-5 space-y-2 text-sm bg-black/[0.01] dark:bg-white/[0.02]">
+                            <div className="legal-note p-5 space-y-2 text-sm bg-[var(--tnl-surface)]">
                                 <p className="font-bold text-[var(--tnl-heading)]">Laboratorium Jaringan Telekomunikasi (TNL)</p>
                                 <p>Departemen Teknik Elektro, Fakultas Teknologi Elektro dan Informatika Cerdas (FTEIC)</p>
                                 <p>Institut Teknologi Sepuluh Nopember (ITS)</p>
@@ -247,7 +273,7 @@ export function PrivacyPage() {
                                     : "We apply strict purpose limitation and data minimisation principles. We only collect data directly relevant to your interactions with the laboratory:"}
                             </p>
 
-                            <div className="overflow-x-auto legal-note p-0 border border-black/10 dark:border-white/10">
+                            <div className="overflow-x-auto legal-note p-0 border border-[var(--tnl-border)]">
                                 <table className="w-full text-left text-xs border-collapse">
                                     <thead className="border-b border-[var(--tnl-border)] bg-[var(--tnl-surface)]">
                                         <tr>
@@ -256,7 +282,7 @@ export function PrivacyPage() {
                                             <th className="py-3 px-4 font-bold text-[var(--tnl-heading)]">{isId ? "Tingkat Sensitivitas / Visibilitas" : "Sensitivity / Visibility"}</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-black/5 dark:divide-white/5">
+                                    <tbody className="divide-y divide-[var(--tnl-border)]">
                                         <tr>
                                             <td className="py-3 px-4 font-semibold text-[var(--tnl-heading)]">{isId ? "Pendaftaran Kegiatan (Open House / Pelatihan)" : "Event Registration"}</td>
                                             <td className="py-3 px-4">Nama lengkap, NRP/NIM, angkatan/jurusan, motivasi/alasan ketertarikan, unggahan bukti follow Instagram resmi <code>@tnlab_its</code>, stempel waktu persetujuan (<code>consent_timestamp</code>), dan versi kebijakan (<code>2026.1</code>).</td>
@@ -346,7 +372,7 @@ export function PrivacyPage() {
                                     : "This website is built with Privacy by Design. We do not deploy third-party advertising cookies. All local browser storage is strictly utilitarian:"}
                             </p>
 
-                            <div className="overflow-x-auto legal-note p-0 border border-black/10 dark:border-white/10">
+                            <div className="overflow-x-auto legal-note p-0 border border-[var(--tnl-border)]">
                                 <table className="w-full text-left text-xs border-collapse">
                                     <thead className="border-b border-[var(--tnl-border)] bg-[var(--tnl-surface)]">
                                         <tr>
@@ -356,7 +382,7 @@ export function PrivacyPage() {
                                             <th className="py-3 px-4 font-bold text-[var(--tnl-heading)]">{isId ? "Masa Simpan" : "Duration"}</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-black/5 dark:divide-white/5">
+                                    <tbody className="divide-y divide-[var(--tnl-border)]">
                                         <tr>
                                             <td className="py-3 px-4 font-mono font-semibold text-[var(--tnl-heading)]">tnl-locale</td>
                                             <td className="py-3 px-4 font-mono">localStorage</td>
@@ -659,12 +685,15 @@ export function PrivacyPage() {
                     </div>
                 </div>
             </div>
+            {cmsContent.blocks.length ? <BlockRenderer blocks={cmsContent.blocks} /> : null}
         </div>
     );
 }
 
 export function TermsPage() {
     const { locale } = useLocale();
+    const { data: cmsPage } = usePage("terms");
+    const cmsContent = legalCmsContent(cmsPage, locale);
     const isId = locale === "id";
     const [activeSection, setActiveSection] = useState<string>("sec-1");
 
@@ -731,12 +760,12 @@ export function TermsPage() {
                         </div>
 
                         <h1 className="utility-title mt-6">
-                            {isId ? "Ketentuan Penggunaan" : "Terms of Use"}
+                            {cmsContent.title || (isId ? "Ketentuan Penggunaan" : "Terms of Use")}
                         </h1>
                         <p className="legal-intro">
-                            {isId
+                            {cmsContent.description || (isId
                                 ? "Ketentuan hukum yang mengikat penggunaan situs resmi, materi modul praktikum, pendaftaran kegiatan, dan portal verifikasi sertifikat Laboratorium Jaringan Telekomunikasi (TNL) Departemen Teknik Elektro FTEIC ITS Surabaya."
-                                : "The legal terms governing your access to the official website, practicum modules, event registrations, and certificate verification portals of the Telecommunication Network Laboratory (TNL) at FTEIC ITS Surabaya."}
+                                : "The legal terms governing your access to the official website, practicum modules, event registrations, and certificate verification portals of the Telecommunication Network Laboratory (TNL) at FTEIC ITS Surabaya.")}
                         </p>
 
                         {/* Action buttons */}
@@ -782,7 +811,7 @@ export function TermsPage() {
                                         className={`w-full text-left py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-between ${
                                             activeSection === sec.id
                                                 ? "text-[var(--tnl-heading)] font-bold"
-                                                : "text-[var(--tnl-body)] hover:bg-black/[0.03] dark:hover:bg-white/[0.04] hover:text-[var(--tnl-heading)]"
+                                                : "text-[var(--tnl-body)] hover:bg-[var(--gsm-bg-elevated)] hover:text-[var(--tnl-heading)]"
                                         }`}
                                         aria-current={activeSection === sec.id ? "location" : undefined}
                                         data-testid={`toc-link-${sec.id}`}
@@ -832,7 +861,7 @@ export function TermsPage() {
                             </p>
                             <Link
                                 to="/contact"
-                                className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-2.5 text-xs font-semibold hover:border-[var(--gsm-emerald)] hover:text-[var(--tnl-body)] transition-colors"
+                                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-[var(--tnl-border)] bg-[var(--tnl-surface)] px-3 py-2.5 text-xs font-semibold hover:border-[var(--gsm-emerald)] hover:text-[var(--tnl-body)] transition-colors"
                             >
                                 <Mail className="h-3.5 w-3.5" />
                                 <span>{isId ? "Hubungi Ruang B-301" : "Contact Room B-301"}</span>
@@ -1072,7 +1101,7 @@ export function TermsPage() {
                                     </>
                                 )}
                             </p>
-                            <div className="legal-note p-5 space-y-2 text-xs bg-black/[0.01] dark:bg-white/[0.02]">
+                            <div className="legal-note p-5 space-y-2 text-xs bg-[var(--tnl-surface)]">
                                 <p className="font-bold text-[var(--tnl-heading)]">Laboratorium Jaringan Telekomunikasi (Ruang B-301)</p>
                                 <p>Departemen Teknik Elektro, FTEIC - Institut Teknologi Sepuluh Nopember (ITS)</p>
                                 <p>Kampus ITS Sukolilo, Surabaya 60111, Jawa Timur, Indonesia</p>
@@ -1084,6 +1113,7 @@ export function TermsPage() {
                     </div>
                 </div>
             </div>
+            {cmsContent.blocks.length ? <BlockRenderer blocks={cmsContent.blocks} /> : null}
         </div>
     );
 }

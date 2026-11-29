@@ -137,20 +137,36 @@ async def withdraw_registration(reg_id: str, request: Request):
     return {"ok": True, "status": "rejected"}
 
 
-@router.get("/registrations/export", dependencies=[Depends(require("registrations:read"))])
-async def export_registrations(event_id: str | None = None, status: str | None = None, request: Request = None):
+async def _load_export_registrations(event_id: str | None, status: str | None) -> tuple[list[dict], list[str]]:
     query: dict = {}
     if event_id:
         query["event_id"] = event_id
     if status in STATUSES:
         query["status"] = status
     regs = await db.registrations.find(query).sort("created_at", 1).to_list(5000)
-    await audit(request, "export", "registrations", None, {"format": "csv", "count": len(regs)})
     keys: list[str] = []
     for r in regs:
         for k in (r.get("data") or {}):
             if k not in keys:
                 keys.append(k)
+    return regs, keys
+
+
+def _export_data_cells(reg: dict, keys: list[str]) -> list:
+    cells = []
+    data = reg.get("data") or {}
+    for k in keys:
+        v = data.get(k, "")
+        cells.append(_formula_safe(
+            (v.get("absolute_url") or v.get("url") or v.get("name") or "") if isinstance(v, dict) else v
+        ))
+    return cells
+
+
+@router.get("/registrations/export", dependencies=[Depends(require("registrations:read"))])
+async def export_registrations(event_id: str | None = None, status: str | None = None, request: Request = None):
+    regs, keys = await _load_export_registrations(event_id, status)
+    await audit(request, "export", "registrations", None, {"format": "csv", "count": len(regs)})
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(["registered_at", "event", "status", "email", "nim", "certificate_code"] +
@@ -160,10 +176,7 @@ async def export_registrations(event_id: str | None = None, status: str | None =
         row = [_formula_safe(when.isoformat() if hasattr(when, "isoformat") else when),
                _formula_safe(r.get("event_title", "")), r.get("status", ""), _formula_safe(r.get("email", "")),
                _formula_safe(r.get("nim", "")), _formula_safe(r.get("certificate_code") or "")]
-        for k in keys:
-            v = (r.get("data") or {}).get(k, "")
-            row.append(_formula_safe((v.get("absolute_url") or v.get("url") or v.get("name") or "")
-                                     if isinstance(v, dict) else v))
+        row.extend(_export_data_cells(r, keys))
         w.writerow(row)
     return Response(content=buf.getvalue(), media_type="text/csv",
                     headers={"Content-Disposition": 'attachment; filename="tnl-registrations.csv"'})
@@ -172,15 +185,10 @@ async def export_registrations(event_id: str | None = None, status: str | None =
 @router.get("/registrations/export-excel", dependencies=[Depends(require("registrations:read"))])
 async def export_registrations_excel(event_id: str | None = None, status: str | None = None, request: Request = None):
     import openpyxl
-    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+    from openpyxl.styles import Font, PatternFill, Alignment
     from openpyxl.utils import get_column_letter
 
-    query: dict = {}
-    if event_id:
-        query["event_id"] = event_id
-    if status in STATUSES:
-        query["status"] = status
-    regs = await db.registrations.find(query).sort("created_at", 1).to_list(5000)
+    regs, keys = await _load_export_registrations(event_id, status)
     await audit(request, "export", "registrations", None, {"format": "xlsx", "count": len(regs)})
 
     wb = openpyxl.Workbook()
@@ -190,12 +198,6 @@ async def export_registrations_excel(event_id: str | None = None, status: str | 
     header_fill = PatternFill(start_color="223027", end_color="223027", fill_type="solid")
     header_font = Font(name="Arial", size=11, bold=True, color="F4F4F0")
     header_align = Alignment(horizontal="center", vertical="center", wrap_text=True)
-
-    keys: list[str] = []
-    for r in regs:
-        for k in (r.get("data") or {}):
-            if k not in keys:
-                keys.append(k)
 
     headers = ["No", "Waktu Daftar", "Event", "Status", "Email", "NRP / NIM", "Certificate Code"] + \
               [k.replace("f_", "").replace("-", " ").title() for k in keys]
@@ -212,12 +214,7 @@ async def export_registrations_excel(event_id: str | None = None, status: str | 
         row = [idx, _formula_safe(when_str), _formula_safe(r.get("event_title", "")), r.get("status", ""),
                _formula_safe(r.get("email", "")), _formula_safe(r.get("nim", "")),
                _formula_safe(r.get("certificate_code") or "")]
-        for k in keys:
-            v = (r.get("data") or {}).get(k, "")
-            if isinstance(v, dict):
-                row.append(_formula_safe(v.get("absolute_url") or v.get("url") or v.get("name") or ""))
-            else:
-                row.append(_formula_safe(v))
+        row.extend(_export_data_cells(r, keys))
         ws.append(row)
 
     for col in ws.columns:

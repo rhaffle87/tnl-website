@@ -4,7 +4,6 @@ Read keys (`scopes: ["read"]`) serve published content; write keys additionally
 publish News and Members for automation scripts. Keys travel in `X-API-Key`.
 """
 
-import hashlib
 import re
 import secrets
 from datetime import datetime, timezone
@@ -14,11 +13,13 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 
 from lib.auth import audit, aware, client_ip, lab_assistant_for_request, require
 from lib.cache import invalidate_public_cache
+from lib.crypto import sha256_hex
 from lib.rate_limit import rate_limit_async
 from lib.practicum_access import public_practicum_doc
 from lib.db import db
 from lib.quality import publish_blockers, run_scan
 from lib.publishing import public_content_projection, sanitize_html
+from lib.slugs import slugify
 from lib.serialize import jsonable
 from models.content import Member, Post
 from models.core import ApiKeyCreate, V1Import, V1_IMPORT_MAX_ITEMS
@@ -29,7 +30,7 @@ WRITE_RESOURCES = {"posts": Post, "members": Member}
 
 
 def hash_key(raw: str) -> str:
-    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+    return sha256_hex(raw)
 
 
 async def audit_api_key(action: str, actor: dict, resource: str,
@@ -65,10 +66,6 @@ def require_scope(scope: str):
             raise HTTPException(status_code=403, detail=f"This API key does not have the “{scope}” scope.")
         return principal
     return dep
-
-
-def slugify(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-") or "item"
 
 
 # ---------------------------------------------------------------- key management (Super Admin)

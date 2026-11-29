@@ -68,14 +68,11 @@ export function ThemePage() {
     if (isLoading || !tokens) return <Spinner label={t("adminLoading")} />;
 
     const colorKeys: (keyof ThemeTokens)[] = [
-        "color_black", "color_tan", "color_tan_text", "color_green", "color_green_hover",
+        "color_tan_text", "color_green_hover",
         "color_surface", "color_border", "color_body",
     ];
     const LABELS: Record<string, string> = {
-        color_black: "Black (headers, footer, hero)",
-        color_tan: "Tan (decoration, large numbers, on dark)",
         color_tan_text: "Darker tan (small text on light backgrounds)",
-        color_green: "Dark green (buttons and links)",
         color_green_hover: "Dark green when hovered",
         color_surface: "Page background",
         color_border: "Lines and borders",
@@ -93,26 +90,26 @@ export function ThemePage() {
     const resetToGsmStandard = () => {
         setDraft({
             ...tokens,
-            primary_color: "#5d3b1f",
-            emerald_color: "#ffbb58",
+            primary_color: "#223027",
+            emerald_color: "#5D8A6B",
             obsidian_color: "#0C100E",
             accent_color: "#A8977B",
             accent_hover_color: "#C2B091",
             gsm_edition_label: "GSM Kabinet Keberlanjutan 2026",
             color_black: "#0C100E",
             color_tan: "#A8977B",
-            color_tan_text: "#7F715C",
-            color_green: "#5d3b1f",
-            color_green_hover: "#4A2E18",
+            color_tan_text: "#6E604B",
+            color_green: "#223027",
+            color_green_hover: "#1A251E",
             color_surface: "#FAF7F2",
-            color_border: "rgba(93, 59, 31, 0.12)",
+            color_border: "rgba(34, 48, 39, 0.12)",
             color_body: "#141A16",
         });
         toast.info(t("adminThemeGsmPresetToast"));
     };
 
-    const activePrimary = tokens.primary_color || "#5d3b1f";
-    const activeEmerald = tokens.emerald_color || "#ffbb58";
+    const activePrimary = tokens.primary_color || "#223027";
+    const activeEmerald = tokens.emerald_color || "#5D8A6B";
     const activeObsidian = tokens.obsidian_color || "#0C100E";
     const activeAccent = tokens.accent_color || "#A8977B";
 
@@ -175,7 +172,7 @@ export function ThemePage() {
                                         type="color"
                                         value={val}
                                         onChange={(e) => setDraft({ ...tokens, [key]: e.target.value })}
-                                        className="h-10 w-14 shrink-0 cursor-pointer rounded border border-gray-300 dark:border-white/20 bg-transparent"
+                                        className="h-10 w-14 shrink-0 cursor-pointer rounded border border-[var(--tnl-border)] bg-transparent"
                                         aria-label={label}
                                         data-testid={`theme-gsm-${key}`}
                                     />
@@ -184,32 +181,47 @@ export function ThemePage() {
                                             <label className="block text-sm font-semibold">{label}</label>
                                             <span className="font-mono text-xs uppercase px-1.5 py-0.5 rounded bg-[var(--tnl-surface-2)] text-[var(--tnl-body)]">{val}</span>
                                         </div>
-                                        <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate mt-0.5">{desc}</p>
+                                        <p className="text-xs text-[var(--tnl-muted)] truncate mt-0.5">{desc}</p>
                                     </div>
                                 </AdminCard>
                             );
                         })}
                     </div>
 
-                    <div className="border-t pt-4 mt-6 border-gray-200 dark:border-white/10">
+                    <div className="border-t pt-4 mt-6 border-[var(--tnl-border)]">
                         <AdminSectionHeader className="mb-3" title={t("adminThemeSupportingTitle")} />
                         <div className="space-y-2">
-                            {colorKeys.map((key) => (
-                                <div key={key} className="flex items-center gap-3">
-                                    <input
-                                        type="color"
-                                        value={String(tokens[key])}
-                                        onChange={(e) => setDraft({ ...tokens, [key]: e.target.value })}
-                                        className="h-8 w-12 shrink-0 cursor-pointer rounded border border-gray-200 dark:border-white/10"
-                                        aria-label={LABELS[key]}
-                                        data-testid={`theme-color-${key}`}
-                                    />
-                                    <div className="min-w-0 flex-1">
-                                        <span className="text-xs font-medium">{LABELS[key]}</span>
-                                        <span className="ml-2 text-[11px] font-mono text-gray-400">{String(tokens[key])}</span>
+                            {colorKeys.map((key) => {
+                                const rawVal = String(tokens[key] ?? "");
+                                const isHex = /^#[0-9a-fA-F]{6}$/.test(rawVal);
+                                return (
+                                    <div key={key} className="flex items-center gap-3">
+                                        {isHex ? (
+                                            <input
+                                                type="color"
+                                                value={rawVal}
+                                                onChange={(e) => setDraft({ ...tokens, [key]: e.target.value })}
+                                                className="h-8 w-12 shrink-0 cursor-pointer rounded border border-[var(--tnl-border)]"
+                                                aria-label={LABELS[key]}
+                                                data-testid={`theme-color-${key}`}
+                                            />
+                                        ) : (
+                                            <input
+                                                type="text"
+                                                value={rawVal}
+                                                onChange={(e) => setDraft({ ...tokens, [key]: e.target.value })}
+                                                className="tnl-field h-8 w-44 shrink-0 px-2 py-1 font-mono text-xs"
+                                                aria-label={LABELS[key]}
+                                                data-testid={`theme-color-${key}`}
+                                            />
+                                        )}
+                                        <div className="min-w-0 flex-1">
+                                            <span className="text-xs font-medium">{LABELS[key]}</span>
+                                            {isHex ? <span className="ml-2 text-xs font-mono text-[var(--tnl-muted)]">{rawVal}</span> : null}
+                                        </div>
                                     </div>
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     </div>
                 </Panel>
@@ -230,11 +242,11 @@ export function ThemePage() {
                                     borderColor: "color-mix(in srgb, var(--gsm-primary) 15%, transparent)",
                                 }}
                             >
-                                <div className="flex items-center justify-between pb-2 border-b border-gray-300/60">
-                                    <span className="text-[11px] font-bold tracking-wider uppercase text-gray-600">Light Mode</span>
+                                <div className="flex items-center justify-between pb-2 border-b border-[var(--tnl-border)]">
+                                    <span className="text-xs font-bold tracking-wider uppercase opacity-80">Light Mode</span>
                                     <span
-                                        className="px-2 py-0.5 rounded-full text-[10px] font-bold"
-                                        style={{ backgroundColor: activeEmerald, color: "#FFFFFF" }}
+                                        className="px-2 py-0.5 rounded-full text-xs font-bold"
+                                        style={{ backgroundColor: activeEmerald, color: "var(--primary-foreground)" }}
                                     >
                                         Live Pulse
                                     </span>
@@ -242,7 +254,7 @@ export function ThemePage() {
                                 <h3 className="text-sm font-extrabold mt-2.5" style={{ color: activePrimary }}>
                                     Laboratorium TNL ITS
                                 </h3>
-                                <p className="text-xs mt-1 text-gray-600 line-clamp-2">
+                                <p className="text-xs mt-1 opacity-80 line-clamp-2">
                                     Pusat keunggulan riset jaringan telekomunikasi & transmisi data generasi masa depan.
                                 </p>
                                 <div className="mt-3.5 flex items-center gap-2">
@@ -251,12 +263,12 @@ export function ThemePage() {
                                         disabled
                                         aria-hidden="true"
                                         className="px-3 py-1.5 rounded-md text-xs font-bold shadow-sm opacity-70"
-                                        style={{ backgroundColor: activePrimary, color: "#FFFFFF" }}
+                                        style={{ backgroundColor: activePrimary, color: "var(--primary-foreground)" }}
                                     >
                                         Eksplorasi Riset
                                     </button>
                                     <span
-                                        className="text-[11px] font-semibold underline underline-offset-2"
+                                        className="text-xs font-semibold underline underline-offset-2"
                                         style={{ color: activeAccent }}
                                     >
                                         Lihat Silabus
@@ -272,19 +284,19 @@ export function ThemePage() {
                                     borderColor: "color-mix(in srgb, var(--gsm-emerald) 25%, transparent)",
                                 }}
                             >
-                                <div className="flex items-center justify-between pb-2 border-b border-white/10">
-                                    <span className="text-[11px] font-bold tracking-wider uppercase text-gray-400">Dark Mode</span>
+                                <div className="flex items-center justify-between pb-2 border-b border-[var(--tnl-inverse-border)]">
+                                    <span className="text-xs font-bold tracking-wider uppercase" style={{ color: "var(--tnl-inverse-muted)" }}>Dark Mode</span>
                                     <span
-                                        className="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                        className="px-2 py-0.5 rounded-full text-xs font-bold"
                                         style={{ backgroundColor: "color-mix(in srgb, var(--gsm-emerald) 20%, transparent)", color: activeEmerald, border: `1px solid ${activeEmerald}40` }}
                                     >
                                         Active Node
                                     </span>
                                 </div>
-                                <h3 className="text-sm font-extrabold mt-2.5 text-white">
+                                <h3 className="text-sm font-extrabold mt-2.5" style={{ color: "var(--tnl-inverse-foreground)" }}>
                                     Laboratorium TNL ITS
                                 </h3>
-                                <p className="text-xs mt-1 text-gray-400 line-clamp-2">
+                                <p className="text-xs mt-1 line-clamp-2" style={{ color: "var(--tnl-inverse-muted)" }}>
                                     Pusat keunggulan riset jaringan telekomunikasi & transmisi data generasi masa depan.
                                 </p>
                                 <div className="mt-3.5 flex items-center gap-2">

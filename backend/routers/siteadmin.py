@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from lib.auth import allowed, audit, principal, require
 from lib.cache import invalidate_public_cache
 from lib.db import db
+from lib.slugs import slugify
 from lib.quality import publish_blockers, run_scan
 from lib.publishing import (
     admin_document, editorial_document, public_page_projection, replace_editorial,
@@ -20,7 +21,7 @@ from lib.serialize import jsonable
 from lib.settings import get_settings, invalidate_settings_cache
 from models.content import PageDoc
 from models.core import BlockAdd, BlockPatch, PagePatch, PageUpsert, ReorderIn, SettingsUpdate, ThemeTokens
-from routers.content import PRIVATE_FIELDS
+from routers.content import PRIVATE_FIELDS, REVIEW_RESOURCES, needs_review_query
 
 router = APIRouter(prefix="/admin", tags=["pages-settings"])
 
@@ -35,10 +36,6 @@ async def _get_page(page_id: str) -> dict:
     view = admin_document(page)
     view["_cms_version"] = page.get("_cms_version")
     return view
-
-
-def slugify(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-") or "page"
 
 
 async def _save_page(page: dict, request: Request, *, publish: bool = False, unpublish: bool = False) -> dict:
@@ -88,7 +85,7 @@ async def preview_page(page_id: str, response: Response):
 
 @router.post("/pages", status_code=201, dependencies=[Depends(require("pages:edit"))])
 async def create_page(payload: PageUpsert, request: Request):
-    slug = slugify(payload.slug or payload.title)
+    slug = slugify(payload.slug or payload.title, fallback="page")
     if await db.pages.find_one({"slug": slug}):
         raise HTTPException(status_code=409, detail="A page with this web address already exists.")
     page = PageDoc(slug=slug, title=payload.title, title_id=payload.title_id, status="draft").model_dump()
@@ -294,6 +291,10 @@ async def admin_settings():
 @router.put("/settings", dependencies=[Depends(require("settings:write"))])
 async def update_settings(payload: SettingsUpdate, request: Request):
     patch = payload.model_dump(exclude_unset=True)
+    if "theme_tokens" in patch:
+        if patch["theme_tokens"] is None:
+            raise HTTPException(status_code=422, detail="Theme tokens cannot be null.")
+        patch["theme.draft"] = patch.pop("theme_tokens")
     if "analytics_snippet" in patch and patch["analytics_snippet"]:
         patch["analytics_snippet"] = patch["analytics_snippet"][:4000]
     if patch.get("announcement"):
@@ -335,13 +336,15 @@ def theme_contrast_report(t: dict) -> list[dict]:
     obsidian = t.get("obsidian_color") or t.get("color_black") or "#0C100E"
     emerald = t.get("emerald_color") or "#5D8A6B"
     accent_ink = "#111613"
+    surface = t.get("color_surface") or "#ffffff"
 
     checks = [
-        ("Body text on page surface", t.get("color_body"), t.get("color_surface"), 4.5),
+        ("Body text on page surface", t.get("color_body"), surface, 4.5),
         ("Primary action on white", primary, "#ffffff", 4.5),
-        ("Small tan text on white", t.get("color_tan_text"), "#ffffff", 4.5),
+        ("Small tan text on page surface", t.get("color_tan_text"), surface, 4.5),
         ("White text on obsidian canvas", "#ffffff", obsidian, 4.5),
         ("Accent text on button (WCAG AA)", accent_ink, accent, 4.5),
+        ("Accent on dark card surface", accent, "#292d2b", 4.5),
         ("Accent on dark canvas", accent, obsidian, 3.0),
         ("Emerald accent on dark canvas", emerald, obsidian, 3.0),
         ("White text on primary button", "#ffffff", primary, 4.5),
@@ -491,14 +494,15 @@ async def dashboard():
     from lib.dates import today_iso
     today = today_iso()
     open_events = 0
+    from lib.registration_dates import registration_close_date
     for ev in await db.events.find({"status": "published"}).to_list(200):
-        close = ev.get("reg_close_date")
+        close = registration_close_date(ev)
         open_d = ev.get("reg_open_date")
         if open_d and open_d <= today and (not close or close >= today):
             open_events += 1
     needs_review = 0
-    for coll in ("posts", "members", "events", "activities", "projects", "publications", "partners", "practicum", "pages"):
-        needs_review += await db[coll].count_documents({"$or": [{"needs_review": True}, {"draft.needs_review": True}]})
+    for coll in REVIEW_RESOURCES:
+        needs_review += await db[coll].count_documents(needs_review_query())
     return {
         "posts": await db.posts.count_documents({}),
         "published_posts": await db.posts.count_documents({"status": "published"}),

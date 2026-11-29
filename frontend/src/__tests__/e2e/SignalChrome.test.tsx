@@ -99,7 +99,7 @@ describe("Signal Editorial chrome", () => {
   });
 
   it("keeps the activity deep links and updates current-page state when navigating", async () => {
-    renderWithProviders(<SiteHeader />, { route: "/activity?tab=practicum" });
+    renderWithProviders(<SiteHeader />, { route: "/activity?tab=training" });
     await userEvent.click(screen.getByTestId("mobile-menu-button"));
     const activity = screen.getByRole("group", { name: "Activity" });
     expect(within(activity).getByTestId("mobile-nav-training-link")).toHaveAttribute("aria-current", "page");
@@ -109,6 +109,14 @@ describe("Signal Editorial chrome", () => {
     await userEvent.click(screen.getByTestId("mobile-nav-rd-link"));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByTestId("nav-rd-link")).toHaveAttribute("aria-current", "page");
+  });
+
+  it("marks the default research tab current on a bare activity route", async () => {
+    renderWithProviders(<SiteHeader />, { route: "/activity" });
+    await userEvent.click(screen.getByTestId("mobile-menu-button"));
+    const activity = screen.getByRole("group", { name: "Activity" });
+    expect(within(activity).getByTestId("mobile-nav-rd-link")).toHaveAttribute("aria-current", "page");
+    expect(within(activity).getByTestId("mobile-nav-training-link")).not.toHaveAttribute("aria-current");
   });
 
   it("displays the CMS identity and switches its bilingual title", async () => {
@@ -225,7 +233,23 @@ describe("Signal Editorial chrome", () => {
     expect(wordmark).toHaveAttribute("aria-hidden", "true");
     expect(wordmark.querySelector(".signal-footer-wordmark-text")).toHaveTextContent("Signal Research Studio");
     expect(wordmark.querySelector(".signal-footer-wordmark-meta")).toHaveTextContent("Surabaya");
+    expect(wordmark.querySelector(".signal-footer-status-dot")).not.toBeNull();
+    expect(wordmark.querySelector(".signal-footer-wordmark-meta")).toHaveTextContent(/WIB|UTC\+7/);
+    for (const icon of Array.from(footer.querySelectorAll("nav a svg"))) {
+      expect(icon).toHaveAttribute("aria-hidden", "true");
+    }
     expect(footer.querySelectorAll("h2")).toHaveLength(1);
     expect(footer.querySelectorAll("h3")).toHaveLength(3);
+  });
+
+  it("toggles header compact scrolled state when the window scrolls past 24px", () => {
+    Object.defineProperty(window, "scrollY", { value: 0, writable: true, configurable: true });
+    renderWithProviders(<SiteHeader />);
+    const header = screen.getByTestId("site-header");
+    expect(header).not.toHaveAttribute("data-scrolled");
+
+    Object.defineProperty(window, "scrollY", { value: 64, writable: true, configurable: true });
+    fireEvent(window, new Event("scroll"));
+    expect(header).toHaveAttribute("data-scrolled", "true");
   });
 });

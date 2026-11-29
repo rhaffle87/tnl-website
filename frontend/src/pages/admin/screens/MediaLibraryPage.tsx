@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Upload } from "lucide-react";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { AdminErrorBanner, AdminPageHeader, AdminSectionHeader, ConfirmButton, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminErrorBanner, AdminPageHeader, AdminSectionHeader, AdminSelect, ConfirmButton, Panel, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
 import type { MediaAsset } from "@/lib/types/types";
 
@@ -16,10 +16,18 @@ export function MediaLibrary() {
     const [file, setFile] = useState<File | null>(null);
     const [videoUrl, setVideoUrl] = useState("");
     const [search, setSearch] = useState("");
+    const [filterFolder, setFilterFolder] = useState("all");
+    const [offset, setOffset] = useState(0);
+    const limit = 48;
 
     const { data, isLoading, error, refetch } = useQuery({
-        queryKey: ["admin", "media", search],
-        queryFn: () => apiGet<{ items: MediaAsset[]; folders: string[] }>(`/admin/media${search ? `?q=${encodeURIComponent(search)}` : ""}`),
+        queryKey: ["admin", "media", search, filterFolder, offset],
+        queryFn: () => {
+            const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+            if (search.trim()) params.set("q", search.trim());
+            if (filterFolder !== "all") params.set("folder", filterFolder);
+            return apiGet<{ items: MediaAsset[]; folders: string[]; total: number; limit: number; offset: number }>(`/admin/media?${params.toString()}`);
+        },
         retry: false,
     });
 
@@ -66,6 +74,8 @@ export function MediaLibrary() {
     });
 
     const items = data?.items ?? [];
+    const folders = (data?.folders ?? []).filter((value) => value !== "test");
+    const total = data?.total ?? items.length;
 
     return (
         <div data-testid="media-library-page">
@@ -94,7 +104,32 @@ export function MediaLibrary() {
                 </div>
             </Panel>
 
-            <input type="search" className="tnl-field mb-4 sm:max-w-sm" placeholder={t("adminMediaLibSearchPlaceholder")} value={search} onChange={(e) => setSearch(e.target.value)} aria-label={t("adminMediaLibSearchLabel")} data-testid="media-search-input" />
+            <div className="mb-4 flex flex-wrap items-center gap-3">
+                <input
+                    type="search"
+                    className="tnl-field sm:max-w-sm"
+                    placeholder={t("adminMediaLibSearchPlaceholder")}
+                    value={search}
+                    onChange={(e) => {
+                        setSearch(e.target.value);
+                        setOffset(0);
+                    }}
+                    aria-label={t("adminMediaLibSearchLabel")}
+                    data-testid="media-search-input"
+                />
+                <AdminSelect
+                    value={filterFolder}
+                    onChange={(e) => {
+                        setFilterFolder(e.target.value);
+                        setOffset(0);
+                    }}
+                    aria-label={t("adminFolder")}
+                    data-testid="media-folder-filter"
+                >
+                    <option value="all">{t("adminMediaFolderAll")}</option>
+                    {folders.map((value) => <option key={value} value={value}>{value}</option>)}
+                </AdminSelect>
+            </div>
 
             {error ? (
                 <AdminErrorBanner
@@ -123,7 +158,7 @@ export function MediaLibrary() {
                                 {t("adminMediaLibUsedIn").replace("{count}", String(asset.used_in ?? 0))}
                             </p>
                             <input
-                                className="tnl-field mt-2 h-10 text-sm"
+                                className="tnl-field mt-2 h-10 min-h-[40px] text-sm"
                                 defaultValue={asset.alt}
                                 onBlur={(e) => {
                                     if (e.target.value !== asset.alt) {
@@ -162,6 +197,21 @@ export function MediaLibrary() {
                     ))}
                 </div>
             )}
+            {!error && !isLoading && total > limit ? (
+                <div className="mt-5 flex items-center justify-between gap-3">
+                    <span className="text-xs text-[var(--tnl-body)]">
+                        {offset + 1}-{Math.min(offset + items.length, total)} / {total}
+                    </span>
+                    <div className="flex gap-2">
+                        <button type="button" className="tnl-btn tnl-btn-outline min-h-[40px] text-xs" disabled={offset === 0} onClick={() => setOffset((value) => Math.max(0, value - limit))}>
+                            Previous
+                        </button>
+                        <button type="button" className="tnl-btn tnl-btn-outline min-h-[40px] text-xs" disabled={offset + limit >= total} onClick={() => setOffset((value) => value + limit)}>
+                            Next
+                        </button>
+                    </div>
+                </div>
+            ) : null}
         </div>
     );
 }

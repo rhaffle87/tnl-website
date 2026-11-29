@@ -81,7 +81,7 @@ describe("Activity editorial collection", () => {
   });
   it.each(["rd", "practicum", "events", "assistant", "training", "unknown"])("supports direct ?tab=%s entry without lower tabs", (key) => {
     renderWithProviders(<ActivityPage />, { route: `/activity?tab=${key}` });
-    const active = key === "training" ? "events" : key === "unknown" ? "rd" : key;
+    const active = key === "training" ? "practicum" : key === "unknown" ? "rd" : key;
     expect(screen.getByTestId(`activity-panel-${active}`)).toHaveAttribute("aria-label");
     expect(screen.queryByRole("tab")).not.toBeInTheDocument();
   });

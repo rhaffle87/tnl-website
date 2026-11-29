@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
 import {
     Building2,
@@ -16,8 +17,11 @@ import {
 } from "lucide-react";
 import { apiPost, ApiError } from "@/lib/api/api";
 import { useLocale } from "@/lib/i18n/i18n";
-import { useSettings } from "@/lib/api/hooks";
+import { usePage, useSettings } from "@/lib/api/hooks";
 import { getContactMapLinks } from "@/lib/utils/contact-map";
+import { parseInstagram } from "@/lib/utils/instagram";
+import { handleSpotlightPointerMove } from "@/components/site/SpotlightCard";
+import { EASE_OUT_EXPO, SPRING_MICRO } from "@/lib/motion/presets";
 import "./editorial-content.css";
 
 interface ContactResponse {
@@ -34,9 +38,18 @@ const TOPIC_PILLS = [
 
 export default function ContactPage() {
     const { locale } = useLocale();
+    const reducedMotion = useReducedMotion();
     const { data: settings } = useSettings();
+    const { data: contactPage } = usePage("contact");
     const isId = locale === "id";
     const mapLinks = getContactMapLinks(settings?.contact?.maps_url);
+    const heroProps = contactPage?.blocks.find((block) => !block.hidden && block.type === "inner_hero")?.props;
+    const mapProps = contactPage?.blocks.find((block) => !block.hidden && block.type === "map")?.props;
+    const pageTitle = isId ? heroProps?.title_id ?? heroProps?.title : heroProps?.title ?? heroProps?.title_id;
+    const pageDescription = isId
+        ? heroProps?.description_id ?? heroProps?.description
+        : heroProps?.description ?? heroProps?.description_id;
+    const mapLabel = typeof mapProps?.label === "string" ? mapProps.label : "";
 
     // Form state
     const [name, setName] = useState("");
@@ -76,10 +89,12 @@ export default function ContactPage() {
     const [copiedAddress, setCopiedAddress] = useState(false);
     const [copiedEmail, setCopiedEmail] = useState(false);
 
-    const fullAddress = "Gedung B, Ruang B-301, Departemen Teknik Elektro, FTEIC, Institut Teknologi Sepuluh Nopember (ITS), Keputih, Sukolilo, Surabaya 60111";
+    const fullAddress = (isId ? settings?.contact?.address_id : settings?.contact?.address)?.trim() ||
+        "Gedung B, Ruang B-301, Departemen Teknik Elektro, FTEIC, Institut Teknologi Sepuluh Nopember (ITS), Keputih, Sukolilo, Surabaya 60111";
     const officialEmail = settings?.contact?.email || "telconnetlab@gmail.com";
-    const igHandle = settings?.social?.instagram || "@tnlab_its";
-    const igUrl = `https://www.instagram.com/${igHandle.replace("@", "")}/`;
+    const instagram = parseInstagram(settings?.social?.instagram, "tnlab_its");
+    const igUrl = instagram?.url ?? "https://www.instagram.com/tnlab_its/";
+    const igHandle = instagram?.handle ?? "@tnlab_its";
 
     const handleCopyAddress = async () => {
         try {
@@ -177,7 +192,7 @@ export default function ContactPage() {
     };
 
     return (
-        <div data-testid="contact-page" className="editorial-content editorial-contact min-h-screen">
+        <div data-testid="contact-page" className="editorial-content editorial-contact min-h-svh">
             {/* 1. Compact Technical Inner Hero */}
             <header className="editorial-contact-masthead py-12 md:py-16">
                 <div className="tnl-container relative z-10">
@@ -186,12 +201,12 @@ export default function ContactPage() {
                             <span>ROOM B-301 · SURABAYA</span>
                         </div>
                         <h1 className="editorial-contact-title">
-                            {isId ? "Hubungi Kami" : "Contact the Lab"}
+                            {(typeof pageTitle === "string" && pageTitle.trim()) || (isId ? "Hubungi Kami" : "Contact the Lab")}
                         </h1>
                         <p className="editorial-contact-intro">
-                            {isId
+                            {(typeof pageDescription === "string" && pageDescription.trim()) || (isId
                                 ? "Hubungi Laboratorium Jaringan Telekomunikasi ITS untuk kolaborasi riset, kemitraan industri, program pelatihan, praktikum, atau pertanyaan umum seputar fasilitas laboratorium kami."
-                                : "Reach out to the Telecommunication Network Laboratory at ITS for research collaborations, industry partnerships, training programmes, laboratory practicums, or general inquiries."}
+                                : "Reach out to the Telecommunication Network Laboratory at ITS for research collaborations, industry partnerships, training programmes, laboratory practicums, or general inquiries.")}
                         </p>
 
                         {/* Quick Info Strip */}
@@ -219,13 +234,13 @@ export default function ContactPage() {
                     {/* Left Column (5 Cols): Direct Channels & Lab Desk Cards */}
                     <div className="editorial-contact-directory">
                         {/* Card 1: Laboratory Address */}
-                        <div className="tnl-card tnl-scroll-reveal overflow-hidden flex flex-col" data-testid="contact-address-card">
+                        <div className="tnl-card tnl-card-spotlight tnl-scroll-reveal overflow-hidden flex flex-col" onPointerMove={handleSpotlightPointerMove} data-testid="contact-address-card">
                             <div className="tnl-card-header flex items-center justify-between">
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--tnl-tan-text)]">
                                     {isId ? "LOKASI LABORATORIUM" : "LABORATORY LOCATION"}
                                 </span>
                                 {mapLinks.coordinatesLabel && (
-                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--gsm-border-input)] bg-[var(--gsm-bg-surface)] px-2.5 py-0.5 text-xs font-mono text-[var(--gsm-emerald)]">
+                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--gsm-border-input)] bg-[var(--gsm-bg-surface)] px-2.5 py-0.5 text-xs font-mono text-[var(--tnl-emerald-text)]">
                                         <MapPin className="h-3 w-3" aria-hidden="true" />
                                         <span>{mapLinks.coordinatesLabel}</span>
                                     </span>
@@ -237,9 +252,8 @@ export default function ContactPage() {
                                     <h2 className="tnl-h3 font-bold tracking-tight text-[var(--foreground)]">
                                         Gedung B, Ruang B-301
                                     </h2>
-                                    <address className="mt-2 text-sm leading-relaxed text-[var(--tnl-body)] not-italic">
-                                        Departemen Teknik Elektro, Fakultas Teknologi Elektro dan Informatika Cerdas (FTEIC),
-                                        Institut Teknologi Sepuluh Nopember (ITS), Keputih, Sukolilo, Surabaya 60111
+                                    <address className="mt-2 text-sm leading-relaxed text-[var(--tnl-body)] not-italic" data-testid="contact-full-address">
+                                        {fullAddress}
                                     </address>
                                 </div>
 
@@ -247,19 +261,19 @@ export default function ContactPage() {
                                     <button
                                         type="button"
                                         onClick={handleCopyAddress}
-                                        className="tnl-btn tnl-btn-outline h-9 min-h-[36px] px-3.5 text-xs font-semibold"
+                                        className="tnl-btn tnl-btn-outline min-h-[44px] px-3.5 text-xs font-semibold"
                                         data-testid="copy-address-button"
                                     >
                                         {copiedAddress ? (
                                             <>
-                                                <Check className="h-3.5 w-3.5 text-[var(--gsm-emerald)]" aria-hidden="true" />
-                                                <span className="text-[var(--gsm-emerald)]">
+                                                <Check className="editorial-copy-icon h-3.5 w-3.5 text-[var(--tnl-emerald-text)]" aria-hidden="true" />
+                                                <span className="text-[var(--tnl-emerald-text)]">
                                                     {isId ? "Alamat Tersalin!" : "Address Copied!"}
                                                 </span>
                                             </>
                                         ) : (
                                             <>
-                                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                                <Copy className="editorial-copy-icon h-3.5 w-3.5" aria-hidden="true" />
                                                 <span>{isId ? "Salin Alamat Lengkap" : "Copy Full Address"}</span>
                                             </>
                                         )}
@@ -269,7 +283,7 @@ export default function ContactPage() {
                         </div>
 
                         {/* Card 2: Email & Official Channels */}
-                        <div className="tnl-card tnl-scroll-reveal overflow-hidden flex flex-col" data-testid="contact-channels-card">
+                        <div className="tnl-card tnl-card-spotlight tnl-scroll-reveal overflow-hidden flex flex-col" onPointerMove={handleSpotlightPointerMove} data-testid="contact-channels-card">
                             <div className="tnl-card-header flex items-center justify-between">
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--tnl-tan-text)]">
                                     {isId ? "KANAL RESMI & KORESPONDENSI" : "OFFICIAL CHANNELS"}
@@ -302,17 +316,17 @@ export default function ContactPage() {
                                         type="button"
                                         onClick={handleCopyEmail}
                                         aria-label={isId ? "Salin email" : "Copy email"}
-                                        className="tnl-btn tnl-btn-outline h-9 min-h-[36px] px-3 text-xs font-semibold"
+                                        className="tnl-btn tnl-btn-outline min-h-[44px] px-3 text-xs font-semibold"
                                         data-testid="copy-email-button"
                                     >
                                         {copiedEmail ? (
                                             <>
-                                                <Check className="h-3.5 w-3.5 text-[var(--gsm-emerald)]" />
-                                                <span className="text-[var(--gsm-emerald)]">{isId ? "Tersalin" : "Copied"}</span>
+                                                <Check className="editorial-copy-icon h-3.5 w-3.5 text-[var(--tnl-emerald-text)]" aria-hidden="true" />
+                                                <span className="text-[var(--tnl-emerald-text)]">{isId ? "Tersalin" : "Copied"}</span>
                                             </>
                                         ) : (
                                             <>
-                                                <Copy className="h-3.5 w-3.5" />
+                                                <Copy className="editorial-copy-icon h-3.5 w-3.5" aria-hidden="true" />
                                                 <span>{isId ? "Salin" : "Copy"}</span>
                                             </>
                                         )}
@@ -337,7 +351,7 @@ export default function ContactPage() {
                                         href={igUrl}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="tnl-btn tnl-btn-outline h-9 min-h-[36px] px-3 text-xs font-semibold"
+                                        className="tnl-btn tnl-btn-outline min-h-[44px] px-3 text-xs font-semibold"
                                         data-testid="official-instagram-link"
                                     >
                                         <span>{isId ? "Buka" : "Open"}</span>
@@ -348,13 +362,13 @@ export default function ContactPage() {
                         </div>
 
                         {/* Card 3: Operational Hours & Quick Links — flex-1 to equalize column height */}
-                        <div className="tnl-card tnl-scroll-reveal overflow-hidden flex flex-col flex-1 justify-between" data-testid="contact-hours-card">
+                        <div className="tnl-card tnl-card-spotlight tnl-scroll-reveal overflow-hidden flex flex-col flex-1 justify-between" onPointerMove={handleSpotlightPointerMove} data-testid="contact-hours-card">
                             <div>
                                 <div className="tnl-card-header flex items-center justify-between">
                                     <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--tnl-tan-text)]">
                                         {isId ? "JAM OPERASIONAL & LAYANAN" : "OPERATING HOURS & DESK"}
                                     </span>
-                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--gsm-border-input)] bg-[var(--gsm-bg-surface)] px-2.5 py-0.5 text-xs font-mono font-semibold text-[var(--gsm-emerald)]">
+                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--gsm-border-input)] bg-[var(--gsm-bg-surface)] px-2.5 py-0.5 text-xs font-mono font-semibold text-[var(--tnl-emerald-text)]">
                                         <span className="h-1.5 w-1.5 rounded-full bg-[var(--gsm-emerald)]" />
                                         <span>WIB · UTC+7</span>
                                     </span>
@@ -390,21 +404,21 @@ export default function ContactPage() {
                                     <div className="flex flex-wrap gap-2 text-xs">
                                         <Link
                                             to="/open-house"
-                                            className="tnl-btn tnl-btn-outline h-9 min-h-[36px] px-3 text-xs font-semibold"
+                                            className="tnl-btn tnl-btn-outline min-h-[44px] px-3 text-xs font-semibold"
                                         >
                                             <span>Open House</span>
                                             <ArrowUpRight className="h-3 w-3" />
                                         </Link>
                                         <Link
                                             to="/activity"
-                                            className="tnl-btn tnl-btn-outline h-9 min-h-[36px] px-3 text-xs font-semibold"
+                                            className="tnl-btn tnl-btn-outline min-h-[44px] px-3 text-xs font-semibold"
                                         >
                                             <span>{isId ? "Kegiatan & Riset" : "Activities & Research"}</span>
                                             <ArrowUpRight className="h-3 w-3" />
                                         </Link>
                                         <Link
                                             to="/verify"
-                                            className="tnl-btn tnl-btn-outline h-9 min-h-[36px] px-3 text-xs font-semibold"
+                                            className="tnl-btn tnl-btn-outline min-h-[44px] px-3 text-xs font-semibold"
                                         >
                                             <span>{isId ? "Verifikasi Sertifikat" : "Verify Certificate"}</span>
                                             <ArrowUpRight className="h-3 w-3" />
@@ -417,10 +431,10 @@ export default function ContactPage() {
 
                     {/* Right Column (7 Cols): Revamped Message Form Card */}
                     <div className="editorial-contact-compose">
-                        <div className="tnl-card tnl-scroll-reveal overflow-hidden flex flex-col h-full" data-testid="contact-form-container">
+                        <div className="tnl-card tnl-card-spotlight tnl-scroll-reveal overflow-hidden flex flex-col h-full" onPointerMove={handleSpotlightPointerMove} data-testid="contact-form-container">
                             {/* Header Strip */}
                             <div className="tnl-card-header">
-                                <div className="inline-flex items-center gap-2 text-xs font-mono font-bold tracking-wider text-[var(--gsm-emerald)] uppercase">
+                                <div className="inline-flex items-center gap-2 text-xs font-mono font-bold tracking-wider text-[var(--tnl-emerald-text)] uppercase">
                                     <Send className="h-3.5 w-3.5" aria-hidden="true" />
                                     <span>{isId ? "FORMULIR PESAN RESMI" : "OFFICIAL DIRECT INQUIRY"}</span>
                                 </div>
@@ -451,27 +465,42 @@ export default function ContactPage() {
                                                         type="button"
                                                         onClick={() => handleSelectPill(pill)}
                                                         aria-pressed={isSelected}
-                                                        className={`inline-flex min-h-[36px] items-center rounded-full px-3.5 py-1.5 text-xs transition-all ${
+                                                        data-motion-pill={!reducedMotion ? "true" : undefined}
+                                                        className={`relative overflow-hidden inline-flex min-h-[36px] items-center rounded-full px-3.5 py-1.5 text-xs transition-all ${
                                                             isSelected
                                                                 ? "bg-[var(--gsm-primary)] text-white border border-[var(--gsm-primary)] dark:bg-[var(--gsm-accent)] dark:text-[var(--gsm-accent-ink)] dark:border-[var(--gsm-accent)] font-semibold"
                                                                 : "border border-[var(--gsm-border-input)] bg-[var(--gsm-bg-surface)] dark:bg-[var(--gsm-bg-recessed)] text-[var(--foreground)] hover:border-[var(--gsm-primary)] dark:hover:border-[var(--gsm-accent)] font-medium"
                                                         }`}
                                                         data-testid={`topic-pill-${pill.id}`}
                                                     >
-                                                        {label}
+                                                        {!reducedMotion && isSelected ? (
+                                                            <m.span
+                                                                layoutId="contact-topic-active-pill"
+                                                                className="editorial-topic-pill-bg"
+                                                                aria-hidden="true"
+                                                                transition={SPRING_MICRO}
+                                                            />
+                                                        ) : null}
+                                                        <span className="relative z-10">{label}</span>
                                                     </button>
                                                 );
                                             })}
                                         </div>
                                     </div>
 
+                                    <AnimatePresence mode="wait" initial={false}>
                                     {done ? (
-                                        <div
-                                            className="rounded-2xl border border-[var(--gsm-emerald)] bg-[var(--gsm-bg-elevated)] p-8 text-center space-y-4 animate-fade-in my-auto"
+                                        <m.div
+                                            key="contact-success"
+                                            initial={reducedMotion ? false : { opacity: 0, y: 10 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
+                                            transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+                                            className="rounded-2xl border border-[var(--gsm-emerald)] bg-[var(--gsm-bg-elevated)] p-8 text-center space-y-4 my-auto"
                                             data-testid="contact-form-success"
                                             role="status"
                                         >
-                                            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--gsm-bg-recessed)] text-[var(--gsm-emerald)]">
+                                            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--gsm-bg-recessed)] text-[var(--tnl-emerald-text)]">
                                                 <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
                                             </div>
                                             <div>
@@ -492,9 +521,19 @@ export default function ContactPage() {
                                             >
                                                 <span>{isId ? "Kirim Pesan Lain" : "Send Another Message"}</span>
                                             </button>
-                                        </div>
+                                        </m.div>
                                     ) : (
-                                        <form onSubmit={onSubmit} className="space-y-4" noValidate data-testid="contact-form">
+                                        <m.form
+                                            key="contact-form"
+                                            initial={reducedMotion ? false : { opacity: 0, y: 10 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
+                                            transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+                                            onSubmit={onSubmit}
+                                            className="space-y-4"
+                                            noValidate
+                                            data-testid="contact-form"
+                                        >
                                             {/* Honeypot */}
                                             <div className="hidden" aria-hidden="true">
                                                 <label htmlFor="company_website">Company website</label>
@@ -699,8 +738,9 @@ export default function ContactPage() {
                                                     </>
                                                 )}
                                             </button>
-                                        </form>
+                                        </m.form>
                                     )}
+                                    </AnimatePresence>
                                 </div>
                             </div>
                         </div>
@@ -709,18 +749,18 @@ export default function ContactPage() {
 
                 {/* 3. Interactive Laboratory Map Section (Full-Width) */}
                 <section className="mt-14" data-testid="contact-map-section">
-                    <div className="tnl-card tnl-scroll-reveal overflow-hidden p-0">
+                    <div className="tnl-card tnl-card-spotlight tnl-scroll-reveal overflow-hidden p-0" onPointerMove={handleSpotlightPointerMove}>
                         {/* Map Header */}
                         <div className="tnl-card-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div>
-                                <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--gsm-emerald)]">
+                                <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--tnl-emerald-text)]">
                                     INTERACTIVE LOCATION · GEDUNG B, B-301
                                 </span>
                                 <h3 className="tnl-h3 font-bold tracking-tight text-[var(--foreground)] mt-0.5">
                                     {isId ? "Kunjungi Ruang B-301" : "Visit Room B-301"}
                                 </h3>
                                 <p className="text-xs text-[var(--tnl-body)] mt-0.5">
-                                    Lantai 3, Gedung B Departemen Teknik Elektro FTEIC ITS Surabaya
+                                    {mapLabel || "Lantai 3, Gedung B Departemen Teknik Elektro FTEIC ITS Surabaya"}
                                 </p>
                             </div>
 

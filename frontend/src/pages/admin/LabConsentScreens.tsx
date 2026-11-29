@@ -8,7 +8,8 @@ import { useAdminT } from "@/lib/i18n/admin-i18n";
 import { apiDelete, apiGet, apiPost } from "@/lib/api/api";
 import { AdminCard, AdminPageHeader, AdminStatusBadge, AdminSwitch, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
-import type { CrossrefHit, CrossrefSearch, ImportResult, LabPhotoSlot, LabPhotoSlots } from "@/lib/types/types";
+import type { CrossrefHit, CrossrefSearch, ImportResult, LabPhotoSlot, LabPhotoSlots, MediaAsset } from "@/lib/types/types";
+import { MediaPickerModal } from "@/components/admin/media/MediaPickerModal";
 
 // Small local form primitives: AdminUI exports a value/onChange Field, these wrap arbitrary
 // controls (file inputs, numeric boxes) so the labels stay consistent with the rest of the CMS.
@@ -35,11 +36,13 @@ function EmptyRow({ colSpan, label }: { colSpan: number; label: string }) {
 function SlotCard({ slot, onChanged }: { slot: LabPhotoSlot; onChanged: () => void }) {
     const t = useAdminT();
     const [file, setFile] = useState<File | null>(null);
+    const [selectedMedia, setSelectedMedia] = useState<MediaAsset | null>(null);
     const [alt, setAlt] = useState("");
     const [busy, setBusy] = useState(false);
+    const [pickerOpen, setPickerOpen] = useState(false);
 
     const upload = async () => {
-        if (!file) {
+        if (!file && !selectedMedia) {
             toast.error(t("adminPagesChoosePhoto"));
             return;
         }
@@ -49,7 +52,8 @@ function SlotCard({ slot, onChanged }: { slot: LabPhotoSlot; onChanged: () => vo
         }
         setBusy(true);
         const body = new FormData();
-        body.append("file", file);
+        if (file) body.append("file", file);
+        if (selectedMedia) body.append("media_id", selectedMedia.id);
         body.append("alt", alt.trim());
         const res = await fetch(`/api/admin/lab-photos/${slot.id}`, { method: "POST", body });
         setBusy(false);
@@ -59,6 +63,7 @@ function SlotCard({ slot, onChanged }: { slot: LabPhotoSlot; onChanged: () => vo
             return;
         }
         setFile(null);
+        setSelectedMedia(null);
         setAlt("");
         onChanged();
         toast.success(`${slot.label} ${t("adminPagesPhotoUploadedSuffix")}`);
@@ -106,21 +111,30 @@ function SlotCard({ slot, onChanged }: { slot: LabPhotoSlot; onChanged: () => vo
             </div>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1.4fr_auto] sm:items-end">
-                <Labelled label={t("adminPagesPhoto")}>
-                    <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                        className="w-full text-sm"
-                        data-testid={`lab-photo-file-${slot.id}`}
-                    />
+                    <Labelled label={t("adminPagesPhoto")}>
+                        <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                            className="w-full text-sm"
+                            data-testid={`lab-photo-file-${slot.id}`}
+                        />
+                        <button
+                            type="button"
+                            onClick={() => setPickerOpen(true)}
+                            className="tnl-btn tnl-btn-outline mt-2 h-10 min-h-[40px] w-full text-sm"
+                            data-testid={`lab-photo-library-${slot.id}`}
+                        >
+                            {selectedMedia ? selectedMedia.filename : t("adminMediaBrowseLibrary")}
+                        </button>
+                        {selectedMedia ? <p className="mt-1 text-xs text-[var(--tnl-body)]">{selectedMedia.alt}</p> : null}
                 </Labelled>
                 <Labelled label={t("adminPagesPhotoDescriptionLabel")}>
                     <input
                         value={alt}
                         onChange={(e) => setAlt(e.target.value)}
                         placeholder={t("adminPagesPhotoPlaceholder")}
-                        className="w-full rounded-lg border px-3 py-2 text-sm"
+                        className="tnl-field h-10 min-h-[40px] text-sm"
                         data-testid={`lab-photo-alt-${slot.id}`}
                     />
                 </Labelled>
@@ -129,7 +143,7 @@ function SlotCard({ slot, onChanged }: { slot: LabPhotoSlot; onChanged: () => vo
                         type="button"
                         onClick={() => void upload()}
                         disabled={busy}
-                        className="inline-flex items-center gap-2 rounded-lg bg-[var(--tnl-green)] px-3 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                        className="tnl-btn tnl-btn-primary h-10 min-h-[40px] text-sm disabled:opacity-60"
                         data-testid={`lab-photo-upload-${slot.id}`}
                     >
                         {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Camera className="h-4 w-4" aria-hidden="true" />}
@@ -148,6 +162,20 @@ function SlotCard({ slot, onChanged }: { slot: LabPhotoSlot; onChanged: () => vo
                     ) : null}
                 </div>
             </div>
+            <MediaPickerModal
+                open={pickerOpen}
+                onOpenChange={setPickerOpen}
+                defaultFolder="lab-photos"
+                mode="single"
+                accept="image"
+                selectedUrls={selectedMedia ? [selectedMedia.url] : []}
+                onSelect={(items) => {
+                    const next = items[0] ?? null;
+                    setSelectedMedia(next);
+                    setFile(null);
+                    if (next?.alt) setAlt(next.alt);
+                }}
+            />
         </AdminCard>
     );
 }
@@ -274,7 +302,7 @@ export function PublicationImportPage() {
                         value={author}
                         onChange={(e) => setAuthor(e.target.value)}
                         placeholder="Achmad Affandi"
-                        className="w-full rounded-lg border px-3 py-2 text-sm"
+                        className="tnl-field h-10 min-h-[40px] text-sm"
                         data-testid="import-author-input"
                     />
                 </Labelled>
@@ -283,7 +311,7 @@ export function PublicationImportPage() {
                         value={q}
                         onChange={(e) => setQ(e.target.value)}
                         placeholder={t("adminPagesKeywordPlaceholder")}
-                        className="w-full rounded-lg border px-3 py-2 text-sm"
+                        className="tnl-field h-10 min-h-[40px] text-sm"
                         data-testid="import-query-input"
                     />
                 </Labelled>
@@ -292,7 +320,7 @@ export function PublicationImportPage() {
                         value={yearFrom}
                         onChange={(e) => setYearFrom(e.target.value)}
                         inputMode="numeric"
-                        className="w-full rounded-lg border px-3 py-2 text-sm"
+                        className="tnl-field h-10 min-h-[40px] text-sm"
                         data-testid="import-year-input"
                     />
                 </Labelled>
@@ -300,7 +328,7 @@ export function PublicationImportPage() {
                     type="button"
                     onClick={() => search.mutate()}
                     disabled={search.isPending}
-                    className="inline-flex items-center gap-2 rounded-lg bg-[var(--tnl-green)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                    className="tnl-btn tnl-btn-primary h-10 min-h-[40px] text-sm disabled:opacity-60"
                     data-testid="import-search-button"
                 >
                     {search.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Search className="h-4 w-4" aria-hidden="true" />}
@@ -318,7 +346,7 @@ export function PublicationImportPage() {
                             type="button"
                             onClick={() => doImport.mutate()}
                             disabled={!selectedCount || doImport.isPending}
-                            className="inline-flex items-center gap-2 rounded-lg bg-[var(--tnl-green)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                            className="tnl-btn tnl-btn-primary h-10 min-h-[40px] text-sm disabled:opacity-50"
                             data-testid="import-selected-button"
                         >
                             {doImport.isPending ? (
@@ -364,7 +392,7 @@ export function PublicationImportPage() {
                                                     href={`https://doi.org/${hit.doi}`}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="mt-1 inline-block text-xs font-medium text-sky-700 underline"
+                                                    className="mt-1 inline-block text-xs font-medium text-[var(--tnl-link)] underline"
                                                 >
                                                     DOI {hit.doi}
                                                 </a>

@@ -1,18 +1,46 @@
-// Dashboard + Needs-review queue + Activity log + Maintainer guide.
+﻿// Dashboard + Needs-review queue + Activity log + Maintainer guide.
 
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Calendar, ClipboardList, Image, Plus, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, BookOpen, Calendar, ClipboardList, Image, Layers, Palette, Plus, ShieldCheck, UserPlus } from "lucide-react";
 import { apiGet } from "@/lib/api/api";
+import { useMe } from "@/lib/api/hooks";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { AdminErrorBanner, AdminLoadMore, AdminPageHeader, AdminSectionHeader, AdminSelect, IssueList, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, AdminSectionHeader, AdminSelect, IssueList, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
-import { AccountSecurity } from "@/components/admin/AccountSecurity";
 import type { AuditEntry, DashboardStats, ListResponse, ReviewQueueItem } from "@/lib/types/types";
 
+// Roles allowed to read /admin/audit (mirrors the Activity log nav entry).
+const AUDIT_ROLES = ["super_admin", "editor", "registrar", "viewer"] as const;
+
+const DASHBOARD_ROUTE_ROLES: Record<string, string[]> = {
+    "/admin/content/posts": ["super_admin", "editor", "contributor", "viewer"],
+    "/admin/content/members": ["super_admin", "editor", "contributor", "viewer"],
+    "/admin/content/events": ["super_admin", "editor", "contributor", "viewer"],
+    "/admin/registrations": ["super_admin", "editor", "registrar"],
+    "/admin/inbox": ["super_admin", "editor", "registrar"],
+    "/admin/review": ["super_admin", "editor", "contributor", "viewer"],
+    "/admin/media": ["super_admin", "editor", "contributor"],
+    "/admin/content/collections": ["super_admin", "editor", "contributor", "viewer"],
+    "/admin/theme": ["super_admin", "editor"],
+    "/admin/guide": ["super_admin", "editor", "contributor", "registrar", "viewer"],
+};
+
+function canUseDashboardRoute(role: string | undefined, path: string): boolean {
+    return Boolean(role && DASHBOARD_ROUTE_ROLES[path]?.includes(role));
+}
+
+function reviewEditorPath(resource: string, id: string): string {
+    const normalized = resource.replace(/s$/, "");
+    if (normalized === "page") return `/admin/pages?selected=${encodeURIComponent(id)}`;
+    const collection = normalized === "publication" ? "publications" : `${normalized}s`;
+    return `/admin/content/${collection}/${encodeURIComponent(id)}`;
+}
+
 export default function AdminDashboard() {
-    const t = useAdminT();
+    const { data: me } = useMe();
+    const canReadAudit = Boolean(me && (AUDIT_ROLES as readonly string[]).includes(me.role));
     const { data, isLoading } = useQuery({
         queryKey: ["admin", "dashboard"],
         queryFn: () => apiGet<DashboardStats>("/admin/dashboard"),
@@ -23,6 +51,7 @@ export default function AdminDashboard() {
         queryKey: ["admin", "recent-audit"],
         queryFn: () => apiGet<{ items: AuditEntry[]; total: number }>("/admin/audit?limit=6"),
         retry: false,
+        enabled: canReadAudit,
     });
 
     const cards = [
@@ -32,14 +61,18 @@ export default function AdminDashboard() {
         { label: "Registrations", value: data?.registrations, extra: data?.pending_registrations, to: "/admin/registrations", key: "registrations" },
         { label: "New messages", value: data?.new_messages, to: "/admin/inbox", key: "messages" },
         { label: "Needs review", value: data?.needs_review, to: "/admin/review", key: "review" },
-    ];
+    ].filter((card) => canUseDashboardRoute(me?.role, card.to));
 
     const quickActions = [
-        { label: "New News", to: "/admin/content/posts/new", icon: Plus, primary: true },
-        { label: "New Event", to: "/admin/content/events/new", icon: Calendar },
-        { label: "Registrations Desk", to: "/admin/registrations", icon: ClipboardList },
-        { label: "Upload Media", to: "/admin/media", icon: Image },
-    ];
+        { label: "New News", to: "/admin/content/posts/new", accessPath: "/admin/content/posts", icon: Plus, primary: true },
+        { label: "New Event", to: "/admin/content/events/new", accessPath: "/admin/content/events", icon: Calendar },
+        { label: "New Member", to: "/admin/content/members/new", accessPath: "/admin/content/members", icon: UserPlus },
+        { label: "Registrations Desk", to: "/admin/registrations", accessPath: "/admin/registrations", icon: ClipboardList },
+        { label: "Upload Media", to: "/admin/media", accessPath: "/admin/media", icon: Image },
+        { label: "Collections", to: "/admin/content/collections", accessPath: "/admin/content/collections", icon: Layers },
+        { label: "Site colours", to: "/admin/theme", accessPath: "/admin/theme", icon: Palette },
+        { label: "Maintainer guide", to: "/admin/guide", accessPath: "/admin/guide", icon: BookOpen },
+    ].filter((action) => canUseDashboardRoute(me?.role, action.accessPath));
 
     return (
         <div data-testid="admin-dashboard" className="space-y-6">
@@ -58,7 +91,7 @@ export default function AdminDashboard() {
                             <Link
                                 key={qa.to}
                                 to={qa.to}
-                                className={qa.primary ? "tnl-btn tnl-btn-primary h-9 text-xs" : "tnl-btn tnl-btn-outline h-9 text-xs"}
+                                className={qa.primary ? "tnl-btn tnl-btn-primary h-9 min-h-[36px] text-xs" : "tnl-btn tnl-btn-outline h-9 min-h-[36px] text-xs"}
                             >
                                 <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                                 <span>{qa.label}</span>
@@ -80,7 +113,7 @@ export default function AdminDashboard() {
                             className="tnl-card tnl-card-hover p-5 transition-all duration-200"
                             data-testid={`dashboard-card-${card.key}`}
                         >
-                            <div className="text-[36px] font-bold leading-none" style={{ color: "var(--tnl-green)" }}>
+                            <div className="text-[36px] font-bold leading-none" style={{ color: "var(--tnl-link)" }}>
                                 {card.value ?? 0}
                                 {typeof card.total === "number" ? (
                                     <span className="text-[16px] font-medium" style={{ color: "var(--tnl-tan-text)" }}>
@@ -101,12 +134,13 @@ export default function AdminDashboard() {
             )}
 
             {/* Layer 3: 2-Column Operational Grid */}
-            <div className="grid gap-6 lg:grid-cols-2">
-                {/* Left: Recent Activity Feed */}
-                <Panel>
+            <div className={canReadAudit ? "grid gap-6 lg:grid-cols-2" : "grid gap-6"}>
+                {/* Left: Recent Activity Feed (only for roles allowed to read the audit log) */}
+                {canReadAudit ? (
+                <AdminCard>
                     <div className="flex items-center justify-between">
                         <AdminSectionHeader title="Recent Activity" />
-                        <Link to="/admin/audit" className="text-xs font-medium text-[var(--tnl-green)] hover:underline inline-flex items-center gap-1">
+                        <Link to="/admin/audit" className="text-xs font-medium text-[var(--tnl-link)] hover:underline inline-flex items-center gap-1">
                             <span>View all log</span>
                             <ArrowUpRight className="h-3 w-3" />
                         </Link>
@@ -119,9 +153,9 @@ export default function AdminDashboard() {
                                         <p className="font-medium text-[var(--tnl-heading)] truncate">
                                             {entry.action} <span className="text-[var(--tnl-muted)] font-mono">[{entry.resource}]</span>
                                         </p>
-                                        <p className="text-[11px] text-[var(--tnl-body)] truncate">{entry.actor_email}</p>
+                                        <p className="text-xs text-[var(--tnl-body)] truncate">{entry.actor_email}</p>
                                     </div>
-                                    <span className="shrink-0 text-[11px] text-[var(--tnl-muted)] font-mono">
+                                    <span className="shrink-0 text-xs text-[var(--tnl-muted)] font-mono">
                                         {new Date(entry.created_at).toLocaleDateString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                                     </span>
                                 </div>
@@ -130,22 +164,25 @@ export default function AdminDashboard() {
                             <p className="text-xs text-[var(--tnl-muted)]">No recent changes recorded.</p>
                         )}
                     </div>
-                </Panel>
+                </AdminCard>
+                ) : null}
 
-                {/* Right: Content Health & Quick Links */}
+                {/* Right: Content Health */}
                 <div className="space-y-6">
-                    <Panel>
+                    <AdminCard>
                         <AdminSectionHeader title="Content Health & Alerts" />
                         <div className="mt-3 space-y-2 text-sm">
                             <div className="flex items-center justify-between text-xs py-1">
-                                <span className="text-[var(--tnl-body)]">Open House 2026:</span>
-                                <span className="font-semibold text-[var(--gsm-emerald)]">30 / 30 Quota Filled</span>
+                                <span className="text-[var(--tnl-body)]">Registrations:</span>
+                                <span className="font-semibold text-[var(--tnl-emerald-text)] tabular-nums">
+                                    {data?.registrations ?? 0} total · {data?.open_events ?? 0} open events
+                                </span>
                             </div>
                             <div className="flex items-center justify-between text-xs py-1">
                                 <span className="text-[var(--tnl-body)]">Needs Review Queue:</span>
-                                <span className="font-medium">
+                                 <span className="font-medium">
                                     {data?.needs_review ? (
-                                        <Link to="/admin/review" className="text-amber-600 dark:text-amber-400 underline">
+                                        <Link to="/admin/review" className="text-[var(--tnl-warning)] underline">
                                             {data.needs_review} item(s) pending
                                         </Link>
                                     ) : (
@@ -157,7 +194,7 @@ export default function AdminDashboard() {
                                 <span className="text-[var(--tnl-body)]">Contact Inbox:</span>
                                 <span className="font-medium">
                                     {data?.new_messages ? (
-                                        <Link to="/admin/inbox" className="text-[var(--tnl-green)] underline">
+                                        <Link to="/admin/inbox" className="text-[var(--tnl-link)] underline">
                                             {data.new_messages} unread message(s)
                                         </Link>
                                     ) : (
@@ -166,31 +203,11 @@ export default function AdminDashboard() {
                                 </span>
                             </div>
                         </div>
-                    </Panel>
+                    </AdminCard>
 
-                    <Panel>
-                        <AdminSectionHeader title="Common Tasks" />
-                        <ul className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                            {[
-                                { to: "/admin/content/posts", label: "Write a news article" },
-                                { to: "/admin/content/members", label: "Add or update a member" },
-                                { to: "/admin/content/events", label: "Open a registration" },
-                                { to: "/admin/registrations", label: "Export registrations (.xlsx)" },
-                                { to: "/admin/theme", label: "Change site colours" },
-                                { to: "/admin/guide", label: "Read maintainer guide" },
-                                { to: "/admin/content/collections", label: t("adminCollections") },
-                            ].map((item) => (
-                                <li key={item.to}>
-                                    <Link to={item.to} className="font-medium hover:underline text-[var(--tnl-green)] block truncate">
-                                        • {item.label}
-                                    </Link>
-                                </li>
-                            ))}
-                        </ul>
-                    </Panel>
+
                 </div>
             </div>
-            <AccountSecurity />
         </div>
     );
 }
@@ -214,15 +231,15 @@ export function ReviewQueuePage() {
             {isLoading ? (
                 <Spinner label={t("adminLoading")} />
             ) : items.length === 0 ? (
-                <Panel>
+                <AdminCard>
                     <p className="text-sm text-[var(--tnl-body)]" data-testid="review-queue-empty">
                         {t("adminReviewEmpty")}
                     </p>
-                </Panel>
+                </AdminCard>
             ) : (
                 <div className="space-y-4">
                     {items.map((item) => (
-                        <Panel key={`${item.resource}-${item.id}`}>
+                        <AdminCard key={`${item.resource}-${item.id}`}>
                             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                                 <div>
                                     <span className="tnl-count-chip">{item.resource}</span>
@@ -231,7 +248,7 @@ export function ReviewQueuePage() {
                                     </h2>
                                 </div>
                                 <Link
-                                    to={`/admin/content/${item.resource}?edit=${item.id}`}
+                                    to={reviewEditorPath(item.resource, item.id)}
                                     className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-sm"
                                     data-testid={`review-open-${item.id}`}
                                 >
@@ -239,7 +256,7 @@ export function ReviewQueuePage() {
                                 </Link>
                             </div>
                             <IssueList issues={item.issues} testId={`review-issues-${item.id}`} />
-                        </Panel>
+                        </AdminCard>
                     ))}
                 </div>
             )}
@@ -337,14 +354,14 @@ export function AuditLogPage() {
                     data-testid="audit-verify-result"
                     className={`mb-4 rounded-xl border px-4 py-3 text-sm font-medium ${
                         verifyBanner.ok
-                            ? "border-[var(--tnl-green)] bg-[var(--tnl-green)]/10 text-[var(--tnl-green)]"
-                            : "border-red-500 bg-red-500/10 text-red-600 dark:text-red-400"
+                            ? "border-[var(--tnl-emerald-text)] bg-[var(--gsm-emerald)]/10 text-[var(--tnl-emerald-text)]"
+                            : "border-[var(--tnl-danger-border)] bg-[var(--tnl-danger)]/10 text-[var(--tnl-danger)]"
                     }`}
                 >
                     {verifyBanner.text}
                 </div>
             ) : null}
-            <Panel className="mb-6">
+            <AdminCard className="mb-6">
                 <div className="flex flex-wrap items-center gap-3">
                     <label htmlFor="audit-period-filter" className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--tnl-tan-text)" }}>{t("adminAuditTimeRange")}</label>
                     <AdminSelect
@@ -371,7 +388,7 @@ export function AuditLogPage() {
                     </p>
                 ) : null}
 
-            </Panel>
+            </AdminCard>
             {error ? (
                 <AdminErrorBanner
                     message={adminError(error, t("adminAuditLoadError"))}
@@ -380,7 +397,7 @@ export function AuditLogPage() {
             ) : isLoading ? (
                 <Spinner label={t("adminLoading")} />
             ) : (
-                <Panel className="overflow-x-auto">
+                <AdminCard className="overflow-x-auto">
                     <table className="w-full text-sm" data-testid="audit-table">
                         <thead>
                             <tr className="text-left" style={{ color: "var(--tnl-tan-text)" }}>
@@ -408,7 +425,7 @@ export function AuditLogPage() {
                             ) : null}
                         </tbody>
                     </table>
-                </Panel>
+                </AdminCard>
             )}
             {!error && !isLoading && items.length > 0 ? (
                 <AdminLoadMore
@@ -537,7 +554,7 @@ export function MaintainerGuidePage() {
             />
             <div className="grid gap-4 lg:grid-cols-2">
                 {GUIDE.map((section, i) => (
-                    <Panel key={section.title}>
+                    <AdminCard key={section.title}>
                         <AdminSectionHeader title={section.title} testId={`guide-section-${i}`} />
                         <ol className="mt-3 space-y-2 text-sm text-[var(--tnl-body)]">
                             {section.steps.map((step, j) => (
@@ -549,7 +566,7 @@ export function MaintainerGuidePage() {
                                 </li>
                             ))}
                         </ol>
-                    </Panel>
+                    </AdminCard>
                 ))}
             </div>
         </div>

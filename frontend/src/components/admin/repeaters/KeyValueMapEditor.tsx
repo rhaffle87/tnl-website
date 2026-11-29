@@ -254,7 +254,7 @@ export function KeyValueMapEditor({
                                                 <span>{item.label}</span>
                                             </span>
                                             {hasValue && !isInvalidUrl && (
-                                                <Check className="h-3 w-3 text-[var(--gsm-emerald)]" aria-hidden="true" />
+                                                <Check className="h-3 w-3 text-[var(--tnl-emerald-text)]" aria-hidden="true" />
                                             )}
                                         </div>
                                         <input
@@ -326,7 +326,7 @@ export function KeyValueMapEditor({
                     <button
                         type="button"
                         onClick={addCustomEntry}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-dashed px-3 py-1.5 text-xs font-medium transition-colors hover:border-[var(--gsm-emerald)] hover:text-[var(--gsm-primary)] dark:hover:text-[var(--gsm-emerald)]"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-dashed px-3 py-1.5 text-xs font-medium transition-colors hover:border-[var(--gsm-emerald)] hover:text-[var(--tnl-link)]"
                         style={{ borderColor: "var(--tnl-border)", color: "var(--foreground)" }}
                         data-testid={`${testId}-add-custom`}
                     >

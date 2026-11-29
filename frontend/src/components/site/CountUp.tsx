@@ -49,7 +49,7 @@ export function CountUp({ value }: { value: string }) {
 
     return (
         <>
-            <m.span ref={ref} aria-hidden="true">{ticking ? shown : value}</m.span>
+            <m.span ref={ref} aria-hidden="true" data-ticking={ticking ? "true" : undefined}>{ticking ? shown : value}</m.span>
             <span className="sr-only">{value}</span>
         </>
     );

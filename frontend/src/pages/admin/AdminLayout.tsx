@@ -1,4 +1,4 @@
-// Admin shell: auth guard, categorized dual-scroll layout with viewport-locked shell.
+﻿// Admin shell: auth guard, categorized dual-scroll layout with viewport-locked shell.
 // Independent scroll between sidebar navigation and main content canvas.
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -13,7 +13,6 @@ import {
     ClipboardCheck,
     ClipboardList,
     Cpu,
-    Download,
     FileStack,
     FolderKanban,
     GraduationCap,
@@ -96,8 +95,8 @@ export const NAV_GROUPS: NavGroup[] = [
             { to: "/admin/content/practicum", label: "Training", icon: GraduationCap, roles: ["super_admin", "editor", "contributor", "viewer"] },
             { to: "/admin/content/projects", label: "Projects", icon: FolderKanban, roles: ["super_admin", "editor", "contributor", "viewer"] },
             { to: "/admin/content/publications", label: "Publications", icon: Library, roles: ["super_admin", "editor", "contributor", "viewer"] },
-            { to: "/admin/publications/import", label: "Import papers", icon: Download, roles: ["super_admin", "editor", "contributor"] },
             { to: "/admin/content/activities", label: "Activities", icon: CalendarDays, roles: ["super_admin", "editor", "contributor", "viewer"] },
+            { to: "/admin/content/equipment", label: "Lab equipment", icon: Cpu, roles: ["super_admin", "editor", "contributor", "viewer"] },
         ],
     },
     {
@@ -114,7 +113,6 @@ export const NAV_GROUPS: NavGroup[] = [
         items: [
             { to: "/admin/media", label: "Media library", icon: Image, roles: ["super_admin", "editor", "contributor"] },
             { to: "/admin/lab-photos", label: "Lab photos", icon: Camera, roles: ["super_admin", "editor"] },
-            { to: "/admin/content/equipment", label: "Lab equipment", icon: Cpu, roles: ["super_admin", "editor", "contributor", "viewer"] },
         ],
     },
     {
@@ -260,6 +258,7 @@ export default function AdminLayout() {
                 if (isActive) return item.label;
             }
         }
+        if (location.pathname.startsWith("/admin/account")) return t("adminSecurityTitle");
         return "Content manager";
     })();
 
@@ -272,7 +271,7 @@ export default function AdminLayout() {
                     <Link to="/admin" className="flex items-center gap-2.5" data-testid="admin-logo-link" onClick={() => setMobileOpen(false)}>
                         <TnlLogo variant="light" className="h-8 w-8 shrink-0" />
                         <div>
-                            <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--gsm-accent)]">
+                            <span className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--tnl-inverse-muted)]">
                                 TNL Studio
                             </span>
                             <span className="block text-xs font-semibold text-white/90">
@@ -307,13 +306,13 @@ export default function AdminLayout() {
 
                 {/* Quick Menu Search */}
                 <div className="relative mt-3">
-                    <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/40" aria-hidden="true" />
+                    <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--tnl-inverse-muted)]" aria-hidden="true" />
                     <input
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Search menu…"
-                        className="h-8 w-full rounded-md border border-white/10 bg-white/[0.04] pl-8 pr-7 text-xs text-white placeholder-white/40 transition-colors focus:border-[var(--gsm-emerald)] focus:bg-white/[0.08] focus:outline-none"
+                        className="h-8 w-full rounded-md border border-[var(--tnl-inverse-border)] bg-[var(--tnl-inverse-foreground)]/[0.06] pl-8 pr-7 text-xs text-[var(--tnl-inverse-foreground)] placeholder:text-[var(--tnl-inverse-muted)] transition-colors focus:border-[var(--gsm-emerald)] focus:bg-[var(--tnl-inverse-foreground)]/[0.1] focus:outline-none"
                         aria-label="Search navigation menu"
                         data-testid="admin-nav-search"
                     />
@@ -362,11 +361,11 @@ export default function AdminLayout() {
                                         aria-expanded={!isCollapsed}
                                         data-testid={`admin-nav-group-toggle-${group.id}`}
                                     >
-                                        <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/40 group-hover:text-white/70">
+                                        <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--tnl-inverse-muted)] group-hover:text-[var(--tnl-inverse-foreground)]">
                                             {group.label}
                                         </span>
                                         <ChevronDown
-                                            className={`h-3 w-3 text-white/40 transition-transform duration-200 group-hover:text-white/70 ${
+                                            className={`h-3 w-3 text-[var(--tnl-inverse-muted)] transition-transform duration-200 group-hover:text-[var(--tnl-inverse-foreground)] ${
                                                 isCollapsed ? "-rotate-90" : "rotate-0"
                                             }`}
                                             aria-hidden="true"
@@ -410,15 +409,21 @@ export default function AdminLayout() {
             {/* Zone 3: Pinned Account Footer */}
             <div className="shrink-0 border-t border-white/10 px-3.5 py-3 bg-[var(--gsm-obsidian)]" data-testid="admin-sidebar-footer">
                 <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0 flex-1">
+                    <Link
+                        to="/admin/account"
+                        onClick={() => setMobileOpen(false)}
+                        className="min-w-0 flex-1 rounded px-1 py-0.5 transition-colors hover:bg-white/[0.06]"
+                        title={t("adminSecurityTitle")}
+                        data-testid="admin-account-link"
+                    >
                         <p className="truncate text-xs font-semibold text-white/90" data-testid="admin-current-user">
                             {user.name}
                         </p>
-                        <p className="truncate text-[10px] text-[var(--gsm-accent)]">
+                        <p className="truncate text-xs text-[var(--tnl-inverse-muted)]">
                             {ROLE_LABELS[user.role]}
                             {user.divisions.length ? ` · ${user.divisions.join(", ")}` : ""}
                         </p>
-                    </div>
+                    </Link>
                     <button
                         type="button"
                         onClick={signOut}
@@ -430,18 +435,7 @@ export default function AdminLayout() {
                         <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                 </div>
-                <div className="mt-2.5 pt-2 border-t border-white/[0.06]">
-                    <Link
-                        to="/"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center justify-between text-[11px] text-white/60 hover:text-white transition-colors"
-                        data-testid="admin-view-site-link"
-                    >
-                        <span>{t("adminViewSite")}</span>
-                        <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-                    </Link>
-                </div>
+
             </div>
         </div>
     );
@@ -505,7 +499,7 @@ export default function AdminLayout() {
                                 <button
                                     type="button"
                                     onClick={() => (location.key === "default" ? navigate("/admin") : navigate(-1))}
-                                    className="-ml-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--tnl-border)] text-[var(--tnl-body)] transition-colors hover:border-[var(--tnl-green)] hover:bg-[var(--tnl-surface)] hover:text-[var(--tnl-heading)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-green)]"
+                                    className="-ml-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--tnl-border)] text-[var(--tnl-body)] transition-colors hover:border-[var(--tnl-link)] hover:bg-[var(--tnl-surface)] hover:text-[var(--tnl-heading)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-link)]"
                                     aria-label="Back to previous page"
                                     title="Back"
                                     data-testid="admin-back"
@@ -528,7 +522,8 @@ export default function AdminLayout() {
                             to="/"
                             target="_blank"
                             rel="noreferrer"
-                            className="hidden sm:inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--tnl-border)] bg-[var(--card)] px-2.5 py-1 text-xs font-medium text-[var(--tnl-heading)] hover:border-[var(--tnl-green)] hover:text-[var(--tnl-green)] transition-colors shadow-2xs"
+                            className="hidden sm:inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--tnl-border)] bg-[var(--card)] px-2.5 py-1 text-xs font-medium text-[var(--tnl-heading)] hover:border-[var(--tnl-link)] hover:text-[var(--tnl-link)] transition-colors shadow-2xs"
+                            data-testid="admin-view-site-link"
                         >
                             <span>Live site</span>
                             <ArrowUpRight className="h-3 w-3" />
@@ -536,7 +531,7 @@ export default function AdminLayout() {
                         <button
                             type="button"
                             onClick={signOut}
-                            className="inline-flex sm:hidden rounded p-1.5 text-[var(--tnl-body)] hover:text-red-600 transition-colors"
+                            className="inline-flex sm:hidden rounded p-1.5 text-[var(--tnl-body)] hover:text-[var(--tnl-danger)] transition-colors"
                             aria-label="Sign out"
                             data-testid="admin-mobile-sign-out"
                         >

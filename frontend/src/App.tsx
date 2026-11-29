@@ -1,6 +1,6 @@
-import { Suspense } from "react";
+﻿import { Suspense } from "react";
 import { Outlet, Route, Routes } from "react-router-dom";
-import { LazyMotion, domAnimation } from "motion/react";
+import { LazyMotion, domMax } from "motion/react";
 import { Toaster } from "@/components/ui/sonner";
 import RouteErrorBoundary from "@/components/RouteErrorBoundary";
 import { lazyWithRetry as lazy } from "@/lib/utils/lazy";
@@ -43,6 +43,7 @@ const MediaLibrary = lazy(() => import("@/pages/admin/screens/MediaLibraryPage")
 const RegistrarPage = lazy(() => import("@/pages/admin/screens/RegistrarPage").then((m) => ({ default: m.RegistrarPage })));
 const SettingsPage = lazy(() => import("@/pages/admin/screens/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 const ThemePage = lazy(() => import("@/pages/admin/screens/ThemePage").then((m) => ({ default: m.ThemePage })));
+const AccountPage = lazy(() => import("@/pages/admin/screens/AccountPage").then((m) => ({ default: m.AccountPage })));
 const UsersPage = lazy(() => import("@/pages/admin/screens/UsersPage").then((m) => ({ default: m.UsersPage })));
 
 function RouteFallback() {
@@ -62,7 +63,7 @@ function AdminLocaleRoute() {
 export default function App() {
     return (
         <LocaleProvider>
-            <LazyMotion features={domAnimation} strict>
+            <LazyMotion features={domMax} strict>
                 <RouteErrorBoundary>
                 <Suspense fallback={<RouteFallback />}>
                     <Routes>
@@ -85,6 +86,7 @@ export default function App() {
                         <Route path="review" element={<ReviewQueuePage />} />
                         <Route path="theme" element={<ThemePage />} />
                         <Route path="settings" element={<SettingsPage />} />
+                        <Route path="account" element={<AccountPage />} />
                         <Route path="users" element={<UsersPage />} />
                         <Route path="api-keys" element={<ApiKeysPage />} />
                         <Route path="audit" element={<AuditLogPage />} />

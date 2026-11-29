@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut, Maximize2 } from "lucide-react";
 import { cn } from "@/lib/utils/utils";
 import { useLocale } from "@/lib/i18n/i18n";
@@ -32,6 +32,7 @@ export function FadeCarousel({
 
     const [current, setCurrent] = useState(0);
     const [paused, setPaused] = useState(false);
+    const pointerStartX = useRef<number | null>(null);
 
     const count = normalized.length;
 
@@ -57,8 +58,30 @@ export function FadeCarousel({
         <div
             className={cn("group relative overflow-hidden rounded-2xl bg-[var(--gsm-obsidian)]", aspectRatio, className)}
             onMouseEnter={() => setPaused(true)}
-            onMouseLeave={() => setPaused(false)}
+            onMouseLeave={() => {
+                setPaused(false);
+                pointerStartX.current = null;
+            }}
+            onFocusCapture={() => setPaused(true)}
+            onBlurCapture={() => setPaused(false)}
+            onPointerDown={(e) => {
+                if (e.target instanceof HTMLElement && e.target.closest(".tnl-carousel-control")) return;
+                pointerStartX.current = e.clientX;
+            }}
+            onPointerUp={(e) => {
+                if (pointerStartX.current === null || count <= 1) return;
+                const delta = e.clientX - pointerStartX.current;
+                pointerStartX.current = null;
+                if (delta <= -40) next();
+                else if (delta >= 40) prev();
+            }}
+            onPointerCancel={() => { pointerStartX.current = null; }}
         >
+            {count > 1 && (
+                <div className="tnl-carousel-counter" aria-hidden="true" data-testid="carousel-counter">
+                    {String(current + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
+                </div>
+            )}
             {normalized.map((img, i) => (
                 <button
                     key={img.url + i}
@@ -66,7 +89,7 @@ export function FadeCarousel({
                     aria-label={`${t("carousel_slide")} ${i + 1}`}
                     className={cn(
                         "tnl-carousel-slide absolute inset-0 border-0 p-0 text-left transition-opacity duration-700 ease-in-out",
-                        i === current ? "opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
+                        i === current ? "tnl-carousel-slide-active opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
                     )}
                     onClick={() => onImageClick?.(i)}
                 >
@@ -79,7 +102,7 @@ export function FadeCarousel({
                     <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-60 group-hover:opacity-80 transition-opacity" aria-hidden="true" />
 
                     {img.caption && (
-                        <div className="absolute bottom-3 left-3 right-3 text-left">
+                        <div className="tnl-carousel-caption absolute bottom-3 left-3 right-3 text-left">
                             <span className="inline-block rounded-full px-3 py-1 text-xs font-medium text-white border" style={{ backgroundColor: "color-mix(in srgb, var(--gsm-obsidian) 78%, transparent)", borderColor: "var(--tnl-inverse-border)" }}>
                                 {img.caption}
                             </span>
@@ -131,12 +154,23 @@ export function FadeCarousel({
                                 <span
                                     aria-hidden="true"
                                     className={cn(
-                                        "block rounded-full transition-all duration-300",
+                                        "relative block overflow-hidden rounded-full transition-all duration-300",
                                         idx === current
-                                            ? "h-1.5 w-5 bg-[var(--tnl-tan)]"
-                                            : "h-1.5 w-1.5 bg-white/40 group-hover:bg-white/70"
+                                            ? "h-1.5 w-6 bg-white/30"
+                                            : "h-1.5 w-1.5 bg-white/40 group-hover:bg-white/75"
                                     )}
-                                />
+                                >
+                                    {idx === current ? (
+                                        <span
+                                            key={`${current}-${intervalMs}`}
+                                            className="tnl-carousel-progress"
+                                            style={{
+                                                animationDuration: `${intervalMs}ms`,
+                                                animationPlayState: paused ? "paused" : "running",
+                                            }}
+                                        />
+                                    ) : null}
+                                </span>
                             </button>
                         ))}
                     </div>
@@ -166,11 +200,19 @@ export function ImageLightboxModal({
     initialIndex = 0,
     isOpen = true,
     onClose,
+    ariaLabel,
+    testId,
+    closeTestId,
+    imageTestId,
 }: {
     images: (string | CarouselImage)[];
     initialIndex?: number;
     isOpen?: boolean;
     onClose: () => void;
+    ariaLabel?: string;
+    testId?: string;
+    closeTestId?: string;
+    imageTestId?: string;
 }) {
     const normalized: CarouselImage[] = images.map((img) =>
         typeof img === "string" ? { url: img, alt: "Activity full preview" } : img
@@ -179,6 +221,8 @@ export function ImageLightboxModal({
     const [currentIndex, setCurrentIndex] = useState(initialIndex);
     const [zoomed, setZoomed] = useState(false);
     const { t } = useLocale();
+    const dialogRef = useRef<HTMLDialogElement>(null);
+    const closeButtonRef = useRef<HTMLButtonElement>(null);
 
     useEffect(() => {
         setCurrentIndex(initialIndex);
@@ -188,9 +232,17 @@ export function ImageLightboxModal({
     // Handle ESC and arrows
     useEffect(() => {
         if (!isOpen) return;
+        const dialog = dialogRef.current;
+        const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        const previousOverflow = document.body.style.overflow;
+        if (dialog && typeof dialog.showModal === "function") dialog.showModal();
+        else dialog?.setAttribute("open", "");
+        closeButtonRef.current?.focus();
+        document.body.style.overflow = "hidden";
 
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === "Escape") {
+                e.preventDefault();
                 onClose();
             } else if (e.key === "ArrowLeft") {
                 setCurrentIndex((prev) => (prev > 0 ? prev - 1 : normalized.length - 1));
@@ -202,11 +254,15 @@ export function ImageLightboxModal({
         };
 
         window.addEventListener("keydown", handleKeyDown);
-        document.body.style.overflow = "hidden";
 
         return () => {
             window.removeEventListener("keydown", handleKeyDown);
-            document.body.style.overflow = "unset";
+            if (dialog?.open) {
+                if (typeof dialog.close === "function") dialog.close();
+                else dialog.removeAttribute("open");
+            }
+            document.body.style.overflow = previousOverflow;
+            opener?.focus();
         };
     }, [isOpen, onClose, normalized.length]);
 
@@ -215,13 +271,14 @@ export function ImageLightboxModal({
     const currentImg = normalized[currentIndex];
 
     return (
-        <div
-            className="fixed inset-0 z-[200] flex flex-col items-center justify-between bg-black/90 p-4 backdrop-blur-xl animate-fade-in select-none"
-            role="dialog"
-            aria-modal="true"
-            aria-label={t("carousel_lightbox")}
+        <dialog
+            ref={dialogRef}
+            className="fixed inset-0 z-[200] m-0 flex h-dvh w-screen max-h-none max-w-none flex-col items-center justify-between border-0 bg-black/90 p-4 text-white backdrop-blur-xl animate-fade-in select-none"
+            aria-label={ariaLabel || t("carousel_lightbox")}
             data-lenis-prevent
-            onClick={onClose}
+            data-testid={testId}
+            onCancel={(event) => { event.preventDefault(); onClose(); }}
+            onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
         >
             {/* Top Bar */}
             <div
@@ -249,9 +306,11 @@ export function ImageLightboxModal({
                         {zoomed ? <ZoomOut className="h-4 w-4" aria-hidden="true" /> : <ZoomIn className="h-4 w-4" aria-hidden="true" />}
                     </button>
                     <button
+                        ref={closeButtonRef}
                         type="button"
                         onClick={onClose}
                         aria-label={t("carousel_close")}
+                        data-testid={closeTestId}
                         className="tnl-carousel-control flex h-11 w-11 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-white/80 transition-colors hover:bg-[var(--tnl-danger)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-tan)]"
                     >
                         <X className="h-4 w-4" aria-hidden="true" />
@@ -279,8 +338,9 @@ export function ImageLightboxModal({
                 )}
 
                 <div
+                    key={currentIndex}
                     className={cn(
-                        "flex items-center justify-center transition-transform duration-300",
+                        "tnl-lightbox-image flex items-center justify-center transition-transform duration-300",
                         zoomed ? "scale-150 cursor-zoom-out overflow-auto" : "scale-100 cursor-zoom-in"
                     )}
                     onClick={() => setZoomed(!zoomed)}
@@ -289,6 +349,7 @@ export function ImageLightboxModal({
                         src={currentImg.url}
                         alt={currentImg.alt || "Enlarged activity photo"}
                         className="max-h-[72vh] max-w-full rounded-[var(--tnl-radius-card)] object-contain"
+                        data-testid={imageTestId}
                     />
                 </div>
 
@@ -335,6 +396,6 @@ export function ImageLightboxModal({
                     ))}
                 </div>
             )}
-        </div>
+        </dialog>
     );
 }

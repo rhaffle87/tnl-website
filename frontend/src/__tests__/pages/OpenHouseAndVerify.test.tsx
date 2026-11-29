@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { Routes, Route } from "react-router-dom";
 import OpenHousePage from "@/pages/OpenHousePage";
@@ -16,19 +16,30 @@ vi.mock("@/lib/api/hooks", async (importOriginal) => {
         title: "Open House TNL 2026",
         title_id: "Open House Lab TNL 2026",
         reg_status: "open",
+        status: "published",
+        registration_closed: false,
+        waitlist_open: true,
         seats_left: 25,
+        location: "Room B-301",
+        start_date: "2026-11-28T09:00:00+07:00",
+        gallery_images: [],
+        form_fields: [
+          { id: "name", label: "Nama Lengkap", type: "text", required: true, options: [] },
+          { id: "nrp", label: "NRP (Nomor Registrasi Pokok)", type: "text", required: true, options: [] },
+          { id: "batch", label: "Angkatan", type: "select", required: true, options: ["2024", "2025"] },
+          { id: "motivation", label: "Mengapa kamu tertarik untuk ikut Open House TNL?", type: "textarea", required: true, options: [] },
+          { id: "proof", label: "Bukti Follow Instagram @tnlab_its", type: "file", required: true, options: [] },
+        ],
       },
       isLoading: false,
-    }),
-    useSubmitRegistration: vi.fn().mockReturnValue({
-      mutateAsync: vi.fn().mockResolvedValue({ ok: true }),
-      isPending: false,
     }),
   };
 });
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe("OpenHouse & Certificate Verification", () => {
-  it("OpenHousePage displays form and requires valid NRP and consent checkbox", () => {
+  it("OpenHousePage renders event-provided fields and requires consent", () => {
     renderWithProviders(<OpenHousePage />, { route: "/open-house" });
 
     // Verify Open House title is rendered
@@ -38,7 +49,7 @@ describe("OpenHouse & Certificate Verification", () => {
     const nameInput = screen.getByLabelText(/Nama Lengkap/i);
     expect(nameInput).toBeInTheDocument();
 
-    const nrpInput = screen.getByPlaceholderText(/5022201045/i);
+    const nrpInput = screen.getByLabelText(/NRP/i);
     expect(nrpInput).toBeInTheDocument();
 
     const consentCheckbox = screen.getByLabelText(/UU PDP|Persetujuan/i);
@@ -82,19 +93,22 @@ describe("OpenHouse & Certificate Verification", () => {
   });
 
   it("OpenHousePage renders WhatsApp invite card after registration when url returned", async () => {
-    const hooks = await import("@/lib/api/hooks");
-    vi.mocked(hooks.useSubmitRegistration).mockReturnValue({
-      mutateAsync: vi.fn().mockResolvedValue({
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
         ok: true,
+        status: "accepted",
+        message: "Registration received.",
         whatsapp_group_url: "https://chat.whatsapp.com/EXAMPLE_TEST_GROUP",
       }),
-      isPending: false,
-    } as any);
+    }));
+    vi.stubGlobal("fetch", fetchMock);
 
     renderWithProviders(<OpenHousePage />, { route: "/open-house" });
 
     fireEvent.change(screen.getByLabelText(/Nama Lengkap/i), { target: { value: "Peserta Uji" } });
-    fireEvent.change(screen.getByPlaceholderText(/5022201045/i), { target: { value: "5024201001" } });
+    fireEvent.change(screen.getByLabelText(/NRP/i), { target: { value: "5024201001" } });
+    fireEvent.change(screen.getByLabelText(/Angkatan/i), { target: { value: "2025" } });
     fireEvent.change(screen.getByLabelText(/Mengapa kamu tertarik/i), {
       target: { value: "Tertarik belajar infrastruktur jaringan telekomunikasi dan cloud native." },
     });
@@ -103,20 +117,13 @@ describe("OpenHouse & Certificate Verification", () => {
     const file = new File(["dummy png"], "follow.png", { type: "image/png" });
     const fileInput = screen.getByLabelText(/Bukti Follow Instagram/i);
     Object.defineProperty(fileInput, "files", { value: [file], configurable: true });
-    fireEvent.change(fileInput);
+    fireEvent.change(fileInput, { target: { files: [file] } });
 
     // Ensure consent checkbox is checked
     const consent = screen.getByLabelText(/UU PDP|Persetujuan/i);
-    fireEvent.change(consent, { target: { checked: true } });
+    fireEvent.click(consent);
 
-    // Submit form
-    const form = fileInput.closest("form");
-    if (form) {
-      fireEvent.submit(form);
-    } else {
-      const submitBtn = screen.getByRole("button", { name: /Kirim Pendaftaran Open House/i });
-      fireEvent.click(submitBtn);
-    }
+    fireEvent.submit(fileInput.closest("form")!);
 
     // Verify WhatsApp card renders with join link and copy button
     const waCard = await screen.findByTestId("open-house-wa-group-card");
@@ -130,21 +137,20 @@ describe("OpenHouse & Certificate Verification", () => {
     const copyBtn = screen.getByTestId("open-house-wa-group-copy-button");
     expect(copyBtn).toBeInTheDocument();
     fireEvent.click(copyBtn);
+    expect(fetchMock).toHaveBeenCalledWith("/api/registrations/open-house-event-1", expect.objectContaining({ method: "POST" }));
   });
 
   it("OpenHousePage does not render WhatsApp card if url is absent in response", async () => {
-    const hooks = await import("@/lib/api/hooks");
-    vi.mocked(hooks.useSubmitRegistration).mockReturnValue({
-      mutateAsync: vi.fn().mockResolvedValue({
-        ok: true,
-      }),
-      isPending: false,
-    } as any);
+    vi.stubGlobal("fetch", vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ ok: true, status: "accepted", message: "Registration received." }),
+    })));
 
     renderWithProviders(<OpenHousePage />, { route: "/open-house" });
 
     fireEvent.change(screen.getByLabelText(/Nama Lengkap/i), { target: { value: "Peserta Uji Dua" } });
-    fireEvent.change(screen.getByPlaceholderText(/5022201045/i), { target: { value: "5024201002" } });
+    fireEvent.change(screen.getByLabelText(/NRP/i), { target: { value: "5024201002" } });
+    fireEvent.change(screen.getByLabelText(/Angkatan/i), { target: { value: "2024" } });
     fireEvent.change(screen.getByLabelText(/Mengapa kamu tertarik/i), {
       target: { value: "Tertarik belajar switching dan routing praktikum laboratorium." },
     });
@@ -152,19 +158,13 @@ describe("OpenHouse & Certificate Verification", () => {
     const file = new File(["dummy png"], "follow.png", { type: "image/png" });
     const fileInput = screen.getByLabelText(/Bukti Follow Instagram/i);
     Object.defineProperty(fileInput, "files", { value: [file], configurable: true });
-    fireEvent.change(fileInput);
+    fireEvent.change(fileInput, { target: { files: [file] } });
 
     // Ensure consent checkbox is checked
     const consent = screen.getByLabelText(/UU PDP|Persetujuan/i);
-    fireEvent.change(consent, { target: { checked: true } });
+    fireEvent.click(consent);
 
-    const form = fileInput.closest("form");
-    if (form) {
-      fireEvent.submit(form);
-    } else {
-      const submitBtn = screen.getByRole("button", { name: /Kirim Pendaftaran Open House/i });
-      fireEvent.click(submitBtn);
-    }
+    fireEvent.submit(fileInput.closest("form")!);
 
     await screen.findByText(/Pendaftaran Berhasil Diterima/i);
     expect(screen.queryByTestId("open-house-wa-group-card")).toBeNull();

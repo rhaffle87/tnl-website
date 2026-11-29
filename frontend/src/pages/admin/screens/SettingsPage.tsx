@@ -112,6 +112,7 @@ export function SettingsPage() {
                 contact: current.contact,
                 social: current.social,
                 seo: current.seo,
+                focus_areas: current.focus_areas,
                 language_default: current.language_default,
                 analytics_snippet: current.analytics_snippet,
                 maintenance_mode: current.maintenance_mode,
@@ -225,7 +226,11 @@ export function SettingsPage() {
                         <Field label={t("adminSettingsRoom")} value={current.contact?.room ?? ""} onChange={(v) => set({ contact: { ...current.contact, room: v } })} testId="settings-contact-room" />
                         <Field label={t("adminSettingsAddressEn")} value={current.contact?.address ?? ""} onChange={(v) => set({ contact: { ...current.contact, address: v } })} testId="settings-contact-address" />
                         <Field label={t("adminSettingsAddressId")} value={current.contact?.address_id ?? ""} onChange={(v) => set({ contact: { ...current.contact, address_id: v } })} testId="settings-contact-address-id" />
+                        <Field label="Maps URL" value={current.contact?.maps_url ?? ""} onChange={(v) => set({ contact: { ...current.contact, maps_url: v } })} testId="settings-contact-maps-url" />
                         <Field label="Instagram" value={current.social?.instagram ?? ""} onChange={(v) => set({ social: { ...current.social, instagram: v } })} testId="settings-instagram" />
+                        <Field label="YouTube" value={current.social?.youtube ?? ""} onChange={(v) => set({ social: { ...current.social, youtube: v } })} testId="settings-youtube" />
+                        <Field label="LinkedIn" value={current.social?.linkedin ?? ""} onChange={(v) => set({ social: { ...current.social, linkedin: v } })} testId="settings-linkedin" />
+                        <Field label="GitHub" value={current.social?.github ?? ""} onChange={(v) => set({ social: { ...current.social, github: v } })} testId="settings-github" />
                     </div>
                 </Panel>
 
@@ -263,6 +268,9 @@ export function SettingsPage() {
                         <Field label={t("adminSettingsTitleId")} value={current.announcement?.title_id ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, title_id: v } })} testId="settings-announcement-title-id" />
                         <Field label={t("adminSettingsMsgEn")} value={current.announcement?.body ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, body: v } })} testId="settings-announcement-body" />
                         <Field label={t("adminSettingsMsgId")} value={current.announcement?.body_id ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, body_id: v } })} testId="settings-announcement-body-id" />
+                        <Field label="CTA label" value={current.announcement?.cta_label ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, cta_label: v } })} testId="settings-announcement-cta-label" />
+                        <Field label="CTA label (ID)" value={current.announcement?.cta_label_id ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, cta_label_id: v } })} testId="settings-announcement-cta-label-id" />
+                        <Field label="CTA URL" value={current.announcement?.url ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, url: v } })} testId="settings-announcement-cta-url" />
                     </div>
                 </Panel>
 
@@ -270,6 +278,7 @@ export function SettingsPage() {
                     <AdminSectionHeader title={t("adminSettingsPrivacySection")} />
                     <div className="mt-3 space-y-3">
                         <Field label={t("adminSettingsSearchDesc")} value={current.seo?.default_description ?? ""} onChange={(v) => set({ seo: { ...current.seo, default_description: v } })} testId="settings-seo-description" />
+                        <Field label="Title template" value={current.seo?.title_template ?? ""} onChange={(v) => set({ seo: { ...current.seo, title_template: v } })} testId="settings-seo-title-template" />
                         <Field
                             label={t("adminSettingsRetention")}
                             value={String(current.retention_days ?? 90)}
@@ -291,12 +300,46 @@ export function SettingsPage() {
                 </Panel>
 
                 <Panel>
+                    <AdminSectionHeader title="Research focus areas" description="One item per line. These labels feed the public research summary." />
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                        <label className="block text-sm font-medium">
+                            <span className="mb-1.5 block">English</span>
+                            <textarea
+                                className="tnl-field min-h-32"
+                                value={(current.focus_areas ?? []).map((item) => item.name).join("\n")}
+                                onChange={(e) => {
+                                    const names = e.target.value.split("\n").map((value) => value.trim()).filter(Boolean);
+                                    const ids = (current.focus_areas ?? []).map((item) => item.name_id ?? "");
+                                    set({ focus_areas: names.map((name, index) => ({ name, name_id: ids[index] ?? "" })) });
+                                }}
+                                aria-label="Research focus areas in English"
+                                data-testid="settings-focus-areas-en"
+                            />
+                        </label>
+                        <label className="block text-sm font-medium">
+                            <span className="mb-1.5 block">Bahasa Indonesia</span>
+                            <textarea
+                                className="tnl-field min-h-32"
+                                value={(current.focus_areas ?? []).map((item) => item.name_id ?? "").join("\n")}
+                                onChange={(e) => {
+                                    const ids = e.target.value.split("\n").map((value) => value.trim());
+                                    const names = (current.focus_areas ?? []).map((item) => item.name);
+                                    set({ focus_areas: names.map((name, index) => ({ name, name_id: ids[index] ?? "" })) });
+                                }}
+                                aria-label="Research focus areas in Indonesian"
+                                data-testid="settings-focus-areas-id"
+                            />
+                        </label>
+                    </div>
+                </Panel>
+
+                <Panel>
                     <AdminSectionHeader title={t("adminSettingsGsmCardTitle")} />
                     <div className="mt-3 space-y-3">
                         <AdminCard className="p-3 sm:p-3">
                             <div className="flex items-center justify-between">
                                 <span className="text-xs font-semibold text-[var(--foreground)]">{t("adminSettingsGsmActive")}</span>
-                                <span className="px-2 py-0.5 rounded text-xs font-bold bg-[var(--gsm-emerald)] text-white">
+                                <span className="px-2 py-0.5 rounded text-xs font-bold bg-[var(--gsm-primary)] text-[var(--tnl-inverse-foreground)]">
                                     {current.theme_tokens?.gsm_edition_label || "GSM Kabinet Keberlanjutan 2026"}
                                 </span>
                             </div>
@@ -357,7 +400,7 @@ export function SettingsPage() {
                         </div>
 
                         {jsonImportPreview && (
-                            <div className="rounded-lg border p-2.5 bg-[var(--gsm-bg-elevated)] border-[var(--gsm-emerald)] text-xs text-[var(--gsm-emerald)]">
+                            <div className="rounded-lg border p-2.5 bg-[var(--gsm-bg-elevated)] border-[var(--gsm-emerald)] text-xs text-[var(--tnl-emerald-text)]">
                                 <span className="font-semibold block mb-1">{t("adminSettingsFigmaValidJson")}</span>
                                 <span className="text-xs">{t("adminSettingsFigmaValidJsonDesc")}</span>
                             </div>
@@ -384,7 +427,7 @@ export function SettingsPage() {
 
                 <Panel>
                     <div className="flex items-center gap-2">
-                        <KeyRound className="h-5 w-5 text-[var(--gsm-emerald)]" />
+                        <KeyRound className="h-5 w-5 text-[var(--tnl-emerald-text)]" />
                         <AdminSectionHeader title={t("adminSettingsFigmaPluginTitle")} />
                     </div>
                     <p className="mt-1 text-xs text-[var(--tnl-muted)]">
@@ -395,7 +438,7 @@ export function SettingsPage() {
                         <AdminCard className="p-3 sm:p-3 text-xs space-y-1.5">
                             <div className="flex items-center justify-between">
                                 <span className="text-[var(--tnl-muted)]">{t("adminSettingsFigmaTokenStatus")}</span>
-                                <span className={`font-bold px-2 py-0.5 rounded text-xs ${figmaStatus?.configured ? "bg-[var(--gsm-bg-elevated)] text-[var(--gsm-emerald)]" : "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300"}`}>
+                                <span className={`font-bold px-2 py-0.5 rounded text-xs ${figmaStatus?.configured ? "bg-[var(--gsm-bg-elevated)] text-[var(--tnl-emerald-text)]" : "bg-[var(--tnl-surface-2)] text-[var(--tnl-warning)]"}`}>
                                     {figmaStatus?.configured ? t("adminSettingsFigmaConfigured").replace("{prefix}", figmaStatus.prefix ?? "") : t("adminSettingsFigmaUnconfigured")}
                                 </span>
                             </div>
@@ -436,9 +479,9 @@ export function SettingsPage() {
                                             }
                                         }}
                                         aria-label={t("adminSettingsFigmaCopyTokenAria")}
-                                        className="tnl-btn tnl-btn-outline shrink-0 h-[42px] px-3 text-xs"
+                                        className="tnl-btn tnl-btn-outline shrink-0 h-[42px] min-h-[42px] px-3 text-xs"
                                     >
-                                        {copiedToken ? <Check className="h-4 w-4 text-[var(--gsm-emerald)]" /> : <Copy className="h-4 w-4" />}
+                                        {copiedToken ? <Check className="h-4 w-4 text-[var(--tnl-emerald-text)]" /> : <Copy className="h-4 w-4" />}
                                     </button>
                                 </div>
                             </div>

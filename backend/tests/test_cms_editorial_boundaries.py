@@ -8,10 +8,10 @@ from uuid import uuid4
 import pytest
 from mongomock_motor import AsyncMongoMockClient
 
-from lib import auth, db as database, settings
+from lib import auth, db as database, settings, storage
 from lib.publishing import public_content_projection, public_page_projection, sanitize_html
 from models.content import PageDoc, Post
-from routers import content, figma, media, public, siteadmin
+from routers import auth as auth_router, content, figma, labphotos, media, public, siteadmin
 
 pytestmark = pytest.mark.asyncio
 
@@ -19,9 +19,9 @@ pytestmark = pytest.mark.asyncio
 @pytest.fixture
 def cms_db(monkeypatch):
     memory = AsyncMongoMockClient()["cms_regressions"]
-    for module in (database, auth, settings, content, figma, media, public, siteadmin):
+    for module in (database, auth, auth_router, settings, content, figma, labphotos, media, public, siteadmin):
         monkeypatch.setattr(module, "db", memory)
-    for module in (content, figma, media, siteadmin):
+    for module in (auth_router, content, figma, labphotos, media, siteadmin):
         monkeypatch.setattr(module, "audit", AsyncMock())
     return memory
 
@@ -265,6 +265,32 @@ async def test_theme_contrast_preview_and_atomic_publish_latest_tokens(async_cli
     assert published.status_code == 200 and published.json()["published"]["gsm_edition_label"] == updated["gsm_edition_label"]
     invalid = await async_client.put("/admin/theme/draft", cookies=editor, json={**updated, "color_body": "#wrong!"})
     assert invalid.status_code == 422
+    reset = await async_client.post("/admin/theme/reset", cookies=editor)
+    assert reset.status_code == 200
+    assert reset.json()["draft"] == (await async_client.get("/admin/theme", cookies=editor)).json()["default"]
+    assert reset.json()["draft"]["color_tan_text"] == "#6E604B"
+    assert reset.json()["draft"]["color_green"] == "#223027"
+
+
+async def test_settings_theme_compatibility_field_only_updates_draft(async_client, cms_db):
+    editor = await session(cms_db)
+    await async_client.get("/admin/theme", cookies=editor)
+    before = await cms_db.settings.find_one({"id": "settings"})
+    live_tokens = before["theme_tokens"]
+    rejected_tokens = {**live_tokens, "primary_color": "#FFFFFF", "accent_color": "#FFFFFF",
+                       "accent_hover_color": "#FFFFFF", "color_tan_text": "#FFFFFF"}
+
+    changed = await async_client.put("/admin/settings", cookies=editor, json={"theme_tokens": rejected_tokens})
+    assert changed.status_code == 200, changed.text
+    stored = await cms_db.settings.find_one({"id": "settings"})
+    assert stored["theme_tokens"] == live_tokens
+    assert stored["theme"]["published"] == live_tokens
+    assert stored["theme"]["draft"] == rejected_tokens
+    public_settings = await async_client.get("/public/settings")
+    assert public_settings.status_code == 200
+    assert public_settings.json()["theme_tokens"] == live_tokens
+    refused = await async_client.post("/admin/theme/publish", cookies=editor, json=rejected_tokens)
+    assert refused.status_code == 422
 
 
 async def test_figma_tokens_never_publish_theme_directly(async_client, cms_db):
@@ -294,6 +320,91 @@ async def test_partial_patch_boolean_resource_preserves_live_and_needs_review_qu
         assert listed.json()["total"] == 1
     dashboard = await async_client.get("/admin/dashboard", cookies=editor)
     assert dashboard.json()["needs_review"] == 1
+
+
+async def test_review_queue_dashboard_and_resource_filter_share_draft_scope(async_client, cms_db):
+    editor = await session(cms_db)
+    identifiers = {"post": uuid4().hex, "equipment": uuid4().hex, "page": uuid4().hex}
+    await cms_db.posts.insert_one({"id": identifiers["post"], "title": "Flagged post", "status": "draft",
+                                   "needs_review": True, "issues": [{"code": "post"}]})
+    await cms_db.equipment.insert_one({"id": identifiers["equipment"], "name": "Live instrument",
+                                       "published": True, "needs_review": False,
+                                       "draft": {"name": "Instrument needs review", "needs_review": True,
+                                                 "issues": [{"code": "equipment"}]}})
+    await cms_db.pages.insert_one({"id": identifiers["page"], "slug": "review-page", "title": "Live page",
+                                   "status": "published", "needs_review": False,
+                                   "draft": {"title": "Page needs review", "needs_review": True,
+                                             "issues": [{"code": "page"}]}})
+
+    queue = await async_client.get("/admin/review-queue", cookies=editor)
+    assert queue.status_code == 200
+    items = {item["id"]: item for item in queue.json()["items"]}
+    assert set(identifiers.values()).issubset(items)
+    assert items[identifiers["equipment"]]["title"] == "Instrument needs review"
+    assert items[identifiers["page"]]["title"] == "Page needs review"
+    assert {items[identifier]["issues"][0]["code"] for identifier in identifiers.values()} == {
+        "post", "equipment", "page"
+    }
+
+    dashboard = await async_client.get("/admin/dashboard", cookies=editor)
+    assert dashboard.status_code == 200
+    assert dashboard.json()["needs_review"] == len(queue.json()["items"])
+    equipment_filter = await async_client.get("/admin/content/equipment?status=needs_review", cookies=editor)
+    assert equipment_filter.status_code == 200
+    assert [item["id"] for item in equipment_filter.json()["items"]] == [identifiers["equipment"]]
+
+
+async def test_lab_photo_picker_reuses_media_and_stages_live_page(async_client, cms_db):
+    editor = await session(cms_db)
+    await cms_db.pages.insert_one({
+        "id": "home-page", "slug": "home", "title": "Home", "status": "published",
+        "is_system": True, "_cms_version": 2, "needs_review": False, "issues": [],
+        "blocks": [{"id": "hero", "type": "hero", "props": {"image_url": "/old.webp", "alt": "Old"}}],
+    })
+    await cms_db.media.insert_one({"id": "picked-photo", "kind": "image", "folder": "general",
+                                   "key": "general/unique-photo.webp", "url": "/api/media-files/general/unique-photo.webp",
+                                   "alt": "Shared media description"})
+
+    response = await async_client.post("/admin/lab-photos/hero", cookies=editor,
+                                       data={"media_id": "picked-photo", "alt": "Hero image for the lab"})
+    assert response.status_code == 200, response.text
+    assert response.json()["media_id"] == "picked-photo"
+    assert response.json()["url"] == "/api/media-files/general/unique-photo.webp"
+    assert await cms_db.media.count_documents({}) == 1
+    asset = await cms_db.media.find_one({"id": "picked-photo"})
+    assert asset["alt"] == "Shared media description"
+    stored = await cms_db.pages.find_one({"id": "home-page"})
+    assert stored["status"] == "published"
+    assert stored["blocks"][0]["props"]["image_url"] == "/old.webp"
+    assert stored["draft"]["blocks"][0]["props"]["image_url"] == response.json()["url"]
+    assert stored["draft"]["blocks"][0]["props"]["image_alt"] == "Hero image for the lab"
+
+
+async def test_media_builder_uses_unique_safe_storage_keys_and_rejects_traversal(cms_db, monkeypatch, tmp_path):
+    from PIL import Image
+    from fastapi import HTTPException
+    import io
+    import os
+
+    monkeypatch.setattr(storage, "MEDIA_DIR", str(tmp_path))
+    monkeypatch.setattr(storage, "BACKEND", "local")
+    uploads = []
+    for color in ((30, 40, 50), (60, 70, 80)):
+        buffer = io.BytesIO()
+        Image.new("RGB", (32, 32), color=color).save(buffer, format="PNG")
+        uploads.append(media.build_media_doc(buffer.getvalue(), "image/png", ".png", "same.png",
+                                             "Laboratory image", "lab-photos"))
+
+    assert uploads[0]["key"] != uploads[1]["key"]
+    assert uploads[0]["url"] != uploads[1]["url"]
+    for doc in uploads:
+        stored_path = os.path.join(str(tmp_path), doc["key"])
+        assert os.path.isfile(stored_path)
+        assert doc["folder"] == "lab-photos"
+        assert doc["width"] == doc["height"] == 32
+    with pytest.raises(HTTPException) as invalid:
+        media.build_media_doc(b"image", "image/png", ".png", "bad.png", "Alt", "../escape")
+    assert invalid.value.status_code == 422
 
 
 async def test_content_revision_restore_stages_previous_version_and_publish_uses_draft(async_client, cms_db):

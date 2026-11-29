@@ -9,7 +9,7 @@ import "@/components/site/member-profile.css";
 import { useSearchParams } from "react-router-dom";
 import { m, AnimatePresence, useReducedMotion } from "motion/react";
 import { DIALOG_TRANSITION } from "@/lib/motion/presets";
-import { BookOpen, Briefcase, ExternalLink, FileText, Github, Instagram, Linkedin, Mail, Users, X } from "lucide-react";
+import { ArrowRight, BookOpen, Briefcase, ExternalLink, FileText, Github, Instagram, Linkedin, Mail, Users, X } from "lucide-react";
 import { pick, useLocale } from "@/lib/i18n/i18n";
 import { useMembers, usePublications } from "@/lib/api/hooks";
 import { EmptyState, FilterChip, SectionHeading, Spinner } from "@/components/site/Primitives";
@@ -206,7 +206,8 @@ function HeadBanner({ member, onOpen }: { member: Member; onOpen: (portrait: HTM
                                     onClick={() => onOpen(portraitRef.current)}
                                     className="member-profile-action ml-auto inline-flex min-h-[44px] items-center"
                                 >
-                                    View full profile & publications →
+                                    {locale === "id" ? "Lihat profil & publikasi lengkap" : "View full profile & publications"}
+                                    <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                                 </button>
                             </div>
                         </div>
@@ -227,7 +228,7 @@ function MemberCard({ member, onOpen, testId }: { member: Member; onOpen: (portr
     return (
         <article
             onClick={() => onOpen(portraitRef.current)}
-            className="member-directory-card flex h-full flex-col overflow-hidden text-left"
+            className="member-directory-card tnl-scroll-reveal flex h-full flex-col overflow-hidden text-left"
             data-testid={testId}
         >
             <div ref={portraitRef} className="tnl-parallax-media relative aspect-[3/4] w-full shrink-0 overflow-hidden bg-[var(--muted)]">
@@ -316,7 +317,7 @@ function MemberCard({ member, onOpen, testId }: { member: Member; onOpen: (portr
                         </div>
                     ) : null}
                     <button type="button" className="member-profile-action inline-flex min-h-[44px] items-center" aria-label={`${t("view_profile")}: ${member.name}`} onClick={(event) => { event.stopPropagation(); onOpen(portraitRef.current); }}>
-                        {t("view_profile")} →
+                        {t("view_profile")} <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     </button>
                 </div>
             </div>
@@ -494,7 +495,7 @@ function MemberModal({ member, onClose, portraitTransition }: { member: Member; 
                                 href={member.social.cv_url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="tnl-btn tnl-btn-outline mt-5 h-10 min-h-[40px] text-sm"
+                                className="tnl-btn tnl-btn-outline mt-5 min-h-[44px] text-sm"
                                 data-testid="member-modal-cv-link"
                             >
                                 <FileText className="h-4 w-4" aria-hidden="true" />

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import "./utility-editorial.css";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { BadgeCheck, Download, QrCode, RotateCcw, Search, ShieldAlert, ShieldCheck } from "lucide-react";
 import { apiGet, apiUrl } from "@/lib/api/api";
 import { useLocale } from "@/lib/i18n/i18n";
@@ -11,9 +11,25 @@ import { TnlLogo } from "@/components/site/TnlLogo";
 import { CmsPage } from "@/pages/Home";
 export { TermsPage, PrivacyPage } from "@/pages/LegalPages";
 
+const SYSTEM_PAGE_ROUTES: Record<string, string> = {
+    home: "/",
+    member: "/member",
+    activity: "/activity",
+    news: "/news",
+    publications: "/publications",
+    contact: "/contact",
+    terms: "/terms",
+    privacy: "/privacy",
+};
+
 /** Any page the admin creates renders here via its slug. */
 export function DynamicCmsPage() {
     const { slug } = useParams<{ slug: string }>();
+    const location = useLocation();
+    const canonicalRoute = slug ? SYSTEM_PAGE_ROUTES[slug] : undefined;
+    if (canonicalRoute && !new URLSearchParams(location.search).has("preview")) {
+        return <Navigate to={canonicalRoute} replace />;
+    }
     return <CmsPage slug={slug ?? ""} testId={`cms-page-${slug ?? "unknown"}`} missing="not-found" />;
 }
 

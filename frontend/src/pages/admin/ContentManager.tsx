@@ -1,4 +1,4 @@
-// Generic content manager — LIST VIEW ONLY. One screen serves every content
+﻿// Generic content manager — LIST VIEW ONLY. One screen serves every content
 // type. Fields are declared per resource so admins see plain-language labels,
 // not raw JSON. The dedicated create/edit form lives in ContentEditor.tsx and
 // is mounted on its own routes (/new and /:id).
@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { Download, Link2, Plus, Search } from "lucide-react";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { AdminErrorBanner, AdminHeader, AdminLoadMore, ConfirmButton, Panel, StatusPill, adminError } from "@/pages/admin/AdminUI";
+import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, AdminStatusBadge, ConfirmButton, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
 import { MEMBER_SOCIAL_PRESETS, type RepeaterFieldSpec, type PresetKeyConfig } from "@/components/admin/repeaters";
 import { CollectionsManager } from "@/components/admin/CollectionsManager";
@@ -167,20 +167,19 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
             { key: "type", label: "Kind", type: "select", options: ["training", "recruitment", "workshop", "practicum", "social", "open_house"] },
             ...BILINGUAL("description", "Description", "textarea"),
             { key: "cover_image", label: "Cover image", type: "media", folder: "events", aspect: "video", help: "Main banner or poster image." },
-            { key: "poster_urls", label: "Poster links", type: "media_list", folder: "events", help: "Several posters become a carousel." },
-            { key: "gallery_images", label: "Gallery image links", type: "media_list", folder: "events", help: "Carousel images for event & open house." },
+            { key: "gallery_images", label: "Gallery images", type: "media_list", folder: "events", help: "Posters and documentation photos. Several images become a carousel." },
             { key: "whatsapp_group_url", label: "Link Grup WhatsApp Pasca-Registrasi", type: "text", help: "Tautan undangan grup WhatsApp resmi (https://chat.whatsapp.com/...) yang hanya muncul di layar sukses dan email setelah pendaftaran berhasil." },
             { key: "start_date", label: "Starts on", type: "date" },
             { key: "end_date", label: "Ends on", type: "date" },
             { key: "reg_open_date", label: "Registration opens", type: "date" },
-            { key: "reg_close_date", label: "Registration closes", type: "date", help: "After this date the Register button closes itself. Kosongkan agar pendaftaran ditutup otomatis berdasarkan kuota saja." },
+            { key: "registration_deadline", label: "Registration deadline", type: "date", help: "After this date the Register button closes itself. Kosongkan agar pendaftaran ditutup otomatis berdasarkan kuota saja." },
+            { key: "registration_open", label: "Registration open", type: "checkbox", help: "Untick to close registration manually, regardless of dates and capacity." },
             { key: "capacity", label: "Capacity", type: "number", help: "0 means no limit. Once full, registration automatically locks." },
             { key: "price", label: "Fee in rupiah", type: "number", help: "0 means free." },
             ...BILINGUAL("location", "Location"),
             { key: "modules", label: "Agenda & Modules", type: "repeater", repeaterFields: EVENT_MODULE_FIELDS, itemTitleField: "title", itemSubtitleField: "date", addButtonLabel: "+ Add Agenda / Module", emptyMessage: "No agenda or module items yet." },
             { key: "contacts", label: "Contact People", type: "repeater", repeaterFields: EVENT_CONTACT_FIELDS, itemTitleField: "name", itemSubtitleField: "phone", addButtonLabel: "+ Add Contact Person", emptyMessage: "No contact people listed." },
             { key: "form_fields", label: "Registration Form", type: "form_fields", help: "Visual builder for registration questions. Real-time preview available." },
-            { key: "documentation", label: "Documentation Photos", type: "repeater", repeaterFields: MEDIA_ITEM_FIELDS, itemTitleField: "alt", addButtonLabel: "+ Add Photo", folder: "events", emptyMessage: "No documentation photos added." },
             { key: "status", label: "Status", type: "select", options: ["draft", "published"] },
         ],
     },
@@ -195,8 +194,7 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
             ...BILINGUAL("description", "Description", "textarea"),
             { key: "date", label: "Date", type: "date" },
             { key: "cover_image", label: "Cover image", type: "media", folder: "events", aspect: "video", help: "Main banner image." },
-            { key: "gallery_images", label: "Gallery image links", type: "media_list", folder: "events", help: "Carousel images for this activity." },
-            { key: "images", label: "Activity Photos", type: "repeater", repeaterFields: MEDIA_ITEM_FIELDS, itemTitleField: "alt", addButtonLabel: "+ Add Photo", folder: "events", emptyMessage: "No photos added." },
+            { key: "gallery_images", label: "Gallery images", type: "media_list", folder: "events", help: "Carousel images for this activity." },
             { key: "order", label: "Display order", type: "number" },
             { key: "published", label: "Visible on the website", type: "checkbox" },
         ],
@@ -341,7 +339,7 @@ export type Row = Record<string, unknown> & { id: string; issues?: QualityIssue[
 export function emptyDraft(spec: ResourceSpec): Record<string, unknown> {
     const draft: Record<string, unknown> = {};
     for (const field of spec.fields) {
-        if (field.type === "checkbox") draft[field.key] = field.key === "published";
+        if (field.type === "checkbox") draft[field.key] = field.key === "published" || field.key === "registration_open";
         else if (field.type === "number") draft[field.key] = 0;
         else if (field.type === "tags") draft[field.key] = [];
         else if (field.type === "media_list") draft[field.key] = [];
@@ -355,10 +353,30 @@ export function emptyDraft(spec: ResourceSpec): Record<string, unknown> {
     return draft;
 }
 
+// Legacy image fields (poster_urls, documentation, images) are no longer edited
+// separately; their URLs are surfaced in the gallery. Stored values stay untouched.
+function mergedGallery(row: Row): string[] {
+    const urls: string[] = [];
+    const push = (v: unknown) => {
+        const s = typeof v === "string" ? v.trim() : "";
+        if (s && !urls.includes(s)) urls.push(s);
+    };
+    const asList = (v: unknown): unknown[] => (Array.isArray(v) ? v : typeof v === "string" ? v.split(",") : []);
+    asList(row.gallery_images).forEach(push);
+    asList(row.poster_urls).forEach(push);
+    for (const key of ["documentation", "images"]) {
+        for (const item of asList(row[key])) push(typeof item === "object" && item ? (item as { url?: unknown }).url : item);
+    }
+    return urls;
+}
+
 export function toForm(row: Row, spec: ResourceSpec): Record<string, unknown> {
     const out: Record<string, unknown> = {};
     for (const field of spec.fields) {
-        const value = row[field.key];
+        let value = row[field.key];
+        if (field.key === "registration_deadline" && !value) value = row.reg_close_date;
+        if (field.key === "registration_open") value = row.registration_open !== false;
+        if (field.key === "gallery_images" && (spec === RESOURCE_SPECS.events || spec === RESOURCE_SPECS.activities)) value = mergedGallery(row);
         if (field.key === "whatsapp_group_url" && !Object.hasOwn(row, field.key)) continue;
         if (field.type === "tags") {
             out[field.key] = Array.isArray(value) ? value : (typeof value === "string" ? value.split(",").map((s) => s.trim()).filter(Boolean) : []);
@@ -445,7 +463,7 @@ export function toPayload(form: Record<string, unknown>, spec: ResourceSpec): Re
 // Collections that carry a cover/photo for the 36×36 thumbnail column.
 const PHOTO_KEYS = ["photo_url", "cover_url", "cover_image", "logo_url"];
 
-type StatusTab = "all" | "published" | "draft";
+type StatusTab = "all" | "published" | "draft" | "needs_review";
 
 // Backend caps a single content page at 200 rows; request smaller pages so the
 // list can grow as the admin asks for more instead of silently truncating.
@@ -460,6 +478,7 @@ export default function ContentManager() {
     const [searchInput, setSearchInput] = useState("");
     const [search, setSearch] = useState("");
     const [tab, setTab] = useState<StatusTab>("all");
+    const reviewOnly = tab === "needs_review";
     const [selected, setSelected] = useState<string[]>([]);
     const [offset, setOffset] = useState(0);
     const [accumulated, setAccumulated] = useState<Row[]>([]);
@@ -476,9 +495,9 @@ export default function ContentManager() {
     });
 
     const { data, isLoading, error, isFetching, refetch } = useQuery({
-        queryKey: ["admin", "content", resource, search, offset],
+        queryKey: ["admin", "content", resource, search, offset, reviewOnly ? "needs_review" : "any"],
         queryFn: () => apiGet<ListResponse<Row>>(
-            `/admin/content/${resource}?limit=${CONTENT_PAGE_SIZE}&offset=${offset}${search ? `&q=${encodeURIComponent(search)}` : ""}`
+            `/admin/content/${resource}?limit=${CONTENT_PAGE_SIZE}&offset=${offset}${search ? `&q=${encodeURIComponent(search)}` : ""}${reviewOnly ? "&status=needs_review" : ""}`
         ),
         retry: false,
         enabled: Boolean(spec),
@@ -494,7 +513,7 @@ export default function ContentManager() {
     useEffect(() => {
         setSelected([]);
         setOffset(0);
-    }, [search, resource]);
+    }, [search, resource, reviewOnly]);
 
     useEffect(() => {
         const page = data?.items ?? [];
@@ -514,7 +533,7 @@ export default function ContentManager() {
         [spec?.publishField]
     );
     const visibleRows = useMemo(
-        () => rows.filter((row) => tab === "all" || (tab === "published" ? isPublished(row) : !isPublished(row))),
+        () => rows.filter((row) => tab === "all" || tab === "needs_review" || (tab === "published" ? isPublished(row) : !isPublished(row))),
         [rows, tab, isPublished]
     );
     const publishedCount = useMemo(() => rows.filter(isPublished).length, [rows, isPublished]);
@@ -636,7 +655,7 @@ export default function ContentManager() {
     if (!spec) {
         return (
             <div data-testid="content-unknown">
-                <AdminHeader title="Unknown content type" help="Pick a content type from the menu on the left." />
+                <AdminPageHeader title="Unknown content type" description="Pick a content type from the menu on the left." />
             </div>
         );
     }
@@ -647,13 +666,14 @@ export default function ContentManager() {
         { id: "all", label: t("adminAll"), count: rows.length },
         { id: "published", label: t("adminPublished"), count: publishedCount },
         { id: "draft", label: t("adminDraft"), count: draftCount },
+        { id: "needs_review", label: "Needs review", count: reviewOnly ? totalRows : rows.filter((row) => row.needs_review).length },
     ];
 
     return (
         <div data-testid={`content-manager-${resource}`}>
-            <AdminHeader
+            <AdminPageHeader
                 title={spec.label}
-                help={spec.help}
+                description={spec.help}
                 actions={
                     <>
                         {resource === "publications" ? (
@@ -717,7 +737,7 @@ export default function ContentManager() {
                                 }}
                                 aria-pressed={active}
                                 className="rounded-[8px] px-3 py-1.5 text-sm font-medium transition-colors"
-                                style={active ? { background: "var(--tnl-green)", color: "#fff" } : { color: "var(--tnl-body)" }}
+                                style={active ? { background: "var(--tnl-green)", color: "var(--primary-foreground)" } : { color: "var(--tnl-body)" }}
                                 data-testid={`content-tab-${t.id}`}
                             >
                                 {t.label} ({t.count})
@@ -792,15 +812,15 @@ export default function ContentManager() {
             ) : isLoading ? (
                 <Spinner label="Loading..." />
             ) : visibleRows.length === 0 ? (
-                <Panel>
+                <AdminCard>
                     <p className="text-sm text-[var(--tnl-body)]" data-testid="content-empty">
                         {rows.length === 0
                             ? "Nothing here yet. Click “Add new” to create the first one."
                             : "No items match this filter."}
                     </p>
-                </Panel>
+                </AdminCard>
             ) : (
-                <Panel className="overflow-x-auto">
+                <AdminCard className="overflow-x-auto">
                     <table className="w-full text-sm" data-testid="content-table">
                         <thead>
                             <tr className="text-left" style={{ color: "var(--tnl-tan-text)" }}>
@@ -883,7 +903,7 @@ export default function ContentManager() {
                                             {meta ? <p className="mt-0.5 text-xs text-[var(--tnl-body)]">{meta}</p> : null}
                                         </td>
                                         <td className="py-3 pr-4">
-                                            <StatusPill published={published} testId={`content-status-${row.id}`} />
+                                            <AdminStatusBadge variant={published ? "published" : "draft"} testId={`content-status-${row.id}`} />
                                         </td>
                                         <td className="py-3">
                                             <div className="flex flex-wrap items-center gap-2">
@@ -926,7 +946,7 @@ export default function ContentManager() {
                             })}
                         </tbody>
                     </table>
-                </Panel>
+                </AdminCard>
             )}
             {!error && !isLoading && (rows.length > 0 || rows.length < totalRows) ? (
                 <AdminLoadMore

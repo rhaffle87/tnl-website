@@ -24,17 +24,24 @@ from lib.auth import allowed, audit, can_write_division, is_lab_assistant, princ
 from lib.cache import invalidate_public_cache
 from lib.db import db
 from lib.advisor import review_draft
+from lib.slugs import slugify
 from lib.quality import publish_blockers, run_scan, scan_social_reuse
 from lib.publishing import (
     admin_document, document_content, editorial_document, is_published,
     replace_editorial, safe_url, sanitize_html, set_publication, working_document,
 )
 from lib.serialize import jsonable
-from models.content import CONTENT_MODELS, TITLE_FIELD
+from models.content import CONTENT_MODELS, TITLE_FIELD, PageDoc
 
 router = APIRouter(prefix="/admin", tags=["content"])
 
 RESOURCES = CONTENT_MODELS
+REVIEW_RESOURCES = {**RESOURCES, "pages": PageDoc}
+REVIEW_TITLE_FIELDS = {**TITLE_FIELD, "pages": "title"}
+
+
+def needs_review_query() -> dict:
+    return {"$or": [{"needs_review": True}, {"draft.needs_review": True}]}
 # Secrets and personal data that only roles able to edit content may read back through the admin API.
 # Read-only roles (viewer, registrar) get the item without these fields.
 PRIVATE_FIELDS = {
@@ -75,7 +82,7 @@ REVIEW_TEXT = {
 
 def _can_see_private(resource: str, user: dict) -> bool:
     role = user.get("role")
-    if role in ("super_admin", "admin"):
+    if role == "super_admin":
         return True
     if resource == "events":
         return allowed(principal(user), "content:edit") and can_write_division(user, resource)
@@ -99,10 +106,6 @@ def _model(resource: str):
     if model is None:
         raise HTTPException(status_code=404, detail="Unknown content type.")
     return model
-
-
-def slugify(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-") or "item"
 
 
 async def _unique_slug(resource: str, base: str, own_id: str | None = None) -> str:
@@ -235,7 +238,7 @@ async def list_items(resource: str, q: str | None = None, status: str | None = N
         raise HTTPException(422, detail="limit must be positive and offset non-negative.")
     query: dict = {}
     if status == "needs_review":
-        query["$or"] = [{"needs_review": True}, {"draft.needs_review": True}]
+        query = needs_review_query()
     elif status == "draft":
         flag = "published" if resource in FLAG_RESOURCES else "status"
         query["$or"] = [{flag: False if flag == "published" else "draft"}, {"draft": {"$type": "object"}}]

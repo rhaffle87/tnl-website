@@ -108,15 +108,15 @@ export default function PublicationsPage() {
                     ) : null}
 
                     {isLoading ? (
-                        <div className="space-y-4 animate-pulse pt-2" data-testid="publications-skeleton">
+                        <div className="space-y-4 pt-2" data-testid="publications-skeleton" aria-busy="true">
                             {[1, 2, 3].map((i) => (
-                                <div key={i} className="rounded-xl border border-[var(--tnl-border)] p-6 bg-black/[0.02] dark:bg-white/[0.02] space-y-3">
+                                <div key={i} className="tnl-skeleton-card">
                                     <div className="flex gap-2">
-                                        <div className="h-5 w-20 rounded bg-black/10 dark:bg-white/10" />
-                                        <div className="h-5 w-12 rounded bg-black/10 dark:bg-white/10" />
+                                        <span className="tnl-skeleton h-5 w-20" />
+                                        <span className="tnl-skeleton h-5 w-12" />
                                     </div>
-                                    <div className="h-6 w-3/4 rounded bg-black/10 dark:bg-white/10" />
-                                    <div className="h-4 w-1/2 rounded bg-black/5 dark:bg-white/5" />
+                                    <span className="tnl-skeleton h-6 w-3/4" />
+                                    <span className="tnl-skeleton h-4 w-1/2" />
                                 </div>
                             ))}
                         </div>
@@ -132,7 +132,7 @@ export default function PublicationsPage() {
                             {filtered.map((pub) => (
                                 <li key={pub.id}>
                                 <article
-                                    className="editorial-publication"
+                                    className="editorial-publication tnl-scroll-reveal"
                                     data-testid={`publication-${pub.id}`}
                                 >
                                     <div className="flex flex-wrap items-center gap-2">

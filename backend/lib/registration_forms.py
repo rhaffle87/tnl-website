@@ -18,6 +18,8 @@ def field_key(label: str) -> str:
 
 
 async def validate_registration_form(fields: list[dict], form, header_ok) -> tuple[dict, list]:
+    if not fields:
+        raise HTTPException(503, "Registration form is not configured; please contact the organizer.")
     if len(fields) > 100:
         raise HTTPException(503, "Registration form has too many fields; please contact the organizer.")
     definitions = {field_key(field.get("label", "")): field for field in fields}

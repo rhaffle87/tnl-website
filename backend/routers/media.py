@@ -56,6 +56,7 @@ ALLOWED_FOLDERS = {
     "facilities",
     "academic",
     "test",
+    "lab-photos",
 }
 
 YOUTUBE = re.compile(r"(?:youtube\.com/watch\?v=|youtu\.be/|youtube\.com/embed/)([A-Za-z0-9_-]{6,})")
@@ -64,6 +65,17 @@ YOUTUBE = re.compile(r"(?:youtube\.com/watch\?v=|youtu\.be/|youtube\.com/embed/)
 def youtube_id(url: str) -> str | None:
     m = YOUTUBE.search(url or "")
     return m.group(1) if m else None
+
+
+def _clean_folder(folder: str | None) -> str:
+    clean = (folder or "general").strip().lower()
+    if (clean in DISALLOWED_FOLDERS or ".." in clean or "/" in clean or "\\" in clean
+            or clean not in ALLOWED_FOLDERS):
+        raise HTTPException(
+            status_code=422,
+            detail=f"Invalid folder '{clean}'. Uploads to private directory or path traversal are disallowed.",
+        )
+    return clean
 
 
 DOC_EXT_BY_MIME = {
@@ -214,6 +226,84 @@ async def list_media(
     }
 
 
+def build_media_doc(data: bytes, ctype: str, ext: str, original_filename: str,
+                    alt: str, folder: str, *, optimize: bool = True, attached_to: dict | None = None) -> dict:
+    """Shared media pipeline: WebP optimisation, width/height, size_bytes, derivatives, storage.
+    Returns the media document (not yet inserted)."""
+    folder = _clean_folder(folder)
+    is_image = ctype in IMAGE_TYPES
+    kind = "image" if is_image else "document"
+    width, height = None, None
+    final_data = data
+    final_ctype = ctype
+    final_filename = safe_name(f"{os.path.splitext(original_filename)[0]}{ext}")
+
+    # Optimization logic for raster images
+    is_raster = ctype in ("image/jpeg", "image/png") or ext in (".jpg", ".jpeg", ".png")
+    if is_image and optimize and is_raster:
+        try:
+            import io
+            from PIL import Image, ImageOps
+
+            img = Image.open(io.BytesIO(data))
+            img = ImageOps.exif_transpose(img)
+
+            # Max dimension clamping to 1920px
+            if max(img.size) > 1920:
+                resample_filter = getattr(Image, "Resampling", Image).LANCZOS
+                img.thumbnail((1920, 1920), resample_filter)
+
+            width, height = img.size
+            if img.mode not in ("RGB", "RGBA"):
+                img = img.convert("RGBA" if "transparency" in img.info or img.mode in ("P", "LA") else "RGB")
+
+            buf = io.BytesIO()
+            img.save(buf, format="WEBP", quality=82, method=4)
+            final_data = buf.getvalue()
+            final_ctype = "image/webp"
+
+            stem = os.path.splitext(original_filename)[0]
+            final_filename = safe_name(f"{stem}.webp")
+        except Exception:  # noqa: BLE001
+            # Fallback to original bytes if optimization encounters issues
+            final_data = data
+            final_ctype = ctype
+
+    # Determine dimensions for un-optimized images (e.g. GIF, existing WebP)
+    if is_image and (width is None or height is None):
+        try:
+            import io
+            from PIL import Image
+            img = Image.open(io.BytesIO(final_data))
+            width, height = img.size
+        except Exception:  # noqa: BLE001
+            pass
+
+    key = f"{folder}/{final_filename}"
+    url = put_object(final_data, key, final_ctype)
+
+    doc: dict = {
+        "id": str(uuid4()),
+        "filename": final_filename,
+        "original_name": original_filename,
+        "url": url,
+        "key": key,
+        "alt": alt,
+        "folder": folder,
+        "kind": kind,
+        "content_type": final_ctype,
+        "bytes": len(final_data),
+        "size_bytes": len(final_data),
+        "width": width,
+        "height": height,
+        "attached_to": attached_to,
+        "created_at": datetime.now(timezone.utc),
+    }
+    if kind == "image":
+        doc.update(_derive(final_data, key.rsplit(".", 1)[0]))
+    return doc
+
+
 @router.post("/admin/media", status_code=201, dependencies=[Depends(require("media:manage"))])
 @router.post("/admin/media/upload", status_code=201, dependencies=[Depends(require("media:manage"))])
 async def upload_media(
@@ -230,18 +320,7 @@ async def upload_media(
     if len(data) > MAX_BYTES:
         raise HTTPException(status_code=413, detail="Files must be under 10 MB.")
 
-    clean_folder = (folder or "general").strip().lower()
-    if (
-        clean_folder in DISALLOWED_FOLDERS
-        or ".." in clean_folder
-        or "/" in clean_folder
-        or "\\" in clean_folder
-        or clean_folder not in ALLOWED_FOLDERS
-    ):
-        raise HTTPException(
-            status_code=422,
-            detail=f"Invalid folder '{clean_folder}'. Uploads to private directory or path traversal are disallowed.",
-        )
+    clean_folder = _clean_folder(folder)
 
     clean_alt = (alt or "").strip()
     if not clean_alt:
@@ -295,56 +374,6 @@ async def upload_media(
             detail="File content header does not match the claimed file type.",
         )
 
-    kind = "image" if is_image else "document"
-    width, height = None, None
-    final_data = data
-    final_ctype = ctype
-    final_filename = safe_name(f"{os.path.splitext(original_filename)[0]}{ext}")
-
-    # Optimization logic for raster images
-    is_raster = ctype in ("image/jpeg", "image/png") or ext in (".jpg", ".jpeg", ".png")
-    if is_image and optimize and is_raster:
-        try:
-            import io
-            from PIL import Image, ImageOps
-
-            img = Image.open(io.BytesIO(data))
-            img = ImageOps.exif_transpose(img)
-
-            # Max dimension clamping to 1920px
-            if max(img.size) > 1920:
-                resample_filter = getattr(Image, "Resampling", Image).LANCZOS
-                img.thumbnail((1920, 1920), resample_filter)
-
-            width, height = img.size
-            if img.mode not in ("RGB", "RGBA"):
-                img = img.convert("RGBA" if "transparency" in img.info or img.mode in ("P", "LA") else "RGB")
-
-            buf = io.BytesIO()
-            img.save(buf, format="WEBP", quality=82, method=4)
-            final_data = buf.getvalue()
-            final_ctype = "image/webp"
-
-            stem = os.path.splitext(original_filename)[0]
-            final_filename = safe_name(f"{stem}.webp")
-        except Exception:  # noqa: BLE001
-            # Fallback to original bytes if optimization encounters issues
-            final_data = data
-            final_ctype = ctype
-
-    # Determine dimensions for un-optimized images (e.g. GIF, existing WebP)
-    if is_image and (width is None or height is None):
-        try:
-            import io
-            from PIL import Image
-            img = Image.open(io.BytesIO(final_data))
-            width, height = img.size
-        except Exception:  # noqa: BLE001
-            pass
-
-    key = f"{clean_folder}/{final_filename}"
-    url = put_object(final_data, key, final_ctype)
-
     attached_to = None
     if attached_resource:
         attached_to = {
@@ -352,27 +381,8 @@ async def upload_media(
             "item_id": attached_item_id.strip() if attached_item_id else None,
         }
 
-    doc: dict = {
-        "id": str(uuid4()),
-        "filename": final_filename,
-        "original_name": original_filename,
-        "url": url,
-        "key": key,
-        "alt": clean_alt,
-        "folder": clean_folder,
-        "kind": kind,
-        "content_type": final_ctype,
-        "bytes": len(final_data),
-        "size_bytes": len(final_data),
-        "width": width,
-        "height": height,
-        "attached_to": attached_to,
-        "created_at": datetime.now(timezone.utc),
-    }
-
-    if kind == "image":
-        doc.update(_derive(final_data, key.rsplit(".", 1)[0]))
-
+    doc = build_media_doc(data, ctype, ext, original_filename, clean_alt, clean_folder,
+                          optimize=optimize, attached_to=attached_to)
     await db.media.insert_one(doc)
     await audit(request, "upload", "media", doc["id"], {"filename": doc["filename"], "folder": clean_folder})
     doc["used_in"] = 0
@@ -421,10 +431,7 @@ async def patch_media(media_id: str, payload: dict, request: Request):
             raise HTTPException(status_code=422, detail="Alt text cannot be empty.")
         patch["alt"] = payload["alt"].strip()
     if "folder" in payload:
-        f = (payload.get("folder") or "general").strip().lower()
-        if f in DISALLOWED_FOLDERS or ".." in f or "/" in f or "\\" in f or f not in ALLOWED_FOLDERS:
-            raise HTTPException(status_code=422, detail="Invalid folder.")
-        patch["folder"] = f
+        patch["folder"] = _clean_folder(payload.get("folder"))
     if "attached_to" in payload:
         patch["attached_to"] = payload["attached_to"]
 

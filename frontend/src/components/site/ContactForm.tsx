@@ -2,10 +2,12 @@
 
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
 import { Send } from "lucide-react";
 import { apiPost, ApiError } from "@/lib/api/api";
 import { useLocale } from "@/lib/i18n/i18n";
+import { EASE_OUT_EXPO } from "@/lib/motion/presets";
 import { SectionHeading } from "@/components/site/Primitives";
 
 interface ContactResponse {
@@ -15,6 +17,7 @@ interface ContactResponse {
 
 export function ContactForm() {
     const { t } = useLocale();
+    const reducedMotion = useReducedMotion();
     const [sending, setSending] = useState(false);
     const [done, setDone] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -71,15 +74,22 @@ export function ContactForm() {
         <section className="tnl-section pt-0" data-testid="block-contact-form">
             <div className="tnl-container max-w-2xl">
                 <SectionHeading title={t("send_message")} testId="contact-form-heading" />
-                {done ? (
-                    <div
-                        className="tnl-card p-8 text-center"
-                        style={{ borderColor: "var(--tnl-green)" }}
-                        data-testid="contact-form-success"
-                    >
-                        <p className="text-[17px] font-bold">{t("message_sent")}</p>
-                    </div>
-                ) : null}
+                <AnimatePresence initial={false}>
+                    {done ? (
+                        <m.div
+                            key="contact-form-success"
+                            initial={reducedMotion ? false : { opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={reducedMotion ? undefined : { opacity: 0, y: -6 }}
+                            transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+                            className="tnl-card p-8 text-center"
+                            style={{ borderColor: "var(--tnl-green)" }}
+                            data-testid="contact-form-success"
+                        >
+                            <p className="text-[17px] font-bold">{t("message_sent")}</p>
+                        </m.div>
+                    ) : null}
+                </AnimatePresence>
                 <form onSubmit={onSubmit} className="tnl-card mt-4 space-y-4 p-6 sm:p-8" noValidate data-testid="contact-form">
                     {/* Honeypot: real people never fill this. */}
                     <div className="hidden" aria-hidden="true">

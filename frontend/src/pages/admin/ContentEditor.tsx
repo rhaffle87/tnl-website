@@ -168,7 +168,7 @@ function SectionCard({
     testId?: string;
 }) {
     return (
-        <section className="tnl-card p-5 sm:p-6" data-testid={testId}>
+        <section className="rounded-xl border border-[var(--tnl-border)] bg-[var(--card)] p-5 sm:p-6 shadow-xs" data-testid={testId}>
             <header className="mb-4 border-b pb-3" style={{ borderColor: "var(--tnl-border)" }}>
                 <h2 className="text-base font-semibold text-[var(--tnl-heading)]">{title}</h2>
                 {description ? <p className="mt-1 text-xs text-[var(--tnl-body)]">{description}</p> : null}
@@ -328,7 +328,7 @@ function renderControl(field: FieldSpec, form: Record<string, unknown>, setField
                                         className="h-3.5 w-3.5 rounded"
                                     />
                                     <span className="font-medium">{m.name}</span>
-                                    <span className="rounded bg-[rgba(67,89,74,0.1)] px-1.5 py-0.5 text-[10px] text-[var(--tnl-green)]">
+                                    <span className="rounded bg-[var(--tnl-surface-2)] px-1.5 py-0.5 text-xs text-[var(--tnl-link)]">
                                         {m.role}
                                         {m.division ? ` · ${m.division}` : ""}
                                     </span>
@@ -434,7 +434,7 @@ function BilingualCard({
                             onClick={() => setLang(code)}
                             aria-pressed={active}
                             className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-sm font-medium transition-colors"
-                            style={active ? { background: "var(--tnl-green)", color: "#fff" } : { color: "var(--tnl-body)" }}
+                            style={active ? { background: "var(--tnl-green)", color: "var(--primary-foreground)" } : { color: "var(--tnl-body)" }}
                             data-testid={`content-lang-${code}`}
                         >
                             {code === "en" ? "English" : "Bahasa Indonesia"}
@@ -818,8 +818,8 @@ export default function ContentEditor() {
                                         : "Create as Draft"
                                     : row?.live_status === "published" ? t("adminDraftSave") : "Save changes"}
                         </button>
-                        {!isNew && (row?.has_draft || row?.live_status === "published") && ["editor", "super_admin"].includes(me?.role ?? "") ? <button type="button" className="tnl-btn tnl-btn-primary h-10 text-sm" disabled={dirty || saveMutation.isPending} aria-busy={statusAction === "publish"} onClick={() => publishSaved(true)} data-testid="content-publish-saved-button">{statusAction === "publish" ? "Publishing..." : t("adminDraftPublish")}</button> : null}
-                        {!isNew && row?.live_status === "published" && ["editor", "super_admin"].includes(me?.role ?? "") ? <button type="button" className="tnl-btn tnl-btn-outline h-10 text-sm" disabled={dirty || saveMutation.isPending} aria-busy={statusAction === "unpublish"} onClick={() => publishSaved(false)} data-testid="content-unpublish-button">{statusAction === "unpublish" ? "Unpublishing..." : t("adminUnpublish")}</button> : null}
+                        {!isNew && (row?.has_draft || row?.live_status === "published") && ["editor", "super_admin"].includes(me?.role ?? "") ? <button type="button" className="tnl-btn tnl-btn-primary h-10 min-h-[40px] text-sm" disabled={dirty || saveMutation.isPending} aria-busy={statusAction === "publish"} onClick={() => publishSaved(true)} data-testid="content-publish-saved-button">{statusAction === "publish" ? "Publishing..." : t("adminDraftPublish")}</button> : null}
+                        {!isNew && row?.live_status === "published" && ["editor", "super_admin"].includes(me?.role ?? "") ? <button type="button" className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-sm" disabled={dirty || saveMutation.isPending} aria-busy={statusAction === "unpublish"} onClick={() => publishSaved(false)} data-testid="content-unpublish-button">{statusAction === "unpublish" ? "Unpublishing..." : t("adminUnpublish")}</button> : null}
                     </div>
                 </div>
             </div>
@@ -843,7 +843,7 @@ export default function ContentEditor() {
                                 setLocalDraftInfo(null);
                                 toast.success("Draf lokal dipulihkan.");
                             }}
-                            className="font-medium underline hover:text-[var(--gsm-primary)] text-sm"
+                            className="font-medium underline hover:text-[var(--tnl-link)] text-sm"
                             data-testid="content-restore-draft-btn"
                         >
                             Pulihkan draf

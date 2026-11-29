@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { RegistrationDialog } from "@/components/site/RegistrationDialog";
+import { getRegistrationState } from "@/components/site/RegistrationForm";
 import { renderWithProviders } from "./test-utils";
 
 const event = {
@@ -33,6 +34,13 @@ afterEach(() => {
 });
 
 describe("RegistrationDialog accessibility", () => {
+  it("keeps an allowed waitlist open despite the full-event closed flag", () => {
+    expect(getRegistrationState({ is_full: true, reg_status: "full", closed_reason: "full", registration_closed: true, waitlist_open: true } as any))
+      .toEqual({ full: true, closed: false, waitlist: true });
+    expect(getRegistrationState({ is_full: true, reg_status: "full", closed_reason: "deadline", waitlist_open: true, is_deadline_passed: true } as any))
+      .toEqual({ full: true, closed: true, waitlist: false });
+  });
+
   it("marks per-field validity, links field errors, and uses danger tokens", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({
       ok: false,
@@ -66,6 +74,12 @@ describe("RegistrationDialog accessibility", () => {
     expect(container.innerHTML).not.toContain("#b91c1c");
   });
 
+  it("does not show an unrelated fallback form when an event has no configured fields", () => {
+    renderWithProviders(<RegistrationDialog event={{ ...event, form_fields: [] }} onClose={vi.fn()} />);
+    expect(screen.getByTestId("registration-form-unavailable")).toHaveAttribute("role", "status");
+    expect(screen.queryByTestId("registration-submit-button")).not.toBeInTheDocument();
+  });
+
   it("submits a full event and shows the waitlist response without exposing a WhatsApp URL", async () => {
     localStorage.setItem("tnl-locale", "en");
     const fetchMock = vi.fn(async () => ({
@@ -79,7 +93,7 @@ describe("RegistrationDialog accessibility", () => {
       }),
     }));
     vi.stubGlobal("fetch", fetchMock);
-    const fullEvent = { ...event, is_full: true, registration_closed: true, reg_status: "full", closed_reason: "full", waitlist_open: true };
+    const fullEvent = { ...event, is_full: true, reg_status: "full", closed_reason: "full", waitlist_open: true };
     renderWithProviders(<RegistrationDialog event={fullEvent} onClose={vi.fn()} />);
 
     expect(screen.getByTestId("registration-form")).toBeInTheDocument();
@@ -111,7 +125,7 @@ describe("RegistrationDialog accessibility", () => {
     expect(screen.getByTestId("registration-wa-group-join-button")).toHaveAttribute("href", "https://chat.whatsapp.com/accepted-invite");
   });
 
-  it("traps focus, closes on Escape and locks scroll with theme-derived chrome", () => {
+  it("uses native modal behavior, closes on Escape, and restores body scrolling", () => {
     const onClose = vi.fn();
     const opener = document.createElement("button");
     document.body.appendChild(opener);
@@ -119,11 +133,14 @@ describe("RegistrationDialog accessibility", () => {
     const { container, unmount } = render(<RegistrationDialog event={event} onClose={onClose} />);
 
     const dialog = screen.getByTestId("registration-dialog");
-    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(dialog.tagName).toBe("DIALOG");
+    expect(dialog).toHaveAttribute("open");
+    expect(dialog).not.toHaveAttribute("role");
+    expect(dialog).not.toHaveAttribute("aria-modal");
     expect(document.body.style.overflow).toBe("hidden");
     expect(container.innerHTML).toContain("--gsm-obsidian");
 
-    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent(dialog, new Event("cancel", { cancelable: true }));
     expect(onClose).toHaveBeenCalled();
 
     unmount();

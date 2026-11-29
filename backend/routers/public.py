@@ -22,6 +22,7 @@ from lib.db import db
 from lib.dates import today_iso
 from lib.registration_forms import field_key, validate_registration_form
 from lib.registration_integrity import normalize_email, normalize_nim
+from lib.registration_dates import registration_close_date
 from lib.registration_workflow import event_ledger, change_registration, queue_registration_notifications, OCCUPIED
 from lib.publishing import public_content_projection, public_page_projection
 from lib.privacy import registration_data_is_servable
@@ -56,7 +57,7 @@ def _compute_event_availability(ev: dict, registered_count: int, today: str | No
 
     # Dates
     open_d = (ev.get("reg_open_date") or "").strip()
-    close_d = (ev.get("registration_deadline") or ev.get("reg_close_date") or "").strip()
+    close_d = registration_close_date(ev)
     end_d = (ev.get("end_date") or ev.get("start_date") or "").strip()
 
     is_past = bool(end_d and today > end_d)
@@ -148,10 +149,15 @@ async def public_stats(response: Response):
         s = await get_settings()
         lecturers = await db.members.count_documents({"role": "lecturer", "published": True})
         assistants = await db.members.count_documents({"role": "assistant", "status": "active", "published": True})
+        research_projects = await db.projects.find(
+            {"status": "published", "kind": "rd", "is_testbed": {"$ne": True}},
+            {"id": 1, "cluster": 1},
+        ).to_list(1000)
+        tracks = {project.get("cluster") or project.get("id") for project in research_projects}
         return {
             "lecturers": lecturers,
             "assistants": assistants,
-            "research_tracks": len(s.get("focus_areas") or []),
+            "research_tracks": len(tracks),
             "room": (s.get("contact") or {}).get("room", "B-301"),
         }
     data, hit = await cached_public_json("stats", {"route": "stats"}, _load)
@@ -567,6 +573,12 @@ def _participant_name(reg: dict) -> str:
     return "Participant"
 
 
+def _certificate_location(settings: dict) -> str:
+    contact = settings.get("contact") or {}
+    return (contact.get("address") or contact.get("address_id")
+            or "Building B, Room B-301, Department of Electrical Engineering, ITS, Surabaya")
+
+
 @router.get("/verify/{code}")
 async def verify_certificate(code: str, request: Request):
     await rate_limit_async("cert_verify", f"cert-verify:{client_ip(request)}", 30, 300)
@@ -656,7 +668,7 @@ async def certificate_pdf(code: str, request: Request):
         pdf.cell(0, 5, "DEPARTEMEN TEKNIK ELEKTRO  ·  LABORATORIUM JARINGAN TELEKOMUNIKASI", align="C", new_x="LMARGIN", new_y="NEXT")
 
         pdf.set_font("helvetica", "", 8)
-        pdf.cell(0, 4, "Gedung B Lantai 3 Ruang B-301, Kampus ITS Sukolilo, Surabaya 60111", align="C", new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(0, 4, _pdf_safe(_certificate_location(s)), align="C", new_x="LMARGIN", new_y="NEXT")
 
         # Decorative line
         pdf.set_y(53)

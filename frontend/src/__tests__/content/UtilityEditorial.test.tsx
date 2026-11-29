@@ -9,7 +9,13 @@ import { ApiError } from "@/lib/api/api";
 import { renderWithProviders } from "./test-utils";
 
 const mocks = vi.hoisted(() => ({
-  event: { data: { id: "cms-open-house", title: "Research Open Day", title_id: "Hari Riset Terbuka", description: "Meet the laboratory.", description_id: "Temui tim laboratorium.", gallery_images: ["/cms-lab.jpg"] }, isLoading: false },
+  event: { data: { id: "cms-open-house", title: "Research Open Day", title_id: "Hari Riset Terbuka", description: "Meet the laboratory.", description_id: "Temui tim laboratorium.", gallery_images: ["/cms-lab.jpg"], form_fields: [
+    { type: "text", label: "Nama Lengkap", required: true, options: [] },
+    { type: "nim", label: "NRP (Nomor Registrasi Pokok)", required: true, options: [] },
+    { type: "select", label: "Angkatan", required: true, options: ["2023", "2024", "2025", "2026"] },
+    { type: "textarea", label: "Mengapa kamu tertarik untuk ikut Open House TNL?", required: true, options: [] },
+    { type: "file", label: "Bukti Follow Instagram @tnlab_its", required: true, options: [] },
+  ] }, isLoading: false },
   submit: vi.fn().mockResolvedValue({ ok: true }),
 }));
 vi.mock("@/lib/api/hooks", async (importOriginal) => ({
@@ -119,7 +125,7 @@ describe("Preserved public data flows", () => {
   });
 
   it("keeps the registration FormData contract and peer-registration reset", async () => {
-    mocks.submit.mockResolvedValueOnce({ ok: true, whatsapp_group_url: "https://chat.whatsapp.com/test" });
+    mocks.submit.mockResolvedValueOnce({ ok: true, status: "accepted", whatsapp_group_url: "https://chat.whatsapp.com/test" });
     renderWithProviders(<OpenHousePage />, { route: "/open-house" });
     fireEvent.change(screen.getByLabelText(/Nama Lengkap/), { target: { value: "  Student Name  " } });
     fireEvent.change(screen.getByLabelText(/NRP \(Nomor/), { target: { value: "5022-201045" } });
@@ -127,14 +133,18 @@ describe("Preserved public data flows", () => {
     const file = new File(["fixture"], "follow.png", { type: "image/png" });
     const upload = screen.getByLabelText(/Bukti Follow Instagram/);
     fireEvent.change(upload, { target: { files: [file] } });
+    fireEvent.click(screen.getByTestId("registration-consent-checkbox"));
     fireEvent.submit(upload.closest("form")!);
     await screen.findByText("Pendaftaran Berhasil Diterima!");
     const payload = mocks.submit.mock.calls[0][0] as FormData;
-    expect(Array.from(payload.keys())).toEqual(["consent", "f_nama-lengkap", "f_nrp-nomor-registrasi-pokok", "f_angkatan", "f_mengapa-kamu-tertarik-untuk-ikut-open-house-tnl", "f_bukti-follow-instagram-tnlab-its"]);
+    expect(Array.from(payload.keys())).toEqual(["f_nama-lengkap", "f_nrp-nomor-registrasi-pokok", "f_angkatan", "f_mengapa-kamu-tertarik-untuk-ikut-open-house-tnl", "f_bukti-follow-instagram-tnlab-its", "consent"]);
     expect(payload.get("consent")).toBe("1");
     expect(payload.get("f_nama-lengkap")).toBe("Student Name");
     expect(payload.get("f_nrp-nomor-registrasi-pokok")).toBe("5022201045");
-    expect(payload.get("f_bukti-follow-instagram-tnlab-its")).toBe(file);
+    const uploadedFile = payload.get("f_bukti-follow-instagram-tnlab-its") as File;
+    expect(uploadedFile.name).toBe(file.name);
+    expect(uploadedFile.type).toBe(file.type);
+    expect(uploadedFile.size).toBe(file.size);
     expect(screen.getByTestId("open-house-wa-group-join-button")).toHaveAttribute("href", "https://chat.whatsapp.com/test");
     fireEvent.click(screen.getByRole("button", { name: "Daftar Lagi untuk Rekan" }));
     expect(screen.getByLabelText(/Nama Lengkap/)).toHaveValue("");

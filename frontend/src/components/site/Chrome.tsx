@@ -1,8 +1,9 @@
 // Public chrome uses CMS settings with static-preview-safe defaults.
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router-dom";
+import { m, useReducedMotion } from "motion/react";
 import {
     ArrowRight,
     ArrowUp,
@@ -22,6 +23,9 @@ import { useFocusTrap } from "@/lib/a11y/useFocusTrap";
 import { useEvents, useSettings } from "@/lib/api/hooks";
 import { TnlLogo } from "@/components/site/TnlLogo";
 import { useSmoothScroll } from "@/components/site/SmoothScrollProvider";
+import { getRegistrationState } from "@/components/site/RegistrationForm";
+import { parseInstagram } from "@/lib/utils/instagram";
+import { SPRING_MICRO } from "@/lib/motion/presets";
 import type { SiteSettings } from "@/lib/types/types";
 import "./signal-chrome.css";
 
@@ -48,7 +52,9 @@ const JOIN_ROUTE = "/activity?tab=events";
 const ACTIVITY = NAV[2];
 
 function activityTab(location: ReturnType<typeof useLocation>) {
-    return location.pathname === "/activity" ? new URLSearchParams(location.search).get("tab") : null;
+    if (location.pathname !== "/activity") return null;
+    const tab = new URLSearchParams(location.search).get("tab");
+    return tab === "training" ? "practicum" : tab || "rd";
 }
 
 function MobileNav({ id, title, onClose, triggerRef, desktopFocusRef }: {
@@ -132,7 +138,7 @@ function MobileNav({ id, title, onClose, triggerRef, desktopFocusRef }: {
             <nav className="tnl-container signal-mobile-index" aria-label={locale === "id" ? "Navigasi seluler" : "Mobile navigation"}>
                 <ul className="signal-mobile-primary" role="list">
                     {NAV.map((item, index) => (
-                        <li key={item.key}>
+                        <li key={item.key} style={{ "--stagger-i": index } as CSSProperties}>
                             <Link
                                 to={item.to}
                                 onClick={onClose}
@@ -168,7 +174,7 @@ function MobileNav({ id, title, onClose, triggerRef, desktopFocusRef }: {
                         </ul>
                     </div>
                     <Link to={JOIN_ROUTE} onClick={onClose} viewTransition className="signal-join" data-testid="mobile-join-us-button">
-                        {t("join_us")} <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                        {t("join_us")} <ArrowUpRight className="signal-join-arrow h-4 w-4" aria-hidden="true" />
                     </Link>
                 </div>
             </nav>
@@ -179,7 +185,7 @@ function MobileNav({ id, title, onClose, triggerRef, desktopFocusRef }: {
 
 function LogoMark({ short }: { short?: string }) {
     return (
-        <span className="flex shrink-0 items-center justify-center" aria-label={short || "TNL"}>
+        <span className="signal-brand-mark flex shrink-0 items-center justify-center" aria-label={short || "TNL"}>
             <TnlLogo variant="auto" className="h-9 w-9 sm:h-10 sm:w-10" />
         </span>
     );
@@ -194,9 +200,20 @@ export function SiteHeader() {
     const triggerRef = useRef<HTMLButtonElement>(null);
     const logoRef = useRef<HTMLAnchorElement>(null);
     const [mobileOpen, setMobileOpen] = useState(false);
+    const [scrolled, setScrolled] = useState(false);
+    const [hoveredNav, setHoveredNav] = useState<string | null>(null);
+    const [hoveredSubnav, setHoveredSubnav] = useState<string | null>(null);
+    const reducedMotion = useReducedMotion();
     const { isDark: dark, toggleTheme } = useThemeMode();
 
     useEffect(() => setMobileOpen(false), [location.key]);
+
+    useEffect(() => {
+        const onScroll = () => setScrolled(window.scrollY > 24);
+        onScroll();
+        window.addEventListener("scroll", onScroll, { passive: true });
+        return () => window.removeEventListener("scroll", onScroll);
+    }, []);
 
     useEffect(() => {
         if (!mobileOpen) return;
@@ -215,7 +232,7 @@ export function SiteHeader() {
 
     return (
         <>
-            <header className="signal-header" data-testid="site-header">
+            <header className="signal-header" data-scrolled={scrolled ? "true" : undefined} data-testid="site-header">
                 <div className="tnl-container signal-header-row">
                     <Link ref={logoRef} to="/" viewTransition className="signal-brand" data-testid="header-logo-link">
                         <LogoMark short={settings?.short_name ?? "TNL"} />
@@ -226,18 +243,46 @@ export function SiteHeader() {
                             </span>
                         </span>
                     </Link>
-                    <nav className="signal-desktop-nav signal-main-nav" aria-label={locale === "id" ? "Navigasi utama" : "Main navigation"}>
-                        {NAV.map((item) => (
-                            <Link
-                                key={item.key}
-                                to={item.to}
-                                viewTransition
-                                aria-current={location.pathname === item.to ? (tab ? "location" : "page") : undefined}
-                                data-testid={`nav-${item.key.slice(4)}-link`}
-                            >
-                                {t(item.key)}
-                            </Link>
-                        ))}
+                    <nav
+                        className="signal-desktop-nav signal-main-nav"
+                        aria-label={locale === "id" ? "Navigasi utama" : "Main navigation"}
+                        data-motion-bar={!reducedMotion ? "true" : undefined}
+                        onMouseLeave={() => setHoveredNav(null)}
+                    >
+                        {NAV.map((item) => {
+                            const isCurrent = location.pathname === item.to;
+                            const showHoverPill = hoveredNav === item.key;
+                            return (
+                                <Link
+                                    key={item.key}
+                                    to={item.to}
+                                    viewTransition
+                                    aria-current={isCurrent ? (tab ? "location" : "page") : undefined}
+                                    data-testid={`nav-${item.key.slice(4)}-link`}
+                                    onMouseEnter={() => setHoveredNav(item.key)}
+                                    onFocus={() => setHoveredNav(item.key)}
+                                    onBlur={() => setHoveredNav(null)}
+                                >
+                                    {!reducedMotion && showHoverPill ? (
+                                        <m.span
+                                            layoutId="signal-nav-hover-pill"
+                                            className="signal-nav-pill"
+                                            aria-hidden="true"
+                                            transition={SPRING_MICRO}
+                                        />
+                                    ) : null}
+                                    <span className="signal-nav-label">{t(item.key)}</span>
+                                    {!reducedMotion && isCurrent ? (
+                                        <m.span
+                                            layoutId="signal-nav-active-bar"
+                                            className="signal-nav-active-bar"
+                                            aria-hidden="true"
+                                            transition={SPRING_MICRO}
+                                        />
+                                    ) : null}
+                                </Link>
+                            );
+                        })}
                     </nav>
                     <div className="signal-header-controls">
                         <button
@@ -257,10 +302,12 @@ export function SiteHeader() {
                             aria-label={dark ? t("light_mode") : t("dark_mode")}
                             data-testid="theme-toggle-button"
                         >
-                            {dark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+                            <span key={dark ? "sun" : "moon"} className="signal-icon-swap inline-flex items-center justify-center">
+                                {dark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+                            </span>
                         </button>
                         <Link to={JOIN_ROUTE} viewTransition className="signal-join signal-header-join" data-testid="header-join-us-button">
-                            {t("join_us")} <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                            {t("join_us")} <ArrowUpRight className="signal-join-arrow h-4 w-4" aria-hidden="true" />
                         </Link>
                         <button
                             ref={triggerRef}
@@ -282,18 +329,43 @@ export function SiteHeader() {
                     className="tnl-container signal-desktop-nav signal-desktop-subnav"
                     aria-label={t("nav_activity")}
                     hidden={location.pathname !== ACTIVITY.to}
+                    data-motion-bar={!reducedMotion ? "true" : undefined}
+                    onMouseLeave={() => setHoveredSubnav(null)}
                 >
-                    {ACTIVITY.children.map((child) => (
-                        <Link
-                            key={child.key}
-                            to={child.to}
-                            viewTransition
-                            aria-current={child.to === `/activity?tab=${tab}` ? "page" : undefined}
-                            data-testid={`nav-${child.key.slice(4)}-link`}
-                        >
-                            {t(child.key)}
-                        </Link>
-                    ))}
+                    {ACTIVITY.children.map((child) => {
+                        const isCurrentSub = child.to === `/activity?tab=${tab}`;
+                        const showSubHoverPill = hoveredSubnav === child.key;
+                        return (
+                            <Link
+                                key={child.key}
+                                to={child.to}
+                                viewTransition
+                                aria-current={isCurrentSub ? "page" : undefined}
+                                data-testid={`nav-${child.key.slice(4)}-link`}
+                                onMouseEnter={() => setHoveredSubnav(child.key)}
+                                onFocus={() => setHoveredSubnav(child.key)}
+                                onBlur={() => setHoveredSubnav(null)}
+                            >
+                                {!reducedMotion && showSubHoverPill ? (
+                                    <m.span
+                                        layoutId="signal-subnav-hover-pill"
+                                        className="signal-nav-pill"
+                                        aria-hidden="true"
+                                        transition={SPRING_MICRO}
+                                    />
+                                ) : null}
+                                <span className="signal-nav-label">{t(child.key)}</span>
+                                {!reducedMotion && isCurrentSub ? (
+                                    <m.span
+                                        layoutId="signal-subnav-active-bar"
+                                        className="signal-nav-active-bar"
+                                        aria-hidden="true"
+                                        transition={SPRING_MICRO}
+                                    />
+                                ) : null}
+                            </Link>
+                        );
+                    })}
                 </nav>
             </header>
             {mobileOpen && <MobileNav id={dialogId} title={title} onClose={() => setMobileOpen(false)} triggerRef={triggerRef} desktopFocusRef={logoRef} />}
@@ -406,11 +478,35 @@ export function SiteCollaborationBand({ lang: propLang, show = true }: Collabora
                     <p className="signal-collaboration-note">{t.ctaDesc}</p>
                 </div>
                 <Link to="/contact" className="signal-join" data-testid="footer-collab-cta-button">
-                    {t.ctaBtn} <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                    <span>{t.ctaBtn}</span>
+                    <ArrowUpRight className="signal-join-arrow h-4 w-4" aria-hidden="true" />
                 </Link>
             </div>
         </section>
     );
+}
+
+function formatSurabayaTime(): string {
+    try {
+        return new Intl.DateTimeFormat("en-GB", {
+            timeZone: "Asia/Jakarta",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+        }).format(new Date());
+    } catch {
+        return "";
+    }
+}
+
+function useSurabayaTime(): string {
+    const [clock, setClock] = useState<string>(formatSurabayaTime);
+    useEffect(() => {
+        const tick = () => setClock(formatSurabayaTime());
+        const id = window.setInterval(tick, 30_000);
+        return () => window.clearInterval(id);
+    }, []);
+    return clock;
 }
 
 export function SiteFooter({
@@ -431,11 +527,11 @@ export function SiteFooter({
         (lang === "id"
             ? "Gedung B, Ruang B-301, Departemen Teknik Elektro, ITS, Surabaya"
             : "Building B, Room B-301, Dept. of Electrical Engineering, ITS, Surabaya");
-    const instagram = settings?.social?.instagram?.trim();
-    const igUrl = settings?.instagram_url || instagram || "https://www.instagram.com/tnlab_its/";
-    const igHandle = settings?.instagram_handle ||
-        (instagram ? "@" + instagram.replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/\/$/, "").replace(/^@/, "") : "@tnlab_its");
+    const instagram = parseInstagram(settings?.social?.instagram, "tnlab_its");
+    const igUrl = settings?.instagram_url || instagram?.url || "https://www.instagram.com/tnlab_its/";
+    const igHandle = settings?.instagram_handle || instagram?.handle || "@tnlab_its";
     const { scrollTo } = useSmoothScroll();
+    const surabayaTime = useSurabayaTime();
 
     return (
         <>
@@ -466,7 +562,8 @@ export function SiteFooter({
                                             className="signal-footer-link"
                                             data-testid={`footer-${item.to === "/" ? "home" : item.to.slice(1)}-link`}
                                         >
-                                            {item.label}
+                                            <span>{item.label}</span>
+                                            <ArrowUpRight className="signal-footer-link-arrow h-3.5 w-3.5" aria-hidden="true" />
                                         </Link>
                                     </li>
                                 ))}
@@ -478,7 +575,10 @@ export function SiteFooter({
                             <ul>
                                 {t.resourceLinks.map((item) => (
                                     <li key={item.to}>
-                                        <Link to={item.to} viewTransition className="signal-footer-link">{item.label}</Link>
+                                        <Link to={item.to} viewTransition className="signal-footer-link">
+                                            <span>{item.label}</span>
+                                            <ArrowUpRight className="signal-footer-link-arrow h-3.5 w-3.5" aria-hidden="true" />
+                                        </Link>
                                     </li>
                                 ))}
                             </ul>
@@ -510,7 +610,12 @@ export function SiteFooter({
 
                     <div className="signal-footer-wordmark" aria-hidden="true" data-testid="footer-wordmark">
                         <span className="signal-footer-wordmark-text">{title}</span>
-                        <span className="signal-footer-wordmark-meta">Surabaya · 7.2818°S 112.7949°E · UTC+7</span>
+                        <span className="signal-footer-wordmark-meta">
+                            <span className="signal-footer-status-dot" />
+                            <span>
+                                Surabaya · 7.2818°S 112.7949°E · {surabayaTime ? `${surabayaTime} WIB` : "UTC+7"}
+                            </span>
+                        </span>
                     </div>
 
                     <div className="signal-footer-utility">
@@ -525,7 +630,10 @@ export function SiteFooter({
                             duration: 0.8,
                             immediate: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
                         })} data-testid="footer-back-to-top-button">
-                            {t.backToTop} <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{t.backToTop}</span>
+                            <span className="signal-footer-top-icon" aria-hidden="true">
+                                <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                            </span>
                         </button>
                     </div>
                 </div>
@@ -538,8 +646,14 @@ export function SiteFooter({
 // button actually opens a registration page. An announcement whose CMS label was
 // left blank must not promise sign-ups on a page that has none.
 export function isRegistrationTarget(target: string): boolean {
-    const path = (target || "").split("?")[0].replace(/\/+$/, "");
-    return /^\/(?:activity|events|join|open-house)(?:\/|$)/i.test(path);
+    const [rawPath, query = ""] = (target || "").split(/[?#]/, 2);
+    const path = rawPath.replace(/\/+$/, "") || "/";
+    if (/^\/activity\/events\/[^/]+$/i.test(path)) return true;
+    if (/^\/activity$/i.test(path)) {
+        const tab = new URLSearchParams(query).get("tab");
+        return !tab || tab === "events";
+    }
+    return /^\/(?:events|join|open-house)(?:\/|$)/i.test(path);
 }
 
 export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: boolean) => void } = {}) {
@@ -584,14 +698,23 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
 
     const ctaTarget = announcement.url || "/activity?tab=events";
     const registrationTarget = isRegistrationTarget(ctaTarget);
-    // Do not promise "Register now" when the published event behind the CTA is
-    // closed, full, or past — a neutral "Read more" keeps the label honest.
-    const closedRegistration = registrationTarget && (events ?? []).some((e) =>
-        e.status === "published" && (
-            Boolean(e.registration_closed) || Boolean(e.is_full) ||
-            e.reg_status === "full" || e.reg_status === "closed" || e.reg_status === "past"
-        )
-    );
+    const targetPath = ctaTarget.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+    const eventSlug = targetPath.match(/^\/(?:activity\/events|events)\/([^/]+)$/i)?.[1];
+    const publicEvents = Array.isArray(events) ? events : [];
+    const selectedEvent = publicEvents.find((event) => event.status === "published" && (
+        eventSlug
+            ? event.slug === eventSlug || event.id === eventSlug || encodeURIComponent(event.slug || "") === eventSlug || encodeURIComponent(event.id) === eventSlug
+            : targetPath === "/open-house"
+                ? event.slug === "open-house-tnl"
+                : ["/activity", "/events", "/join"].includes(targetPath)
+                    ? event.slug === "open-house-tnl"
+                    : false
+    )) ?? (!eventSlug && targetPath !== "/open-house" && ["/activity", "/events", "/join"].includes(targetPath)
+        ? publicEvents.find((event) => event.status === "published")
+        : undefined);
+    // A registration CTA is only meaningful when its selected event can accept
+    // registrations or waitlist entries.
+    const closedRegistration = registrationTarget && (!selectedEvent || getRegistrationState(selectedEvent).closed || getRegistrationState(selectedEvent).full);
     const ctaLabel =
         pick(locale, announcement.cta_label, announcement.cta_label_id) ||
         (!registrationTarget || closedRegistration ? t("read_more") : t("register_now"));
@@ -719,19 +842,14 @@ export function MobileRegistrationBar({ announcementOpen = false }: { announceme
     const openHouse = list.find((e) => e.slug === "open-house-tnl" && e.status === "published");
     const activeEvent = openHouse || list.find((e) => e.status === "published");
 
-    if (
-        !activeEvent ||
-        activeEvent.registration_closed ||
-        activeEvent.is_full ||
-        activeEvent.reg_status === "full" ||
-        activeEvent.reg_status === "closed" ||
-        activeEvent.reg_status === "past"
-    ) {
+    if (!activeEvent || getRegistrationState(activeEvent).closed) {
         return null;
     }
 
     const eventTitle = pick(locale, activeEvent.title, activeEvent.title_id) || "Open House TNL";
-    const targetUrl = activeEvent.slug === "open-house-tnl" ? "/open-house" : "/activity?tab=events";
+    const targetUrl = activeEvent.slug === "open-house-tnl"
+        ? "/open-house"
+        : `/activity/events/${encodeURIComponent(activeEvent.slug || activeEvent.id)}`;
 
     const handleDismiss = () => {
         setDismissed(true);

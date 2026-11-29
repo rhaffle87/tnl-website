@@ -32,6 +32,7 @@ import { BlockRenderer } from "@/components/site/Blocks";
 import { EmptyState, SectionHeading, Spinner, formatDate } from "@/components/site/Primitives";
 import { PublicRequestError } from "@/components/site/PublicRequestError";
 import { RegistrationDialog } from "@/components/site/RegistrationDialog";
+import { getRegistrationState } from "@/components/site/RegistrationForm";
 import { FadeCarousel, ImageLightboxModal, type CarouselImage } from "@/components/site/MediaCarousel";
 import type { Activity, Equipment, LabEvent, PracticumModule, Project } from "@/lib/types/types";
 
@@ -39,7 +40,7 @@ type TabKey = "rd" | "practicum" | "events" | "assistant";
 
 
 function normalizeTab(raw: string | null): TabKey {
-    if (raw === "training") return "events";
+    if (raw === "training") return "practicum";
     if (raw && (raw === "rd" || raw === "practicum" || raw === "events" || raw === "assistant")) {
         return raw as TabKey;
     }
@@ -63,12 +64,10 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
     const [registerOpen, setRegisterOpen] = useState(false);
     const status = event.reg_status ?? "closed";
-    const isClosed = Boolean(
-        event.registration_closed ||
-        status === "closed" ||
-        status === "past"
-    );
-    const canRegister = !isClosed && (status === "open" || status === "full");
+    const registration = getRegistrationState(event);
+    const isClosed = registration.closed;
+    const canRegister = !isClosed;
+    const isOpenHouse = event.slug === "open-house-tnl";
 
     const eventImages: CarouselImage[] = useMemo(() => {
         const list: CarouselImage[] = [];
@@ -94,14 +93,18 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
             : status === "upcoming"
                 ? t("reg_upcoming")
                 : (status === "full" || event.is_full)
-                    ? (locale === "id" ? "KUOTA PENUH" : "QUOTA FULL")
+                    ? registration.waitlist
+                        ? (locale === "id" ? "DAFTAR TUNGGU TERBUKA" : "WAITLIST OPEN")
+                        : (locale === "id" ? "KUOTA PENUH" : "QUOTA FULL")
                     : status === "past"
                         ? t("reg_past")
                         : t("reg_closed");
 
     const note =
         (status === "full" || event.is_full)
-            ? (locale === "id" ? "Kuota peserta telah terpenuhi." : t("registration_full_note"))
+            ? registration.waitlist
+                ? (locale === "id" ? "Kuota penuh; pendaftaran daftar tunggu dibuka." : "The event is full, but the waitlist is open.")
+                : (locale === "id" ? "Kuota peserta telah terpenuhi." : t("registration_full_note"))
             : status === "closed" || isClosed
                 ? t("registration_closed_note")
                 : status === "upcoming"
@@ -112,7 +115,9 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
 
     const registerBtnLabel =
         (status === "full" || event.is_full)
-            ? (locale === "id" ? "Kuota Penuh" : "Quota Full")
+            ? registration.waitlist
+                ? (locale === "id" ? "Daftar Tunggu" : "Join Waitlist")
+                : (locale === "id" ? "Kuota Penuh" : "Quota Full")
             : (isClosed || status === "closed")
                 ? (locale === "id" ? "Pendaftaran Ditutup" : "Registration Closed")
                 : status === "upcoming"
@@ -133,7 +138,7 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
 
     return (
         <article
-            className={`activity-record${detail ? " event-story" : ""}`}
+            className={`activity-record tnl-scroll-reveal${detail ? " event-story" : ""}`}
             data-testid={`event-card-${eventKey}`}
         >
             <div className="activity-record-header">
@@ -208,21 +213,23 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
                         {!detail ? <Link to={`/activity/events/${encodeURIComponent(eventKey)}`} className="activity-detail-link" data-testid={`event-detail-link-${eventKey}`}>
                             {locale === "id" ? "Detail acara" : "Event details"}<span className="sr-only">: {pick(locale, event.title, event.title_id)}</span><span aria-hidden="true">→</span>
                         </Link> : null}
-                        {event.slug === "open-house-tnl" ? (
+                        {isOpenHouse ? (
                             <Link to="/open-house" className="tnl-btn tnl-btn-tan inline-flex items-center gap-2" data-testid="open-house-portal-btn">
                                 <span>{locale === "id" ? "Portal Open House" : "Open House Portal"}</span>
                                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
                             </Link>
                         ) : null}
-                        <button
-                            type="button"
-                            onClick={() => setRegisterOpen(true)}
-                            disabled={!canRegister}
-                            className="tnl-btn tnl-btn-primary w-full sm:w-auto disabled:opacity-60 disabled:cursor-not-allowed"
-                            data-testid={`event-register-button-${eventKey}`}
-                        >
-                            {registerBtnLabel}
-                        </button>
+                        {!isOpenHouse ? (
+                            <button
+                                type="button"
+                                onClick={() => setRegisterOpen(true)}
+                                disabled={!canRegister}
+                                className="tnl-btn tnl-btn-primary w-full sm:w-auto disabled:opacity-60 disabled:cursor-not-allowed"
+                                data-testid={`event-register-button-${eventKey}`}
+                            >
+                                {registerBtnLabel}
+                            </button>
+                        ) : null}
                         {note && !canRegister ? <p className="event-registration-note" data-testid={`event-reg-note-${eventKey}`}>{note}</p> : null}
                     </div>
 
@@ -399,7 +406,7 @@ function ProjectCard({ project }: { project: Project }) {
     const { locale, t } = useLocale();
     return (
         <article
-            className="project-record flex flex-col justify-between"
+            className="project-record tnl-scroll-reveal flex flex-col justify-between"
             data-testid={`project-card-${project.id}`}
         >
             <div className="project-metadata flex flex-wrap items-center gap-2">
@@ -491,7 +498,7 @@ function EquipmentCard({ item }: { item: Equipment }) {
 
     return (
         <article
-            className="equipment-record flex flex-col overflow-hidden"
+            className="equipment-record tnl-scroll-reveal flex flex-col overflow-hidden"
             data-testid={`equipment-card-${item.id}`}
         >
             <div>
@@ -592,7 +599,7 @@ function PracticumCard({ mod, index }: { mod: PracticumModule; index: number }) 
 
     return (
         <article
-            className="practicum-record flex flex-col"
+            className="practicum-record tnl-scroll-reveal flex flex-col"
             data-testid={`practicum-card-${mod.id}`}
         >
             <div>
@@ -737,7 +744,7 @@ function PracticumCard({ mod, index }: { mod: PracticumModule; index: number }) 
                         <Link
                             to={contactHref}
                             data-testid={`practicum-contact-cta-${mod.id}`}
-                            className="mt-3 inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition-colors hover:opacity-80"
+                            className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition-colors hover:opacity-80"
                             style={{ borderColor: "var(--tnl-border)", color: "var(--tnl-link)" }}
                         >
                             <MessageCircle className="h-4 w-4" aria-hidden="true" />

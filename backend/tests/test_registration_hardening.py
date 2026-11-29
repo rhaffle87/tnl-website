@@ -78,6 +78,17 @@ async def test_registration_score_and_sheet_sync_endpoints_are_removed(async_cli
 
 
 @pytest.mark.asyncio
+async def test_registration_rejects_event_without_configured_form(async_client, mock_db):
+    ev = _event("missing-form-" + uuid4().hex[:6], [])
+    await mock_db.events.insert_one(ev)
+
+    res = await async_client.post(f"/registrations/{ev['id']}", data={"consent": "1"})
+
+    assert res.status_code == 503, res.text
+    assert await mock_db.registrations.count_documents({"event_id": ev["id"]}) == 0
+
+
+@pytest.mark.asyncio
 async def test_registration_rejects_upload_whose_content_does_not_match_type(
         async_client, mock_db, monkeypatch, tmp_path):
     monkeypatch.setenv("MEDIA_DIR", str(tmp_path))
@@ -341,4 +352,3 @@ async def test_registration_quota_cutoff_and_wa_protection(async_client, mock_db
     assert await mock_db.registrations.count_documents({"event_id": ev["id"], "status": "accepted"}) == 2
     assert DUMMY_WA_GROUP not in p3.text
     assert "whatsapp_group_url" not in p3.json()
-

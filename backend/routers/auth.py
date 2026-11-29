@@ -6,7 +6,6 @@ User management is restricted to Super Admin (action "users:manage").
 """
 
 import os
-import hashlib
 import html
 import secrets
 from urllib.parse import quote
@@ -23,6 +22,7 @@ from lib.auth import (
     hash_password, login_failure_key, new_totp_secret, require,
     set_session_cookie, totp_counter, user_for_request, verify_password,
 )
+from lib.crypto import sha256_hex
 from lib.db import db
 from lib.rate_limit import rate_limit_async
 from lib.mailer import send_email
@@ -37,7 +37,7 @@ TOTP_PENDING_MINUTES = 10
 
 
 def _digest(value: str) -> str:
-    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+    return sha256_hex(value)
 
 
 def _password_hash(password: str) -> str:
@@ -498,15 +498,17 @@ async def change_password(payload: PasswordChange, request: Request, response: R
 @router.get("/admin/review-queue", dependencies=[Depends(require("content:read"))])
 async def review_queue():
     """Needs-review queue: saved documents that currently fail one or more quality gates."""
-    from routers.content import RESOURCES, TITLE_FIELD
+    from lib.publishing import admin_document
+    from routers.content import REVIEW_RESOURCES, REVIEW_TITLE_FIELDS, needs_review_query
     out = []
-    for resource, spec in RESOURCES.items():
-        docs = await db[resource].find({"needs_review": True}).to_list(100)
+    for resource in REVIEW_RESOURCES:
+        docs = await db[resource].find(needs_review_query()).to_list(100)
         for d in docs:
+            working = admin_document(d)
             out.append({
                 "resource": resource,
                 "id": d.get("id"),
-                "title": d.get(TITLE_FIELD[resource], "(untitled)"),
-                "issues": d.get("issues", []),
+                "title": working.get(REVIEW_TITLE_FIELDS[resource], "(untitled)"),
+                "issues": working.get("issues", []),
             })
     return {"items": jsonable(out)}

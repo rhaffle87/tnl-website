@@ -14,7 +14,7 @@ function renderDetail(route = "/activity/events/cms-event") {
 }
 
 describe("CMS event detail route", () => {
-  beforeEach(() => { state.isLoading = false; state.isError = false; state.data = { ...state.data, id: "public-id", slug: "cms-event", title: "CMS Event Detail", reg_status: "open" }; });
+  beforeEach(() => { state.isLoading = false; state.isError = false; state.data = { ...state.data, id: "public-id", slug: "cms-event", title: "CMS Event Detail", reg_status: "open", is_full: undefined, closed_reason: undefined, registration_closed: undefined, waitlist_open: undefined }; });
   it("loads the existing public event hook by route slug and preserves CMS content", () => {
     renderDetail();
     expect(useEvent).toHaveBeenCalledWith("cms-event");
@@ -55,6 +55,27 @@ describe("CMS event detail route", () => {
   });
   it.each(["closed", "past", "upcoming"]) ("does not open registration for server status %s", (status) => {
     state.data!.reg_status = status;
+    renderDetail();
+    expect(screen.getByTestId("event-register-button-cms-event")).toBeDisabled();
+  });
+  it("allows a full event to reach its enabled waitlist", () => {
+    state.data!.reg_status = "full";
+    state.data!.is_full = true;
+    state.data!.closed_reason = "full";
+    state.data!.registration_closed = true;
+    state.data!.waitlist_open = true;
+    renderDetail();
+    const button = screen.getByTestId("event-register-button-cms-event");
+    expect(button).toBeEnabled();
+    fireEvent.click(button);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+  it("keeps a full event closed when explicitly closed by the organizer", () => {
+    state.data!.reg_status = "closed";
+    state.data!.is_full = true;
+    state.data!.closed_reason = "closed";
+    state.data!.registration_closed = true;
+    state.data!.waitlist_open = true;
     renderDetail();
     expect(screen.getByTestId("event-register-button-cms-event")).toBeDisabled();
   });

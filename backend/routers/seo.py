@@ -14,6 +14,9 @@ from lib.settings import get_settings
 
 router = APIRouter(tags=["seo"])
 
+# Served by dedicated SPA routes, so never advertised under /p/{slug}.
+SYSTEM_PAGE_SLUGS = frozenset({"home", "member", "activity", "news", "publications", "contact", "terms", "privacy"})
+
 # Cached HTML template with mtime check
 _CACHED_INDEX_HTML: str | None = None
 _CACHED_INDEX_MTIME: float = 0.0
@@ -69,6 +72,10 @@ async def render_ssr_shell(path: str = Query("/")) -> HTMLResponse:
     raw_html = get_base_index_html()
 
     clean_path = "/" + path.strip().lstrip("/").split("?")[0]
+    if clean_path.startswith("/p/"):
+        alias_slug = clean_path[len("/p/"):].strip("/")
+        if alias_slug in SYSTEM_PAGE_SLUGS:
+            clean_path = "/" if alias_slug == "home" else f"/{alias_slug}"
     canonical_url = f"{base}{clean_path if clean_path != '/' else ''}"
 
     # Default fallback metadata
@@ -115,6 +122,20 @@ async def render_ssr_shell(path: str = Query("/")) -> HTMLResponse:
                 og_type = "article"
             else:
                 title = "Berita & Pengumuman — Laboratorium Jaringan Telekomunikasi ITS"
+
+        elif clean_path.startswith("/activity/events/"):
+            slug = clean_path[len("/activity/events/"):].strip("/")
+            ev = await db.events.find_one({"$or": [{"slug": slug}, {"id": slug}], "status": "published"})
+            if ev:
+                title = f"{ev.get('title')} — Aktivitas Lab TNL ITS"
+                desc = ev.get("description") or desc
+                if ev.get("cover_image"):
+                    image_url = ev["cover_image"]
+                elif ev.get("poster_urls"):
+                    image_url = ev["poster_urls"][0]
+                og_type = "article"
+            else:
+                title = "Aktivitas & Fasilitas — Laboratorium Jaringan Telekomunikasi ITS"
 
         elif clean_path == "/news":
             title = "Berita & Pengumuman — Laboratorium Jaringan Telekomunikasi ITS"
@@ -281,11 +302,15 @@ async def sitemap():
         when = post.get("published_at")
         urls.append((f"/news/{post.get('slug')}",
                      when.date().isoformat() if hasattr(when, "date") else None))
-    # Events have no public detail route in the SPA (App.tsx only serves /activity), so they
-    # are intentionally not listed — a sitemap must not advertise URLs that render 404.
+    for ev in await db.events.find({"status": "published"}, {"slug": 1, "updated_at": 1}).to_list(1000):
+        if ev.get("slug"):
+            when = ev.get("updated_at")
+            urls.append((f"/activity/events/{ev['slug']}",
+                         when.date().isoformat() if hasattr(when, "date") else None))
+    # System pages are listed above under their own routes; only custom pages live at /p/{slug}.
     for page in await db.pages.find({"status": "published"}, {"slug": 1}).to_list(200):
         slug = page.get("slug")
-        if slug and slug not in ("home",):
+        if slug and slug not in SYSTEM_PAGE_SLUGS:
             urls.append((f"/p/{slug}", None))
 
     body = ['<?xml version="1.0" encoding="UTF-8"?>',

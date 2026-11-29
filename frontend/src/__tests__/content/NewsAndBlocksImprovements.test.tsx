@@ -176,6 +176,19 @@ describe("news and block content improvements", () => {
     expect(screen.getByRole("link", { name: /View location/ })).toHaveClass("min-h-[44px]");
   });
 
+  it("renders a stored CTA band instead of dropping a supported block type", () => {
+    renderWithProviders(<BlockRenderer blocks={[{
+      id: "cta", type: "cta_band", hidden: false,
+      props: {
+        title: "Work with the lab", title_id: "Bekerja sama dengan lab",
+        body: "Contact the team.", body_id: "Hubungi tim.",
+        button_label: "Contact us", button_label_id: "Hubungi kami", button_url: "/contact",
+      },
+    }]} />);
+    expect(screen.getByTestId("block-cta-band")).toBeInTheDocument();
+    expect(screen.getByTestId("cta-band-link")).toHaveAttribute("href", "/contact");
+  });
+
   it("shows the localized recovery note rather than a bare dash when stats fail", () => {
     vi.mocked(useStats).mockReturnValue({ isError: true, data: undefined } as never);
     renderWithProviders(<BlockRenderer blocks={[{ id: "stats", type: "stats", hidden: false, props: {} }]} />);

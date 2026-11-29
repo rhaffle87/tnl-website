@@ -159,14 +159,14 @@
     --gsm-text-secondary: var(--tnl-body-light, #141A16);
     --gsm-text-muted: color-mix(in srgb, var(--tnl-body-light, #141A16) 62%, var(--tnl-surface-light, #FAF7F2));
     --gsm-border-hairline: var(--tnl-border-light, #E6DED2);
-    --gsm-border-input: var(--gsm-border-hairline);
+    --gsm-border-input: color-mix(in srgb, var(--gsm-obsidian) 48%, var(--gsm-bg-page));
     --gsm-border-focus: var(--gsm-primary);
 
     /* TNL brand backward compatibility mappings */
     --tnl-black: var(--gsm-obsidian);
     --tnl-tan: var(--gsm-accent);
     --tnl-tan-text: var(--tnl-tan-text-light, #6E604B);
-    --tnl-link: var(--gsm-primary, #5D3B1F);
+    --tnl-link: var(--gsm-primary, #223027);
     --tnl-muted: var(--gsm-text-muted);
     --tnl-green: var(--gsm-primary);
     --tnl-green-hover: color-mix(in srgb, var(--gsm-primary) 85%, black);
@@ -179,6 +179,7 @@
     --tnl-danger-border: #fecaca;
     --tnl-warning: #a16207;
     --tnl-info: var(--gsm-emerald);
+    --tnl-emerald-text: color-mix(in srgb, var(--gsm-emerald) 45%, var(--gsm-obsidian));
     /* Badge surfaces: one declaration per status, referenced by StatusBadge. */
     --tnl-status-open-bg: #43594A;
     --tnl-status-open-fg: #ffffff;
@@ -248,9 +249,9 @@
 
 .dark {
     /* Semantic GSM Design Tokens (Brand Core - Dark Mode) */
-    --gsm-primary-soft: rgba(93, 59, 31, 0.22);
+    --gsm-primary-soft: color-mix(in srgb, var(--gsm-primary) 22%, transparent);
     --gsm-emerald: #7FAE8D;
-    --gsm-accent-glow: var(--gsm-accent, #F4C26C);
+    --gsm-accent-glow: color-mix(in srgb, var(--gsm-accent, #F4C26C) 72%, white);
 
     /* Semantic GSM Design Tokens (Surfaces & Typography - Dark Mode) */
     --gsm-bg-page: var(--gsm-obsidian, #101312);
@@ -262,14 +263,14 @@
     --gsm-text-secondary: #D1D5DB;
     --gsm-text-muted: #9FA8A2;
     --gsm-border-hairline: rgba(255, 255, 255, 0.12);
-    --gsm-border-input: rgba(255, 255, 255, 0.14);
+    --gsm-border-input: rgba(255, 255, 255, 0.36);
     --gsm-border-focus: var(--gsm-accent, #F4C26C);
 
     /* TNL brand backward compatibility mappings */
     --tnl-black: var(--gsm-obsidian, #101312);
     --tnl-tan: var(--gsm-accent);
     --tnl-tan-text: var(--tnl-tan-text-dark, color-mix(in srgb, var(--gsm-accent, #D6C39F) 68%, white));
-    --tnl-link: var(--gsm-accent, #F4C26C);
+    --tnl-link: var(--gsm-accent-glow, #F4C26C);
     --tnl-muted: var(--gsm-text-muted);
     --tnl-green: var(--gsm-primary);
     --tnl-green-hover: color-mix(in srgb, var(--gsm-primary) 80%, black);
@@ -282,6 +283,7 @@
     --tnl-danger-border: rgba(248, 113, 113, 0.45);
     --tnl-warning: #FBBF24;
     --tnl-info: #9EC4AE;
+    --tnl-emerald-text: color-mix(in srgb, var(--gsm-emerald) 72%, white);
     /* Badge surfaces tuned for dark cards; upcoming keeps dark ink on tan in both themes. */
     --tnl-status-open-bg: #2F6B4F;
     --tnl-status-open-fg: #F1F3EE;
@@ -316,7 +318,7 @@
     --ring: var(--gsm-accent);
     --sidebar: var(--gsm-obsidian, #101312);
     --sidebar-foreground: #F4F4F0;
-    --sidebar-primary: var(--gsm-primary, #5D3B1F);
+    --sidebar-primary: var(--gsm-primary, #223027);
     --sidebar-primary-foreground: #ffffff;
     --sidebar-accent: var(--gsm-bg-elevated);
     --sidebar-accent-foreground: #F4F4F0;
@@ -385,22 +387,8 @@
   }
 
   /* Minimal tactile contract: surfaces get a hairline + faint tint;
-     text links keep their own colour/underline feedback and never get a box. */
-  .tnl-tactile,
-  button:not(:disabled):not([aria-disabled="true"]),
-  a[href],
-  summary,
-  select,
-  input:is([type="checkbox"], [type="radio"], [type="range"]),
-  [role="button"]:not([aria-disabled="true"]),
-  [role="switch"]:not([aria-disabled="true"]),
-  [role="tab"]:not([aria-disabled="true"]),
-  [role="menuitem"]:not([aria-disabled="true"]),
-  [role="combobox"]:not([aria-disabled="true"]) {
-    transition-property: transform, border-color, background-color, box-shadow, color;
-    transition-duration: var(--tnl-motion-tactile-duration);
-    transition-timing-function: var(--tnl-motion-tactile-easing);
-  }
+     text links keep their own colour/underline feedback and never get a box.
+     (Tactile transition properties live in the @layer utilities block below.) */
 
   @media (hover: hover) and (pointer: fine) {
     .tnl-tactile:not(:disabled):not([aria-disabled="true"]):hover,
@@ -604,14 +592,14 @@
     transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s ease;
     cursor: pointer;
   }
-  .tnl-btn:focus-visible { outline: 2px solid var(--tnl-green); outline-offset: 2px; }
+  .tnl-btn:focus-visible { outline: 2px solid var(--tnl-link); outline-offset: 2px; }
   .tnl-btn:active:not(:disabled) { transform: translateY(1px); }
   .tnl-btn:disabled { opacity: 0.55; cursor: not-allowed; }
   .tnl-btn-primary { background: var(--tnl-green); color: var(--tnl-inverse-foreground); }
   .tnl-btn-primary:hover:not(:disabled) { background: var(--tnl-green-hover); transform: translateY(-1px); }
   .tnl-btn-tan { background: var(--tnl-tan); color: var(--gsm-accent-ink); }
   .tnl-btn-tan:hover:not(:disabled) { background: var(--gsm-accent-hover); color: var(--gsm-accent-ink); transform: translateY(-1px); }
-  .tnl-btn-outline { border: 1px solid var(--tnl-border); background: transparent; color: var(--foreground); }
+  .tnl-btn-outline { border: 1px solid var(--gsm-border-input); background: transparent; color: var(--foreground); }
   .tnl-btn-outline:hover:not(:disabled) { border-color: var(--tnl-link); color: var(--tnl-link); }
   .tnl-btn-ghost-light { border: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 35%, transparent); background: transparent; color: var(--tnl-inverse-foreground); }
   .tnl-btn-ghost-light:hover:not(:disabled) { background: color-mix(in srgb, var(--tnl-inverse-foreground) 12%, transparent); }
@@ -626,7 +614,7 @@
     background: color-mix(in srgb, var(--tnl-tan) 18%, transparent);
     color: var(--tnl-tan-text);
   }
-  .dark .tnl-count-chip { color: var(--tnl-tan); }
+  .dark .tnl-count-chip { color: var(--tnl-tan-text); }
 
   .tnl-prose :where(h3) { font-size: var(--tnl-type-h3); margin-block: 1.5rem 0.75rem; }
   .tnl-prose :where(h4) { font-size: var(--tnl-type-h4); margin-block: 1.25rem 0.5rem; }
@@ -637,7 +625,7 @@
   .tnl-prose :where(ol) { list-style: decimal; padding-left: 1.5rem; margin-block: 0.85rem; color: var(--tnl-body); }
   .tnl-prose :where(li) { margin-block: 0.35rem; }
   .tnl-prose :where(a) { color: var(--tnl-link); text-decoration: underline; text-underline-offset: 3px; }
-  .dark .tnl-prose :where(a) { color: var(--tnl-tan); }
+  .dark .tnl-prose :where(a) { color: var(--tnl-link); }
   .tnl-prose :where(blockquote) {
     border-left: 4px solid var(--tnl-tan);
     padding-left: 1rem;
@@ -671,6 +659,10 @@
     transform: scaleX(0);
     pointer-events: none;
     z-index: 50;
+    transition: top 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .signal-header[data-scrolled="true"] ~ .tnl-reading-progress {
+    top: 60px;
   }
 
   @supports (animation-timeline: scroll()) {

@@ -137,13 +137,13 @@ class Announcement(BaseModel):
 
 
 class ThemeTokens(BaseModel):
-    color_black: str = "#111518"
-    color_tan: str = "#a8977b"
-    color_tan_text: str = "#7f715c"  # darker tan — small text on light surfaces (AA)
-    color_green: str = "#43594A"
-    color_green_hover: str = "#4A2E18"
-    color_surface: str = "#f4f4f5"
-    color_border: str = "rgba(93, 59, 31, 0.12)"
+    color_black: str = "#0C100E"
+    color_tan: str = "#A8977B"
+    color_tan_text: str = "#6E604B"  # darker tan — small text on light surfaces (AA)
+    color_green: str = "#223027"
+    color_green_hover: str = "#1A251E"
+    color_surface: str = "#FAF7F2"
+    color_border: str = "rgba(34, 48, 39, 0.12)"
     color_body: str = "#141A16"
     font_heading: str = "Poppins"
     font_body: str = "Poppins"

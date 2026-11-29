@@ -252,7 +252,7 @@ export function ImageCropDialog({
                         <Loader2 className="h-6 w-6 animate-spin" />
                     </div>
                 ) : error ? (
-                    <p className="py-8 text-center text-sm text-rose-500">{error}</p>
+                    <p className="py-8 text-center text-sm text-[var(--tnl-danger)]">{error}</p>
                 ) : (
                     <>
                         <div className="mt-3 flex flex-wrap items-center gap-1.5">

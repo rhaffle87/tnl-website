@@ -146,7 +146,7 @@ export function MultiMediaField({
                 <button
                     type="button"
                     onClick={() => setRawOpen(!rawOpen)}
-                    className="text-[11px] text-[var(--tnl-body)] hover:text-[var(--tnl-heading)] inline-flex items-center gap-1 underline transition-colors"
+                    className="text-xs text-[var(--tnl-body)] hover:text-[var(--tnl-heading)] inline-flex items-center gap-1 underline transition-colors"
                     data-testid={`${testId}-raw-toggle`}
                 >
                     <span>{rawOpen ? "Hide raw URLs" : "Edit raw URLs"}</span>
@@ -233,7 +233,7 @@ export function MultiMediaField({
                                         type="button"
                                         onClick={() => handleRemove(idx)}
                                         disabled={disabled}
-                                        className="h-6 w-6 rounded flex items-center justify-center text-rose-400 hover:bg-rose-900/50"
+                                        className="h-6 w-6 rounded flex items-center justify-center text-[var(--tnl-danger)] hover:bg-[color-mix(in_srgb,var(--tnl-danger)_18%,transparent)]"
                                         title="Remove asset"
                                         data-testid={`${testId}-remove-${idx}`}
                                     >
@@ -273,14 +273,14 @@ export function MultiMediaField({
                 data-testid={`${testId}-dropzone`}
             >
                 <div className="flex items-center gap-2.5">
-                    <div className="h-8 w-8 rounded-lg bg-[var(--tnl-green)]/10 text-[var(--tnl-green)] flex items-center justify-center shrink-0">
+                    <div className="h-8 w-8 rounded-lg bg-[var(--tnl-link)]/10 text-[var(--tnl-link)] flex items-center justify-center shrink-0">
                         {isUploadingBatch ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageIcon className="h-4 w-4" />}
                     </div>
                     <div>
                         <p className="text-xs font-semibold text-[var(--tnl-heading)]">
                             {isUploadingBatch ? "Uploading photos..." : "Drop photos here or pick from Library"}
                         </p>
-                        <p className="text-[11px] text-[var(--tnl-body)]">
+                        <p className="text-xs text-[var(--tnl-body)]">
                             Multi-select & reordering supported
                         </p>
                     </div>
@@ -324,7 +324,7 @@ export function MultiMediaField({
                         disabled={disabled}
                         data-testid={`${testId}-raw-textarea`}
                     />
-                    <p className="text-[11px] text-[var(--tnl-body)]">
+                    <p className="text-xs text-[var(--tnl-body)]">
                         Separate URLs with commas.
                     </p>
                 </div>

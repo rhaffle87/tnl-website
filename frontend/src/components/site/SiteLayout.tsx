@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import { AnnouncementPopup, MobileRegistrationBar, SiteCollaborationBand, SiteFooter, SiteHeader } from "@/components/site/Chrome";
+import { AnnouncementPopup, MobileRegistrationBar, SiteFooter, SiteHeader } from "@/components/site/Chrome";
 import { ReadingProgressBar } from "@/components/site/ReadingProgressBar";
 import { SmoothScrollProvider } from "@/components/site/SmoothScrollProvider";
 import { LOCALE_STORAGE_KEY, LocaleContext, STRINGS, pick, useLocale, type Locale, type StringKey } from "@/lib/i18n/i18n";
@@ -294,7 +294,6 @@ export default function SiteLayout() {
     const { t } = useLocale();
     useSettings();
     const location = useLocation();
-    const isHome = location.pathname === "/";
     // The announcement card and registration bar share the same fixed bottom
     // surface on small screens; only one of them may be mounted at a time.
     const [announcementOpen, setAnnouncementOpen] = useState(false);
@@ -316,7 +315,6 @@ export default function SiteLayout() {
                 <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
                     <Outlet />
                 </main>
-                {isHome ? <SiteCollaborationBand /> : null}
                 <SiteFooter />
                 <AnnouncementPopup onOpenChange={setAnnouncementOpen} />
                 <MobileRegistrationBar announcementOpen={announcementOpen} />

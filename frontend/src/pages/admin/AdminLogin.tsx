@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { Eye, EyeOff, KeyRound, LogIn } from "lucide-react";
+import { Eye, EyeOff, KeyRound, LogIn, Moon, Sun } from "lucide-react";
 import { ApiError, apiGet, apiPost } from "@/lib/api/api";
 import { beginSession } from "@/lib/api/session";
 import { useApplyThemeTokens } from "@/lib/theme/theme";
@@ -43,8 +43,31 @@ function requiresTwoFactor(err: unknown): boolean {
     return false;
 }
 
+function useLoginThemeMode() {
+    const [isDark, setIsDark] = useState<boolean>(() => {
+        if (typeof window === "undefined") return false;
+        const stored = window.localStorage.getItem("tnl-theme");
+        if (stored === "dark") return true;
+        if (stored === "light") return false;
+        return Boolean(window.matchMedia?.("(prefers-color-scheme: dark)")?.matches);
+    });
+    useEffect(() => {
+        document.documentElement.classList.toggle("dark", isDark);
+        document.querySelector('meta[name="color-scheme"]')?.setAttribute("content", isDark ? "dark" : "light");
+    }, [isDark]);
+    const toggleTheme = () => {
+        setIsDark((prev) => {
+            const next = !prev;
+            window.localStorage.setItem("tnl-theme", next ? "dark" : "light");
+            return next;
+        });
+    };
+    return { isDark, toggleTheme };
+}
+
 function Shell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
     useApplyThemeTokens();
+    const { isDark, toggleTheme } = useLoginThemeMode();
     const t = useAdminT();
     return (
         <div className="flex min-h-svh" style={{ background: "var(--tnl-surface)" }} data-testid="login-shell">
@@ -123,13 +146,24 @@ function Shell({ title, subtitle, children }: { title: string; subtitle: string;
                                 <h2 className="tnl-h4 text-[22px] leading-tight">{title}</h2>
                             </div>
                         </div>
-                        <span
-                            className="hidden font-mono text-xs uppercase tracking-[0.2em] sm:inline"
-                            style={{ color: "var(--tnl-tan-text)" }}
-                            data-testid="login-surface-kicker"
-                        >
-                            {t("adminAuthSecureAccess")}
-                        </span>
+                        <div className="flex items-center gap-2">
+                            <span
+                                className="hidden font-mono text-xs uppercase tracking-[0.2em] sm:inline"
+                                style={{ color: "var(--tnl-tan-text)" }}
+                                data-testid="login-surface-kicker"
+                            >
+                                {t("adminAuthSecureAccess")}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={toggleTheme}
+                                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--tnl-border)] bg-[var(--tnl-surface)] text-[var(--tnl-heading)] transition-colors hover:border-[var(--tnl-link)]"
+                                aria-label={isDark ? t("adminLightMode") : t("adminDarkMode")}
+                                data-testid="login-theme-toggle"
+                            >
+                                {isDark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+                            </button>
+                        </div>
                     </div>
                     <p className="mt-1 text-sm text-[var(--tnl-body)]">{subtitle}</p>
                     <div className="mt-6">{children}</div>

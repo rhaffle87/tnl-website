@@ -152,6 +152,8 @@ window.fetch = (async (input: RequestInfo | URL) => {
         payload = { items: assets, folders: ["members", "events", "equipment", "general"], total: assets.length, limit: 48, offset: 0 };
     } else if (url.includes("/public/members")) {
         payload = MEMBERS;
+    } else if (url.includes("/public/events")) {
+        payload = [];
     } else if (url.includes("/public/stats")) {
         payload = { lecturers: 12, assistants: 24, research_tracks: 3, room: "B-301" };
     } else if (url.includes("/public/publications")) {

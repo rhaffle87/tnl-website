@@ -3,7 +3,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { handleSpotlightPointerMove } from "@/components/site/SpotlightCard";
+import { EASE_OUT_EXPO } from "@/lib/motion/presets";
 import {
     Activity as ActivityIcon,
     ArrowRight,
@@ -72,10 +74,10 @@ function InnerHeroBlock({ props }: { props: Record<string, unknown> }) {
     return (
         <section className="signal-inner-hero" data-testid="block-inner-hero">
             <div className="tnl-container py-14 lg:py-20">
-                <h1 className="tnl-hero-title font-bold" style={{ color: "var(--tnl-inverse-foreground)" }} data-testid="inner-hero-title">
+                <h1 className="tnl-hero-title font-bold" style={{ color: "var(--tnl-heading)" }} data-testid="inner-hero-title">
                     {pickProp(locale, props, "title")}
                 </h1>
-                <p className="mt-4 max-w-3xl text-base sm:text-lg" style={{ color: "var(--tnl-inverse-muted)" }} data-testid="inner-hero-description">
+                <p className="mt-4 max-w-3xl text-base sm:text-lg" style={{ color: "var(--tnl-body)" }} data-testid="inner-hero-description">
                     {pickProp(locale, props, "description")}
                 </p>
             </div>
@@ -106,13 +108,15 @@ function StatsBlock() {
                 {items.map((item, idx) => (
                     <div
                         key={item.key}
-                        className={`tnl-scroll-reveal flex min-w-0 flex-col justify-between break-words p-5 sm:p-6 lg:p-7 ${idx === 0 ? "col-span-2 lg:row-span-2 lg:justify-center" : idx === 1 ? "col-span-2" : "col-span-1"}`}
+                        className={`signal-stats-cell tnl-card-spotlight tnl-scroll-reveal flex min-w-0 flex-col justify-between break-words p-5 sm:p-6 lg:p-7 ${idx === 0 ? "col-span-2 lg:row-span-2 lg:justify-center" : idx === 1 ? "col-span-2" : "col-span-1"}`}
                         style={{ background: idx === 0 ? "color-mix(in srgb, var(--gsm-primary) 26%, var(--gsm-obsidian))" : "var(--gsm-obsidian)" }}
+                        onPointerMove={handleSpotlightPointerMove}
                         data-testid={`stat-${item.key}`}
                     >
                         <div className={idx === 0 ? "" : "text-left sm:text-right"}>
+                            <span className="signal-stats-index" aria-hidden="true">{String(idx + 1).padStart(2, "0")}</span>
                             <div
-                                className={`font-bold font-mono tracking-tight tabular-nums leading-none ${idx === 0 ? "text-[52px] lg:text-[72px]" : "text-[34px] lg:text-[44px]"}`}
+                                className={`signal-stats-value font-bold font-mono tracking-tight tabular-nums leading-none ${idx === 0 ? "text-[52px] lg:text-[72px]" : "text-[34px] lg:text-[44px]"}`}
                                 style={{ color: idx === 0 ? "var(--gsm-accent)" : "var(--tnl-tan)" }}
                             >
                                 <CountUp value={item.value} />
@@ -240,8 +244,7 @@ function FeatureTilesBlock({ props }: { props: Record<string, unknown> }) {
                         return (
                             <div
                                 key={i}
-                                className="signal-feature-tile"
-                                onPointerMove={handleSpotlightPointerMove}
+                                className="signal-feature-tile tnl-scroll-reveal"
                                 data-testid={`feature-tile-${i}`}
                             >
                                 <Icon className="mb-3 h-6 w-6" style={{ color: "var(--tnl-link)" }} aria-hidden="true" />
@@ -266,7 +269,7 @@ function NumberedCardsBlock({ props }: { props: Record<string, unknown> }) {
                 <SectionHeading title={pickProp(locale, props, "heading")} count={cards.length} countLabel={locale === "id" ? "bidang" : "tracks"} testId="numbered-cards-heading" />
                 <div>
                     {cards.map((card, i) => (
-                        <article key={i} className="signal-research-row" data-testid={`numbered-card-${i}`}>
+                        <article key={i} className="signal-research-row tnl-scroll-reveal" data-testid={`numbered-card-${i}`}>
                             <span className="signal-research-index">{String(i + 1).padStart(2, "0")}</span>
                             <div><h3>{pick(locale, card.title ?? card.name, card.title_id ?? card.name_id)}</h3><p>{pick(locale, card.description, card.description_id)}</p></div>
                         </article>
@@ -283,11 +286,13 @@ function NumberedCardsBlock({ props }: { props: Record<string, unknown> }) {
 // ---------------------------------------------------------------- carousel
 function CarouselBlock({ props }: { props: Record<string, unknown> }) {
     const { locale } = useLocale();
+    const reducedMotion = useReducedMotion();
     const slides = tiles(props, "slides");
     const [index, setIndex] = useState(0);
     if (!slides.length) return null;
     const active = index % slides.length;
     const slide = slides[active];
+    const progress = (active + 1) / slides.length;
     const go = (delta: number) => setIndex((active + delta + slides.length) % slides.length);
     return (
         <section className="tnl-section signal-study" data-testid="block-carousel">
@@ -299,15 +304,28 @@ function CarouselBlock({ props }: { props: Record<string, unknown> }) {
                             <button key={i} type="button" aria-pressed={i === active} onClick={() => setIndex(i)} data-testid={`carousel-dot-${i}`}>
                                 <span aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
                                 {pick(locale, item.title ?? item.name, item.title_id ?? item.name_id)}
-                                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                                <ArrowRight aria-hidden="true" className="signal-study-arrow h-4 w-4" />
                             </button>
                         ))}
                     </nav>
                     <div className="signal-study-reading">
                         <div className="signal-study-slide" data-testid="carousel-slide" aria-live="polite" aria-atomic="true">
-                            <p className="signal-study-kicker">{locale === "id" ? "Bidang Keilmuan" : "Study track"}</p>
-                            <h3>{pick(locale, slide.title ?? slide.name, slide.title_id ?? slide.name_id)}</h3>
-                            <p>{pick(locale, slide.description, slide.description_id)}</p>
+                            <AnimatePresence mode="wait" initial={false}>
+                                <m.div
+                                    key={active}
+                                    initial={reducedMotion ? false : { opacity: 0, y: 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
+                                    transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+                                >
+                                    <p className="signal-study-kicker">{locale === "id" ? "Bidang Keilmuan" : "Study track"}</p>
+                                    <h3>{pick(locale, slide.title ?? slide.name, slide.title_id ?? slide.name_id)}</h3>
+                                    <p>{pick(locale, slide.description, slide.description_id)}</p>
+                                </m.div>
+                            </AnimatePresence>
+                        </div>
+                        <div className="signal-study-progress-track" aria-hidden="true">
+                            <div className="signal-study-progress-fill" style={{ transform: `scaleX(${progress})` }} />
                         </div>
                         <div className="signal-study-controls">
                             <span data-testid="carousel-position">{String(active + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}</span>
@@ -337,7 +355,7 @@ function QuickLinksBlock({ props }: { props: Record<string, unknown> }) {
                         <Link
                             key={i}
                             to={card.url ?? "/"}
-                            className="signal-directory-link group"
+                            className="signal-directory-link tnl-scroll-reveal group"
                             data-testid={`quick-link-card-${i}`}
                         >
                             <h3 className="text-[21px] font-bold">{pick(locale, card.title, card.title_id)}</h3>
@@ -577,14 +595,16 @@ function PartnersBlock({ props }: { props: Record<string, unknown> }) {
             <div className="flex flex-col items-center justify-center shrink-0 w-auto px-2 transition-transform duration-300 hover:scale-105">
                 <div className="flex h-16 md:h-20 w-auto items-center justify-center p-1">
                     {p.logo_url ? (
-                        <img
-                            src={p.logo_url}
-                            alt={`${p.name} logo`}
-                            width="160"
-                            height="64"
-                            className="h-16 md:h-20 w-auto max-w-[190px] md:max-w-[230px] object-contain opacity-85 transition-opacity duration-200 hover:opacity-100"
-                            loading="lazy"
-                        />
+                        <span className="inline-flex h-16 md:h-20 items-center justify-center dark:rounded-xl dark:bg-[var(--tnl-inverse-foreground)]/92 dark:px-4 dark:py-2">
+                            <img
+                                src={p.logo_url}
+                                alt={`${p.name} logo`}
+                                width="160"
+                                height="64"
+                                className="h-12 md:h-16 w-auto max-w-[180px] md:max-w-[220px] object-contain opacity-90 transition-opacity duration-200 hover:opacity-100"
+                                loading="lazy"
+                            />
+                        </span>
                     ) : (
                         <span className="text-center text-sm md:text-base font-bold tracking-tight text-[var(--gsm-accent-ink)] dark:text-[var(--tnl-inverse-foreground)] whitespace-nowrap">
                             {p.name}
@@ -655,10 +675,26 @@ function PartnersBlock({ props }: { props: Record<string, unknown> }) {
 }
 
 // ---------------------------------------------------------------- CTA band
-// Disabled standalone rendering: CTA band is now integrated directly into SiteFooter
-// to prevent duplicate stacked CTA bands and ensure consistent dark canvas rhythm.
-function CtaBandBlock(_props?: { props?: Record<string, unknown> }) {
-    return null;
+function CtaBandBlock({ props }: { props: Record<string, unknown> }) {
+    const { locale } = useLocale();
+    const title = pickProp(locale, props, "title");
+    const body = pickProp(locale, props, "body");
+    const label = pickProp(locale, props, "button_label");
+    const url = str(props, "button_url", "/contact");
+    if (!title && !body && !label) return null;
+    return (
+        <section className="tnl-section" data-testid="block-cta-band">
+            <div className="tnl-container">
+                <div className="tnl-card flex flex-col items-start justify-between gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
+                    <div>
+                        {title ? <h2 className="tnl-h3 font-bold tracking-tight">{title}</h2> : null}
+                        {body ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--tnl-body)]">{body}</p> : null}
+                    </div>
+                    {label ? <Link to={url} className="tnl-btn tnl-btn-primary shrink-0" data-testid="cta-band-link">{label}</Link> : null}
+                </div>
+            </div>
+        </section>
+    );
 }
 
 // ---------------------------------------------------------------- contact panel + map
@@ -754,13 +790,13 @@ function ImageBlock({ props }: { props: Record<string, unknown> }) {
     return (
         <section className="tnl-section" data-testid="block-image">
             <div className="tnl-container">
-                <div className="w-full overflow-hidden rounded-[15px]" style={{ aspectRatio: "16 / 9" }}>
+                <div className="w-full overflow-hidden rounded-[var(--tnl-radius-card)]" style={{ aspectRatio: "16 / 9" }}>
                     <img
                         src={url}
                         alt={alt}
                         width="1600"
                         height="900"
-                        className="h-full w-full rounded-[15px] object-cover"
+                        className="h-full w-full rounded-[var(--tnl-radius-card)] object-cover"
                         loading="lazy"
                     />
                 </div>
@@ -784,7 +820,7 @@ function VideoBlock({ props }: { props: Record<string, unknown> }) {
     return (
         <section className="tnl-section" data-testid="block-video">
             <div className="tnl-container">
-                <div className="overflow-hidden rounded-[15px]" style={{ aspectRatio: "16 / 9" }}>
+                <div className="overflow-hidden rounded-[var(--tnl-radius-card)]" style={{ aspectRatio: "16 / 9" }}>
                     <iframe
                         src={url}
                         title={str(props, "title", "Video")}
@@ -809,9 +845,9 @@ function TimelineBlock({ props }: { props: Record<string, unknown> }) {
                 {pickProp(locale, props, "heading") ? <SectionHeading title={pickProp(locale, props, "heading")} testId="timeline-heading" /> : null}
                 <ol className="relative border-l-2 pl-8" style={{ borderColor: "var(--tnl-border)" }}>
                     {steps.map((step, i) => (
-                        <li key={i} className="relative pb-8 last:pb-0" data-testid={`timeline-step-${i}`}>
+                        <li key={i} className="tnl-scroll-reveal relative pb-8 last:pb-0" data-testid={`timeline-step-${i}`}>
                             <span
-                                className="absolute -left-[41px] flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold text-white"
+                                className="absolute -left-[41px] flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold text-[var(--primary-foreground)]"
                                 style={{ background: "var(--tnl-green)" }}
                                 aria-hidden="true"
                             >
@@ -829,6 +865,7 @@ function TimelineBlock({ props }: { props: Record<string, unknown> }) {
 
 function AccordionBlock({ props }: { props: Record<string, unknown> }) {
     const { locale } = useLocale();
+    const reducedMotion = useReducedMotion();
     const items = tiles(props, "items");
     const [open, setOpen] = useState<number | null>(0);
     if (!items.length) return null;
@@ -837,25 +874,49 @@ function AccordionBlock({ props }: { props: Record<string, unknown> }) {
             <div className="tnl-container max-w-3xl">
                 {pickProp(locale, props, "heading") ? <SectionHeading title={pickProp(locale, props, "heading")} testId="accordion-heading" /> : null}
                 <div className="space-y-3">
-                    {items.map((item, i) => (
-                        <div key={i} className="tnl-card overflow-hidden p-0" data-testid={`accordion-item-${i}`}>
-                            <button
-                                type="button"
-                                onClick={() => setOpen(open === i ? null : i)}
-                                className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
-                                aria-expanded={open === i}
-                                data-testid={`accordion-trigger-${i}`}
+                    {items.map((item, i) => {
+                        const isOpen = open === i;
+                        return (
+                            <div
+                                key={i}
+                                className="tnl-card overflow-hidden p-0"
+                                data-open={isOpen ? "true" : undefined}
+                                data-testid={`accordion-item-${i}`}
                             >
-                                <span className="text-[17px] font-bold">{pick(locale, item.title, item.title_id)}</span>
-                                {open === i ? <Minus className="h-5 w-5 shrink-0" style={{ color: "var(--tnl-link)" }} /> : <Plus className="h-5 w-5 shrink-0" style={{ color: "var(--tnl-link)" }} />}
-                            </button>
-                            {open === i ? (
-                                <div className="tnl-accordion-panel px-6 pb-5 text-sm leading-relaxed text-[var(--tnl-body)]">
-                                    {pick(locale, item.description, item.description_id)}
-                                </div>
-                            ) : null}
-                        </div>
-                    ))}
+                                <button
+                                    type="button"
+                                    onClick={() => setOpen(isOpen ? null : i)}
+                                    className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
+                                    aria-expanded={isOpen}
+                                    data-testid={`accordion-trigger-${i}`}
+                                >
+                                    <span className="flex min-w-0 items-baseline gap-3">
+                                        <span className="signal-accordion-index" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+                                        <span className="signal-accordion-title text-[17px] font-bold">{pick(locale, item.title, item.title_id)}</span>
+                                    </span>
+                                    <span className="signal-accordion-icon" aria-hidden="true">
+                                        {isOpen ? <Minus className="h-5 w-5 shrink-0" style={{ color: "var(--tnl-link)" }} /> : <Plus className="h-5 w-5 shrink-0" style={{ color: "var(--tnl-link)" }} />}
+                                    </span>
+                                </button>
+                                <AnimatePresence initial={false}>
+                                    {isOpen ? (
+                                        <m.div
+                                            key="panel"
+                                            initial={reducedMotion ? false : { height: 0, opacity: 0 }}
+                                            animate={{ height: "auto", opacity: 1 }}
+                                            exit={reducedMotion ? undefined : { height: 0, opacity: 0 }}
+                                            transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+                                            className="overflow-hidden"
+                                        >
+                                            <div className="tnl-accordion-panel px-6 pb-5 text-sm leading-relaxed text-[var(--tnl-body)]">
+                                                {pick(locale, item.description, item.description_id)}
+                                            </div>
+                                        </m.div>
+                                    ) : null}
+                                </AnimatePresence>
+                            </div>
+                        );
+                    })}
                 </div>
             </div>
         </section>
@@ -875,7 +936,7 @@ function DownloadListBlock({ props }: { props: Record<string, unknown> }) {
                         <li key={i}>
                             <a
                                 href={file.url}
-                                className="tnl-card tnl-card-hover flex items-center justify-between gap-4 px-6 py-4"
+                                className="tnl-card tnl-card-hover tnl-scroll-reveal flex items-center justify-between gap-4 px-6 py-4"
                                 data-testid={`download-item-${i}`}
                             >
                                 <span className="font-medium">{file.label}</span>

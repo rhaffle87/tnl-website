@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { ArrowLeft, Copy, X } from "lucide-react";
+import { ArrowLeft, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { ApiError } from "@/lib/api/api";
 import { usePost } from "@/lib/api/hooks";
@@ -10,6 +10,7 @@ import { pick, useLocale } from "@/lib/i18n/i18n";
 import { localizeCategory } from "@/lib/i18n/categoryLabels";
 import { Breadcrumb, EmptyState, formatDate } from "@/components/site/Primitives";
 import { PublicRequestError } from "@/components/site/PublicRequestError";
+import { ImageLightboxModal } from "@/components/site/MediaCarousel";
 import { CmsPage } from "@/pages/Home";
 import "./editorial-content.css";
 
@@ -22,17 +23,9 @@ export function NewsArticlePage() {
     const location = useLocation();
     const { locale, t } = useLocale();
     const { data: post, isLoading, isError, isFetching, error, refetch } = usePost(slug);
-    const [activeLightboxImage, setActiveLightboxImage] = useState<string | null>(null);
+    const title = post ? pick(locale, post.title, post.title_id) : "";
+    const [activeLightboxImage, setActiveLightboxImage] = useState<{ url: string; alt: string } | null>(null);
     const bodyRef = useRef<HTMLDivElement | null>(null);
-
-    useEffect(() => {
-        if (!activeLightboxImage) return;
-        const handleKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape") setActiveLightboxImage(null);
-        };
-        window.addEventListener("keydown", handleKey);
-        return () => window.removeEventListener("keydown", handleKey);
-    }, [activeLightboxImage]);
 
     // Sanitized article HTML is injected as markup; enhance inline images after mount.
     useEffect(() => {
@@ -51,23 +44,23 @@ export function NewsArticlePage() {
             const target = event.target;
             if (!(target instanceof HTMLImageElement) || target.getAttribute("role") !== "button") return;
             event.preventDefault();
-            setActiveLightboxImage(target.currentSrc || target.src);
+            setActiveLightboxImage({ url: target.currentSrc || target.src, alt: target.alt || title });
         };
         container.addEventListener("keydown", handleKeyDown);
         return () => container.removeEventListener("keydown", handleKeyDown);
-    }, [post?.body, post?.body_id, locale, activeLightboxImage]);
+    }, [post?.body, post?.body_id, locale, title, activeLightboxImage]);
 
     if (isLoading && !post) {
         return (
-            <div className="tnl-container tnl-section animate-pulse space-y-6" data-testid="article-loading-skeleton">
-                <div className="h-4 w-32 bg-black/10 dark:bg-white/10 rounded" />
-                <div className="h-10 w-3/4 bg-black/10 dark:bg-white/10 rounded" />
-                <div className="h-4 w-48 bg-black/5 dark:bg-white/5 rounded" />
-                <div className="h-64 w-full bg-black/5 dark:bg-white/5 rounded-xl" />
+            <div className="tnl-container tnl-section space-y-6" data-testid="article-loading-skeleton" aria-busy="true">
+                <div className="tnl-skeleton h-4 w-32" />
+                <div className="tnl-skeleton h-10 w-3/4" />
+                <div className="tnl-skeleton h-4 w-48" />
+                <div className="tnl-skeleton h-64 w-full rounded-[var(--tnl-radius-card)]" />
                 <div className="space-y-3 pt-4">
-                    <div className="h-4 w-full bg-black/5 dark:bg-white/5 rounded" />
-                    <div className="h-4 w-full bg-black/5 dark:bg-white/5 rounded" />
-                    <div className="h-4 w-2/3 bg-black/5 dark:bg-white/5 rounded" />
+                    <div className="tnl-skeleton h-4 w-full" />
+                    <div className="tnl-skeleton h-4 w-full" />
+                    <div className="tnl-skeleton h-4 w-2/3" />
                 </div>
             </div>
         );
@@ -101,7 +94,6 @@ export function NewsArticlePage() {
         );
     }
 
-    const title = pick(locale, post.title, post.title_id);
     const body = locale === "id" ? post.body_id || post.body : post.body || post.body_id;
 
     const copyLink = async () => {
@@ -155,7 +147,7 @@ export function NewsArticlePage() {
                             aria-label={locale === "id" ? "Perbesar gambar sampul artikel" : "Zoom article cover image"}
                             className="editorial-article-cover mb-8 block w-full cursor-zoom-in overflow-hidden rounded-xl border border-[var(--tnl-border)] text-left"
                             style={{ maxHeight: 440 }}
-                            onClick={() => setActiveLightboxImage(post.cover_url!)}
+                            onClick={() => setActiveLightboxImage({ url: post.cover_url!, alt: post.cover_alt || title })}
                             data-testid="article-cover-zoom"
                         >
                             <img
@@ -178,7 +170,8 @@ export function NewsArticlePage() {
                         onClick={(e) => {
                             const target = e.target as HTMLElement;
                             if (target.tagName === "IMG") {
-                                setActiveLightboxImage((target as HTMLImageElement).src);
+                                const image = target as HTMLImageElement;
+                                setActiveLightboxImage({ url: image.currentSrc || image.src, alt: image.alt || title });
                             }
                         }}
                     >
@@ -224,30 +217,14 @@ export function NewsArticlePage() {
                 </div>
             </div>
 
-            {activeLightboxImage ? (
-                <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in-0"
-                    onClick={() => setActiveLightboxImage(null)}
-                    data-testid="article-lightbox"
-                >
-                    <button
-                        type="button"
-                        className="absolute top-4 right-4 rounded-full bg-white/10 p-2 text-white hover:bg-white/20 transition-colors"
-                        onClick={() => setActiveLightboxImage(null)}
-                        aria-label="Close lightbox"
-                        data-testid="article-lightbox-close"
-                    >
-                        <X className="h-6 w-6" />
-                    </button>
-                    <img
-                        src={activeLightboxImage}
-                        alt="Enlarged view"
-                        className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl"
-                        onClick={(e) => e.stopPropagation()}
-                        data-testid="article-lightbox-img"
-                    />
-                </div>
-            ) : null}
+            <ImageLightboxModal
+                images={activeLightboxImage ? [activeLightboxImage] : []}
+                isOpen={activeLightboxImage !== null}
+                onClose={() => setActiveLightboxImage(null)}
+                testId="article-lightbox"
+                closeTestId="article-lightbox-close"
+                imageTestId="article-lightbox-img"
+            />
         </article>
     );
 }

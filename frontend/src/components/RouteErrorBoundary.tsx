@@ -20,7 +20,7 @@ export default class RouteErrorBoundary extends Component<{ children: ReactNode 
     return (
       <div role="alert" className="flex min-h-[50vh] flex-col items-center justify-center gap-4 p-8 text-center">
         <h1 className="text-xl font-semibold">Halaman gagal dimuat / This page failed to load</h1>
-        <p className="max-w-md text-sm text-neutral-600">
+        <p className="max-w-md text-sm text-[var(--tnl-body)]">
           Situs mungkin baru diperbarui atau koneksi terputus. Muat ulang untuk mencoba lagi.
           <br />
           The site may have just been updated or your connection dropped. Reload to try again.
@@ -28,7 +28,7 @@ export default class RouteErrorBoundary extends Component<{ children: ReactNode 
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="rounded-md bg-[var(--gsm-primary)] px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+          className="rounded-md bg-[var(--gsm-primary)] px-4 py-2 text-sm font-medium text-[var(--primary-foreground)] hover:opacity-90"
         >
           Muat ulang / Reload
         </button>

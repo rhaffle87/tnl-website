@@ -35,7 +35,7 @@ export function issuesFromError(err: unknown): QualityIssue[] {
 // Design-system v2 primitives
 // ---------------------------------------------------------------------------
 
-/** The one card surface. Theme-aware, rounded-xl, hairline border, no glare. */
+/** The one card surface. Theme-aware, rounded-xl, hairline border, distinct from page canvas. */
 export function AdminCard({
     children,
     className = "",
@@ -48,7 +48,7 @@ export function AdminCard({
     return (
         <div
             className={cn(
-                "rounded-xl border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-5 sm:p-6",
+                "rounded-xl border border-[var(--tnl-border)] bg-[var(--card)] p-5 sm:p-6 shadow-xs",
                 className,
             )}
             data-testid={testId}
@@ -373,7 +373,7 @@ export function AdminStatusBadge({
     return (
         <span
             className={cn(
-                "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold",
+                "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold",
                 spec.className,
                 className,
             )}

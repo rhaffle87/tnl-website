@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiDelete, apiGet, apiPost } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { AdminPageHeader, AdminSwitch, ConfirmButton, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminPageHeader, AdminStatusBadge, AdminSwitch, ConfirmButton, Panel, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
 import type { ApiKeyRecord } from "@/lib/types/types";
 
@@ -69,7 +69,7 @@ export function ApiKeysPage() {
                 <select
                     id="api-key-status-filter"
                     data-testid="api-key-status-filter"
-                    className="tnl-field w-auto min-w-[160px]"
+                    className="tnl-field h-10 min-h-[40px] w-auto min-w-[160px] rounded-lg text-sm"
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
                 >
@@ -89,7 +89,7 @@ export function ApiKeysPage() {
                         onCheckedChange={setWrite}
                         testId="api-key-write-checkbox"
                     />
-                    <button type="button" onClick={() => create.mutate()} className="tnl-btn tnl-btn-primary" disabled={!name.trim()} data-testid="api-key-create-button">
+                    <button type="button" onClick={() => create.mutate()} className="tnl-btn tnl-btn-primary h-10 min-h-[40px] text-sm" disabled={!name.trim()} data-testid="api-key-create-button">
                         {t("adminApiKeysCreate")}
                     </button>
                 </div>
@@ -131,13 +131,12 @@ export function ApiKeysPage() {
                                     <td className="py-3 pr-4">{key.scopes.join(", ")}</td>
                                     <td className="py-3 pr-4">{key.calls}</td>
                                     <td className="py-3 pr-4">
-                                        <span
-                                            className="rounded-full border px-2 py-0.5 text-[11px] font-semibold capitalize"
-                                            style={{ borderColor: key.active ? "var(--tnl-green)" : "var(--tnl-border)", color: key.active ? "var(--tnl-green)" : "var(--tnl-tan-text)" }}
-                                            data-testid={`api-key-status-${key.id}`}
+                                        <AdminStatusBadge
+                                            variant={key.active ? "published" : "neutral"}
+                                            testId={`api-key-status-${key.id}`}
                                         >
                                             {t(key.active ? "adminApiKeysStatusActive" : "adminApiKeysStatusRevoked")}
-                                        </span>
+                                        </AdminStatusBadge>
                                     </td>
                                     <td className="py-3">
                                         {key.active ? (

@@ -130,7 +130,7 @@ export function InlineMediaField({
                     <button
                         type="button"
                         onClick={() => setManualOpen(!manualOpen)}
-                        className="text-[11px] text-[var(--tnl-body)] hover:text-[var(--tnl-heading)] inline-flex items-center gap-1 underline transition-colors"
+                        className="text-xs text-[var(--tnl-body)] hover:text-[var(--tnl-heading)] inline-flex items-center gap-1 underline transition-colors"
                         data-testid={`${testId}-manual-toggle`}
                     >
                         <span>{manualOpen ? "Hide manual URL" : "Paste URL manually"}</span>
@@ -177,8 +177,8 @@ export function InlineMediaField({
                             </div>
                         ) : value?.match(/\.(pdf|doc|docx|pkt|zip)$/i) ? (
                             <div className="flex flex-col items-center justify-center p-3 text-center">
-                                <FileIcon className="h-8 w-8 text-rose-500 mb-1" />
-                                <span className="text-[10px] font-mono truncate max-w-[120px]">{value.split("/").pop()}</span>
+                                <FileIcon className="h-8 w-8 text-[var(--tnl-danger)] mb-1" />
+                                <span className="text-xs font-mono truncate max-w-[120px]">{value.split("/").pop()}</span>
                             </div>
                         ) : (
                             <img
@@ -254,7 +254,7 @@ export function InlineMediaField({
                                 type="button"
                                 onClick={() => onChange("")}
                                 disabled={disabled}
-                                className="rounded-md border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs py-1 px-2.5 h-auto inline-flex items-center gap-1.5 transition-colors"
+                                className="rounded-md border border-[var(--tnl-danger-border)] text-[var(--tnl-danger)] hover:bg-[color-mix(in_srgb,var(--tnl-danger)_12%,transparent)] text-xs py-1 px-2.5 h-auto inline-flex items-center gap-1.5 transition-colors"
                                 data-testid={`${testId}-remove-btn`}
                             >
                                 <Trash2 className="h-3 w-3" />
@@ -299,7 +299,7 @@ export function InlineMediaField({
                     data-testid={`${testId}-dropzone`}
                 >
                     <div className="flex items-center gap-3 min-w-0">
-                        <div className="h-9 w-9 rounded-lg bg-[var(--tnl-green)]/10 text-[var(--tnl-green)] flex items-center justify-center shrink-0">
+                        <div className="h-9 w-9 rounded-lg bg-[var(--tnl-link)]/10 text-[var(--tnl-link)] flex items-center justify-center shrink-0">
                             {isUploadingDirect ? (
                                 <Loader2 className="h-5 w-5 animate-spin" />
                             ) : (
@@ -310,7 +310,7 @@ export function InlineMediaField({
                             <p className="text-xs font-semibold text-[var(--tnl-heading)]">
                                 {isUploadingDirect ? "Optimizing & uploading..." : "Drag an image here, or upload"}
                             </p>
-                            <p className="text-[11px] text-[var(--tnl-body)]">
+                            <p className="text-xs text-[var(--tnl-body)]">
                                 Auto-compressed to WebP in folder{" "}
                                 <span className="font-mono text-[var(--tnl-heading)]">/{defaultFolder}</span>
                             </p>
@@ -352,7 +352,7 @@ export function InlineMediaField({
                         disabled={disabled}
                         data-testid={`${testId}-manual-input`}
                     />
-                    <p className="text-[11px] text-[var(--tnl-body)]">
+                    <p className="text-xs text-[var(--tnl-body)]">
                         Supports external URLs or manual file paths.
                     </p>
                 </div>

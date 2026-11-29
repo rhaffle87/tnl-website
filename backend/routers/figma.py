@@ -11,7 +11,6 @@ Guarantees:
 - Accepts both active admin session cookies and Bearer / X-Figma-Token credentials.
 """
 
-import hashlib
 import re
 import secrets
 from datetime import datetime, timezone
@@ -23,8 +22,10 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from lib.auth import allowed, audit, principal, require, user_for_request
+from lib.crypto import sha256_hex
 from lib.db import db
 from lib.publishing import sanitize_blocks
+from lib.slugs import slugify
 from models.core import ThemeTokens
 from routers.siteadmin import _get_page, _save_page, theme_contrast_report
 from models.content import PageDoc
@@ -33,7 +34,7 @@ router = APIRouter(prefix="/admin/figma", tags=["figma-sync"])
 
 
 def hash_token(raw: str) -> str:
-    return hashlib.sha256(raw.strip().encode("utf-8")).hexdigest()
+    return sha256_hex(raw.strip())
 
 
 async def get_figma_actor(
@@ -68,11 +69,6 @@ async def get_figma_actor(
     actor = {"actor_type": "figma_plugin", "id": "figma_plugin", "email": "figma-plugin@labtnl.site"}
     request.state.user = {"id": "figma_plugin", "email": "figma-plugin@labtnl.site", "role": "editor"}
     return actor
-
-
-def slugify(text: str) -> str:
-    s = re.sub(r"[^a-zA-Z0-9]+", "-", (text or "").lower()).strip("-")
-    return s or f"figma-page-{secrets.token_hex(4)}"
 
 
 def require_actor_permission(request: Request, actor: dict, action: str) -> None:
@@ -222,7 +218,6 @@ async def import_figma_tokens(
         "color_green": primary,
         "color_black": obsidian,
         "color_tan": accent,
-        "color_tan_text": accent_hover,
     }
 
     # Run contrast evaluation
@@ -291,7 +286,8 @@ async def sync_figma_frame(
     so administrators retain full editorial control before going live.
     """
     require_actor_permission(request, actor, "pages:edit")
-    slug = slugify(payload.slug or payload.title or payload.frame_name or "figma-draft")
+    slug = slugify(payload.slug or payload.title or payload.frame_name,
+                   fallback=f"figma-page-{secrets.token_hex(4)}")
     # 1. Assemble valid Blocks for the Page Builder
     assembled_blocks: list[dict[str, Any]] = []
 

@@ -90,11 +90,11 @@ describe("MediaCarousel & Activity Components", () => {
     expect(screen.getByText("08:00 - 10:00")).toBeInTheDocument();
   });
 
-  it("ActivityPage maps backward-compatible ?tab=training to events panel", () => {
+  it("ActivityPage maps backward-compatible ?tab=training to practicum panel", () => {
     renderWithProviders(<ActivityPage />, { route: "/activity?tab=training" });
 
     // Verify events panel is active via backward compatibility
-    expect(screen.getByTestId("activity-panel-events")).toBeInTheDocument();
-    expect(screen.getByTestId("events-heading")).toBeInTheDocument();
+    expect(screen.getByTestId("activity-panel-practicum")).toBeInTheDocument();
+    expect(screen.getByTestId("practicum-heading")).toBeInTheDocument();
   });
 });

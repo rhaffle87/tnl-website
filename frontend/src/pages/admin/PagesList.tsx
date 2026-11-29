@@ -13,7 +13,6 @@ import {
     History,
     Plus,
     Save,
-    Trash2,
 } from "lucide-react";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api";
 import { AdminErrorBanner, AdminPageHeader, AdminSectionHeader, AdminStatusBadge, ConfirmButton, IssueList, Panel, adminError, issuesFromError } from "@/pages/admin/AdminUI";
@@ -270,8 +269,12 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
         <div data-testid={`page-builder-${page.slug}`}>
             {/* Sticky Action Bar */}
             <div
-                className="sticky top-0 z-20 -mx-4 -mt-4 mb-6 border-b px-4 py-3 backdrop-blur-md sm:-mx-6 sm:-mt-6 sm:px-6 lg:-mx-8 lg:-mt-8 lg:px-8"
-                style={{ borderColor: "var(--tnl-border)", background: "color-mix(in srgb, var(--tnl-surface) 88%, transparent)" }}
+                className="sticky top-0 z-20 -mx-4 -mt-4 mb-6 border-b px-4 py-3 sm:-mx-6 sm:-mt-6 sm:px-6 lg:-mx-8 lg:-mt-8 lg:px-8"
+                style={{
+                    borderColor: "var(--tnl-border)",
+                    background: "var(--card)",
+                    boxShadow: "0 12px 24px -24px color-mix(in srgb, var(--tnl-heading) 60%, transparent)",
+                }}
                 data-testid="page-builder-sticky-bar"
             >
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -540,7 +543,7 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                                             value={propsText}
                                             aria-invalid={Boolean(propsError)}
                                             onChange={(e) => setPropsText(e.target.value)}
-                                            className="w-full rounded-lg border p-2.5 font-mono text-xs outline-none"
+                                            className="w-full rounded-lg border p-2.5 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-[var(--tnl-link)]"
                                             style={{ borderColor: propsError ? "var(--tnl-danger)" : "var(--tnl-border)" }}
                                         />
                                     </div>
@@ -587,8 +590,6 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
         </div>
     );
 }
-
-export { Trash2 };
 
 function PageDetails({ page, onSave, onDelete }: { page: WorkingPage; onSave: (values: { title: string; title_id: string; meta_description: string; meta_description_id: string }) => void; onDelete: () => void | Promise<void> }) {
     const t = useAdminT();
