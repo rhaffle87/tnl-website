@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type ClipboardEvent } from "react";
+import { useId, useState, type KeyboardEvent, type ClipboardEvent } from "react";
 import { X, Tag } from "lucide-react";
 
 export interface TagChipsFieldProps {
@@ -19,6 +19,8 @@ export function TagChipsField({
     testId,
 }: TagChipsFieldProps) {
     const [inputValue, setInputValue] = useState("");
+    const listId = useId();
+    const helpId = useId();
 
     // Normalize value to string[]
     const tags: string[] = Array.isArray(value)
@@ -78,21 +80,23 @@ export function TagChipsField({
     return (
         <div className="space-y-1.5" data-testid={testId}>
             {label && (
-                <label className="flex items-center gap-1.5 text-sm font-medium">
+                <label htmlFor={listId} className="flex items-center gap-1.5 text-sm font-medium">
                     <Tag className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
                     <span>{label}</span>
                 </label>
             )}
 
-            <div
-                className="flex min-h-[46px] flex-wrap items-center gap-1.5 rounded-lg border p-1.5 transition-colors focus-within:ring-2 focus-within:ring-[var(--gsm-emerald)]/30 focus-within:border-[var(--gsm-emerald)]"
+            <ul
+                aria-label={label}
+                aria-describedby={help ? helpId : undefined}
+                className="m-0 flex min-h-[46px] list-none flex-wrap items-center gap-1.5 rounded-lg border p-1.5 transition-colors focus-within:ring-2 focus-within:ring-[var(--gsm-emerald)]/30 focus-within:border-[var(--gsm-emerald)]"
                 style={{
                     backgroundColor: "var(--tnl-surface-2)",
                     borderColor: "var(--tnl-border)",
                 }}
             >
                 {tags.map((tag, idx) => (
-                    <span
+                    <li
                         key={`${tag}-${idx}`}
                         className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
                         style={{
@@ -112,10 +116,11 @@ export function TagChipsField({
                         >
                             <X className="h-3 w-3" aria-hidden="true" />
                         </button>
-                    </span>
+                    </li>
                 ))}
 
                 <input
+                    id={listId}
                     type="text"
                     value={inputValue}
                     onChange={(e) => setInputValue(e.target.value)}
@@ -130,10 +135,10 @@ export function TagChipsField({
                     className="flex-1 min-w-[140px] bg-transparent px-2 py-1 text-sm outline-none placeholder:text-[var(--tnl-muted)]"
                     data-testid={testId ? `${testId}-input` : "tag-chips-input"}
                 />
-            </div>
+            </ul>
 
             {help && (
-                <p className="text-xs" style={{ color: "var(--tnl-tan-text)" }}>
+                <p id={helpId} className="text-xs" style={{ color: "var(--tnl-tan-text)" }}>
                     {help}
                 </p>
             )}
