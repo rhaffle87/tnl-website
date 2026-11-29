@@ -2,11 +2,12 @@
 // assistants under batch tabs grouped by division with colored role chips,
 // and a detail modal. Private fields only render when the admin enabled them.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import "@/pages/activity-editorial.css";
 import "@/components/site/member-profile.css";
 import { useSearchParams } from "react-router-dom";
-import { m, AnimatePresence } from "motion/react";
+import { m, AnimatePresence, useReducedMotion } from "motion/react";
 import { DIALOG_TRANSITION } from "@/lib/motion/presets";
 import { BookOpen, Briefcase, ExternalLink, FileText, Github, Instagram, Linkedin, Mail, Users, X } from "lucide-react";
 import { pick, useLocale } from "@/lib/i18n/i18n";
@@ -147,14 +148,15 @@ function SocialLinks({ member }: { member: Member }) {
     );
 }
 
-function HeadBanner({ member, onOpen }: { member: Member; onOpen: () => void }) {
+function HeadBanner({ member, onOpen }: { member: Member; onOpen: (portrait: HTMLDivElement | null) => void }) {
     const { locale, t } = useLocale();
+    const portraitRef = useRef<HTMLDivElement>(null);
     return (
         <section className="tnl-section" data-testid="head-of-lab-banner">
             <div className="tnl-container">
                 <div className="member-head-feature overflow-hidden">
                     <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-8 items-center">
-                        <div className="w-full max-w-[260px] mx-auto md:mx-0 aspect-[3/4] overflow-hidden bg-[var(--muted)]">
+                        <div ref={portraitRef} className="w-full max-w-[260px] mx-auto md:mx-0 aspect-[3/4] overflow-hidden bg-[var(--muted)]">
                             {member.photo_url ? (
                                 <img
                                     src={member.photo_url}
@@ -201,7 +203,7 @@ function HeadBanner({ member, onOpen }: { member: Member; onOpen: () => void }) 
                                 ) : null}
                                 <button
                                     type="button"
-                                    onClick={onOpen}
+                                    onClick={() => onOpen(portraitRef.current)}
                                     className="member-profile-action ml-auto inline-flex min-h-[44px] items-center"
                                 >
                                     View full profile & publications →
@@ -215,19 +217,20 @@ function HeadBanner({ member, onOpen }: { member: Member; onOpen: () => void }) 
     );
 }
 
-function MemberCard({ member, onOpen, testId }: { member: Member; onOpen: () => void; testId: string }) {
+function MemberCard({ member, onOpen, testId }: { member: Member; onOpen: (portrait: HTMLDivElement | null) => void; testId: string }) {
     const { locale, t } = useLocale();
+    const portraitRef = useRef<HTMLDivElement>(null);
     const chip = roleChip(member);
     const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
     const ig = formatInstagram(member.social?.instagram);
     const hasContacts = Boolean(member.email_public || member.social?.linkedin || ig);
     return (
         <article
-            onClick={onOpen}
+            onClick={() => onOpen(portraitRef.current)}
             className="member-directory-card flex h-full flex-col overflow-hidden text-left"
             data-testid={testId}
         >
-            <div className="tnl-parallax-media relative aspect-[3/4] w-full shrink-0 overflow-hidden bg-[var(--muted)]" style={{ viewTransitionName: "member-portrait" }}>
+            <div ref={portraitRef} className="tnl-parallax-media relative aspect-[3/4] w-full shrink-0 overflow-hidden bg-[var(--muted)]">
                 {member.photo_url && failedPhoto !== member.photo_url ? (
                     <img
                         src={member.photo_url}
@@ -312,7 +315,7 @@ function MemberCard({ member, onOpen, testId }: { member: Member; onOpen: () => 
                             ) : null}
                         </div>
                     ) : null}
-                    <button type="button" className="member-profile-action inline-flex min-h-[44px] items-center" aria-label={`${t("view_profile")}: ${member.name}`} onClick={(event) => { event.stopPropagation(); onOpen(); }}>
+                    <button type="button" className="member-profile-action inline-flex min-h-[44px] items-center" aria-label={`${t("view_profile")}: ${member.name}`} onClick={(event) => { event.stopPropagation(); onOpen(portraitRef.current); }}>
                         {t("view_profile")} →
                     </button>
                 </div>
@@ -322,8 +325,10 @@ function MemberCard({ member, onOpen, testId }: { member: Member; onOpen: () => 
     );
 }
 
-function MemberModal({ member, onClose }: { member: Member; onClose: () => void }) {
+function MemberModal({ member, onClose, portraitTransition }: { member: Member; onClose: () => void; portraitTransition: boolean }) {
     const { locale, t } = useLocale();
+    const reduceMotion = useReducedMotion();
+    const instant = Boolean(reduceMotion || portraitTransition);
     const chip = roleChip(member);
     const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
     const { data: memberPubs } = usePublications({ member_id: member.id });
@@ -356,19 +361,19 @@ function MemberModal({ member, onClose }: { member: Member; onClose: () => void 
             className="member-profile-overlay"
         >
             <m.div
-                initial={{ opacity: 0 }}
+                initial={instant ? false : { opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.18 }}
+                transition={{ duration: instant ? 0 : 0.18 }}
                 className="member-profile-backdrop"
                 onClick={onClose}
                 aria-hidden="true"
             />
             <m.div
-                initial={{ opacity: 0, scale: 0.97 }}
+                initial={instant ? false : { opacity: 0, scale: 0.97 }}
                 animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.97 }}
-                transition={DIALOG_TRANSITION}
+                exit={instant ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+                transition={instant ? { duration: 0 } : DIALOG_TRANSITION}
                 ref={dialogRef}
                 role="dialog"
                 aria-modal="true"
@@ -386,7 +391,7 @@ function MemberModal({ member, onClose }: { member: Member; onClose: () => void 
                     >
                         <X className="h-4 w-4" aria-hidden="true" />
                     </button>
-                    <div className="member-profile-portrait" style={{ viewTransitionName: member.photo_url ? "member-portrait" : undefined }}>
+                    <div className="member-profile-portrait" style={{ viewTransitionName: portraitTransition ? "member-portrait" : undefined }}>
                         {member.photo_url && failedPhoto !== member.photo_url ? (
                             <img
                                 src={member.photo_url}
@@ -571,19 +576,40 @@ export function MemberSections() {
     // Fetch all members so switching to alumni never removes lecturers or Head of Lab
     const { data: members, isLoading } = useMembers();
     const [selected, setSelected] = useState<Member | null>(null);
+    const [portraitTransition, setPortraitTransition] = useState(false);
+    const transitionRef = useRef<ViewTransition | null>(null);
+    const reduceMotion = useReducedMotion();
+    const batchId = useId();
+    const batchPanelId = `${batchId}-panel`;
     const [searchParams] = useSearchParams();
     const highlightId = searchParams.get("highlight");
 
-    // Shared-element morph (card portrait → dialog portrait) via the View Transitions API.
-    // Skipped when unsupported or under prefers-reduced-motion; the AnimatePresence scale
-    // animation still plays as the only motion in that case.
-    const openMember = (member: Member) => {
-        const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-        if (!reduce && typeof document !== "undefined" && typeof document.startViewTransition === "function") {
-            document.startViewTransition(() => setSelected(member));
+    useEffect(() => () => transitionRef.current?.skipTransition(), []);
+
+    const openMember = (member: Member, portrait: HTMLDivElement | null) => {
+        if (transitionRef.current) return;
+        if (reduceMotion || !portrait || typeof document.startViewTransition !== "function") {
+            setSelected(member);
             return;
         }
-        setSelected(member);
+        // Transfer one name between snapshots; the directory stays mounted behind the dialog.
+        portrait.style.viewTransitionName = "member-portrait";
+        const transition = document.startViewTransition(() => {
+            portrait.style.viewTransitionName = "";
+            flushSync(() => {
+                setPortraitTransition(true);
+                setSelected(member);
+            });
+        });
+        transitionRef.current = transition;
+        const cleanup = () => {
+            portrait.style.viewTransitionName = "";
+            transitionRef.current = null;
+            setPortraitTransition(false);
+        };
+        // A skipped transition still opens the profile and must release its temporary name.
+        void transition.ready.catch(() => {});
+        void transition.finished.then(cleanup, cleanup);
     };
 
     const list = useMemo(() => members ?? [], [members]);
@@ -661,7 +687,7 @@ export function MemberSections() {
 
     return (
         <div className="member-editorial">
-            {head ? <HeadBanner member={head} onOpen={() => openMember(head)} /> : null}
+            {head ? <HeadBanner member={head} onOpen={(portrait) => openMember(head, portrait)} /> : null}
 
             <section className="tnl-section pt-0" data-testid="lecturers-section">
                 <div className="tnl-container">
@@ -678,7 +704,7 @@ export function MemberSections() {
                     ) : (
                         <div className="member-directory-grid">
                             {lecturers.map((m) => (
-                                <MemberCard key={m.id} member={m} onOpen={() => setSelected(m)} testId={`lecturer-card-${m.id}`} />
+                                <MemberCard key={m.id} member={m} onOpen={(portrait) => openMember(m, portrait)} testId={`lecturer-card-${m.id}`} />
                             ))}
                         </div>
                     )}
@@ -696,11 +722,26 @@ export function MemberSections() {
 
                     <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
                         {/* Left: Clean batch badge / tab */}
-                        <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("batch")}>
+                        <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("batch")} onKeyDown={(event) => {
+                            const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+                            const current = tabs.indexOf(document.activeElement as HTMLButtonElement);
+                            if (current < 0) return;
+                            let next: number;
+                            if (event.key === "ArrowRight") next = (current + 1) % tabs.length;
+                            else if (event.key === "ArrowLeft") next = (current - 1 + tabs.length) % tabs.length;
+                            else if (event.key === "Home") next = 0;
+                            else if (event.key === "End") next = tabs.length - 1;
+                            else return;
+                            event.preventDefault();
+                            tabs[next].focus();
+                            tabs[next].click();
+                        }}>
                             {statusFilter === "active" ? (
                                 <button
                                     type="button"
                                     role="tab"
+                                    id={`${batchId}-active`}
+                                    aria-controls={batchPanelId}
                                     aria-selected={true}
                                     className="relative inline-flex min-h-[44px] items-center rounded-full border px-4 py-2 text-sm font-medium transition-colors"
                                     style={{ background: "var(--primary)", color: "var(--primary-foreground)", borderColor: "var(--primary)" }}
@@ -709,10 +750,12 @@ export function MemberSections() {
                                     {activeBatches.length ? `Batch ${activeBatches.join(" / ")}` : t("active")}
                                 </button>
                             ) : (
-                                alumniBatches.map((b) => (
+                                alumniBatches.map((b, index) => (
                                     <FilterChip
                                         key={b}
                                         role="tab"
+                                        id={`${batchId}-${index}`}
+                                        aria-controls={batchPanelId}
                                         label={`Batch ${b}`}
                                         active={activeAlumniBatch === b}
                                         onSelect={() => setAlumniBatch(b)}
@@ -738,6 +781,7 @@ export function MemberSections() {
                         </div>
                     </div>
 
+                    <div role="tabpanel" id={batchPanelId} aria-labelledby={statusFilter === "active" ? `${batchId}-active` : activeAlumniBatch ? `${batchId}-${alumniBatches.indexOf(activeAlumniBatch)}` : undefined}>
                     {isLoading ? (
                         <Spinner variant="cards" label={t("loading")} />
                     ) : groups.length === 0 ? (
@@ -760,18 +804,19 @@ export function MemberSections() {
                                     {/* Consistent 5-column grid for ALL divisions */}
                                     <div className="member-directory-grid">
                                         {group.members.map((m) => (
-                                            <MemberCard key={m.id} member={m} onOpen={() => openMember(m)} testId={`assistant-card-${m.id}`} />
+                                            <MemberCard key={m.id} member={m} onOpen={(portrait) => openMember(m, portrait)} testId={`assistant-card-${m.id}`} />
                                         ))}
                                     </div>
                                 </div>
                             ))}
                         </div>
                     )}
+                    </div>
                 </div>
             </section>
 
             <AnimatePresence>
-                {selected ? <MemberModal member={selected} onClose={() => setSelected(null)} /> : null}
+                {selected ? <MemberModal member={selected} portraitTransition={portraitTransition} onClose={() => { transitionRef.current?.skipTransition(); setSelected(null); }} /> : null}
             </AnimatePresence>
         </div>
     );

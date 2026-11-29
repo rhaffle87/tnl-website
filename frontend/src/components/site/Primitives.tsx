@@ -1,7 +1,7 @@
 // Small presentational primitives shared by the public site.
 
-import type { ReactNode } from "react";
-import { m } from "motion/react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import { m, useReducedMotion } from "motion/react";
 import { Inbox } from "lucide-react";
 import { cn } from "@/lib/utils/utils";
 import { SPRING_MICRO } from "@/lib/motion/presets";
@@ -173,6 +173,7 @@ export function FilterChip({
     layoutId,
     role,
     testId,
+    ...tabProps
 }: {
     label: string;
     active: boolean;
@@ -180,20 +181,25 @@ export function FilterChip({
     layoutId?: string;
     role?: "tab";
     testId?: string;
-}) {
+} & Pick<ComponentPropsWithoutRef<"button">, "id" | "aria-controls">) {
+    const reduceMotion = useReducedMotion();
     return (
         <button
+            {...tabProps}
             type="button"
             role={role}
             aria-selected={role === "tab" ? active : undefined}
+            aria-pressed={role === "tab" ? undefined : active}
+            tabIndex={role === "tab" ? (active ? 0 : -1) : undefined}
             onClick={onSelect}
             className="relative inline-flex min-h-[44px] items-center rounded-full border px-4 py-2 text-sm font-medium transition-colors"
-            style={{ borderColor: active ? "var(--primary)" : "var(--tnl-border)" }}
+            style={{ borderColor: active ? "var(--primary)" : "var(--tnl-border)", background: active ? "var(--primary)" : undefined }}
             data-testid={testId}
         >
-            {active && layoutId ? (
+            {active && layoutId && !reduceMotion ? (
                 <m.span
                     layoutId={layoutId}
+                    aria-hidden="true"
                     className="absolute inset-0 rounded-full"
                     style={{ background: "var(--primary)" }}
                     transition={SPRING_MICRO}

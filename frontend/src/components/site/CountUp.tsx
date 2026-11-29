@@ -16,37 +16,40 @@ export function CountUp({ value }: { value: string }) {
     const shown = useTransform(progress, (p) => (target === null ? value : String(Math.round(target * p))));
 
     useEffect(() => {
+        setTicking(false);
+        progress.set(0);
         if (target === null || target === 0) return;
         if (typeof IntersectionObserver === "undefined") return;
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         const node = ref.current;
         if (!node) return;
 
+        let active = true;
+        let controls: ReturnType<typeof animate> | undefined;
         const observer = new IntersectionObserver(
             (entries) => {
-                if (!entries.some((entry) => entry.isIntersecting)) return;
+                if (!active || controls || !entries.some((entry) => entry.isIntersecting)) return;
                 observer.disconnect();
                 setTicking(true);
-                const controls = animate(progress, 1, {
+                controls = animate(progress, 1, {
                     duration: DURATION_SECONDS,
                     ease: [0.16, 1, 0.3, 1],
-                    onComplete: () => setTicking(false),
+                    onComplete: () => { if (active) setTicking(false); },
                 });
-                return () => controls.stop();
             },
             { threshold: 0.4 },
         );
         observer.observe(node);
-        return () => observer.disconnect();
+        return () => {
+            active = false;
+            observer.disconnect();
+            controls?.stop();
+        };
     }, [value, target, progress]);
 
     return (
         <>
-            {ticking ? (
-                <m.span ref={ref} aria-hidden="true">{shown}</m.span>
-            ) : (
-                <span ref={ref} aria-hidden="true">{value}</span>
-            )}
+            <m.span ref={ref} aria-hidden="true">{ticking ? shown : value}</m.span>
             <span className="sr-only">{value}</span>
         </>
     );

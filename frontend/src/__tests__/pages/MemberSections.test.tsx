@@ -66,6 +66,16 @@ vi.mock("@/lib/api/hooks", async (importOriginal) => {
           position: "staff",
           order: 4,
         },
+        {
+          id: "asst-alumni-2",
+          name: "Later Alumni",
+          role: "assistant",
+          status: "alumni",
+          batch: "2023",
+          division: "Media",
+          position: "staff",
+          order: 5,
+        },
       ],
       isLoading: false,
     }),
@@ -83,15 +93,39 @@ describe("MemberSections Component", () => {
     // Head of Lab and Active Assistant present
     expect(screen.getByText("Dr. Ir. Wirawan, DEA.")).toBeInTheDocument();
     expect(screen.getByText("Fadhil Muhammad")).toBeInTheDocument();
+    expect(screen.getByTestId("member-status-active-filter")).toHaveAttribute("aria-pressed", "true");
 
     // Toggle to Alumni
     const alumniFilter = screen.getByTestId("member-status-alumni-filter");
     fireEvent.click(alumniFilter);
+    expect(alumniFilter).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("member-status-active-filter")).toHaveAttribute("aria-pressed", "false");
 
     // Now Alumni assistant is displayed
     await waitFor(() => {
       expect(screen.getByText("Budi Santoso")).toBeInTheDocument();
     });
+  });
+
+  it("navigates CMS batch tabs with arrow, Home, and End keys and labels the result panel", () => {
+    renderWithProviders(<MemberSections />);
+    fireEvent.click(screen.getByTestId("member-status-alumni-filter"));
+    const earlier = screen.getByRole("tab", { name: "Batch 2022" });
+    const later = screen.getByRole("tab", { name: "Batch 2023" });
+    earlier.focus();
+    fireEvent.keyDown(earlier, { key: "ArrowRight" });
+    expect(later).toHaveFocus();
+    expect(later).toHaveAttribute("aria-selected", "true");
+    expect(later).toHaveAttribute("tabindex", "0");
+    expect(earlier).toHaveAttribute("tabindex", "-1");
+    expect(screen.getByRole("tabpanel", { name: "Batch 2023" })).toHaveTextContent("Later Alumni");
+    fireEvent.keyDown(later, { key: "Home" });
+    expect(earlier).toHaveFocus();
+    fireEvent.keyDown(earlier, { key: "ArrowLeft" });
+    expect(later).toHaveFocus();
+    fireEvent.keyDown(later, { key: "Home" });
+    fireEvent.keyDown(earlier, { key: "End" });
+    expect(later).toHaveFocus();
   });
 
   it("opens Lecturer modal displaying dedicated Research Projects section", async () => {

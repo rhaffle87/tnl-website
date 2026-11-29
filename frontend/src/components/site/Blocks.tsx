@@ -96,7 +96,8 @@ function StatsBlock() {
     ];
     return (
         <section className="border-y" style={{ background: "var(--gsm-obsidian)", borderColor: "var(--tnl-inverse-border)" }} data-testid="block-stats">
-            <div className="tnl-container grid grid-cols-2 lg:grid-cols-6 gap-px" style={{ backgroundColor: "var(--tnl-inverse-border)" }} data-testid="stats-grid">
+            <div className="tnl-container">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-px" style={{ backgroundColor: "var(--tnl-inverse-border)" }} data-testid="stats-grid">
                 {failed ? (
                     <p className="col-span-full my-2 text-center text-sm" style={{ color: "var(--tnl-inverse-muted)" }}>
                         {t("no_backend_note")}
@@ -105,7 +106,7 @@ function StatsBlock() {
                 {items.map((item, idx) => (
                     <div
                         key={item.key}
-                        className={`tnl-scroll-reveal flex flex-col justify-between p-5 sm:p-6 lg:p-7 ${idx === 0 ? "col-span-2 lg:col-span-2" : "col-span-1 lg:col-span-2"}`}
+                        className={`tnl-scroll-reveal flex min-w-0 flex-col justify-between break-words p-5 sm:p-6 lg:p-7 ${idx === 0 ? "col-span-2 lg:row-span-2 lg:justify-center" : idx === 1 ? "col-span-2" : "col-span-1"}`}
                         style={{ background: idx === 0 ? "color-mix(in srgb, var(--gsm-primary) 26%, var(--gsm-obsidian))" : "var(--gsm-obsidian)" }}
                         data-testid={`stat-${item.key}`}
                     >
@@ -125,6 +126,7 @@ function StatsBlock() {
                         </div>
                     </div>
                 ))}
+            </div>
             </div>
         </section>
     );

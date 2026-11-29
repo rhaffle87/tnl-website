@@ -20,6 +20,7 @@ import "./index.css";
 import { LocaleProvider } from "@/components/site/SiteLayout";
 import { SiteFooter, AnnouncementPopup } from "@/components/site/Chrome";
 import { MemberSections } from "@/components/site/MemberSections";
+import { BlockRenderer } from "@/components/site/Blocks";
 import { MediaPickerModal, InlineMediaField } from "@/components/admin/media";
 import ContentManager from "@/pages/admin/ContentManager";
 import ContentEditor from "@/pages/admin/ContentEditor";
@@ -151,6 +152,10 @@ window.fetch = (async (input: RequestInfo | URL) => {
         payload = { items: assets, folders: ["members", "events", "equipment", "general"], total: assets.length, limit: 48, offset: 0 };
     } else if (url.includes("/public/members")) {
         payload = MEMBERS;
+    } else if (url.includes("/public/stats")) {
+        payload = { lecturers: 12, assistants: 24, research_tracks: 3, room: "B-301" };
+    } else if (url.includes("/public/publications")) {
+        payload = [];
     }
     return new Response(JSON.stringify(payload), {
         status: 200,
@@ -225,8 +230,10 @@ createRoot(document.getElementById("root")!).render(
                       </div>
                   </div>
               )
-          : only === "member-modal"
+        : only === "member-modal"
             ? shell(<MemberSections />)
+            : only === "stats"
+              ? shell(<BlockRenderer blocks={[{ id: "stats-probe", type: "stats", hidden: false, props: {} }]} />)
             : only === "editor"
               ? shell(adminRoutes())
               : shell(<AnnouncementPopup />)
