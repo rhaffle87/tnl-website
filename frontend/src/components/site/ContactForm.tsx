@@ -231,7 +231,7 @@ export function ContactForm() {
 
                     <button
                         type="submit"
-                        className="w-full min-h-[48px] rounded-[10px] bg-[var(--gsm-primary)] hover:opacity-90 text-white dark:bg-[var(--gsm-accent)] dark:hover:bg-[var(--gsm-accent-hover)] dark:text-[var(--gsm-obsidian)] text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition-all"
+                        className="tnl-btn tnl-btn-primary w-full text-sm font-semibold"
                         disabled={sending}
                         data-testid="contact-submit-button"
                     >

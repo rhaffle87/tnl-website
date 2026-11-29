@@ -57,7 +57,12 @@ describe("MediaCarousel accessibility", () => {
     }
     for (const button of screen.getAllByRole("button")) {
       if (button.getAttribute("aria-label")) {
-        expect(button.className).toContain("focus-visible:outline");
+        // Focus ring is either an inline utility or the shared
+        // .tnl-carousel-control:focus-visible rule in media-carousel.css.
+        expect(
+          button.className.includes("focus-visible:outline") ||
+            button.className.includes("tnl-carousel-control"),
+        ).toBe(true);
       }
     }
     expect(container.innerHTML).not.toContain("#C4B393");

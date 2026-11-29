@@ -194,7 +194,7 @@ export function RegistrationDialog({ event, onClose }: { event: LabEvent; onClos
                                         href={result.whatsapp_group_url}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--gsm-primary)] hover:opacity-90 text-white px-4 py-2.5 text-xs font-bold transition-colors shadow-sm"
+                                        className="tnl-btn tnl-btn-primary px-4 text-xs font-bold"
                                         data-testid="registration-wa-group-join-button"
                                     >
                                         <span>{locale === "id" ? "Gabung Grup WhatsApp Sekarang ↗" : "Join WhatsApp Group Now ↗"}</span>
@@ -202,7 +202,7 @@ export function RegistrationDialog({ event, onClose }: { event: LabEvent; onClos
                                     <button
                                         type="button"
                                         onClick={() => handleCopyWa(result.whatsapp_group_url!)}
-                                        className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--gsm-emerald)] bg-[var(--gsm-bg-elevated)] px-3 py-2 text-xs font-semibold text-[var(--gsm-emerald)] hover:opacity-90 transition-colors"
+                                        className="tnl-btn tnl-btn-outline px-3 text-xs font-semibold"
                                         data-testid="registration-wa-group-copy-button"
                                     >
                                         {copiedWa ? (

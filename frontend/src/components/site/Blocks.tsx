@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { m } from "motion/react";
+import { SPRING_MICRO } from "@/lib/motion/presets";
 import { handleSpotlightPointerMove } from "@/components/site/SpotlightCard";
 import {
     Activity as ActivityIcon,
@@ -428,7 +429,7 @@ export function NewsFeedBlock({ props }: { props: Record<string, unknown> }) {
                                         layoutId="news-category-active-pill"
                                         className="absolute inset-0 rounded-full"
                                         style={{ background: "var(--primary)" }}
-                                        transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                                        transition={SPRING_MICRO}
                                     />
                                 ) : null}
                                 <span className="relative z-10" style={{ color: category === "" ? "var(--primary-foreground)" : "inherit" }}>
@@ -449,7 +450,7 @@ export function NewsFeedBlock({ props }: { props: Record<string, unknown> }) {
                                             layoutId="news-category-active-pill"
                                             className="absolute inset-0 rounded-full"
                                             style={{ background: "var(--primary)" }}
-                                            transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                                            transition={SPRING_MICRO}
                                         />
                                     ) : null}
                                     <span className="relative z-10" style={{ color: category === c ? "var(--primary-foreground)" : "inherit" }}>

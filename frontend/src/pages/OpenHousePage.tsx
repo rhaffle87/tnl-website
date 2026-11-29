@@ -244,12 +244,12 @@ export default function OpenHousePage() {
                 <div className="tnl-container open-house-registration">
                     {submittedData ? (
                         <div role="status" className="open-house-success space-y-6">
-                            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--gsm-bg-elevated)] text-[var(--tnl-heading)] shadow-lg">
+                            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--gsm-bg-elevated)] text-[var(--tnl-heading)]">
                                 <CheckCircle2 className="h-8 w-8" />
                             </div>
 
                             <div className="space-y-2">
-                                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
+                                <h2 className="tnl-h2 font-bold tracking-tight">
                                     Pendaftaran Berhasil Diterima!
                                 </h2>
                                 <p className="text-sm sm:text-base text-[var(--tnl-body)] max-w-lg mx-auto">
@@ -257,7 +257,7 @@ export default function OpenHousePage() {
                                 </p>
                             </div>
 
-                            <div className="rounded-xl border border-black/10 dark:border-white/10 bg-[var(--gsm-bg-elevated)] p-4 text-xs sm:text-sm text-left max-w-md mx-auto space-y-1.5">
+                            <div className="rounded-[var(--tnl-radius-card)] border border-[var(--gsm-border-input)] bg-[var(--gsm-bg-elevated)] p-4 text-xs sm:text-sm text-left max-w-md mx-auto space-y-1.5">
                                 <p><strong>Nama:</strong> {submittedData.name}</p>
                                 <p><strong>NRP:</strong> {submittedData.nrp}</p>
                                 <p><strong>Angkatan:</strong> {submittedData.batch}</p>
@@ -300,7 +300,7 @@ export default function OpenHousePage() {
                                         <button
                                             type="button"
                                             onClick={() => handleCopyWa(submittedData.whatsapp_group_url!)}
-                                            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--gsm-emerald)] bg-[var(--gsm-bg-elevated)] px-3 py-2 text-xs font-semibold text-[var(--tnl-body)] hover:bg-[var(--gsm-bg-recessed-hover)] transition-colors"
+                                            className="tnl-btn tnl-btn-outline px-3 text-xs font-semibold"
                                             data-testid="open-house-wa-group-copy-button"
                                         >
                                             {copiedWa ? (
@@ -336,7 +336,7 @@ export default function OpenHousePage() {
                                         setMotivation("");
                                         setIgFile(null);
                                     }}
-                                    className="rounded-lg border border-[var(--tnl-border)] px-4 py-2 text-sm font-medium hover:bg-[var(--tnl-surface-2)]"
+                                    className="tnl-btn tnl-btn-outline text-sm font-medium"
                                 >
                                     Daftar Lagi untuk Rekan
                                 </button>
@@ -344,11 +344,11 @@ export default function OpenHousePage() {
                         </div>
                     ) : isClosed ? (
                         <div role="status" className="open-house-success space-y-6 max-w-xl mx-auto py-8 text-center" data-testid="open-house-closed-banner">
-                            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--tnl-danger)]/10 text-[var(--tnl-danger)] shadow-md">
+                            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--tnl-danger)]/10 text-[var(--tnl-danger)]">
                                 <XCircle className="h-8 w-8" />
                             </div>
                             <div className="space-y-2">
-                                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
+                                <h2 className="tnl-h2 font-bold tracking-tight">
                                     {locale === "id" ? "Pendaftaran Telah Ditutup" : "Registration Closed"}
                                 </h2>
                                 <p className="text-sm sm:text-base text-[var(--tnl-body)] max-w-lg mx-auto leading-relaxed">
@@ -382,7 +382,7 @@ export default function OpenHousePage() {
                     ) : (
                         <div className="open-house-form space-y-8">
                             <div className="space-y-2 border-b border-[var(--tnl-border)] pb-6">
-                                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
+                                <h2 className="tnl-h2 font-bold tracking-tight">
                                     Formulir Pendaftaran Peserta
                                 </h2>
                                 <p className="text-sm text-[var(--tnl-body)]">

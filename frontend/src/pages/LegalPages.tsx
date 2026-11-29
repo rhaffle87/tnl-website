@@ -204,7 +204,7 @@ export function PrivacyPage() {
                         <section id="sec-1" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
                                 <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">PASAL 1 / SECTION 1</span>
-                                <h2 className="text-2xl font-bold tracking-tight text-[var(--tnl-heading)]">
+                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Identitas Pengendali Data Pribadi" : "Identity of the Data Controller"}
                                 </h2>
                             </div>
@@ -237,7 +237,7 @@ export function PrivacyPage() {
                         <section id="sec-2" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
                                 <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">PASAL 2 / SECTION 2</span>
-                                <h2 className="text-2xl font-bold tracking-tight text-[var(--tnl-heading)]">
+                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Ruang Lingkup & Jenis Data Pribadi yang Dikumpulkan" : "Scope & Categories of Personal Data Collected"}
                                 </h2>
                             </div>
@@ -296,7 +296,7 @@ export function PrivacyPage() {
                         <section id="sec-3" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
                                 <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">PASAL 3 / SECTION 3</span>
-                                <h2 className="text-2xl font-bold tracking-tight text-[var(--tnl-heading)]">
+                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Dasar Pemrosesan & Tujuan Penggunaan Data (Pasal 20 UU PDP)" : "Legal Basis & Processing Purposes"}
                                 </h2>
                             </div>
@@ -336,7 +336,7 @@ export function PrivacyPage() {
                         <section id="sec-4" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
                                 <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">PASAL 4 / SECTION 4</span>
-                                <h2 className="text-2xl font-bold tracking-tight text-[var(--tnl-heading)]">
+                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Penggunaan Penyimpanan Browser & Tanpa Pelacak Iklan" : "Browser Storage, Cookies & Zero Ad Trackers"}
                                 </h2>
                             </div>
@@ -390,7 +390,7 @@ export function PrivacyPage() {
                         <section id="sec-5" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
                                 <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">PASAL 5 / SECTION 5</span>
-                                <h2 className="text-2xl font-bold tracking-tight text-[var(--tnl-heading)]">
+                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Layanan Eksternal & Pengelolaan Data Internal" : "External Services & Internal Data Management"}
                                 </h2>
                             </div>
@@ -454,7 +454,7 @@ export function PrivacyPage() {
                         <section id="sec-6" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
                                 <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">PASAL 6 / SECTION 6</span>
-                                <h2 className="text-2xl font-bold tracking-tight text-[var(--tnl-heading)]">
+                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Keamanan Informasi & Perlindungan Teknis" : "Information Security & Technical Safeguards"}
                                 </h2>
                             </div>
@@ -483,7 +483,7 @@ export function PrivacyPage() {
                         <section id="sec-7" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
                                 <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">PASAL 7 / SECTION 7</span>
-                                <h2 className="text-2xl font-bold tracking-tight text-[var(--tnl-heading)]">
+                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Masa Retensi Data & Siklus Cadangan (Backup)" : "Data Retention Period & Backup Cycles"}
                                 </h2>
                             </div>
@@ -522,7 +522,7 @@ export function PrivacyPage() {
                         <section id="sec-8" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
                                 <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">PASAL 8 / SECTION 8</span>
-                                <h2 className="text-2xl font-bold tracking-tight text-[var(--tnl-heading)]">
+                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Hak Subjek Data Pribadi & SLA Pemenuhan 3×24 Jam" : "Data Subject Rights & 3x24-Hour SLA"}
                                 </h2>
                             </div>
@@ -586,7 +586,7 @@ export function PrivacyPage() {
                         <section id="sec-9" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
                                 <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">PASAL 9 / SECTION 9</span>
-                                <h2 className="text-2xl font-bold tracking-tight text-[var(--tnl-heading)]">
+                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Kerahasiaan & Pembatasan Akses Internal" : "Internal Confidentiality & Access Restrictions"}
                                 </h2>
                             </div>
@@ -601,7 +601,7 @@ export function PrivacyPage() {
                         <section id="sec-10" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
                                 <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">PASAL 10 / SECTION 10</span>
-                                <h2 className="text-2xl font-bold tracking-tight text-[var(--tnl-heading)]">
+                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Transfer Data Pribadi Lintas Batas" : "Cross-Border Data Transfers"}
                                 </h2>
                             </div>
@@ -616,7 +616,7 @@ export function PrivacyPage() {
                         <section id="sec-11" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
                                 <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">PASAL 11 / SECTION 11</span>
-                                <h2 className="text-2xl font-bold tracking-tight text-[var(--tnl-heading)]">
+                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Pelindungan Data Anak / Mahasiswa di Bawah Umur" : "Child & Student Privacy Protection"}
                                 </h2>
                             </div>
@@ -631,7 +631,7 @@ export function PrivacyPage() {
                         <section id="sec-12" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
                                 <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">PASAL 12 / SECTION 12</span>
-                                <h2 className="text-2xl font-bold tracking-tight text-[var(--tnl-heading)]">
+                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Pembaruan Kebijakan & Saluran Pengaduan Resmi" : "Policy Revisions & Official Grievance Channel"}
                                 </h2>
                             </div>
@@ -846,7 +846,7 @@ export function TermsPage() {
                         <section id="sec-1" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
                                 <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">BAGIAN 1 / PART 1</span>
-                                <h2 className="text-2xl font-bold tracking-tight text-[var(--tnl-heading)]">
+                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Penerimaan Ketentuan & Penyelenggara Layanan" : "Acceptance of Terms & Site Provider"}
                                 </h2>
                             </div>
@@ -876,7 +876,7 @@ export function TermsPage() {
                         <section id="sec-2" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
                                 <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">BAGIAN 2 / PART 2</span>
-                                <h2 className="text-2xl font-bold tracking-tight text-[var(--tnl-heading)]">
+                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Ruang Lingkup Layanan Situs" : "Scope of Website Services"}
                                 </h2>
                             </div>
@@ -899,7 +899,7 @@ export function TermsPage() {
                         <section id="sec-3" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
                                 <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">BAGIAN 3 / PART 3</span>
-                                <h2 className="text-2xl font-bold tracking-tight text-[var(--tnl-heading)]">
+                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Penggunaan yang Diizinkan & Batasan Perilaku (UU ITE)" : "Acceptable Use Policy & Cyber Law Compliance"}
                                 </h2>
                             </div>
@@ -941,7 +941,7 @@ export function TermsPage() {
                         <section id="sec-4" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
                                 <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">BAGIAN 4 / PART 4</span>
-                                <h2 className="text-2xl font-bold tracking-tight text-[var(--tnl-heading)]">
+                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Pendaftaran Kegiatan, Praktikum, & Seleksi" : "Event Registration, Practicums & Selection"}
                                 </h2>
                             </div>
@@ -956,7 +956,7 @@ export function TermsPage() {
                         <section id="sec-5" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
                                 <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">BAGIAN 5 / PART 5</span>
-                                <h2 className="text-2xl font-bold tracking-tight text-[var(--tnl-heading)]">
+                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Keabsahan Portal Verifikasi e-Sertifikat (/verify)" : "e-Certificate Authenticity & Verification Portal (/verify)"}
                                 </h2>
                             </div>
@@ -981,7 +981,7 @@ export function TermsPage() {
                         <section id="sec-6" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
                                 <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">BAGIAN 6 / PART 6</span>
-                                <h2 className="text-2xl font-bold tracking-tight text-[var(--tnl-heading)]">
+                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Hak Kekayaan Intelektual & Lisensi Materi Praktikum" : "Intellectual Property & Practicum Materials Licence"}
                                 </h2>
                             </div>
@@ -1012,7 +1012,7 @@ export function TermsPage() {
                         <section id="sec-7" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
                                 <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">BAGIAN 7 / PART 7</span>
-                                <h2 className="text-2xl font-bold tracking-tight text-[var(--tnl-heading)]">
+                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Layanan & Tautan Pihak Ketiga" : "Third-Party Services & External Links"}
                                 </h2>
                             </div>
@@ -1027,7 +1027,7 @@ export function TermsPage() {
                         <section id="sec-8" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
                                 <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">BAGIAN 8 / PART 8</span>
-                                <h2 className="text-2xl font-bold tracking-tight text-[var(--tnl-heading)]">
+                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Penafian Jaminan & Batasan Tanggung Jawab" : "Disclaimer of Warranties & Limitation of Liability"}
                                 </h2>
                             </div>
@@ -1042,7 +1042,7 @@ export function TermsPage() {
                         <section id="sec-9" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
                                 <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">BAGIAN 9 / PART 9</span>
-                                <h2 className="text-2xl font-bold tracking-tight text-[var(--tnl-heading)]">
+                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Hukum yang Berlaku & Penyelesaian Sengketa" : "Governing Law & Dispute Resolution"}
                                 </h2>
                             </div>
@@ -1057,7 +1057,7 @@ export function TermsPage() {
                         <section id="sec-10" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
                                 <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">BAGIAN 10 / PART 10</span>
-                                <h2 className="text-2xl font-bold tracking-tight text-[var(--tnl-heading)]">
+                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Kontak Hukum & Administrasi Laboratorium" : "Legal & Administrative Inquiries"}
                                 </h2>
                             </div>

@@ -197,7 +197,7 @@ export function NewsArticlePage() {
 
                     {post.related?.length ? (
                         <div className="editorial-related mt-10">
-                            <h2 className="mb-5 text-[22px]">{t("related_news")}</h2>
+                            <h2 className="tnl-h3 font-bold tracking-tight mb-5">{t("related_news")}</h2>
                             <div>
                                 {post.related.map((rel) => (
                                     <Link

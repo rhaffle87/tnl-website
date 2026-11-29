@@ -182,8 +182,8 @@
     /* Badge surfaces: one declaration per status, referenced by StatusBadge. */
     --tnl-status-open-bg: #43594A;
     --tnl-status-open-fg: #ffffff;
-    --tnl-status-upcoming-bg: #a8977b;
-    --tnl-status-upcoming-fg: #111518;
+  --tnl-status-upcoming-bg: color-mix(in srgb, var(--gsm-accent) 30%, var(--tnl-surface));
+  --tnl-status-upcoming-fg: var(--gsm-accent-ink);
     --tnl-status-neutral-bg: #eaeaec;
     --tnl-status-neutral-fg: #3f4245;
     --tnl-status-full-bg: #7f715c;

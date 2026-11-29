@@ -225,7 +225,7 @@ export default function ContactPage() {
                                     {isId ? "LOKASI LABORATORIUM" : "LABORATORY LOCATION"}
                                 </span>
                                 {mapLinks.coordinatesLabel && (
-                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--gsm-border-hairline)] dark:border-white/15 bg-white dark:bg-[var(--gsm-bg-surface)] px-2.5 py-0.5 text-xs font-mono text-[var(--gsm-emerald)] shadow-2xs">
+                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--gsm-border-input)] bg-[var(--gsm-bg-surface)] px-2.5 py-0.5 text-xs font-mono text-[var(--gsm-emerald)]">
                                         <MapPin className="h-3 w-3" aria-hidden="true" />
                                         <span>{mapLinks.coordinatesLabel}</span>
                                     </span>
@@ -234,7 +234,7 @@ export default function ContactPage() {
 
                             <div className="p-6 sm:p-7 flex-1 flex flex-col justify-between">
                                 <div>
-                                    <h2 className="text-xl font-bold tracking-tight text-[var(--foreground)]">
+                                    <h2 className="tnl-h3 font-bold tracking-tight text-[var(--foreground)]">
                                         Gedung B, Ruang B-301
                                     </h2>
                                     <address className="mt-2 text-sm leading-relaxed text-[var(--tnl-body)] not-italic">
@@ -247,7 +247,7 @@ export default function ContactPage() {
                                     <button
                                         type="button"
                                         onClick={handleCopyAddress}
-                                        className="inline-flex items-center gap-2 rounded-lg border border-[var(--gsm-border-hairline)] dark:border-white/15 bg-[var(--tnl-surface)] dark:bg-[var(--gsm-bg-recessed)] px-3.5 py-2 text-xs font-semibold text-[var(--foreground)] transition-all hover:bg-[var(--gsm-primary)] hover:text-white hover:border-[var(--gsm-primary)] dark:hover:bg-[var(--gsm-accent)] dark:hover:text-[var(--gsm-accent-ink)] dark:hover:border-[var(--gsm-accent)] shadow-2xs"
+                                        className="tnl-btn tnl-btn-outline h-9 min-h-[36px] px-3.5 text-xs font-semibold"
                                         data-testid="copy-address-button"
                                     >
                                         {copiedAddress ? (
@@ -302,7 +302,7 @@ export default function ContactPage() {
                                         type="button"
                                         onClick={handleCopyEmail}
                                         aria-label={isId ? "Salin email" : "Copy email"}
-                                        className="shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-[var(--gsm-border-hairline)] dark:border-white/15 bg-white dark:bg-[var(--gsm-bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--foreground)] transition-all hover:bg-[var(--gsm-primary)] hover:text-white hover:border-[var(--gsm-primary)] dark:hover:bg-[var(--gsm-accent)] dark:hover:text-[var(--gsm-accent-ink)] dark:hover:border-[var(--gsm-accent)] shadow-2xs"
+                                        className="tnl-btn tnl-btn-outline h-9 min-h-[36px] px-3 text-xs font-semibold"
                                         data-testid="copy-email-button"
                                     >
                                         {copiedEmail ? (
@@ -337,7 +337,7 @@ export default function ContactPage() {
                                         href={igUrl}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-[var(--gsm-border-hairline)] dark:border-white/15 bg-white dark:bg-[var(--gsm-bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--foreground)] transition-all hover:bg-[var(--gsm-primary)] hover:text-white hover:border-[var(--gsm-primary)] dark:hover:bg-[var(--gsm-accent)] dark:hover:text-[var(--gsm-accent-ink)] dark:hover:border-[var(--gsm-accent)] shadow-2xs"
+                                        className="tnl-btn tnl-btn-outline h-9 min-h-[36px] px-3 text-xs font-semibold"
                                         data-testid="official-instagram-link"
                                     >
                                         <span>{isId ? "Buka" : "Open"}</span>
@@ -354,7 +354,7 @@ export default function ContactPage() {
                                     <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--tnl-tan-text)]">
                                         {isId ? "JAM OPERASIONAL & LAYANAN" : "OPERATING HOURS & DESK"}
                                     </span>
-                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--gsm-border-hairline)] dark:border-white/15 bg-white dark:bg-[var(--gsm-bg-surface)] px-2.5 py-0.5 text-xs font-mono font-semibold text-[var(--gsm-emerald)] shadow-2xs">
+                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--gsm-border-input)] bg-[var(--gsm-bg-surface)] px-2.5 py-0.5 text-xs font-mono font-semibold text-[var(--gsm-emerald)]">
                                         <span className="h-1.5 w-1.5 rounded-full bg-[var(--gsm-emerald)]" />
                                         <span>WIB · UTC+7</span>
                                     </span>
@@ -390,21 +390,21 @@ export default function ContactPage() {
                                     <div className="flex flex-wrap gap-2 text-xs">
                                         <Link
                                             to="/open-house"
-                                            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--gsm-border-hairline)] dark:border-white/15 bg-[var(--tnl-surface)] dark:bg-[var(--gsm-bg-recessed)] px-3 py-1.5 font-semibold text-[var(--foreground)] transition-all hover:bg-[var(--gsm-primary)] hover:text-white hover:border-[var(--gsm-primary)] dark:hover:bg-[var(--gsm-accent)] dark:hover:text-[var(--gsm-accent-ink)] dark:hover:border-[var(--gsm-accent)] shadow-2xs"
+                                            className="tnl-btn tnl-btn-outline h-9 min-h-[36px] px-3 text-xs font-semibold"
                                         >
                                             <span>Open House</span>
                                             <ArrowUpRight className="h-3 w-3" />
                                         </Link>
                                         <Link
                                             to="/activity"
-                                            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--gsm-border-hairline)] dark:border-white/15 bg-[var(--tnl-surface)] dark:bg-[var(--gsm-bg-recessed)] px-3 py-1.5 font-semibold text-[var(--foreground)] transition-all hover:bg-[var(--gsm-primary)] hover:text-white hover:border-[var(--gsm-primary)] dark:hover:bg-[var(--gsm-accent)] dark:hover:text-[var(--gsm-accent-ink)] dark:hover:border-[var(--gsm-accent)] shadow-2xs"
+                                            className="tnl-btn tnl-btn-outline h-9 min-h-[36px] px-3 text-xs font-semibold"
                                         >
                                             <span>{isId ? "Kegiatan & Riset" : "Activities & Research"}</span>
                                             <ArrowUpRight className="h-3 w-3" />
                                         </Link>
                                         <Link
                                             to="/verify"
-                                            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--gsm-border-hairline)] dark:border-white/15 bg-[var(--tnl-surface)] dark:bg-[var(--gsm-bg-recessed)] px-3 py-1.5 font-semibold text-[var(--foreground)] transition-all hover:bg-[var(--gsm-primary)] hover:text-white hover:border-[var(--gsm-primary)] dark:hover:bg-[var(--gsm-accent)] dark:hover:text-[var(--gsm-accent-ink)] dark:hover:border-[var(--gsm-accent)] shadow-2xs"
+                                            className="tnl-btn tnl-btn-outline h-9 min-h-[36px] px-3 text-xs font-semibold"
                                         >
                                             <span>{isId ? "Verifikasi Sertifikat" : "Verify Certificate"}</span>
                                             <ArrowUpRight className="h-3 w-3" />
@@ -424,7 +424,7 @@ export default function ContactPage() {
                                     <Send className="h-3.5 w-3.5" aria-hidden="true" />
                                     <span>{isId ? "FORMULIR PESAN RESMI" : "OFFICIAL DIRECT INQUIRY"}</span>
                                 </div>
-                                <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-[var(--foreground)]">
+                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--foreground)] mt-1.5">
                                     {isId ? "Kirim Pesan Langsung" : "Send a Direct Message"}
                                 </h2>
                                 <p className="mt-1 text-xs sm:text-sm text-[var(--tnl-body)] leading-relaxed">
@@ -453,8 +453,8 @@ export default function ContactPage() {
                                                         aria-pressed={isSelected}
                                                         className={`inline-flex min-h-[36px] items-center rounded-full px-3.5 py-1.5 text-xs transition-all ${
                                                             isSelected
-                                                                ? "bg-[var(--gsm-primary)] text-white border border-[var(--gsm-primary)] dark:bg-[var(--gsm-accent)] dark:text-[var(--gsm-accent-ink)] dark:border-[var(--gsm-accent)] font-semibold shadow-xs"
-                                                                : "border border-[var(--gsm-border-hairline)] dark:border-white/15 bg-[var(--tnl-surface)] dark:bg-[var(--gsm-bg-recessed)] text-[var(--foreground)] hover:border-[var(--gsm-primary)] dark:hover:border-[var(--gsm-accent)] font-medium shadow-2xs"
+                                                                ? "bg-[var(--gsm-primary)] text-white border border-[var(--gsm-primary)] dark:bg-[var(--gsm-accent)] dark:text-[var(--gsm-accent-ink)] dark:border-[var(--gsm-accent)] font-semibold"
+                                                                : "border border-[var(--gsm-border-input)] bg-[var(--gsm-bg-surface)] dark:bg-[var(--gsm-bg-recessed)] text-[var(--foreground)] hover:border-[var(--gsm-primary)] dark:hover:border-[var(--gsm-accent)] font-medium"
                                                         }`}
                                                         data-testid={`topic-pill-${pill.id}`}
                                                     >
@@ -475,7 +475,7 @@ export default function ContactPage() {
                                                 <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
                                             </div>
                                             <div>
-                                                <h3 className="text-xl font-bold text-[var(--foreground)]">
+                                                <h3 className="tnl-h3 font-bold text-[var(--foreground)]">
                                                     {isId ? "Pesan Berhasil Terkirim!" : "Message Successfully Sent!"}
                                                 </h3>
                                                 <p className="mt-2 text-sm leading-relaxed text-[var(--tnl-body)] max-w-md mx-auto">
@@ -487,7 +487,7 @@ export default function ContactPage() {
                                             <button
                                                 type="button"
                                                 onClick={handleResetForm}
-                                                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[var(--gsm-primary)] hover:opacity-90 text-white dark:bg-[var(--gsm-accent)] dark:hover:bg-[var(--gsm-accent-hover)] dark:text-[var(--gsm-accent-ink)] px-5 py-2.5 text-xs font-bold transition-all shadow-sm"
+                                                className="tnl-btn tnl-btn-primary px-5 text-xs font-bold"
                                                 data-testid="send-another-message-button"
                                             >
                                                 <span>{isId ? "Kirim Pesan Lain" : "Send Another Message"}</span>
@@ -636,7 +636,7 @@ export default function ContactPage() {
                                             </div>
 
                                             {/* UU PDP Consent Checkbox */}
-                                            <div className="rounded-xl border border-[var(--gsm-border-hairline)] dark:border-white/15 bg-[var(--tnl-surface)] dark:bg-[var(--gsm-bg-recessed)] p-4">
+                                            <div className="rounded-[var(--tnl-radius-card)] border border-[var(--gsm-border-input)] bg-[var(--gsm-bg-surface)] dark:bg-[var(--gsm-bg-recessed)] p-4">
                                                 <div className="flex items-start gap-3">
                                                     <input
                                                         id="contact-pdp-consent"
@@ -684,7 +684,7 @@ export default function ContactPage() {
                                             <button
                                                 type="submit"
                                                 disabled={sending}
-                                                className="w-full min-h-[48px] rounded-xl bg-[var(--gsm-primary)] hover:opacity-90 text-white dark:bg-[var(--gsm-accent)] dark:hover:bg-[var(--gsm-accent-hover)] dark:text-[var(--gsm-accent-ink)] text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition-all"
+                                                className="tnl-btn tnl-btn-primary w-full text-sm font-semibold"
                                                 data-testid="contact-submit-button"
                                             >
                                                 {sending ? (
@@ -709,14 +709,14 @@ export default function ContactPage() {
 
                 {/* 3. Interactive Laboratory Map Section (Full-Width) */}
                 <section className="mt-14" data-testid="contact-map-section">
-                    <div className="tnl-card tnl-scroll-reveal overflow-hidden p-0 border border-[var(--tnl-border)] shadow-md">
+                    <div className="tnl-card tnl-scroll-reveal overflow-hidden p-0">
                         {/* Map Header */}
                         <div className="tnl-card-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div>
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--gsm-emerald)]">
                                     INTERACTIVE LOCATION · GEDUNG B, B-301
                                 </span>
-                                <h3 className="text-xl font-bold tracking-tight text-[var(--foreground)] mt-0.5">
+                                <h3 className="tnl-h3 font-bold tracking-tight text-[var(--foreground)] mt-0.5">
                                     {isId ? "Kunjungi Ruang B-301" : "Visit Room B-301"}
                                 </h3>
                                 <p className="text-xs text-[var(--tnl-body)] mt-0.5">
@@ -730,7 +730,7 @@ export default function ContactPage() {
                                     href={mapLinks.openUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--gsm-border-hairline)] dark:border-white/15 bg-white dark:bg-[var(--gsm-bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--foreground)] shadow-2xs transition-all hover:bg-[var(--tnl-surface-2)] dark:hover:bg-white/[0.06]"
+                                    className="tnl-btn tnl-btn-outline h-10 min-h-[40px] px-3.5 text-xs font-semibold"
                                     data-testid="map-open-google-maps"
                                 >
                                     <span>{isId ? "Buka di Google Maps" : "Open in Google Maps"}</span>
@@ -740,7 +740,7 @@ export default function ContactPage() {
                                     href={mapLinks.directionsUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[var(--gsm-primary)] hover:opacity-90 text-white dark:bg-[var(--gsm-accent)] dark:hover:bg-[var(--gsm-accent-hover)] dark:text-[var(--gsm-accent-ink)] px-4 py-2 text-xs font-semibold shadow-2xs transition-all"
+                                    className="tnl-btn tnl-btn-primary h-10 min-h-[40px] px-4 text-xs font-semibold"
                                     data-testid="map-get-directions"
                                 >
                                     <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
@@ -751,7 +751,7 @@ export default function ContactPage() {
 
                         {/* Interactive Google Maps Frame */}
                         <div className="p-3 sm:p-4 bg-[var(--tnl-surface)] dark:bg-[var(--gsm-bg-recessed)]">
-                            <div className="relative w-full rounded-xl overflow-hidden border border-[var(--gsm-border-hairline)] dark:border-white/15 shadow-inner">
+                            <div className="relative w-full rounded-[var(--tnl-radius-card)] overflow-hidden border border-[var(--gsm-border-input)]">
                                 <iframe
                                     src={mapLinks.embedUrl}
                                     title="Lokasi Laboratorium Jaringan Telekomunikasi ITS - Gedung B Ruang B-301"

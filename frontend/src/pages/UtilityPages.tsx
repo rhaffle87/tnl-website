@@ -213,7 +213,7 @@ export function VerifyPage() {
                     ) : (
                         <div className="verify-idle">
                             <p className="utility-kicker">TNL / ITS</p>
-                            <h2 className="mt-3 text-2xl font-medium">{locale === "id" ? "Cara memverifikasi" : "How to verify"}</h2>
+                            <h2 className="tnl-h3 font-bold tracking-tight mt-3">{locale === "id" ? "Cara memverifikasi" : "How to verify"}</h2>
                             <ol className="mt-5 list-decimal pl-5 space-y-3 text-sm leading-relaxed">
                                 <li>{locale === "id" ? "Temukan kode unik pada sertifikat atau tautan QR." : "Find the unique code on your certificate or QR link."}</li>
                                 <li>{locale === "id" ? "Masukkan kode, lalu jalankan verifikasi." : "Enter the code and run verification."}</li>

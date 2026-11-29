@@ -7,8 +7,22 @@
     -webkit-tap-highlight-color: transparent;
 }
 
+/* Solid obsidian chip with a single hairline — no glass blur, per the
+   minimalist elevation recipe. */
+.tnl-carousel-chip {
+    background-color: color-mix(in srgb, var(--gsm-obsidian) 62%, transparent);
+    color: var(--tnl-inverse-foreground);
+    border: 1px solid var(--tnl-inverse-border);
+    transition: background-color 180ms ease, color 180ms ease;
+}
+
+.tnl-carousel-chip:hover {
+    background-color: var(--gsm-primary);
+    color: var(--tnl-inverse-foreground);
+}
+
 .tnl-carousel-control:focus-visible {
-    outline: 2px solid var(--tnl-tan, var(--gsm-primary));
+    outline: 2px solid var(--tnl-link, var(--gsm-primary));
     outline-offset: 2px;
 }
 

@@ -7,6 +7,7 @@ import "@/pages/activity-editorial.css";
 import "@/components/site/member-profile.css";
 import { useSearchParams } from "react-router-dom";
 import { m, AnimatePresence } from "motion/react";
+import { DIALOG_TRANSITION, SPRING_MICRO } from "@/lib/motion/presets";
 import { BookOpen, Briefcase, ExternalLink, FileText, Github, Instagram, Linkedin, Mail, Users, X } from "lucide-react";
 import { pick, useLocale } from "@/lib/i18n/i18n";
 import { useMembers, usePublications } from "@/lib/api/hooks";
@@ -367,7 +368,7 @@ function MemberModal({ member, onClose }: { member: Member; onClose: () => void 
                 initial={{ opacity: 0, scale: 0.97 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.97 }}
-                transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                transition={DIALOG_TRANSITION}
                 ref={dialogRef}
                 role="dialog"
                 aria-modal="true"
@@ -714,7 +715,7 @@ export function MemberSections() {
                                                 layoutId="member-alumni-batch-pill"
                                                 className="absolute inset-0 rounded-full"
                                                 style={{ background: "var(--primary)" }}
-                                                transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                                                transition={SPRING_MICRO}
                                             />
                                         ) : null}
                                         <span
@@ -747,7 +748,7 @@ export function MemberSections() {
                                             layoutId="member-status-pill"
                                             className="absolute inset-0 rounded-full"
                                             style={{ background: "var(--primary)" }}
-                                            transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                                            transition={SPRING_MICRO}
                                         />
                                     ) : null}
                                     <span

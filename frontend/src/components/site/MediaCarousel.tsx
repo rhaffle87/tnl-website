@@ -80,7 +80,7 @@ export function FadeCarousel({
 
                     {img.caption && (
                         <div className="absolute bottom-3 left-3 right-3 text-left">
-                            <span className="inline-block rounded-full bg-black/60 px-3 py-1 text-xs font-medium text-white backdrop-blur-md border border-white/20">
+                            <span className="inline-block rounded-full px-3 py-1 text-xs font-medium text-white border" style={{ backgroundColor: "color-mix(in srgb, var(--gsm-obsidian) 78%, transparent)", borderColor: "var(--tnl-inverse-border)" }}>
                                 {img.caption}
                             </span>
                         </div>
@@ -98,7 +98,7 @@ export function FadeCarousel({
                             prev();
                         }}
                         aria-label={t("carousel_previous")}
-                        className="tnl-carousel-control absolute left-2.5 top-1/2 -translate-y-1/2 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-black/50 text-white/90 backdrop-blur-md border border-white/15 transition-all duration-200 hover:bg-[var(--gsm-primary)] hover:text-[var(--gsm-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-tan)]"
+                        className="tnl-carousel-control tnl-carousel-chip absolute left-2.5 top-1/2 -translate-y-1/2 z-20 flex h-11 w-11 items-center justify-center rounded-full"
                     >
                         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -109,7 +109,7 @@ export function FadeCarousel({
                             next();
                         }}
                         aria-label={t("carousel_next")}
-                        className="tnl-carousel-control absolute right-2.5 top-1/2 -translate-y-1/2 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-black/50 text-white/90 backdrop-blur-md border border-white/15 transition-all duration-200 hover:bg-[var(--gsm-primary)] hover:text-[var(--gsm-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-tan)]"
+                        className="tnl-carousel-control tnl-carousel-chip absolute right-2.5 top-1/2 -translate-y-1/2 z-20 flex h-11 w-11 items-center justify-center rounded-full"
                     >
                         <ChevronRight className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -152,7 +152,7 @@ export function FadeCarousel({
                         onImageClick(current);
                     }}
                     aria-label={t("carousel_zoom_in")}
-                    className="tnl-carousel-control absolute top-3 right-3 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white/80 backdrop-blur-md border border-white/15 transition-colors hover:text-white hover:bg-[var(--gsm-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-tan)]"
+                    className="tnl-carousel-control tnl-carousel-chip absolute top-3 right-3 z-20 flex h-11 w-11 items-center justify-center rounded-full"
                 >
                     <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -272,7 +272,7 @@ export function ImageLightboxModal({
                             setZoomed(false);
                         }}
                         aria-label={t("carousel_previous")}
-                        className="tnl-carousel-control absolute left-2 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white backdrop-blur-md transition-all hover:bg-[var(--gsm-primary)] hover:text-[var(--gsm-accent)] hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-tan)]"
+                        className="tnl-carousel-control tnl-carousel-chip absolute left-2 z-10 flex h-11 w-11 items-center justify-center rounded-full"
                     >
                         <ChevronLeft className="h-6 w-6" aria-hidden="true" />
                     </button>
@@ -288,7 +288,7 @@ export function ImageLightboxModal({
                     <img
                         src={currentImg.url}
                         alt={currentImg.alt || "Enlarged activity photo"}
-                        className="max-h-[72vh] max-w-full rounded-xl object-contain shadow-2xl"
+                        className="max-h-[72vh] max-w-full rounded-[var(--tnl-radius-card)] object-contain"
                     />
                 </div>
 
@@ -300,7 +300,7 @@ export function ImageLightboxModal({
                             setZoomed(false);
                         }}
                         aria-label={t("carousel_next")}
-                        className="tnl-carousel-control absolute right-2 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white backdrop-blur-md transition-all hover:bg-[var(--gsm-primary)] hover:text-[var(--gsm-accent)] hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-tan)]"
+                        className="tnl-carousel-control tnl-carousel-chip absolute right-2 z-10 flex h-11 w-11 items-center justify-center rounded-full"
                     >
                         <ChevronRight className="h-6 w-6" aria-hidden="true" />
                     </button>
