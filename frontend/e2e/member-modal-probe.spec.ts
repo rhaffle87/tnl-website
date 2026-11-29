@@ -84,6 +84,7 @@ test("member modal at 1440 and 390 with Escape close", async ({ page }) => {
 test("native portrait transition has one source and destination and cleans up before reopening", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await openMemberModal(page, { width: 1440, height: 900 });
+  await expect(page.getByTestId("member-status-active-filter").locator('span[aria-hidden="true"]')).toHaveCount(1);
   await expect.poll(() => page.evaluate(() => window.memberTransitions?.[0]?.ready)).toBe("ready");
   expect(await page.evaluate(() => window.memberTransitions?.[0])).toEqual({ before: 1, after: 1, ready: "ready" });
   await expect.poll(() => page.locator('[style*="view-transition-name"]').count()).toBe(0);
@@ -98,6 +99,9 @@ test("native portrait transition has one source and destination and cleans up be
 test("reduced motion skips native transitions and shows the dialog at its final scale", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const { dialog } = await openMemberModal(page, { width: 390, height: 844 });
+  const activeFilter = page.getByTestId("member-status-active-filter");
+  await expect(activeFilter.locator('span[aria-hidden="true"]')).toHaveCount(0);
+  expect(await activeFilter.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
   expect(await page.evaluate(() => window.memberTransitions)).toEqual([]);
   expect(await dialog.evaluate((element) => getComputedStyle(element).transform)).toBe("none");
   await expect(page.getByTestId("member-modal-close-button")).toBeFocused();
