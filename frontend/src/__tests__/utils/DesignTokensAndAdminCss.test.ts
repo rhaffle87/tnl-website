@@ -190,10 +190,10 @@ describe("status badge and announcement contract", () => {
         }
     });
 
-    it("references the status tokens instead of hex literals in Primitives", () => {
+    it("keeps Primitives free of hardcoded colors after status badge consolidation", () => {
         const primitives = read("components/site/Primitives.tsx");
-        expect(primitives).toMatch(/var\(--tnl-status-open-bg\)/);
         expect(primitives).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
+        expect(primitives).not.toMatch(/--tnl-status-open-bg/);
     });
 
     it("lets the shared section heading follow the single h2 scale", () => {

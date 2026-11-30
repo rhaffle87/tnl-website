@@ -112,39 +112,6 @@ export function Spinner({ label, variant = "inline" }: { label?: string; variant
     );
 }
 
-const STATUS_STYLES: Record<string, { bg: string; fg: string }> = {
-    open: { bg: "var(--tnl-status-open-bg)", fg: "var(--tnl-status-open-fg)" },
-    upcoming: { bg: "var(--tnl-status-upcoming-bg)", fg: "var(--tnl-status-upcoming-fg)" },
-    closed: { bg: "var(--tnl-status-neutral-bg)", fg: "var(--tnl-status-neutral-fg)" },
-    past: { bg: "var(--tnl-status-neutral-bg)", fg: "var(--tnl-status-neutral-fg)" },
-    full: { bg: "var(--tnl-status-full-bg)", fg: "var(--tnl-status-full-fg)" },
-};
-
-export function StatusBadge({ status, label, testId }: { status: string; label: string; testId?: string }) {
-    const style = STATUS_STYLES[status] ?? STATUS_STYLES.closed;
-    return (
-        <span
-            className="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold tracking-wide uppercase"
-            style={{ background: style.bg, color: style.fg }}
-            data-testid={testId}
-        >
-            {label}
-        </span>
-    );
-}
-
-export function TypeBadge({ label, testId }: { label: string; testId?: string }) {
-    return (
-        <span
-            className="inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold tracking-wide uppercase"
-            style={{ borderColor: "color-mix(in srgb, var(--tnl-inverse-foreground) 40%, transparent)", color: "var(--tnl-inverse-foreground)" }}
-            data-testid={testId}
-        >
-            {label}
-        </span>
-    );
-}
-
 export function Breadcrumb({ items }: { items: { label: string; to?: string }[] }) {
     return (
         <nav aria-label="Breadcrumb" className="mb-4" data-testid="breadcrumb">

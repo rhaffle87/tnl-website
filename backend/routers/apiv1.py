@@ -4,7 +4,6 @@ Read keys (`scopes: ["read"]`) serve published content; write keys additionally
 publish News and Members for automation scripts. Keys travel in `X-API-Key`.
 """
 
-import re
 import secrets
 from datetime import datetime, timezone
 from uuid import uuid4
