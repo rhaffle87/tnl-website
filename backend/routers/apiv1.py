@@ -18,7 +18,7 @@ from lib.practicum_access import public_practicum_doc
 from lib.db import db
 from lib.quality import publish_blockers, run_scan
 from lib.publishing import public_content_projection, sanitize_html
-from lib.slugs import slugify
+from routers.content import unique_slug
 from lib.serialize import jsonable
 from models.content import Member, Post
 from models.core import ApiKeyCreate, V1Import, V1_IMPORT_MAX_ITEMS
@@ -208,12 +208,7 @@ async def v1_create(resource: str, payload: dict, principal: dict = Depends(requ
             "message": "Content failed the quality checks and was not created.",
             "issues": publish_blockers(issues)})
     if key == "posts":
-        base = slugify(doc.get("slug") or doc.get("title", ""))
-        slug, n = base, 1
-        while await db.posts.find_one({"slug": slug}):
-            n += 1
-            slug = f"{base}-{n}"
-        doc["slug"] = slug
+        doc["slug"] = await unique_slug("posts", doc.get("slug") or doc.get("title", ""))
         if publishing and not doc.get("published_at"):
             doc["published_at"] = datetime.now(timezone.utc)
     await db[key].insert_one(doc)
@@ -248,12 +243,7 @@ async def v1_import(resource: str, payload: V1Import, principal: dict = Depends(
                                "issues": publish_blockers(issues)})
                 continue
             if key == "posts":
-                base = slugify(doc.get("slug") or doc.get("title", ""))
-                slug, n = base, 1
-                while await db.posts.find_one({"slug": slug}):
-                    n += 1
-                    slug = f"{base}-{n}"
-                doc["slug"] = slug
+                doc["slug"] = await unique_slug("posts", doc.get("slug") or doc.get("title", ""))
             await db[key].insert_one(doc)
             created += 1
         except Exception as exc:  # noqa: BLE001 — one bad row must not abort the import

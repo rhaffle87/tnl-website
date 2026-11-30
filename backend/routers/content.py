@@ -108,7 +108,7 @@ def _model(resource: str):
     return model
 
 
-async def _unique_slug(resource: str, base: str, own_id: str | None = None) -> str:
+async def unique_slug(resource: str, base: str, own_id: str | None = None) -> str:
     slug = slugify(base)
     n = 1
     while True:
@@ -291,7 +291,7 @@ async def create_item(resource: str, payload: dict, request: Request,
     if save_as_draft:
         set_publication(doc, False)
     if resource in ("posts", "events"):
-        doc["slug"] = await _unique_slug(resource, doc.get("slug") or doc.get("title", ""))
+        doc["slug"] = await unique_slug(resource, doc.get("slug") or doc.get("title", ""))
     doc = await _apply_gates(resource, doc)
     if is_published(doc):
         _require_publish(user)
@@ -329,7 +329,7 @@ async def update_item(resource: str, item_id: str, payload: dict, request: Reque
     merged["updated_at"] = datetime.now(timezone.utc)
     doc = _validate_content(resource, merged)
     if resource in ("posts", "events"):
-        doc["slug"] = await _unique_slug(resource, payload.get("slug") or current.get("slug") or doc.get("title", ""), item_id)
+        doc["slug"] = await unique_slug(resource, payload.get("slug") or current.get("slug") or doc.get("title", ""), item_id)
     doc = await _apply_gates(resource, doc)
     if publish:
         _check_publish(doc)
