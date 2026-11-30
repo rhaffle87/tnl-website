@@ -301,7 +301,7 @@ export default function ContactPage() {
                                         </div>
                                         <div className="min-w-0">
                                             <span className="block text-xs font-mono uppercase tracking-wider text-[var(--tnl-tan-text)]">
-                                                Email Administrasi
+                                                {isId ? "Email Administrasi" : "Administrative Email"}
                                             </span>
                                             <a
                                                 href={`mailto:${officialEmail}`}
@@ -754,7 +754,7 @@ export default function ContactPage() {
                         <div className="tnl-card-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div>
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--tnl-emerald-text)]">
-                                    INTERACTIVE LOCATION · GEDUNG B, B-301
+                                    {isId ? "LOKASI INTERAKTIF · GEDUNG B, B-301" : "INTERACTIVE LOCATION · BUILDING B, B-301"}
                                 </span>
                                 <h3 className="tnl-h3 font-bold tracking-tight text-[var(--foreground)] mt-0.5">
                                     {isId ? "Kunjungi Ruang B-301" : "Visit Room B-301"}
@@ -794,7 +794,7 @@ export default function ContactPage() {
                             <div className="relative w-full rounded-[var(--tnl-radius-card)] overflow-hidden border border-[var(--gsm-border-input)]">
                                 <iframe
                                     src={mapLinks.embedUrl}
-                                    title="Lokasi Laboratorium Jaringan Telekomunikasi ITS - Gedung B Ruang B-301"
+                                    title={isId ? "Lokasi Laboratorium Jaringan Telekomunikasi ITS - Gedung B Ruang B-301" : "ITS Telecommunication Network Laboratory Location - Building B, Room B-301"}
                                     className="w-full h-[380px] md:h-[460px] border-0 dark:brightness-90 dark:contrast-105 transition-all duration-300 block"
                                     loading="lazy"
                                     allowFullScreen
@@ -805,7 +805,7 @@ export default function ContactPage() {
                                 {/* Floating Non-Blocking Info Badge */}
                                 <div className="pointer-events-none absolute bottom-4 left-4 z-10 hidden sm:flex items-center gap-2.5 rounded-xl border border-white/15 bg-[var(--gsm-obsidian)]/92 text-white px-3.5 py-2 text-xs font-medium shadow-lg backdrop-blur-md">
                                     <span className="flex h-2 w-2 rounded-full bg-[var(--gsm-emerald)]" />
-                                    <span>Ruang B-301 · Lantai 3 Gedung B, Teknik Elektro ITS</span>
+                                    <span>{isId ? "Ruang B-301 · Lantai 3 Gedung B, Teknik Elektro ITS" : "Room B-301 · 3rd Floor Building B, Electrical Engineering ITS"}</span>
                                 </div>
                             </div>
                         </div>

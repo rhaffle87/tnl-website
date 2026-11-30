@@ -620,7 +620,7 @@ export function SiteFooter({
 
                     <div className="signal-footer-utility">
                         <p className="signal-footer-institution" data-testid="footer-institution-line">
-                            © {new Date().getFullYear()} Departemen Teknik Elektro, ITS Surabaya.
+                            © {new Date().getFullYear()} {locale === "id" ? "Departemen Teknik Elektro, ITS Surabaya." : "Department of Electrical Engineering, ITS Surabaya."}
                         </p>
                         <div className="signal-footer-legal">
                             <Link to="/terms" viewTransition className="signal-footer-link" data-testid="footer-terms-link">{t.terms}</Link>

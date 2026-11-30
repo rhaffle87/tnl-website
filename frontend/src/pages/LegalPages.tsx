@@ -249,12 +249,12 @@ export function PrivacyPage() {
                                 )}
                             </p>
                             <div className="legal-note p-5 space-y-2 text-sm bg-[var(--tnl-surface)]">
-                                <p className="font-bold text-[var(--tnl-heading)]">Laboratorium Jaringan Telekomunikasi (TNL)</p>
-                                <p>Departemen Teknik Elektro, Fakultas Teknologi Elektro dan Informatika Cerdas (FTEIC)</p>
+                                <p className="font-bold text-[var(--tnl-heading)]">{isId ? "Laboratorium Jaringan Telekomunikasi (TNL)" : "Telecommunication Network Laboratory (TNL)"}</p>
+                                <p>{isId ? "Departemen Teknik Elektro, Fakultas Teknologi Elektro dan Informatika Cerdas (FTEIC)" : "Department of Electrical Engineering, Faculty of Intelligent Electrical and Informatics Technology (FTEIC)"}</p>
                                 <p>Institut Teknologi Sepuluh Nopember (ITS)</p>
-                                <p>Gedung B, Ruang B-301, Kampus ITS Sukolilo, Surabaya 60111, Jawa Timur, Indonesia</p>
+                                <p>{isId ? "Gedung B, Ruang B-301, Kampus ITS Sukolilo, Surabaya 60111, Jawa Timur, Indonesia" : "Building B, Room B-301, ITS Sukolilo Campus, Surabaya 60111, East Java, Indonesia"}</p>
                                 <p className="pt-2 text-xs font-mono text-[var(--tnl-tan-text)]">
-                                    Kontak Resmi Tata Kelola Data: <strong>telconnetlab@gmail.com</strong>
+                                    {isId ? "Kontak Resmi Tata Kelola Data: " : "Official Data Governance Contact: "}<strong>telconnetlab@gmail.com</strong>
                                 </p>
                             </div>
                         </section>
@@ -285,32 +285,32 @@ export function PrivacyPage() {
                                     <tbody className="divide-y divide-[var(--tnl-border)]">
                                         <tr>
                                             <td className="py-3 px-4 font-semibold text-[var(--tnl-heading)]">{isId ? "Pendaftaran Kegiatan (Open House / Pelatihan)" : "Event Registration"}</td>
-                                            <td className="py-3 px-4">Nama lengkap, NRP/NIM, angkatan/jurusan, motivasi/alasan ketertarikan, unggahan bukti follow Instagram resmi <code>@tnlab_its</code>, stempel waktu persetujuan (<code>consent_timestamp</code>), dan versi kebijakan (<code>2026.1</code>).</td>
+                                            <td className="py-3 px-4">{isId ? (<>Nama lengkap, NRP/NIM, angkatan/jurusan, motivasi/alasan ketertarikan, unggahan bukti follow Instagram resmi <code>@tnlab_its</code>, stempel waktu persetujuan (<code>consent_timestamp</code>), dan versi kebijakan (<code>2026.1</code>).</>) : (<>Full name, NRP/student ID, cohort/department, statement of interest, official <code>@tnlab_its</code> Instagram follow proof upload, consent timestamp (<code>consent_timestamp</code>), and policy version (<code>2026.1</code>).</>)}</td>
                                             <td className="py-3 px-4 text-[var(--tnl-body)] font-medium">{isId ? "Internal Panitia Terbatas" : "Restricted Internal Desk"}</td>
                                         </tr>
                                         <tr>
                                             <td className="py-3 px-4 font-semibold text-[var(--tnl-heading)]">{isId ? "Formulir Kontak (/contact)" : "Contact Form"}</td>
-                                            <td className="py-3 px-4">Nama lengkap, alamat email pengirim, subjek permohonan, dan isi pesan korespondensi resmi.</td>
+                                            <td className="py-3 px-4">{isId ? "Nama lengkap, alamat email pengirim, subjek permohonan, dan isi pesan korespondensi resmi." : "Full name, sender email address, inquiry subject, and official correspondence message."}</td>
                                             <td className="py-3 px-4 text-[var(--tnl-body)] font-medium">{isId ? "Internal Administrasi Lab" : "Admin Desk Only"}</td>
                                         </tr>
                                         <tr>
                                             <td className="py-3 px-4 font-semibold text-[var(--tnl-heading)]">{isId ? "Portal e-Sertifikat (/verify)" : "Certificate Verification"}</td>
-                                            <td className="py-3 px-4">Nama penerima, judul acara/pelatihan/praktikum, tanggal terbit, dan kode unik sertifikat. <strong>Nol kebocoran PII</strong>: tidak pernah menampilkan email pribadi, nomor telepon, atau NRP.</td>
+                                            <td className="py-3 px-4">{isId ? (<>Nama penerima, judul acara/pelatihan/praktikum, tanggal terbit, dan kode unik sertifikat. <strong>Nol kebocoran PII</strong>: tidak pernah menampilkan email pribadi, nomor telepon, atau NRP.</>) : (<>Recipient name, event/training/practicum title, issue date, and unique certificate code. <strong>Zero PII exposure</strong>: never displays personal email, phone number, or NRP.</>)}</td>
                                             <td className="py-3 px-4 text-[var(--tnl-body)] font-medium">{isId ? "Publik Minimal (Verifikasi)" : "Minimal Public Proof"}</td>
                                         </tr>
                                         <tr>
                                             <td className="py-3 px-4 font-semibold text-[var(--tnl-heading)]">{isId ? "Direktori Anggota (/member)" : "Member Directory"}</td>
-                                            <td className="py-3 px-4">Nama, peran/divisi, angkatan, foto resmi, riwayat riset/publikasi, dan tautan profil publik (LinkedIn/Scholar) berdasarkan persetujuan civitas lab. Bebas dari NIK, nomor WhatsApp, dan alamat rumah.</td>
+                                            <td className="py-3 px-4">{isId ? "Nama, peran/divisi, angkatan, foto resmi, riwayat riset/publikasi, dan tautan profil publik (LinkedIn/Scholar) berdasarkan persetujuan civitas lab. Bebas dari NIK, nomor WhatsApp, dan alamat rumah." : "Name, role/division, cohort, official portrait, research/publication history, and public profile links (LinkedIn/Scholar) with member consent. Free of national IDs, WhatsApp numbers, and home addresses."}</td>
                                             <td className="py-3 px-4 text-[var(--tnl-body)] font-medium">{isId ? "Publik Akademik" : "Academic Public"}</td>
                                         </tr>
                                         <tr>
                                             <td className="py-3 px-4 font-semibold text-[var(--tnl-heading)]">{isId ? "Keamanan Jaringan & Akses Server" : "Security & Network Logs"}</td>
-                                            <td className="py-3 px-4">Alamat IP (pada lapisan firewall/rate-limiting), User-Agent, dan log permintaan HTTP untuk mitigasi serangan siber.</td>
+                                            <td className="py-3 px-4">{isId ? "Alamat IP (pada lapisan firewall/rate-limiting), User-Agent, dan log permintaan HTTP untuk mitigasi serangan siber." : "IP address (at the firewall/rate-limiting layer), User-Agent, and HTTP request logs for cyberattack mitigation."}</td>
                                             <td className="py-3 px-4 text-[var(--tnl-body)] font-medium">{isId ? "Log Keamanan Teknis" : "Technical Firewall Logs"}</td>
                                         </tr>
                                         <tr>
                                             <td className="py-3 px-4 font-semibold text-[var(--tnl-heading)]">{isId ? "Akses Administrator CMS (/admin)" : "Admin CMS Access"}</td>
-                                            <td className="py-3 px-4">Alamat email akun dosen/asisten terdaftar, hash kata sandi terenkripsi, sesi cookie <code>tnl_session</code>, dan catatan riwayat tindakan <code>audit_log</code>.</td>
+                                            <td className="py-3 px-4">{isId ? (<>Alamat email akun dosen/asisten terdaftar, hash kata sandi terenkripsi, sesi cookie <code>tnl_session</code>, dan catatan riwayat tindakan <code>audit_log</code>.</>) : (<>Registered lecturer/assistant account email, encrypted password hash, <code>tnl_session</code> session cookie, and <code>audit_log</code> action history.</>)}</td>
                                             <td className="py-3 px-4 text-[var(--tnl-body)] font-medium">{isId ? "Terkunci Ketat (RBAC)" : "Strict Role-Based"}</td>
                                         </tr>
                                     </tbody>
@@ -494,13 +494,13 @@ export function PrivacyPage() {
                                     <strong>Enkripsi Transit Penuh:</strong> Protokol TLS 1.3 / HTTPS wajib dengan header keamanan modern (HSTS <code>max-age=31536000</code>, Content-Security-Policy ketat, X-Content-Type-Options: nosniff, dan Referrer-Policy).
                                 </li>
                                 <li>
-                                    <strong>Validasi & Sanitasi Berkas:</strong> Seluruh berkas unggahan bukti persyaratan diverifikasi tipe MIME aslinya melalui inspeksi <em>magic bytes</em>, sanitasi nama berkas acak, dan pembatasan ekstensi ketat.
+                                    {isId ? (<><strong>Validasi & Sanitasi Berkas:</strong> Seluruh berkas unggahan bukti persyaratan diverifikasi tipe MIME aslinya melalui inspeksi <em>magic bytes</em>, sanitasi nama berkas acak, dan pembatasan ekstensi ketat.</>) : (<><strong>File Validation & Sanitization:</strong> All uploaded requirement proof files are verified for their true MIME type via <em>magic bytes</em> inspection, randomized filenames, and strict extension allowlists.</>)}
                                 </li>
                                 <li>
-                                    <strong>Pemisahan Data Publik Bebas PII:</strong> Endpoint API publik (seperti <code>/api/members</code>, <code>/api/verify</code>, dan <code>/api/public/stats</code>) secara ketat memotong field sensitif sebelum respon dikirimkan ke peramban.
+                                    {isId ? (<><strong>Pemisahan Data Publik Bebas PII:</strong> Endpoint API publik (seperti <code>/api/members</code>, <code>/api/verify</code>, dan <code>/api/public/stats</code>) secara ketat memotong field sensitif sebelum respon dikirimkan ke peramban.</>) : (<><strong>PII-Free Public Data Separation:</strong> Public API endpoints (such as <code>/api/members</code>, <code>/api/verify</code>, and <code>/api/public/stats</code>) strictly strip sensitive fields before responses reach the browser.</>)}
                                 </li>
                                 <li>
-                                    <strong>Kontrol Akses Berbasis Peran (RBAC) & Audit Log:</strong> Setiap tindakan administratif pada CMS dicatat secara persisten ke dalam koleksi <code>audit_log</code> mencakup identitas aktor, stempel waktu, dan detail perubahan.
+                                    {isId ? (<><strong>Kontrol Akses Berbasis Peran (RBAC) & Audit Log:</strong> Setiap tindakan administratif pada CMS dicatat secara persisten ke dalam koleksi <code>audit_log</code> mencakup identitas aktor, stempel waktu, dan detail perubahan.</>) : (<><strong>Role-Based Access Control (RBAC) & Audit Log:</strong> Every administrative action in the CMS is persistently recorded in the <code>audit_log</code> collection with actor identity, timestamp, and change details.</>)}
                                 </li>
                             </ul>
                         </section>
