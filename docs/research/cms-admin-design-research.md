@@ -6,7 +6,7 @@
 
 **Metode:** Dokumentasi resmi Payload, Sanity, Directus, Strapi, Carbon Design System, dan W3C; pemeriksaan terbatas pada komponen admin dan kontrak editorial backend TNL.
 
-**Basis kode:** Working tree lokal pada 2026-11-30, dengan HEAD `e7ca3ad` dan perubahan lain yang belum di-commit. Temuan kode tidak menyatakan bahwa revision ini sudah berjalan di produksi.
+**Basis kode:** Working tree lokal pada 2026-11-30, dengan HEAD `cac12a3` saat pemeriksaan lanjutan; pekerjaan paralel kemudian membawa HEAD ke `42c422e`. Perubahan editor putaran ini masih di working tree. Observasi daftar direkonsiliasi setelah implementasi P1; bagian status editor diperbarui pada putaran berikutnya. Temuan lokal ini tidak menyatakan bahwa perubahan sudah berjalan di produksi.
 
 ## Ringkasan
 
@@ -18,14 +18,14 @@ Dokumentasi produk menjelaskan kapabilitas platform masing-masing, bukan bukti b
 
 - `frontend/src/pages/admin/AdminLayout.tsx` sudah mengelompokkan navigasi, menyaring menu berdasarkan peran, menyediakan pencarian menu dan drawer mobile, serta memakai tema terang/gelap.
 - `frontend/src/pages/admin/ContentManager.tsx` sudah punya tab Semua/Terbit/Draf/Perlu ditinjau, pencarian, pemilihan baris, aksi massal, badge status, thumbnail, aksi per baris, dan tombol muat berikutnya. Tabel saat ini menampilkan judul, status, serta aksi; tidak terlihat kontrol pengurutan kolom.
-- Tab Semua/Terbit/Draf menghitung baris yang sudah dimuat; tab Perlu ditinjau menggunakan `total` server ketika aktif. Pemuatan berikutnya meminta 50 baris. API sudah mengembalikan total untuk query aktif, bukan agregat semua status sekaligus. Bedakan cakupan angka ini, termasuk saat pencarian aktif. Bukti: [query dan hitungan daftar](../../frontend/src/pages/admin/ContentManager.tsx#L497), [tab](../../frontend/src/pages/admin/ContentManager.tsx#L665), dan [endpoint daftar](../../backend/routers/content.py#L233).
+- Daftar sekarang meminta pencarian dan seluruh filter status ke server, memakai halaman 50 baris dan cache infinite terpisah per resource/pencarian/status. Hanya tab aktif menampilkan total server untuk query tersebut. Bila total tidak tersedia, UI menyebut jumlah item dimuat tanpa menganggapnya jumlah keseluruhan; total terakhir yang diketahui dipertahankan bila halaman berikutnya tidak mengirimkannya. Bukti: [implementasi daftar](../../frontend/src/pages/admin/ContentManager.tsx) dan [endpoint daftar](../../backend/routers/content.py#L233).
 - `frontend/src/pages/admin/ContentEditor.tsx` sudah berupa editor dua kolom dengan inspector publikasi/media, grup field, tab English/Bahasa Indonesia, bilah aksi sticky, pembedaan simpan/perbarui draf dan terbitkan, serta peringatan perubahan belum disimpan. Autosave yang terlihat menyimpan ke `localStorage` setelah jeda, bukan autosave server. Kode juga memanggil endpoint daftar dan pemulihan revisi.
-- Backend sudah memisahkan konten live dari draf server: `admin_document()` mengirim `live_status` dan `has_draft`, sedangkan `editorial_document()` mempertahankan nilai live ketika kandidat disimpan sebagai draf. Badge daftar masih memakai `status`/`published` dari working document. Perjelas informasi live dan draf dengan data yang sudah ada, tanpa menganggap badge itu menunjukkan seluruh keadaan editorial. Bukti: [proyeksi dan penyimpanan editorial](../../backend/lib/publishing.py#L143), [save-as-draft editor](../../frontend/src/pages/admin/ContentEditor.tsx#L691), dan [pemilihan status daftar](../../frontend/src/pages/admin/ContentManager.tsx#L531).
-- Endpoint daftar menerima `q`, `status`, `limit`, dan `offset`, termasuk filter draf/terbit/perlu ditinjau; urutan masih ditentukan backend. Filter draf juga mencakup item live yang mempunyai draf, sehingga kelompok Draf dan Terbit dapat beririsan. UI baru mengirim filter status untuk Perlu ditinjau. Sorting yang dipilih pengguna dan filter kategori/tanggal memerlukan perluasan kontrak; pencarian dan filter status dasar sudah tersedia. Bukti: [kontrak query](../../backend/routers/content.py#L233).
+- Backend memisahkan konten live dari draf server: `admin_document()` mengirim `live_status` dan `has_draft`, sedangkan `editorial_document()` mempertahankan nilai live ketika kandidat disimpan sebagai draf. Daftar dan editor kini mengutamakan `live_status` untuk badge publikasi; daftar menambahkan badge draf tersimpan pada item live dengan `has_draft`. Nilai form belum tersimpan tidak mengubah badge versi publik. Bukti: [proyeksi dan penyimpanan editorial](../../backend/lib/publishing.py#L143), [editor](../../frontend/src/pages/admin/ContentEditor.tsx), dan [daftar](../../frontend/src/pages/admin/ContentManager.tsx).
+- Endpoint daftar menerima `q`, `status`, `limit`, dan `offset`, termasuk filter draf/terbit/perlu ditinjau; urutan masih ditentukan backend. Filter draf juga mencakup item live yang mempunyai draf, sehingga kelompok Draf dan Terbit dapat beririsan. UI kini mengirim semua filter status dasar. Sorting yang dipilih pengguna dan filter kategori/tanggal masih memerlukan perluasan kontrak. Bukti: [kontrak query](../../backend/routers/content.py#L233).
 - Preview editor tersedia untuk beberapa tipe konten, memakai nilai form saat ini dan pilihan perangkat/bahasa. Implementasi itu tidak dengan sendirinya membuktikan parity dengan semua template halaman publik.
 - Pemilih media sudah menyediakan pencarian, filter folder/jenis file, grid, pilihan aset, unggah, inspector desktop dengan metadata/dimensi dan edit alt text. Di layar sempit, panel detail menampilkan nama, alt text, dan ukuran file, tetapi tidak menyediakan edit alt yang sama. Periksa alur perbaikan alt aset pustaka di mobile. Bukti: [inspector desktop](../../frontend/src/components/admin/media/MediaPickerModal.tsx#L595), [detail mobile](../../frontend/src/components/admin/media/MediaPickerModal.tsx#L865), dan [validasi sebelum memasukkan aset](../../frontend/src/components/admin/media/MediaPickerModal.tsx#L202).
 
-Observasi ini hanya membaca source code. Perilaku runtime dan kemudahan penggunaan belum diuji.
+Observasi awal berasal dari source code. P1 daftar selanjutnya diverifikasi dengan tes unit dan browser fixture otomatis. Ini tidak setara dengan pengujian pengguna atau bukti persistence pada backend produksi.
 
 ## Pola Produk dan Pedoman Resmi
 
@@ -88,7 +88,7 @@ Untuk seluruh perubahan, pertahankan kontrol akses per role dan field, label key
 - Reorder dengan drag perlu alternatif klik/tap tanpa drag, selain dukungan keyboard: [SC 2.5.7, AA](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html).
 - Pesan hasil simpan, pencarian, atau error yang muncul tanpa perpindahan fokus perlu dapat dikenali teknologi bantu; hindari pengumuman autosave berlebihan: [SC 4.1.3, AA](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
 
-Skenario berikut adalah rencana, **belum dijalankan**: simpan draf News yang sudah terbit tanpa mengubah versi live; pindah EN/ID tanpa kehilangan isi; perbaiki alt aset pustaka lalu pilih di mobile; pulihkan revisi dan tangani validasi; cocokkan preview dengan versi/bahasa yang akan diterbitkan. Untuk daftar, gunakan lebih dari 50 item agar cakupan tab, total, dan muat berikutnya dapat diuji. Catat keberhasilan tugas, waktu, kesalahan, dan pemulihan, pada mobile/desktop, light/dark, serta keyboard/screen reader. Jangan mengklaim peningkatan terukur sebelum ada hasil.
+Rencana pengujian pengguna masih mencakup simpan draf tanpa mengubah live, perpindahan EN/ID, perbaikan alt media mobile, pemulihan revisi, dan pencocokan preview dengan halaman publik. Daftar lebih dari 50 item, filter/total, error/retry, pemilihan baris, dan status publikasi telah dicakup oleh tes otomatis dengan API fixture. Regresi unit juga memeriksa perpindahan EN/ID dan pemulihan revisi. Pengujian pengguna nyata, pembaca layar, persistence backend nyata, alur alt mobile, serta parity preview belum dilakukan. Jangan menyamakan hasil otomatis dengan peningkatan usability yang terukur.
 
 ## Batas Bukti
 
@@ -123,4 +123,54 @@ Rekomendasi berikut adalah inferensi desain untuk TNL, bukan laporan fitur yang 
 3. **[Usulan; bukti B2-B5] Kaitkan status tersimpan dengan isi yang diakui server.** Tampilkan "Draf tersimpan di server" setelah respons keberhasilan untuk isi tersebut; pengetikan berikutnya kembali menandai perubahan belum tersimpan. Pisahkan waktu pemulihan browser, simpan server, dan publikasi. Jangan menamai waktu perubahan generik sebagai "Terakhir terbit"; B4 menjelaskan mengapa keduanya berbeda.
 4. **[Usulan; bukti B3/B5/B6] Nyatakan dampak aksi dan hasilnya.** Bedakan "Simpan draf" dan "Terbitkan". Pesan seperti "Draf tersimpan; versi live belum diperbarui" atau "Publikasi berhasil" harus mengikuti keberhasilan operasi terkait. Saat penyimpanan gagal, tampilkan pesan inline dekat aksi beserta "Coba lagi". Status rutin dapat berupa teks tetap agar setiap penyimpanan tidak memicu toast.
 
-Batas: enam halaman dapat dibaca tanpa hambatan akses. Tidak ada usability testing, pengujian runtime editor, implementasi, atau deploy dalam pekerjaan lanjutan ini. Rekonsiliasi observasi lama dan implementasi P1 sebelumnya ditangani terpisah.
+Batas bagian riset ini: enam halaman dapat dibaca tanpa hambatan akses; penulisan bagian perbandingan tidak mencakup implementasi, pengujian runtime, atau deploy. Penerapan lokal setelah riset dicatat terpisah di bawah.
+
+## Penerapan Lokal: Status Editor
+
+Keputusan desain mempertahankan struktur editor, token tema, kontrak API, dan pemisahan simpan/terbit. Status disusun sebagai informasi singkat di bawah bilah aksi, agar keterangan lengkap dapat dibaca di mobile tanpa mempertinggi bilah sticky untuk setiap pesan baru.
+
+- Badge publikasi mengikuti respons server; item baru disebut belum disimpan sampai benar-benar dibuat. Label aksi pembuatan atau penyimpanan menyebut penerbitan bila nilai form akan menerbitkan item.
+- Status form membedakan isi yang sudah diakui server dari perubahan belum tersimpan. Simpan draf tidak menyatakan bahwa versi publik telah berubah. Publikasi dan pembatalan terbit baru dikonfirmasi sesudah operasi terkait berhasil.
+- Salinan browser tetap menggunakan jeda lima detik tanpa request autosave server. Indikator hanya tampil bila snapshot salinan cocok dengan form saat ini; edit berikutnya membuat indikator itu tidak berlaku. Pemulihan salinan menulis ulang isi terpilih ke storage sebelum menandainya tersimpan, termasuk ketika salinan lama sudah digantikan edit baru. Kegagalan penyimpanan browser tidak ditampilkan sebagai keberhasilan, dan keterangannya tersedia di mobile.
+- Respons simpan tidak menimpa field yang diedit selama request berjalan. Snapshot tersimpan mengikuti isi yang diakui server; field lebih baru tetap dirty dan tidak boleh dianggap siap diterbitkan.
+- Kegagalan server atau validasi ditampilkan persisten bersama langkah coba lagi. Bilah sticky menyediakan akses langsung ke detail error yang mungkin berada di luar layar; tombol menggulir panel ke area terlihat tanpa memindahkan fokus secara paksa. Percobaan ulang mempertahankan jenis operasi; jika ketikan baru membuat form dirty, editor harus menyimpannya dahulu sebelum mengulang penerbitan versi tersimpan.
+- Hasil simpan menggunakan region `role="status"` yang tetap mounted, `aria-atomic="true"`, serta `aria-busy` selama request. Salinan browser rutin merupakan teks pasif; tidak ada pengumuman timer berulang atau pemindahan fokus pada respons simpan. Dasar: [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) dan [teknik ARIA22](https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA22), dibaca ulang 2026-11-30.
+
+### Verifikasi Lokal
+
+- Regresi terarah: 62/62 tes pada empat file lulus, termasuk 16 tes status editor. Dua tes tambahan sempat gagal untuk mereproduksi klaim pemulihan yang tidak cocok dengan storage sebelum perbaikan diterapkan. Pemeriksaan terisolasi daftar dan editor sesudah review juga lulus 45/45.
+- Browser Chromium: 20/20 skenario daftar/editor lulus pada EN/ID, desktop/mobile, serta light/dark. Skenario editor memeriksa local-only recovery, indikator stale, error/retry, ketikan selama save, serta publish/unpublish. Axe pada area yang diubah tidak melaporkan pelanggaran; ini bukan audit aksesibilitas seluruh CMS.
+- Overflow horizontal terukur 0 px pada lebar 390 dan 1024 CSS px, termasuk saat error tampil. Posisi panel error diperiksa berada di bawah bilah sticky. Screenshot desktop dan mobile diperiksa ulang oleh reviewer terpisah; dua temuan review dinyatakan tertutup.
+- Suite frontend final lulus 726/726 tes dalam 59 file melalui `npm test -- --maxWorkers=2`. Build produksi, TypeScript, lint, dan whitespace juga lulus. Putaran sebelumnya tanpa batas worker yang bersamaan dengan browser mencapai timeout 5000 ms pada satu tes pagination; tes itu kemudian lulus saat diisolasi dan pada suite final tanpa mengubah assertion atau menaikkan timeout.
+- `npm audit --audit-level=high` selesai dengan exit 0 dan melaporkan empat temuan moderate transitif pada rantai `glob`/`minimatch`/Workbox/PWA. Dependensi tidak diubah dalam pekerjaan desain ini.
+
+Tes browser memakai API fixture, bukan persistence backend produksi. Pengujian pengguna dan pembaca layar nyata belum dilakukan. Perubahan editor putaran ini belum di-commit atau di-deploy.
+
+## Penutupan Lokal: Dashboard dan Kontrol Warna (2026-11-30)
+
+Dashboard mempertahankan metrik dan tujuan navigasi, dengan maksimal tiga kontrol pada bilah aksi: Buat, Aksi cepat, dan Koleksi. Menu Buat mengelompokkan pembuatan konten; Aksi cepat menampung tindakan sekunder. Keduanya tetap disaring menurut peran. Pengelompokan ini mengurangi kepadatan bilah tanpa menambah struktur halaman baru. Tautan situs publik tetap tersedia pada header global.
+
+Warna pendukung menggunakan swatch berukuran seragam dan input nilai berbentuk kapsul. Pola kotak transparansi pada swatch membantu membedakan warna ber-alpha dari warna solid; nilai teks tetap dapat dibaca dan diedit. Perubahan RGB melalui pemilih warna mempertahankan alpha pada RGBA dan hex transparan. Pembungkusan label/nilai mengatasi overflow mobile tanpa menyembunyikan kontrol.
+
+Verifikasi penutupan:
+
+- Suite browser lengkap lulus 62 skenario dan melewati dua skenario navigasi khusus mobile pada profil desktop. Termasuk 16/16 skenario Dashboard/tema serta 20/20 skenario daftar/editor, pada EN/ID dan kombinasi desktop/mobile serta terang/gelap.
+- Skenario Dashboard memeriksa jumlah kontrol, tujuan tautan, perpindahan fokus dengan panah, Escape, Tab, klik luar, serta batas popup. Skenario tema memeriksa swatch, kapsul nilai, alpha, dan payload simpan/publish. Overflow horizontal terukur 0 px pada lebar 390 dan 1024 CSS px.
+- Sembilan screenshot Dashboard, menu terbuka, dan warna pendukung diperiksa langsung, mencakup kedua tema serta desktop/mobile. Tidak ditemukan kontrol terpotong atau menu keluar layar pada gambar tersebut. Axe pada area yang diuji tidak melaporkan pelanggaran; ini bukan sertifikasi aksesibilitas seluruh CMS.
+- Review source terpisah tidak menemukan regresi material baru dalam diff Dashboard, kontrol warna, string terkait, dan tesnya. Review ini tidak mencakup audit otorisasi backend menyeluruh.
+- Regresi unit pada source saat penutupan lulus 53/53 tes dalam empat file: Dashboard dan warna 19/19, status editor dan integrasi CMS 34/34. Percobaan ulang seluruh suite unit dihentikan sebelum laporan akhir tersedia, sehingga tidak dihitung sebagai hasil lulus baru. Angka 726/726 di bagian sebelumnya tetap merupakan hasil putaran sebelumnya. Konfigurasi runner proyek tidak diubah.
+- Build produksi yang mencakup TypeScript, lint, dan pemeriksaan whitespace lulus pada source saat penutupan.
+
+Seluruh skenario browser menggunakan API fixture. Hasil tersebut memverifikasi perilaku frontend dan payload, bukan persistence backend produksi atau pengujian pengguna nyata. Pada penutupan lokal di atas, perubahan Dashboard, tema, dan status editor masih di working tree dan belum di-commit atau di-deploy.
+
+## Verifikasi Pra-Rilis (2026-11-30)
+
+Verifikasi rilis menggunakan source yang sama dengan build produksi dan dua perbaikan sinkronisasi tes. Hasil suite awal dan pengujian ulang dicatat terpisah:
+
+- Suite unit lengkap: 61 file, 744 tes lulus dan satu timeout pada tes pagination tiga halaman berisi 125 baris. Tes tersebut menunggu ID baris yang belum ada, sehingga query gagal berulang kali membentuk diagnostik DOM besar. Penantian dipindahkan ke region jumlah yang sudah terpasang, lalu keberadaan baris tetap diperiksa. Seluruh 29 tes dalam file tersebut lulus pada pengujian ulang tanpa mengubah timeout. Sebanyak 716 tes di file lain sudah lulus pada suite lengkap. Ini merupakan cakupan 745 tes melalui suite dan pengujian ulang, bukan klaim satu eksekusi bersih 745/745 setelah perbaikan.
+- Suite browser lengkap: 61 lulus, dua dilewati sesuai profil, dan satu gagal pada Tab menu Dashboard mobile gelap berbahasa Indonesia. Tes kini memastikan item pertama sudah menerima fokus setelah ArrowDown sebelum menekan Tab. Delapan skenario Dashboard lulus pada pengujian ulang EN/ID di keempat profil; 54 skenario lain sudah lulus pada suite lengkap. Tidak ada assertion perilaku yang dihapus atau timeout yang dinaikkan.
+- Port 5200 sedang dipakai proses lain. Verifikasi browser rilis memakai port 5202 melalui konfigurasi sementara di luar repo; konfigurasi port proyek tidak diubah.
+- Build produksi, TypeScript, lint, serta pemeriksaan whitespace lulus. Sesudah build, perubahan tambahan terbatas pada sinkronisasi dua tes dan catatan ini; source aplikasi tidak berubah.
+- Audit dependensi tidak melaporkan temuan high/critical, dengan empat temuan moderate transitif pada rantai build PWA yang sudah ada. Tidak dilakukan perubahan dependensi paksa atau perubahan lockfile.
+- Health check pra-rilis lulus pada CT 102, CT 103, CT 116, dan CT 117. Backend produksi telah dikonfirmasi menyediakan `live_status`, `has_draft`, dan `save_as_draft`. Rilis memakai jalur frontend saja tanpa migrasi atau penggantian source backend.
+- Fingerprint SHA256 disiapkan untuk 20 file penting, meliputi HTML, service worker, manifest, entry/CSS, dependency chunks awal, serta chunk Dashboard, editor, daftar konten, dan tema. Kesamaan dengan hasil deploy harus dikonfirmasi setelah pengiriman.

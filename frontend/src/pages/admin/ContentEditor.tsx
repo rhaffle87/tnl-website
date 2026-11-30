@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import { ArrowLeft, Eye, History, Monitor, Save, Smartphone } from "lucide-react";
 import { apiGet, apiPost, apiPatch } from "@/lib/api/api";
 import { useMe } from "@/lib/api/hooks";
-import { AdminErrorBanner, AdminSelect, AdminSwitch, ConfirmButton, IssueList, StatusPill, adminError, issuesFromError } from "@/pages/admin/AdminUI";
+import { AdminErrorBanner, AdminSelect, AdminStatusBadge, AdminSwitch, ConfirmButton, IssueList, StatusPill, adminError, issuesFromError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
 import { InlineMediaField, MultiMediaField } from "@/components/admin/media";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
@@ -36,6 +36,7 @@ import type { FormField, Member, QualityIssue } from "@/lib/types/types";
 /* ------------------------------------------------------------------ helpers */
 
 type SetField = (key: string, value: unknown) => void;
+type SaveAction = "save" | "publish" | "unpublish";
 
 interface Ctx {
     resource: string;
@@ -488,13 +489,20 @@ export default function ContentEditor() {
     const [issues, setIssues] = useState<QualityIssue[]>([]);
     const [snapshot, setSnapshot] = useState<string | null>(null);
     const [loadedKey, setLoadedKey] = useState<string | null>(null);
-    const [statusAction, setStatusAction] = useState<"publish" | "unpublish" | null>(null);
-    const statusBackup = useRef<{ form: Record<string, unknown>; snapshot: string } | null>(null);
+    const [saveError, setSaveError] = useState<{ message: string; action: SaveAction } | null>(null);
+    const [saveResult, setSaveResult] = useState<SaveAction | null>(null);
+    const saveErrorRef = useRef<HTMLDivElement>(null);
+    const formRef = useRef(form);
+    useEffect(() => { formRef.current = form; }, [form]);
 
     // Autosave & Recovery states
     const draftKey = useMemo(() => `tnl-draft:${resource}:${routeId ?? "new"}`, [resource, routeId]);
     const [localDraftInfo, setLocalDraftInfo] = useState<{ timestamp: string; form: Record<string, unknown> } | null>(null);
-    const [lastAutosaved, setLastAutosaved] = useState<string | null>(null);
+    const [browserCopy, setBrowserCopy] = useState<{ key: string; snapshot: string } | null>(null);
+    const [browserCopyError, setBrowserCopyError] = useState(false);
+    const recoveryChecked = useRef<string | null>(null);
+    const editorKey = `${resource}:${routeId ?? "__new__"}`;
+    const formSnapshot = useMemo(() => JSON.stringify(form), [form]);
 
     // Live preview states
     const [previewOpen, setPreviewOpen] = useState(false);
@@ -518,6 +526,10 @@ export default function ContentEditor() {
                 setSnapshot(JSON.stringify(next));
             }
             setIssues((restored?.issues as QualityIssue[]) ?? []);
+            setSaveError(null);
+            setSaveResult(null);
+            setBrowserCopy(null);
+            qc.setQueryData(["admin", "content", resource, routeId], restored);
             void qc.invalidateQueries({ queryKey: ["admin", "content", resource] });
             void qc.invalidateQueries({ queryKey: ["admin", "content-revisions", resource, routeId] });
             toast.success(t("adminContentRevisionsRestored"));
@@ -543,8 +555,13 @@ export default function ContentEditor() {
     // Hydrate the form exactly once per item (or once for a new item).
     useEffect(() => {
         if (!spec || !me) return;
-        const key = `${resource}:${isNew ? "__new__" : routeId ?? ""}`;
+        const key = editorKey;
         if (!key || loadedKey === key) return;
+        setSaveError(null);
+        setSaveResult(null);
+        setLocalDraftInfo(null);
+        setBrowserCopy(null);
+        setBrowserCopyError(false);
         if (isNew) {
             const draft = emptyDraft(spec);
             setForm(draft);
@@ -560,16 +577,17 @@ export default function ContentEditor() {
             setLoadedKey(key);
             setIssues((row.issues as QualityIssue[]) ?? []);
         }
-    }, [spec, isNew, routeId, row, loadedKey, me, resource]);
+    }, [spec, isNew, routeId, row, loadedKey, me, resource, editorKey]);
 
     // Check for existing local autosave on hydration
     useEffect(() => {
-        if (!loadedKey) return;
+        if (loadedKey !== editorKey || recoveryChecked.current === draftKey) return;
+        recoveryChecked.current = draftKey;
         try {
             const raw = localStorage.getItem(draftKey);
             if (raw) {
                 const parsed = JSON.parse(raw);
-                if (parsed?.form && snapshot && JSON.stringify(parsed.form) !== snapshot) {
+                if (parsed?.form && snapshot && JSON.stringify(parsed.form) !== snapshot && JSON.stringify(parsed.form) !== formSnapshot) {
                     setLocalDraftInfo({
                         timestamp: parsed.timestamp || new Date().toISOString(),
                         form: parsed.form,
@@ -579,9 +597,9 @@ export default function ContentEditor() {
         } catch {
             /* ignore localStorage errors */
         }
-    }, [loadedKey, draftKey, snapshot]);
+    }, [loadedKey, editorKey, draftKey, snapshot, formSnapshot]);
 
-    const dirty = useMemo(() => snapshot !== null && JSON.stringify(form) !== snapshot, [form, snapshot]);
+    const dirty = snapshot !== null && formSnapshot !== snapshot;
     const groups = useMemo(() => (spec ? buildGroups(spec) : []), [spec]);
     const buckets = useMemo(() => (spec ? bucketize(groups, spec) : EMPTY_BUCKETS), [groups, spec]);
     const ctx = useMemo<Ctx>(() => ({ resource, itemId: isNew ? null : routeId ?? null, members: membersList ?? [] }), [resource, isNew, routeId, membersList]);
@@ -595,19 +613,19 @@ export default function ContentEditor() {
 
     // Debounced autosave effect (5s after last keystroke when dirty)
     useEffect(() => {
-        if (!dirty || !loadedKey) return;
+        if (!dirty || loadedKey !== editorKey) return;
         const timer = setTimeout(() => {
             try {
                 const now = new Date().toISOString();
                 localStorage.setItem(draftKey, JSON.stringify({ timestamp: now, form }));
-                const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-                setLastAutosaved(timeStr);
+                setBrowserCopy({ key: draftKey, snapshot: formSnapshot });
+                setBrowserCopyError(false);
             } catch {
-                /* ignore quota */
+                setBrowserCopyError(true);
             }
         }, 5000);
         return () => clearTimeout(timer);
-    }, [form, dirty, loadedKey, draftKey]);
+    }, [form, formSnapshot, dirty, loadedKey, editorKey, draftKey]);
 
     const setField: SetField = (key, value) => setForm((f) => ({ ...f, [key]: value }));
 
@@ -618,53 +636,63 @@ export default function ContentEditor() {
     };
 
     const saveMutation = useMutation({
-        mutationFn: async (payload: Record<string, unknown>) => {
+        mutationFn: async ({ payload }: { payload: Record<string, unknown>; submittedForm: Record<string, unknown>; action: SaveAction }) => {
             if (!isNew && routeId) return apiPatch<Row>(`/admin/content/${resource}/${routeId}`, payload);
             return apiPost<Row>(`/admin/content/${resource}`, payload);
         },
-        onSuccess: (saved) => {
-            statusBackup.current = null;
-            setStatusAction(null);
-            try {
-                localStorage.removeItem(draftKey);
-            } catch {
-                /* ignore */
+        onMutate: () => setSaveError(null),
+        onSuccess: async (saved, { submittedForm, action }) => {
+            const unchanged = JSON.stringify(formRef.current) === JSON.stringify(submittedForm);
+            if (unchanged) {
+                try {
+                    localStorage.removeItem(draftKey);
+                } catch {
+                    /* Server persistence succeeded even if browser cleanup is unavailable. */
+                }
+                setBrowserCopy(null);
+                setBrowserCopyError(false);
+            } else if (isNew && saved?.id) {
+                try {
+                    localStorage.setItem(`tnl-draft:${resource}:${saved.id}`, JSON.stringify({ timestamp: new Date().toISOString(), form: formRef.current }));
+                    localStorage.removeItem(draftKey);
+                } catch {
+                    setBrowserCopyError(true);
+                }
             }
-            setLastAutosaved(null);
             setLocalDraftInfo(null);
-            toast.success("Saved.");
+            if (saved?.id) {
+                await qc.cancelQueries({ queryKey: ["admin", "content", resource, saved.id], exact: true });
+                qc.setQueryData(["admin", "content", resource, saved.id], saved);
+            }
             invalidate();
+            setSaveResult(action);
             setIssues((saved?.issues as QualityIssue[]) ?? []);
+            if (spec) {
+                const next = toForm(saved, spec);
+                // Only the submitted values were acknowledged; keep later keystrokes dirty.
+                setForm((current) => {
+                    const merged = { ...next };
+                    for (const [key, value] of Object.entries(current)) {
+                        if (JSON.stringify(value) !== JSON.stringify(submittedForm[key])) merged[key] = value;
+                    }
+                    return merged;
+                });
+                setSnapshot(JSON.stringify(next));
+            }
             if (isNew) {
                 if (saved?.id) {
-                    if (spec) {
-                        const next = toForm(saved, spec);
-                        setForm(next);
-                        setSnapshot(JSON.stringify(next));
-                        setLoadedKey(saved.id);
-                    }
+                    setLoadedKey(`${resource}:${saved.id}`);
                     navigate(`/admin/content/${resource}/${saved.id}`, { replace: true });
                 } else {
                     navigate(listUrl, { replace: true });
                 }
                 return;
             }
-            if (spec) {
-                const next = toForm(saved, spec);
-                setForm(next);
-                setSnapshot(JSON.stringify(next));
-            }
         },
-        onError: (err) => {
-            if (statusBackup.current) {
-                setForm(statusBackup.current.form);
-                setSnapshot(statusBackup.current.snapshot);
-                statusBackup.current = null;
-            }
-            setStatusAction(null);
+        onError: (err, { action }) => {
             const found = issuesFromError(err);
             if (found.length) setIssues(found);
-            toast.error(adminError(err, "Could not save. Please check the fields."));
+            setSaveError({ message: adminError(err, t("adminEditorSaveFailed")), action });
         },
     });
 
@@ -689,26 +717,21 @@ export default function ContentEditor() {
     };
 
     const submit = () => {
-        if (!spec) return;
+        if (!spec || saveMutation.isPending || restoreRevision.isPending) return;
         try {
             const payload = toPayload(form, spec);
-            if (!isNew && (row?.live_status === "published" || row?.status === "published" || row?.published === true)) payload.save_as_draft = true;
-            saveMutation.mutate(payload);
+            if (publishedNow) payload.save_as_draft = true;
+            saveMutation.mutate({ payload, submittedForm: form, action: "save" });
         } catch (err) {
-            toast.error(err instanceof Error ? err.message : "Please check the fields.");
+            setSaveError({ message: adminError(err, t("adminEditorSaveFailed")), action: "save" });
         }
     };
 
     const publishSaved = (willPublish: boolean) => {
-        if (!spec || saveMutation.isPending) return;
+        if (!spec || dirty || saveMutation.isPending || restoreRevision.isPending) return;
         const action = willPublish ? "publish" : "unpublish";
         const value = spec.publishField === "published" ? willPublish : willPublish ? "published" : "draft";
-        const next = { ...form, [spec.publishField]: value };
-        statusBackup.current = { form, snapshot: snapshot ?? JSON.stringify(form) };
-        setForm(next);
-        setSnapshot(JSON.stringify(next));
-        setStatusAction(action);
-        saveMutation.mutate(spec.publishField === "published" ? { published: willPublish } : { status: value });
+        saveMutation.mutate({ payload: spec.publishField === "published" ? { published: willPublish } : { status: value }, submittedForm: form, action });
     };
 
     if (!spec) {
@@ -733,7 +756,11 @@ export default function ContentEditor() {
         );
     }
 
-    const publishedNow = spec.publishField === "published" ? Boolean(form.published) : form.status === "published";
+    const publishedNow = !isNew && (row?.live_status !== undefined
+        ? row.live_status === "published"
+        : spec.publishField === "published" ? Boolean(row?.published) : row?.status === "published");
+    const willPublish = spec.publishField === "published" ? Boolean(form.published) : form.status === "published";
+    const statusAction = saveMutation.isPending ? saveMutation.variables?.action : null;
     const title = isNew ? `New ${SINGULARS[resource] ?? spec.label}` : String(form[spec.titleField] ?? "") || "Untitled";
 
     return (
@@ -765,14 +792,16 @@ export default function ContentEditor() {
                                 {title}
                             </h1>
                             <div className="mt-1 flex items-center gap-2">
-                                <StatusPill published={publishedNow} testId="content-editor-status" />
+                                {isNew
+                                    ? <AdminStatusBadge variant="neutral" label={t("adminEditorNewItem")} testId="content-editor-status" />
+                                    : <StatusPill published={publishedNow} testId="content-editor-status" />}
                                 {dirty ? (
                                     <span
                                         className="rounded-full px-2 py-0.5 text-[11px] font-medium"
                                         style={{ background: "color-mix(in srgb, var(--tnl-tan) 22%, transparent)", color: "var(--tnl-tan-text)" }}
                                         data-testid="content-dirty-badge"
                                     >
-                                        Unsaved changes
+                                        {t("adminEditorUnsaved")}
                                     </span>
                                 ) : null}
                             </div>
@@ -780,11 +809,6 @@ export default function ContentEditor() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                        {lastAutosaved ? (
-                            <span className="hidden sm:inline text-xs text-[var(--tnl-body)] mr-1" data-testid="content-autosave-indicator">
-                                Autosaved locally {lastAutosaved}
-                            </span>
-                        ) : null}
                         <button
                             type="button"
                             onClick={() => setPreviewOpen(true)}
@@ -805,23 +829,44 @@ export default function ContentEditor() {
                         <button
                             type="button"
                             onClick={submit}
-                            disabled={saveMutation.isPending}
+                            disabled={saveMutation.isPending || restoreRevision.isPending}
+                            aria-busy={saveMutation.isPending && statusAction === "save"}
                             className="tnl-btn tnl-btn-primary h-10 min-h-[40px] text-sm"
                             data-testid="content-save-button"
                         >
                             <Save className="h-4 w-4" aria-hidden="true" />
-                            {saveMutation.isPending
-                                ? "Saving..."
+                            {saveMutation.isPending && statusAction === "save"
+                                ? t("adminEditorSavingServer")
                                 : isNew
-                                    ? publishedNow
-                                        ? "Create & Publish"
-                                        : "Create as Draft"
-                                    : row?.live_status === "published" ? t("adminDraftSave") : "Save changes"}
+                                    ? willPublish
+                                        ? t("adminEditorCreatePublish")
+                                        : t("adminEditorCreateDraft")
+                                    : publishedNow ? t("adminDraftSave") : willPublish ? t("adminEditorSavePublish") : t("adminEditorSaveChanges")}
                         </button>
-                        {!isNew && (row?.has_draft || row?.live_status === "published") && ["editor", "super_admin"].includes(me?.role ?? "") ? <button type="button" className="tnl-btn tnl-btn-primary h-10 min-h-[40px] text-sm" disabled={dirty || saveMutation.isPending} aria-busy={statusAction === "publish"} onClick={() => publishSaved(true)} data-testid="content-publish-saved-button">{statusAction === "publish" ? "Publishing..." : t("adminDraftPublish")}</button> : null}
-                        {!isNew && row?.live_status === "published" && ["editor", "super_admin"].includes(me?.role ?? "") ? <button type="button" className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-sm" disabled={dirty || saveMutation.isPending} aria-busy={statusAction === "unpublish"} onClick={() => publishSaved(false)} data-testid="content-unpublish-button">{statusAction === "unpublish" ? "Unpublishing..." : t("adminUnpublish")}</button> : null}
+                        {saveError ? <button type="button" className="min-h-10 px-2 text-sm font-medium text-[var(--tnl-danger)] underline underline-offset-4" onClick={() => saveErrorRef.current?.scrollIntoView({ block: "center" })} data-testid="content-save-error-link">{t("adminEditorViewSaveError")}</button> : null}
+                        {!isNew && (row?.has_draft || publishedNow) && ["editor", "super_admin"].includes(me?.role ?? "") ? <button type="button" className="tnl-btn tnl-btn-primary h-10 min-h-[40px] text-sm" disabled={dirty || saveMutation.isPending || restoreRevision.isPending} aria-busy={statusAction === "publish"} onClick={() => publishSaved(true)} data-testid="content-publish-saved-button">{statusAction === "publish" ? t("adminEditorPublishing") : t("adminDraftPublish")}</button> : null}
+                        {!isNew && publishedNow && ["editor", "super_admin"].includes(me?.role ?? "") ? <button type="button" className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-sm" disabled={dirty || saveMutation.isPending || restoreRevision.isPending} aria-busy={statusAction === "unpublish"} onClick={() => publishSaved(false)} data-testid="content-unpublish-button">{statusAction === "unpublish" ? t("adminEditorUnpublishing") : t("adminUnpublish")}</button> : null}
                     </div>
                 </div>
+            </div>
+
+            <div className="mb-6 space-y-2 text-sm text-[var(--tnl-body)]">
+                <p role="status" aria-atomic="true" aria-busy={saveMutation.isPending || restoreRevision.isPending} data-testid="content-save-status">
+                    {saveError ? t("adminEditorSaveFailed") : dirty ? t("adminEditorUnsavedServer") : isNew ? t("adminEditorNotSavedServer") : saveResult === "publish" && publishedNow ? t("adminEditorPublishedResult") : saveResult === "unpublish" && !publishedNow ? t("adminEditorUnpublishedResult") : t("adminEditorSavedServer")}
+                </p>
+                <p data-testid="content-publication-summary">
+                    {publishedNow ? row?.has_draft ? t("adminEditorDraftOnServer") : t("adminEditorLive") : t("adminEditorUnpublished")}
+                </p>
+                {dirty && browserCopy?.key === draftKey && browserCopy.snapshot === formSnapshot ? (
+                    <p className="text-xs" data-testid="content-autosave-indicator">{t("adminEditorBrowserCopy")}</p>
+                ) : null}
+                {dirty && browserCopyError ? <p className="text-xs text-[var(--tnl-danger)]" data-testid="content-browser-copy-error">{t("adminEditorBrowserCopyError")}</p> : null}
+                {saveError ? (
+                    <div ref={saveErrorRef} className="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--tnl-danger)] p-3" data-testid="content-save-error">
+                        <p className="min-w-0 break-words text-[var(--tnl-danger)]">{saveError.message}</p>
+                        <button type="button" className="tnl-btn tnl-btn-outline min-h-10 text-sm" disabled={saveMutation.isPending || restoreRevision.isPending || (dirty && saveError.action !== "save")} onClick={() => saveError.action === "publish" ? publishSaved(true) : saveError.action === "unpublish" ? publishSaved(false) : submit()} data-testid="content-save-retry">{t("adminEditorRetry")}</button>
+                    </div>
+                ) : null}
             </div>
 
             {localDraftInfo ? (
@@ -831,8 +876,8 @@ export default function ContentEditor() {
                 >
                     <div className="flex items-center gap-2.5 min-w-0">
                         <span className="h-2 w-2 rounded-full bg-[var(--gsm-accent)] shrink-0" />
-                        <span className="truncate">
-                            Draf lokal tersimpan pada {new Date(localDraftInfo.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                        <span>
+                            {t("adminEditorRecoveryFound").replace("{time}", new Date(localDraftInfo.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))}
                         </span>
                     </div>
                     <div className="flex items-center gap-3">
@@ -840,13 +885,21 @@ export default function ContentEditor() {
                             type="button"
                             onClick={() => {
                                 setForm(localDraftInfo.form);
+                                try {
+                                    localStorage.setItem(draftKey, JSON.stringify({ timestamp: new Date().toISOString(), form: localDraftInfo.form }));
+                                    setBrowserCopy({ key: draftKey, snapshot: JSON.stringify(localDraftInfo.form) });
+                                    setBrowserCopyError(false);
+                                } catch {
+                                    setBrowserCopy(null);
+                                    setBrowserCopyError(true);
+                                }
                                 setLocalDraftInfo(null);
-                                toast.success("Draf lokal dipulihkan.");
+                                toast.success(t("adminEditorRecoveryRestored"));
                             }}
                             className="font-medium underline hover:text-[var(--tnl-link)] text-sm"
                             data-testid="content-restore-draft-btn"
                         >
-                            Pulihkan draf
+                            {t("adminEditorRecoveryRestore")}
                         </button>
                         <button
                             type="button"
@@ -857,11 +910,12 @@ export default function ContentEditor() {
                                     /* ignore */
                                 }
                                 setLocalDraftInfo(null);
+                                setBrowserCopy(null);
                             }}
                             className="text-xs text-[var(--tnl-body)] hover:underline"
                             data-testid="content-discard-draft-btn"
                         >
-                            Abaikan
+                            {t("adminEditorRecoveryDiscard")}
                         </button>
                     </div>
                 </div>
@@ -873,7 +927,6 @@ export default function ContentEditor() {
                     <IssueList issues={issues} testId="content-editor-issues" />
                 </div>
             ) : null}
-            {row?.has_draft ? <p className="mb-4 text-sm" role="status">{t("adminDraftStaged")}</p> : null}
 
             <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start">
                 {/* Left: grouped content cards */}

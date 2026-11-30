@@ -283,13 +283,13 @@ describe("Admin CMS Components", () => {
 
     expect(screen.getByTestId("content-editor-title")).toHaveTextContent("New Event");
     expect(screen.getByTestId("content-editor-back")).toHaveAttribute("href", "/admin/content/events");
-    expect(screen.getByTestId("content-editor-status")).toHaveTextContent("Draft");
+    expect(screen.getByTestId("content-editor-status")).toHaveTextContent("Not saved");
     expect(screen.getByTestId("content-save-button").parentElement).toHaveClass("flex-wrap");
     expect(screen.getByTestId("content-save-button")).toHaveTextContent("Create as Draft");
 
     // Publishing the draft must update the action label, not keep a stale promise.
     fireEvent.change(screen.getByTestId("content-field-status"), { target: { value: "published" } });
-    expect(screen.getByTestId("content-editor-status")).toHaveTextContent("Published");
+    expect(screen.getByTestId("content-editor-status")).toHaveTextContent("Not saved");
     expect(screen.getByTestId("content-save-button")).toHaveTextContent("Create & Publish");
 
     // Bilingual tab switcher present, EN active by default.
@@ -316,7 +316,7 @@ describe("Admin CMS Components", () => {
     fireEvent.change(screen.getByTestId("content-field-title"), { target: { value: "Updated title" } });
 
     expect(await screen.findByTestId("content-dirty-badge")).toHaveTextContent("Unsaved changes");
-    expect(screen.getByTestId("content-save-button")).toHaveTextContent("Save changes");
+    expect(screen.getByTestId("content-save-button")).toHaveTextContent("Save draft");
 
     fireEvent.click(screen.getByTestId("content-save-button"));
 

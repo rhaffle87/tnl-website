@@ -168,3 +168,132 @@ test("CMS boolean publication status keeps a saved member draft separate from th
     expect(member.status).toBe("active");
     await expect(page.getByTestId("content-draft-member")).toHaveCount(0);
 });
+
+for (const locale of ["en", "id"] as const) {
+    test(`CMS editor distinguishes browser recovery, server drafts and live publication (${locale})`, async ({ context, page, baseURL }, testInfo) => {
+        const copy = locale === "en" ? {
+            published: "Published", draft: "Draft", unsaved: "Changes are not saved to the server.",
+            saved: "Current content is saved on the server.", staged: "A draft is saved on the server. The live version has not changed.",
+            browser: "Recovery copy saved in this browser. These changes are not saved to the server.",
+            live: "The published version is live.",
+        } : {
+            published: "Diterbitkan", draft: "Draf", unsaved: "Perubahan belum tersimpan ke server.",
+            saved: "Konten saat ini tersimpan di server.", staged: "Draf tersimpan di server. Versi publik belum berubah.",
+            browser: "Salinan pemulihan tersimpan di browser ini. Perubahan ini belum tersimpan ke server.",
+            live: "Versi yang diterbitkan sedang tampil di situs publik.",
+        };
+        const errors: string[] = [];
+        const originalViewport = page.viewportSize()!;
+        page.on("pageerror", (error) => errors.push(error.message));
+        await context.route(/^https?:\/\//, (route) =>
+            new URL(route.request().url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort(),
+        );
+        await page.addInitScript((value) => localStorage.setItem("tnl-locale", value), locale);
+        await page.route("**/api/auth/me", (route) => route.fulfill({ json: {
+            id: "cms-fixture-editor", name: "CMS browser fixture", email: "cms@example.test", role: "editor", divisions: [],
+        } }));
+        const item = {
+            id: "editor-fixture", title: "Saved event draft", title_id: "Draf acara tersimpan",
+            status: "draft", live_status: "published", has_draft: true, type: "training", modules: [],
+        };
+        const payloads: Record<string, unknown>[] = [];
+        let releaseSave!: () => void;
+        const saveGate = new Promise<void>((resolve) => { releaseSave = resolve; });
+        await page.route("**/api/admin/content/events/editor-fixture", async (route) => {
+            if (route.request().method() !== "PATCH") return route.fulfill({ json: item });
+            const payload: Record<string, unknown> = route.request().postDataJSON();
+            payloads.push(payload);
+            if (payloads.length === 1) return route.fulfill({ status: 503, json: { detail: "Intentional save fixture failure" } });
+            if (payloads.length === 2) await saveGate;
+            if (payload.save_as_draft) {
+                Object.assign(item, payload, { status: "draft", has_draft: true });
+                delete (item as Record<string, unknown>).save_as_draft;
+            } else {
+                Object.assign(item, payload, { live_status: payload.status, has_draft: false });
+            }
+            return route.fulfill({ json: item });
+        });
+        await page.goto("admin/content/events/editor-fixture");
+        const title = page.getByTestId("content-field-title");
+        await expect(title).toHaveValue(item.title);
+        const state = page.getByTestId("content-save-status");
+        const publication = page.getByTestId("content-publication-summary");
+        await expect(page.getByTestId("content-editor-status")).toHaveText(copy.published);
+        await expect(state).toHaveText(copy.saved);
+        await expect(publication).toHaveText(copy.staged);
+        await page.clock.install();
+        await title.fill("First local edit");
+        await expect(state).toHaveText(copy.unsaved);
+        await expect(page.getByTestId("content-publish-saved-button")).toBeDisabled();
+        await page.clock.fastForward(5100);
+        await expect(page.getByTestId("content-autosave-indicator")).toHaveText(copy.browser);
+        await expect(page.getByTestId("content-autosave-indicator")).toBeVisible();
+        expect(await page.getByTestId("content-autosave-indicator").getAttribute("role")).toBeNull();
+        await title.fill("Submitted draft");
+        await expect(page.getByTestId("content-autosave-indicator")).toHaveCount(0);
+        await page.clock.fastForward(5100);
+        await expect(page.getByTestId("content-autosave-indicator")).toBeVisible();
+        await page.getByTestId("content-save-button").focus();
+        await page.keyboard.press("Enter");
+        await expect(page.getByTestId("content-save-error")).toContainText("Intentional save fixture failure");
+        await expect(page.getByTestId("content-editor-status")).toHaveText(copy.published);
+        const errorLink = page.getByTestId("content-save-error-link");
+        await expect(errorLink).toBeVisible();
+        await errorLink.click();
+        await expect(errorLink).toBeFocused();
+        const errorBox = await page.getByTestId("content-save-error").boundingBox();
+        const barBox = await page.getByTestId("content-editor-bar").boundingBox();
+        expect(errorBox!.y).toBeGreaterThanOrEqual(barBox!.y + barBox!.height);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+        const errorAccessibility = await new AxeBuilder({ page })
+            .include('[data-testid="content-editor-bar"]')
+            .include('[data-testid="content-save-error"]')
+            .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+            .analyze();
+        expect(errorAccessibility.violations, JSON.stringify(errorAccessibility.violations, null, 2)).toEqual([]);
+        for (const width of [390, 1024]) {
+            await page.setViewportSize({ width, height: 900 });
+            expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+        }
+        await page.setViewportSize(originalViewport);
+        await errorLink.click();
+        await page.screenshot({ path: testInfo.outputPath("cms-editor-save-error.png") });
+        await page.getByTestId("content-save-retry").click();
+        await expect(state).toHaveAttribute("aria-busy", "true");
+        await title.fill("Typed while saving");
+        await expect(page.getByTestId("content-editor-status")).toHaveText(copy.published);
+        releaseSave();
+        await expect(state).toHaveAttribute("aria-busy", "false");
+        await expect(title).toHaveValue("Typed while saving");
+        await expect(title).toBeFocused();
+        await expect(state).toHaveText(copy.unsaved);
+        await expect(publication).toHaveText(copy.staged);
+        await expect(page.getByTestId("content-publish-saved-button")).toBeDisabled();
+        await page.getByTestId("content-save-button").click();
+        await expect(state).toHaveText(copy.saved);
+        await expect(page.getByTestId("content-save-error")).toHaveCount(0);
+        await expect(page.getByTestId("content-autosave-indicator")).toHaveCount(0);
+        expect(payloads[1]).toMatchObject({ title: "Submitted draft", save_as_draft: true });
+        expect(payloads[2]).toMatchObject({ title: "Typed while saving", save_as_draft: true });
+        await page.getByTestId("content-publish-saved-button").click();
+        await expect(publication).toHaveText(copy.live);
+        expect(payloads[3]).toEqual({ status: "published" });
+        await page.getByTestId("content-unpublish-button").click();
+        await expect(page.getByTestId("content-editor-status")).toHaveText(copy.draft);
+        expect(payloads[4]).toEqual({ status: "draft" });
+        const result = await new AxeBuilder({ page })
+            .include('[data-testid="content-editor-bar"]')
+            .include('[data-testid="content-save-status"]')
+            .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+            .analyze();
+        expect(result.violations, JSON.stringify(result.violations, null, 2)).toEqual([]);
+        for (const width of [390, 1024]) {
+            await page.setViewportSize({ width, height: 900 });
+            expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+        }
+        await page.setViewportSize(originalViewport);
+        await page.getByTestId("content-save-status").evaluate((element) => element.scrollIntoView({ block: "center" }));
+        await page.screenshot({ path: testInfo.outputPath("cms-editor-saved.png") });
+        expect(errors).toEqual([]);
+    });
+}

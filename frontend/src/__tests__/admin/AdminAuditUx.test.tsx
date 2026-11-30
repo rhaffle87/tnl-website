@@ -266,14 +266,16 @@ describe("admin UX/a11y audit fixes", () => {
       return offset === 0 ? { items, total: 125 } : { items };
     });
     renderContentManager();
-    await screen.findByTestId("content-row-partial-49");
+    const count = screen.getByTestId("content-count");
+    await waitFor(() => expect(count).toHaveTextContent("50 of 125"));
+    expect(screen.getByTestId("content-row-partial-49")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("load-more-content"));
-    await screen.findByTestId("content-row-partial-99");
-    expect(screen.getByTestId("content-count")).toHaveTextContent("100 of 125");
+    await waitFor(() => expect(count).toHaveTextContent("100 of 125"));
+    expect(screen.getByTestId("content-row-partial-99")).toBeInTheDocument();
     expect(screen.getByTestId("content-tab-all")).toHaveTextContent("All (125)");
     fireEvent.click(screen.getByTestId("load-more-content"));
-    await screen.findByTestId("content-row-partial-124");
-    expect(screen.getByTestId("content-count")).toHaveTextContent("125 of 125");
+    await waitFor(() => expect(count).toHaveTextContent("125 of 125"));
+    expect(screen.getByTestId("content-row-partial-124")).toBeInTheDocument();
     expect(screen.queryByTestId("load-more-content")).toBeNull();
   });
 

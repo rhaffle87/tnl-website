@@ -8,6 +8,19 @@ import { applyThemeTokens } from "@/lib/theme/theme";
 import { Spinner } from "@/components/site/Primitives";
 import type { ThemeResponse, ThemeTokens } from "@/lib/types/types";
 
+function pickerColor(value: string): { hex: string; alpha?: string; hexAlpha?: string } | null {
+    const raw = value.trim();
+    const hex = raw.match(/^#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i);
+    if (hex) {
+        const expanded = hex[1].length <= 4 ? [...hex[1]].map((digit) => digit + digit).join("") : hex[1];
+        return { hex: `#${expanded.slice(0, 6)}`, hexAlpha: expanded.length === 8 ? expanded.slice(6) : undefined };
+    }
+    if (raw === "transparent") return { hex: "#000000", alpha: "0" };
+    const match = raw.match(/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*(0?\.\d+|[01](?:\.\d+)?))?\s*\)$/i);
+    if (!match || match.slice(1, 4).some((channel) => Number(channel) > 255) || (match[4] !== undefined && Number(match[4]) > 1)) return null;
+    return { hex: `#${match.slice(1, 4).map((channel) => Number(channel).toString(16).padStart(2, "0")).join("")}`, alpha: match[4] };
+}
+
 export function ThemePage() {
     const t = useAdminT();
     const qc = useQueryClient();
@@ -156,7 +169,7 @@ export function ThemePage() {
                 </div>
             </Panel>
 
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <Panel>
                     <AdminSectionHeader
                         className="mb-4 border-b border-[var(--tnl-border)] pb-3"
@@ -177,7 +190,7 @@ export function ThemePage() {
                                         data-testid={`theme-gsm-${key}`}
                                     />
                                     <div className="min-w-0 flex-1">
-                                        <div className="flex items-center justify-between">
+                                        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                                             <label className="block text-sm font-semibold">{label}</label>
                                             <span className="font-mono text-xs uppercase px-1.5 py-0.5 rounded bg-[var(--tnl-surface-2)] text-[var(--tnl-body)]">{val}</span>
                                         </div>
@@ -188,36 +201,44 @@ export function ThemePage() {
                         })}
                     </div>
 
-                    <div className="border-t pt-4 mt-6 border-[var(--tnl-border)]">
+                    <div className="border-t pt-4 mt-6 border-[var(--tnl-border)]" data-testid="theme-supporting-colours">
                         <AdminSectionHeader className="mb-3" title={t("adminThemeSupportingTitle")} />
                         <div className="space-y-2">
                             {colorKeys.map((key) => {
                                 const rawVal = String(tokens[key] ?? "");
-                                const isHex = /^#[0-9a-fA-F]{6}$/.test(rawVal);
+                                const picker = pickerColor(rawVal);
                                 return (
-                                    <div key={key} className="flex items-center gap-3">
-                                        {isHex ? (
+                                    <div key={key} className="flex min-w-0 items-start gap-3" data-testid={`theme-color-row-${key}`}>
+                                        <div className="relative h-8 w-12 shrink-0 overflow-hidden rounded border border-[var(--tnl-border)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--tnl-link)]" style={{ backgroundImage: "conic-gradient(var(--muted) 25%, var(--card) 0 50%, var(--muted) 0 75%, var(--card) 0)", backgroundSize: "8px 8px", forcedColorAdjust: "none" }}>
+                                            <span className="absolute inset-0" style={{ backgroundColor: rawVal }} aria-hidden="true" data-testid={`theme-color-swatch-${key}`} />
                                             <input
                                                 type="color"
-                                                value={rawVal}
-                                                onChange={(e) => setDraft({ ...tokens, [key]: e.target.value })}
-                                                className="h-8 w-12 shrink-0 cursor-pointer rounded border border-[var(--tnl-border)]"
+                                                value={picker?.hex ?? "#000000"}
+                                                onChange={(e) => {
+                                                    const hex = e.target.value;
+                                                    const next = picker?.hexAlpha !== undefined ? hex + picker.hexAlpha : picker?.alpha === undefined ? hex : `rgba(${[1, 3, 5].map((offset) => parseInt(hex.slice(offset, offset + 2), 16)).join(", ")}, ${picker.alpha})`;
+                                                    setDraft({ ...tokens, [key]: next });
+                                                }}
+                                                disabled={!picker}
+                                                className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
                                                 aria-label={LABELS[key]}
                                                 data-testid={`theme-color-${key}`}
                                             />
-                                        ) : (
+                                        </div>
+                                        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
+                                            <label htmlFor={`theme-value-${key}`} className="text-xs font-medium">{LABELS[key]}</label>
                                             <input
+                                                id={`theme-value-${key}`}
                                                 type="text"
                                                 value={rawVal}
                                                 onChange={(e) => setDraft({ ...tokens, [key]: e.target.value })}
-                                                className="tnl-field h-8 w-44 shrink-0 px-2 py-1 font-mono text-xs"
-                                                aria-label={LABELS[key]}
-                                                data-testid={`theme-color-${key}`}
+                                                size={Math.max(7, rawVal.length)}
+                                                spellCheck={false}
+                                                autoComplete="off"
+                                                className="min-w-0 max-w-full rounded-full border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] px-2.5 py-1 font-mono text-[11px] leading-4 text-[var(--tnl-body)]"
+                                                aria-label={t("adminThemeColourValue").replace("{label}", LABELS[key])}
+                                                data-testid={`theme-color-value-${key}`}
                                             />
-                                        )}
-                                        <div className="min-w-0 flex-1">
-                                            <span className="text-xs font-medium">{LABELS[key]}</span>
-                                            {isHex ? <span className="ml-2 text-xs font-mono text-[var(--tnl-muted)]">{rawVal}</span> : null}
                                         </div>
                                     </div>
                                 );
@@ -233,7 +254,7 @@ export function ThemePage() {
                             description={t("adminThemePreviewDesc")}
                         />
 
-                        <div className="grid gap-3.5 mt-4 sm:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-3.5 mt-4 sm:grid-cols-2">
                             <div
                                 className="rounded-xl p-4 border transition-colors shadow-sm"
                                 style={{
