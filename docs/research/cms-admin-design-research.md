@@ -144,7 +144,7 @@ Keputusan desain mempertahankan struktur editor, token tema, kontrak API, dan pe
 - Suite frontend final lulus 726/726 tes dalam 59 file melalui `npm test -- --maxWorkers=2`. Build produksi, TypeScript, lint, dan whitespace juga lulus. Putaran sebelumnya tanpa batas worker yang bersamaan dengan browser mencapai timeout 5000 ms pada satu tes pagination; tes itu kemudian lulus saat diisolasi dan pada suite final tanpa mengubah assertion atau menaikkan timeout.
 - `npm audit --audit-level=high` selesai dengan exit 0 dan melaporkan empat temuan moderate transitif pada rantai `glob`/`minimatch`/Workbox/PWA. Dependensi tidak diubah dalam pekerjaan desain ini.
 
-Tes browser memakai API fixture, bukan persistence backend produksi. Pengujian pengguna dan pembaca layar nyata belum dilakukan. Perubahan editor putaran ini belum di-commit atau di-deploy.
+Tes browser memakai API fixture, bukan persistence backend produksi. Pengujian pengguna dan pembaca layar nyata belum dilakukan. Pada tahap implementasi lokal ini, perubahan editor belum di-commit atau di-deploy; hasil rilis berikutnya dicatat di bawah.
 
 ## Penutupan Lokal: Dashboard dan Kontrol Warna (2026-11-30)
 
@@ -174,3 +174,15 @@ Verifikasi rilis menggunakan source yang sama dengan build produksi dan dua perb
 - Audit dependensi tidak melaporkan temuan high/critical, dengan empat temuan moderate transitif pada rantai build PWA yang sudah ada. Tidak dilakukan perubahan dependensi paksa atau perubahan lockfile.
 - Health check pra-rilis lulus pada CT 102, CT 103, CT 116, dan CT 117. Backend produksi telah dikonfirmasi menyediakan `live_status`, `has_draft`, dan `save_as_draft`. Rilis memakai jalur frontend saja tanpa migrasi atau penggantian source backend.
 - Fingerprint SHA256 disiapkan untuk 20 file penting, meliputi HTML, service worker, manifest, entry/CSS, dependency chunks awal, serta chunk Dashboard, editor, daftar konten, dan tema. Kesamaan dengan hasil deploy harus dikonfirmasi setelah pengiriman.
+
+## Hasil Deploy Produksi (2026-11-30)
+
+- Commit aplikasi: `fd303158f28fcb7e6d43eaa94763fb3403a1432f` pada branch `feat/cms-editor-studio-polish-20261130`. Deploy dijalankan dari worktree terpisah `E:\Temp\kilo\tnl-cms-release-20261130`, menggunakan salinan artifact terverifikasi.
+- Perintah deploy: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\deploy\deploy.ps1 -Execute -SkipFrontendBuild -SkipBackendDeploy`. Build tidak diulang saat pengiriman agar artifact yang diuji tetap dipakai. Source backend dan environment produksi tidak diubah; konfigurasi Nginx melewati validasi sebelum reload.
+- Deploy selesai sekitar 15:06 UTC. Health check sesudah deploy dan pemeriksaan ulang sekitar 15:12 UTC lulus pada keempat node. Endpoint health melalui domain publik melaporkan status `ok`, database `connected`, serta rate limiter `connected`.
+- SHA256 ke-20 file penting yang diunduh dari domain publik cocok dengan artifact lokal. Hash HTML terpasang pada CT 103 juga cocok: `0887e398337635f85330510b3e19cd2d03d6aa8597d5d02bebf421b6190f8795`. Entry: `index-CQeoOMU9.js`; CSS: `index-C2kzEC8m.css`.
+- Smoke test browser produksi lulus 2/2 untuk desktop dan mobile, memeriksa profil anggota, penutupan dialog, filter, serta perilaku tema. Pemeriksaan ini memakai situs dan API publik nyata; tidak melakukan mutasi konten CMS produksi.
+- Backup database pra-deploy berukuran 796,91 KB tersimpan di `backups/db/tnl-backup-20261130-220607.archive`. Salinan di workspace dan worktree deploy cocok secara SHA256: `3d83c2aaf529fe8080ca288fde57f8cf543432efab471c406742218a7356f160`.
+- Snapshot rollback: CT 103 `/opt/tnl/.deploy-rollback/20261130-220604` dan CT 102 `/etc/nginx/.deploy-rollback/20261130-220604`. Worktree rilis dipertahankan untuk penelusuran artifact.
+
+Batas verifikasi tetap berlaku: alur tulis CMS diuji dengan API fixture, bukan dengan mengubah konten produksi. Pengujian pengguna dan pembaca layar nyata belum dilakukan. Bukti pengujian ulang untuk dua perbaikan sinkronisasi tes dicatat pada bagian pra-rilis; tidak diklaim sebagai satu rerun suite lengkap yang bersih.
