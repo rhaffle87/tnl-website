@@ -781,6 +781,7 @@ export default function ActivityPage() {
 
     const clusters = useMemo(() => (projects ?? []).filter((p) => p.kind === "rd" && !p.is_testbed), [projects]);
     const testbeds = useMemo(() => (projects ?? []).filter((p) => p.is_testbed), [projects]);
+    const outreach = useMemo(() => (projects ?? []).filter((p) => p.kind === "social" && !p.is_testbed), [projects]);
 
     const EQUIP_CATEGORIES = [
         { key: "all", labelKey: "all_equipment" as const },
@@ -860,6 +861,17 @@ export default function ActivityPage() {
                                     <SectionHeading title={t("testbeds")} count={testbeds.length} countLabel={t("testbeds").toLowerCase()} testId="testbeds-heading" />
                                     <div className="research-collection research-testbeds">
                                         {testbeds.map((p) => (
+                                            <ProjectCard key={p.id} project={p} />
+                                        ))}
+                                    </div>
+                                </div>
+                            ) : null}
+
+                            {outreach.length ? (
+                                <div className="mt-14">
+                                    <SectionHeading title={t("outreach")} count={outreach.length} countLabel={locale === "id" ? "kegiatan" : "programmes"} testId="outreach-heading" />
+                                    <div className="research-collection research-outreach">
+                                        {outreach.map((p) => (
                                             <ProjectCard key={p.id} project={p} />
                                         ))}
                                     </div>

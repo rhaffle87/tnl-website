@@ -10,7 +10,7 @@ vi.mock("@/lib/api/hooks", async (original) => ({
   ...await original<typeof import("@/lib/api/hooks")>(),
   useSettings: vi.fn(() => ({ data: {} })),
   usePage: vi.fn(() => ({ data: { blocks: [{ id: "intro", type: "inner_hero" }, { id: "notice", type: "rich_text" }] } })),
-  useProjects: vi.fn(() => ({ data: [{ id: "rd1", title: "CMS research", kind: "rd" }, { id: "tb1", title: "CMS testbed", is_testbed: true }] })),
+  useProjects: vi.fn(() => ({ data: [{ id: "rd1", title: "CMS research", kind: "rd" }, { id: "tb1", title: "CMS testbed", is_testbed: true }, { id: "soc1", title: "CMS outreach", kind: "social" }] })),
   useEquipment: vi.fn(() => ({ data: [{ id: "eq1", name: "CMS radio", category: "sdr", status: "available" }] })),
   usePracticum: vi.fn(() => ({ data: [{ id: "p1", name: "CMS practicum", resources: [{ title: "CMS module", file_url: "/uploads/module.pdf" }], shifts: [{ day: "Monday", time_slot: "09:00", coordinator_name: "CMS coordinator", room: "CMS room" }] }] })),
   useEvents: vi.fn(() => ({ data: [{ id: "event-id", slug: "cms-workshop", title: "CMS workshop", reg_status: "open" }, { id: "event-without-slug", title: "CMS no slug", reg_status: "closed" }] })),
@@ -37,6 +37,7 @@ describe("Activity editorial collection", () => {
     expect(screen.getByText("CMS research")).toBeInTheDocument();
     expect(screen.getByText("CMS testbed")).toBeInTheDocument();
     expect(screen.getByText("CMS radio")).toBeInTheDocument();
+    expect(screen.getByText("CMS outreach")).toBeInTheDocument();
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
     expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
     expect(screen.getByTestId("mobile-menu-button")).toHaveAttribute("aria-haspopup", "dialog");
