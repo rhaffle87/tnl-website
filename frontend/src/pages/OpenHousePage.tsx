@@ -1,4 +1,4 @@
-﻿import "./utility-editorial.css";
+import "./utility-editorial.css";
 import { Link } from "react-router-dom";
 import { MapPin, Users, Instagram, CheckCircle2, ArrowRight, Calendar, XCircle } from "lucide-react";
 import { useEvent, useSubmitRegistration } from "@/lib/api/hooks";

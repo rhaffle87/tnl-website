@@ -1,4 +1,4 @@
-﻿// Admin shell: auth guard, categorized dual-scroll layout with viewport-locked shell.
+// Admin shell: auth guard, categorized dual-scroll layout with viewport-locked shell.
 // Independent scroll between sidebar navigation and main content canvas.
 
 import { useEffect, useMemo, useRef, useState } from "react";

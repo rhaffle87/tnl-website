@@ -1,4 +1,4 @@
-﻿// Dashboard + Needs-review queue + Activity log + Maintainer guide.
+// Dashboard + Needs-review queue + Activity log + Maintainer guide.
 
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";

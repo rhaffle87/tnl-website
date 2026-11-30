@@ -1,4 +1,4 @@
-﻿// Generic content manager — LIST VIEW ONLY. One screen serves every content
+// Generic content manager — LIST VIEW ONLY. One screen serves every content
 // type. Fields are declared per resource so admins see plain-language labels,
 // not raw JSON. The dedicated create/edit form lives in ContentEditor.tsx and
 // is mounted on its own routes (/new and /:id).
