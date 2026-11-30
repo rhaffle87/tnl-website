@@ -154,15 +154,6 @@ def review_draft(resource: str, text: str) -> dict:
 
 # ---------------------------------------------------------------- 2. contact-inbox triage
 URGENCY_LEVELS = ["no rush", "normal", "soon", "urgent"]
-MESSAGE_CATEGORIES = {
-    "collaboration": "Research collaboration, industry partnership, joint project or funding enquiry",
-    "student": "A student asking about practicum, assistant recruitment, grades or lab access",
-    "training": "An enquiry about training, workshops, certification or registration",
-    "visit": "A request to visit, tour or use the laboratory facilities",
-    "other": "Anything else, including vendor pitches and general enquiries",
-    "spam": "Unsolicited advertising, scams, SEO offers or nonsense text",
-}
-
 # Weighted keyword sets. A subject-line hit counts double.
 CATEGORY_KEYWORDS: dict[str, dict[str, int]] = {
     "collaboration": {

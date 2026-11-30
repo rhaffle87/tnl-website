@@ -15,7 +15,6 @@ EMAIL_OK = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
 MAILTO_OK = re.compile(r"^mailto:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$", re.I)
 
 LINK_KEYS = ("url", "link", "href", "website", "maps_url", "cv_url")
-IMAGE_KEYS = ("image", "photo", "poster", "cover", "logo", "thumbnail", "avatar")
 EMAIL_KEYS = ("email",)
 PHONE_KEYS = ("phone", "wa", "whatsapp")
 STAT_VALUE_KEYS = ("value", "count", "amount", "number")
@@ -26,8 +25,6 @@ TYPO_HINTS = {
     "labolatory": "laboratory", "acomodate": "accommodate", "mendaftarakan": "mendaftarkan",
     "pendaftaranakan": "pendaftaran",
 }
-
-TITLE_KEYS = ("title", "name")
 
 
 def normalize_phone(raw: str) -> str:
