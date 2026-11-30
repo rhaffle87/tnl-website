@@ -50,6 +50,18 @@ describe("audited admin data preservation", () => {
         expect(Object.keys(ADMIN_WORKFLOW_STRINGS.en).sort()).toEqual(Object.keys(ADMIN_WORKFLOW_STRINGS.id).sort());
         expect(Object.values(ADMIN_WORKFLOW_STRINGS.id).every((value) => value.trim().length > 0)).toBe(true);
     });
+    it("exposes and preserves per-post SEO metadata in the news editor", () => {
+        const seoField = RESOURCE_SPECS.posts.fields.find((field) => field.key === "seo");
+        expect(seoField).toBeDefined();
+        expect(seoField?.type).toBe("key_value");
+        const post = {
+            id: "post-seo-1", title: "Article",
+            seo: { title: "Custom title", description: "Custom description", og_image_url: "/api/media-files/social.webp" },
+        };
+        const payload = toPayload(toForm(post, RESOURCE_SPECS.posts), RESOURCE_SPECS.posts);
+        expect(payload.seo).toEqual(post.seo);
+    });
+
     it("edits a scalar without stringifying nested, numeric, boolean or null properties", () => {
         const changed = vi.fn();
         function Harness() {

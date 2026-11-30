@@ -26,6 +26,12 @@ export interface PresetKeyConfig {
     validateUrl?: boolean;
 }
 
+export const POST_SEO_PRESETS: PresetKeyConfig[] = [
+    { key: "title", label: "SEO title", placeholder: "Optional override for the document title" },
+    { key: "description", label: "SEO description", placeholder: "Short summary for search and social cards" },
+    { key: "og_image_url", label: "Social preview image", placeholder: "/api/media-files/... or https://...", icon: "website" },
+];
+
 export const MEMBER_SOCIAL_PRESETS: PresetKeyConfig[] = [
     { key: "linkedin", label: "LinkedIn", placeholder: "https://linkedin.com/in/username", icon: "linkedin", validateUrl: true },
     { key: "instagram", label: "Instagram", placeholder: "https://instagram.com/username or @handle", icon: "instagram" },

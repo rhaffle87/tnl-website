@@ -12,7 +12,7 @@ import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
 import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, AdminStatusBadge, ConfirmButton, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
-import { MEMBER_SOCIAL_PRESETS, type RepeaterFieldSpec, type PresetKeyConfig } from "@/components/admin/repeaters";
+import { MEMBER_SOCIAL_PRESETS, POST_SEO_PRESETS, type RepeaterFieldSpec, type PresetKeyConfig } from "@/components/admin/repeaters";
 import { CollectionsManager } from "@/components/admin/CollectionsManager";
 import type { ListResponse, QualityIssue } from "@/lib/types/types";
 
@@ -124,6 +124,7 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
             { key: "cover_url", label: "Cover image", type: "media", folder: "posts", aspect: "video", help: "Upload or pick cover photo for news article." },
             { key: "cover_alt", label: "Cover image description", type: "text", help: "Required whenever there is a cover image." },
             { key: "author", label: "Written by", type: "text" },
+            { key: "seo", label: "Search & social preview", type: "key_value", presetKeys: POST_SEO_PRESETS, help: "Optional title, description and preview image for this article." },
             { key: "status", label: "Status", type: "select", options: ["draft", "published"] },
         ],
     },
