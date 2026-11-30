@@ -39,6 +39,25 @@ async def test_figma_write_routes_deny_read_only_roles(async_client, mock_db, ro
 
 
 @pytest.mark.asyncio
+async def test_figma_import_maps_dedicated_tan_text_token(async_client, mock_db, admin_cookies):
+    from models.core import ThemeTokens
+    draft = ThemeTokens().model_dump()
+    draft["color_tan_text"] = "#6E604B"
+    await mock_db.settings.update_one(
+        {"id": "settings"}, {"$set": {"theme.draft": draft}}, upsert=True)
+    res = await async_client.post("/admin/figma/import-tokens", json={
+        "global": {"colors": {
+            "primary": {"value": "#223027"},
+            "accent": {"value": "#A8977B"},
+            "color_tan_text": {"value": "#5A4A35"},
+        }}}, cookies=admin_cookies)
+    assert res.status_code == 200, res.text
+    assert res.json()["tokens"]["color_tan_text"] == "#5A4A35"
+    stored = await mock_db.settings.find_one({"id": "settings"})
+    assert stored["theme"]["draft"]["color_tan_text"] == "#5A4A35"
+
+
+@pytest.mark.asyncio
 async def test_figma_write_routes_allow_privileged_session_and_plugin_token(async_client, mock_db):
     editor, _ = await _user_cookie(mock_db, "editor")
     settings, _ = await _user_cookie(mock_db, "editor")
@@ -199,6 +218,18 @@ async def test_lab_photo_rejects_fake_image_bytes(async_client, admin_cookies, t
     assert res.status_code == 422, res.text
 
 
+@pytest.mark.asyncio
+async def test_lab_photo_accepts_gif_supported_by_media_library(async_client, admin_cookies, temp_media_dir):
+    gif = (b"GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff"
+           b"\x21\xf9\x04\x00\x00\x00\x00\x00\x2c\x00\x00\x00\x00"
+           b"\x01\x00\x01\x00\x00\x02\x02\x44\x01\x00\x3b")
+    res = await async_client.post(
+        "/admin/lab-photos/hero", data={"alt": "Animated lab walkthrough"},
+        files={"file": ("lab-walkthrough.gif", gif, "image/gif")},
+        cookies=admin_cookies)
+    assert res.status_code == 200, res.text
+
+
 # ---------------------------------------------------------------- 7. certificates
 @pytest.mark.asyncio
 async def test_certificate_is_issued_only_after_attendance_and_verification_is_gated(async_client, mock_db):
@@ -329,6 +360,37 @@ async def test_audit_hash_chain_and_export_offset(async_client, mock_db, admin_c
     assert res.status_code == 200, res.text
     assert res.headers.get("X-Audit-Truncated") == "true"
     assert len(res.text.strip().splitlines()) == 3  # header + 2 rows
+
+
+@pytest.mark.asyncio
+async def test_audit_restore_redacts_private_fields_at_every_depth(async_client, mock_db):
+    cookies, _ = await _user_cookie(mock_db, "viewer")
+    leaks = ("+6280000000000", "private@example.org", "5024200000",
+             "+6281111111111", "draft.private@example.org", "5024200001")
+    await mock_db.audit_log.insert_one({
+        "id": uuid4().hex, "actor_id": "x", "actor_email": "x@example.org", "action": "delete",
+        "resource": "members", "target_id": "nested-redaction-member",
+        "detail": {"restore": {
+            "id": "nested-redaction-member", "name": "Visible Member",
+            "phone": leaks[0], "email_personal": leaks[1], "nim": leaks[2],
+            "draft": {"phone": leaks[3], "email_personal": leaks[4],
+                      "nested": {"nim": leaks[5], "name": "Nested Visible"}},
+            "history": [{"phone": leaks[3], "name": "History Visible"}],
+        }},
+        "created_at": datetime.now(timezone.utc)})
+    res = await async_client.get("/admin/audit?limit=500", cookies=cookies)
+    assert res.status_code == 200, res.text
+    item = next(i for i in res.json()["items"] if i.get("target_id") == "nested-redaction-member")
+    restore = item["detail"]["restore"]
+    assert restore["name"] == "Visible Member"
+    assert restore["draft"]["nested"]["name"] == "Nested Visible"
+    assert restore["history"][0]["name"] == "History Visible"
+    for leak in leaks:
+        assert leak not in str(item)
+    export = await async_client.get("/admin/audit/export", cookies=cookies)
+    assert export.status_code == 200, export.text
+    for leak in leaks:
+        assert leak not in export.text
 
 
 # ---------------------------------------------------------------- 11. lockout
