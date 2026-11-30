@@ -154,7 +154,7 @@ function useHeadTags() {
         canonicalTag.setAttribute("href", canonicalUrl);
 
         // Open Graph
-        const socialImage = postQuery.data?.cover_url || postQuery.data?.seo?.og_image_url || eventQuery.data?.cover_image || eventQuery.data?.poster_urls?.[0] || settings.seo?.og_image_url || "https://labtnl.site/assets/brand/tnl-logo-badge.png";
+        const socialImage = postQuery.data?.seo?.og_image_url || postQuery.data?.cover_url || eventQuery.data?.cover_image || eventQuery.data?.poster_urls?.[0] || settings.seo?.og_image_url || "https://labtnl.site/assets/brand/tnl-logo-badge.png";
         const absoluteSocialImage = socialImage.startsWith("http") ? socialImage : `${canonicalOrigin}${socialImage.startsWith("/") ? "" : "/"}${socialImage}`;
         for (const [prop, value] of [
             ["og:title", pageTitle],
