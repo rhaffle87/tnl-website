@@ -4,7 +4,7 @@ const port = 5200;
 const base = process.env.TNL_E2E_BASE || "/";
 export default defineConfig({
     testDir: "./e2e",
-    testMatch: "accessibility.spec.ts",
+    testMatch: ["accessibility.spec.ts", "admin-content.spec.ts"],
     outputDir: "test-results/a11y",
     fullyParallel: false,
     workers: 1,

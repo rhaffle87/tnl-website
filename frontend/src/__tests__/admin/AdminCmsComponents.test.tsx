@@ -260,10 +260,10 @@ describe("Admin CMS Components", () => {
     expect(screen.queryByTestId("content-save-button")).toBeNull();
     expect(screen.queryByTestId("content-cancel-button")).toBeNull();
 
-    // One-row filter bar with counts.
+    // Only the active filter displays its server total.
     expect(screen.getByTestId("content-filter-bar")).toBeInTheDocument();
     expect(screen.getByTestId("content-tab-all")).toHaveTextContent("All (1)");
-    expect(screen.getByTestId("content-tab-draft")).toHaveTextContent("Draft (0)");
+    expect(screen.getByTestId("content-tab-draft")).toHaveTextContent(/^Draft$/);
     expect(screen.getByTestId("content-search-input")).toBeInTheDocument();
     expect(screen.getByTestId("content-table")).toBeInTheDocument();
   });

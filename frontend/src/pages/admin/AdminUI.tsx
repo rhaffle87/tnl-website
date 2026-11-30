@@ -304,21 +304,28 @@ export function AdminLoadMore({
     testId,
     countTestId,
     loading = false,
-    hasMore = shown < total,
+    hasMore = total !== undefined && shown < total,
+    announceCount = false,
+    countReady = true,
 }: {
     shown: number;
-    total: number;
+    total: number | undefined;
     onMore: () => void;
     testId?: string;
     countTestId?: string;
     loading?: boolean;
     hasMore?: boolean;
+    announceCount?: boolean;
+    countReady?: boolean;
 }) {
     const t = useAdminT();
     return (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs" data-testid={countTestId} style={{ color: "var(--tnl-tan-text)" }}>
-                {shown} {t("adminOf")} {total}
+            <span className="text-xs" data-testid={countTestId} role={announceCount ? "status" : undefined} aria-atomic={announceCount || undefined} aria-busy={announceCount ? loading : undefined} style={{ color: "var(--tnl-tan-text)" }}>
+                {countReady ? total === undefined
+                    ? <>{t("adminContentItemsLoaded")}: {shown}</>
+                    : <>{shown} {t("adminOf")} {total}</>
+                    : null}
             </span>
             {hasMore ? (
                 <button
