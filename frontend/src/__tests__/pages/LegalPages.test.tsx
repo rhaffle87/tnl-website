@@ -76,6 +76,22 @@ describe('LegalPages — PrivacyPage & TermsPage', () => {
 
       document.body.removeChild(dummySec);
     });
+
+    it('discloses browser storage keys that match the application constants', () => {
+      renderWithProviders(<PrivacyPage />, { route: '/privacy' });
+
+      const text = document.body.textContent || '';
+      expect(text).toContain('tnl-locale');
+      expect(text).toContain('tnl-theme');
+      expect(text).toContain('tnl-announcement-');
+      expect(text).toContain('tnl-dismiss-reg-bar');
+      expect(text).toContain('tnl-chunk-reload-at');
+      expect(text).toContain('tnl_session');
+      expect(text).toContain('tnl-admin-nav-collapsed');
+      expect(text).toContain('tnl-theme-tokens');
+      // Legacy inaccurate names must not reappear.
+      expect(text).not.toContain('mobile-reg-cta-dismissed');
+    });
   });
 
   describe('TermsPage', () => {
