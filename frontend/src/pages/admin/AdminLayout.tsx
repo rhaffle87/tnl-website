@@ -361,7 +361,7 @@ export default function AdminLayout() {
                                         aria-expanded={!isCollapsed}
                                         data-testid={`admin-nav-group-toggle-${group.id}`}
                                     >
-                                        <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--tnl-inverse-muted)] group-hover:text-[var(--tnl-inverse-foreground)]">
+                                        <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--tnl-inverse-muted)] group-hover:text-[var(--tnl-inverse-foreground)]">
                                             {group.label}
                                         </span>
                                         <ChevronDown
@@ -386,10 +386,10 @@ export default function AdminLayout() {
                                                     onClick={() => setMobileOpen(false)}
                                                     data-active={active}
                                                     aria-current={active ? "page" : undefined}
-                                                    className={`flex min-h-11 items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium transition-colors ${
+                                                    className={`flex min-h-11 items-center gap-2.5 rounded-md border-l-2 px-2.5 py-2 text-sm font-medium transition-colors ${
                                                         active
-                                                            ? "bg-[var(--gsm-primary)] text-white shadow-sm font-semibold border-l-2 border-[var(--gsm-emerald)]"
-                                                            : "text-white/70 hover:bg-white/[0.06] hover:text-white"
+                                                            ? "border-[var(--gsm-emerald)] bg-[var(--gsm-primary)] font-semibold text-white"
+                                                            : "border-transparent text-white/70 hover:bg-white/[0.06] hover:text-white"
                                                     }`}
                                                     data-testid={testId}
                                                 >
@@ -442,7 +442,7 @@ export default function AdminLayout() {
 
     return (
         <div
-            className="h-screen supports-[height:100dvh]:h-dvh w-full overflow-hidden flex bg-[var(--tnl-surface)] text-[var(--tnl-body)]"
+            className="h-dvh w-full overflow-hidden flex bg-[var(--gsm-bg-page)] text-[var(--tnl-body)]"
             data-testid="admin-root-shell"
         >
             <a href="#admin-main" className="tnl-skip-link">{t("adminSkipToContent")}</a>
@@ -479,22 +479,22 @@ export default function AdminLayout() {
             <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
                 {/* Zone 1: Sticky Top Header Bar */}
                 <header
-                    className="h-14 shrink-0 flex items-center justify-between border-b px-4 lg:px-6 bg-[var(--card)] border-[var(--tnl-border)] shadow-xs"
+                    className="h-14 shrink-0 flex items-center justify-between border-b px-4 lg:px-6 bg-[var(--card)] border-[var(--tnl-border)]"
                     data-testid="admin-topbar"
                 >
-                    <div className="flex items-center gap-3">
+                    <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
                         <button
                             ref={menuToggleRef}
                             type="button"
                             onClick={() => setMobileOpen(true)}
-                             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--tnl-body)] hover:bg-[var(--tnl-surface)] hover:text-[var(--tnl-heading)] lg:hidden border border-[var(--tnl-border)]"
-                             aria-label={t("adminOpenNavigation")}
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--tnl-body)] hover:bg-[var(--tnl-surface)] hover:text-[var(--tnl-heading)] lg:hidden border border-[var(--tnl-border)]"
+                            aria-label={t("adminOpenNavigation")}
                             data-testid="admin-mobile-menu-toggle"
                         >
                             <Menu className="h-4 w-4" />
                         </button>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
                             {location.pathname !== "/admin" && (
                                 <button
                                     type="button"
@@ -511,18 +511,18 @@ export default function AdminLayout() {
                                 TNL Studio
                             </span>
                             <span className="hidden sm:inline-block text-xs text-[var(--tnl-border)]">/</span>
-                            <span className="text-sm font-semibold text-[var(--tnl-heading)]" data-testid="admin-header-title">
+                            <span className="truncate text-sm font-medium text-[var(--tnl-heading)]" data-testid="admin-header-title">
                                 {activeItemLabel}
                             </span>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex shrink-0 items-center gap-3">
                         <Link
                             to="/"
                             target="_blank"
                             rel="noreferrer"
-                            className="hidden min-h-11 sm:inline-flex items-center gap-1.5 rounded-[var(--tnl-radius-button)] border border-[var(--tnl-border)] bg-[var(--card)] px-3 text-sm font-medium text-[var(--tnl-heading)] hover:border-[var(--tnl-link)] hover:text-[var(--tnl-link)] transition-colors shadow-2xs"
+                            className="hidden min-h-11 sm:inline-flex items-center gap-1.5 rounded-[var(--tnl-radius-button)] border border-[var(--tnl-border)] bg-[var(--card)] px-3 text-sm font-medium text-[var(--tnl-heading)] hover:border-[var(--tnl-link)] hover:text-[var(--tnl-link)] transition-colors"
                             data-testid="admin-view-site-link"
                         >
                             <span>{t("adminLiveSite")}</span>
@@ -549,7 +549,7 @@ export default function AdminLayout() {
                     data-lenis-prevent
                     className="flex-1 min-h-0 overflow-y-auto overscroll-contain focus:outline-none"
                 >
-                    <div className="p-4 sm:p-6 lg:p-8">
+                    <div className="tnl-admin-workspace p-4 lg:p-6" data-testid="admin-content-canvas">
                         <Outlet />
                     </div>
                 </main>

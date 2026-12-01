@@ -317,6 +317,7 @@ export function KeyValueMapEditor({
                                          <AdminActionMenu
                                              label={t("adminRowActions").replace("{name}", keyName)}
                                              testId={`${testId}-actions-${keyName}`}
+                                             iconOnly
                                              items={[{
                                                  id: `${testId}-remove-${keyName}`,
                                                  label: `${t("adminRemove")} ${keyName}`,

@@ -591,8 +591,10 @@ export function RegistrarPage() {
                                         <span className="block text-xs" style={{ color: "var(--tnl-tan-text)" }}>{reg.email}</span>
                                     </td>
                                     <td className="py-3 pr-4">{reg.event_title}</td>
-                                    <td className="py-3 pr-4 capitalize">
-                                        {reg.status}
+                                     <td className="py-3 pr-4 capitalize">
+                                        <span className="inline-flex shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold capitalize" style={{ borderColor: "var(--tnl-border)", color: reg.status === "attended" ? "var(--tnl-link)" : "var(--tnl-tan-text)" }}>
+                                            {reg.status}
+                                        </span>
                                         {reg.anonymized ? <span className="ml-2"><AdminStatusBadge variant="neutral">{t("adminRegistrarAnonymizedBadge")}</AdminStatusBadge></span> : null}
                                     </td>
                                     {FEATURES.certificates ? (

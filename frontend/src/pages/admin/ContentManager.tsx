@@ -742,8 +742,7 @@ function ContentList({ resource }: { resource: string }) {
             {/* One-row filter bar: status tabs + search + bulk actions */}
             <div className="mb-4 flex flex-wrap items-center gap-3" data-testid="content-filter-bar">
                 <div
-                    className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border p-1"
-                    style={{ borderColor: "var(--tnl-border)", background: "var(--tnl-surface)" }}
+                    className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1"
                 >
                     {tabs.map((t) => {
                         const active = tab === t.id;
@@ -854,11 +853,12 @@ function ContentList({ resource }: { resource: string }) {
                     </p>
                 </AdminCard> : null
             ) : (
-                <AdminCard className="overflow-x-auto">
-                    <table className="w-full text-sm" data-testid="content-table" aria-busy={isFetching}>
+                <AdminCard>
+                    <div className="overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-link)]" role="region" aria-label={spec.label} tabIndex={0}>
+                    <table className="w-full min-w-[40rem] text-sm" data-testid="content-table" aria-busy={isFetching}>
                         <thead>
-                            <tr className="text-left" style={{ color: "var(--tnl-tan-text)" }}>
-                                <th className="pb-2 pr-3 font-semibold">
+                            <tr className="text-left text-[var(--tnl-muted)]">
+                                <th className="w-px pb-2 pr-3 font-medium">
                                     <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
                                         <input
                                             type="checkbox"
@@ -876,10 +876,10 @@ function ContentList({ resource }: { resource: string }) {
                                         />
                                     </label>
                                 </th>
-                                {photoKey ? <th className="pb-2 pr-4 font-semibold">Preview</th> : null}
-                                <th className="pb-2 pr-4 font-semibold">Title</th>
-                                <th className="pb-2 pr-4 font-semibold">Status</th>
-                                <th className="pb-2 font-semibold">Actions</th>
+                                {photoKey ? <th className="w-20 pb-2 pr-4 font-medium">Preview</th> : null}
+                                <th className="pb-2 pr-4 font-medium">Title</th>
+                                <th className="w-36 pb-2 pr-4 font-medium">Status</th>
+                                <th className="w-px whitespace-nowrap pb-2 text-right font-medium">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -889,8 +889,8 @@ function ContentList({ resource }: { resource: string }) {
                                 const meta = metaFor(row);
                                 const thumb = photoKey ? String(row[photoKey] ?? "") : "";
                                 return (
-                                    <tr key={row.id} className="border-t align-top" style={{ borderColor: "var(--tnl-border)" }} data-testid={`content-row-${row.id}`}>
-                                        <td className="py-3 pr-3">
+                                    <tr key={row.id} className="border-t align-middle" style={{ borderColor: "var(--tnl-border)" }} data-testid={`content-row-${row.id}`}>
+                                        <td className="py-1 pr-3">
                                             <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
                                                 <input
                                                     type="checkbox"
@@ -904,7 +904,7 @@ function ContentList({ resource }: { resource: string }) {
                                             </label>
                                         </td>
                                         {photoKey ? (
-                                            <td className="py-3 pr-4">
+                                            <td className="py-1 pr-4">
                                                 <Link
                                                     to={`/admin/content/${resource}/${row.id}`}
                                                     className="block h-11 w-11 shrink-0 overflow-hidden rounded-lg border"
@@ -920,7 +920,7 @@ function ContentList({ resource }: { resource: string }) {
                                                 </Link>
                                             </td>
                                         ) : null}
-                                        <td className="py-3 pr-4">
+                                        <td className="py-1 pr-4">
                                             <Link
                                                 to={`/admin/content/${resource}/${row.id}`}
                                                 className="inline-flex min-h-11 items-center font-medium text-[var(--tnl-heading)] underline-offset-2 hover:underline"
@@ -941,12 +941,12 @@ function ContentList({ resource }: { resource: string }) {
                                             ) : null}
                                             {meta ? <p className="mt-0.5 text-xs text-[var(--tnl-body)]">{meta}</p> : null}
                                         </td>
-                                        <td className="py-3 pr-4">
+                                        <td className="py-1 pr-4">
                                             <AdminStatusBadge variant={published ? "published" : "draft"} testId={`content-status-${row.id}`} />
                                             {published && row.has_draft ? <AdminStatusBadge variant="neutral" className="ml-1" testId={`content-draft-${row.id}`}>{t("adminContentSavedDraft")}</AdminStatusBadge> : null}
                                         </td>
-                                        <td className="py-3">
-                                            <div className="flex flex-wrap items-center gap-2">
+                                        <td className="py-1">
+                                            <div className="flex items-center justify-end gap-2">
                                                 <Link
                                                     to={`/admin/content/${resource}/${row.id}`}
                                                     className={ADMIN_ACTION_BUTTON_CLASS}
@@ -956,6 +956,7 @@ function ContentList({ resource }: { resource: string }) {
                                                 </Link>
                                                 <AdminActionMenu
                                                     label={t("adminRowActions").replace("{name}", title)}
+                                                    iconOnly
                                                     testId={`content-actions-${row.id}`}
                                                     items={[
                                                         {
@@ -989,6 +990,7 @@ function ContentList({ resource }: { resource: string }) {
                             })}
                         </tbody>
                     </table>
+                    </div>
                 </AdminCard>
             )}
             <AdminLoadMore

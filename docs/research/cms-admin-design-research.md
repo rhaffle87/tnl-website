@@ -249,3 +249,59 @@ Batas audit: suite mutasi CMS memakai fixture, bukan mutasi data produksi. Kebij
 - Snapshot rollback tersedia pada CT 103 `/opt/tnl/.deploy-rollback/20261201-122602` dan CT 102 `/etc/nginx/.deploy-rollback/20261201-122602`. Skrip juga memverifikasi checksum environment tetap identik dengan snapshot pra-deploy.
 
 Hasil produksi ini melengkapi, bukan menggantikan, 859 tes unit dan 70 skenario browser fixture pada kandidat rilis. Audit tidak diklaim sebagai sertifikasi aksesibilitas atau pengujian semua alur tulis terhadap database produksi.
+
+## Perapian Density CMS (2026-12-01)
+
+Perbaikan lanjutan mengurangi padding dan kontrol kontekstual yang memakan ruang. Canvas memakai 16 px di mobile/tablet dan 24 px mulai breakpoint desktop 1024 px; kartu dan jarak antarseksi utama memakai 16 px. Ukuran tombol/input workspace dipisahkan dari CTA situs publik melalui CSS khusus admin. Target interaksi 44 px tetap dipertahankan.
+
+Menu per baris/kartu memakai ikon overflow dengan nama aksesibel kontekstual lengkap pada daftar konten, Collections, Users, API Keys, Media Library, Lab photos, dan repeater. Menu header tetap berlabel. Tabel konten mempunyai region scroll horizontal yang dapat difokuskan dengan keyboard, sehingga aksi tidak bertumpuk pada layar kecil. Header menggunakan flex-wrap berdasarkan ruang yang tersedia. Offset sticky editor dan Page Builder mengikuti padding canvas baru pada semua breakpoint.
+
+Pengujian browser menemukan dua detail yang kemudian diperbaiki: border wrapper mengurangi area picker warna menjadi 42 px, dan judul panjang membuat toolbar editor mencapai 491 px pada viewport 320 px. Border dipindahkan ke swatch visual sehingga picker serta swatch berukuran 44 px. Judul toolbar dibatasi dua baris, dengan nilai lengkap tetap tersedia di field editor; tombol kembali pada mobile memakai ikon dan nama aksesibel lengkap.
+
+Pengukuran kandidat lokal dengan API fixture:
+
+| Elemen | Sebelum | Sesudah |
+| --- | --- | --- |
+| Padding canvas desktop | 32 px | 24 px |
+| Padding kartu | 24 px | 16 px |
+| Baris konten tanpa metadata | 68,5 px | 52,5 px |
+| Lebar overflow baris konten | 291 px | 44 px |
+| Tinggi header Dashboard pada viewport 1200 px | sekitar 117 px | 57,19 px |
+| Toolbar editor dengan judul panjang pada viewport 320 px | 491 px | 215 px |
+
+Diagnostic kandidat juga mengukur toolbar editor 159 px pada viewport 768 px. Overflow dokumen dan main canvas terukur 0 px pada ketujuh pengukuran Dashboard, tema, daftar konten, dan editor. Hasil geometri tersimpan di `E:\Temp\kilo\tnl-cms-density-compact-diagnostic.json`; screenshot memakai prefix `cms-density-compact-` pada direktori yang sama.
+
+Verifikasi browser pada artifact density final:
+
+- Satu eksekusi lengkap lulus **78 skenario**, dengan dua skenario navigasi mobile dilewati pada profil desktop, tanpa failure maupun flaky. Run ini mencakup delapan skenario Page Builder baru serta bounds density, keyboard, axe, dan perilaku existing pada keempat profil desktop/mobile terang/gelap dan EN/ID. Konfigurasi sementara memakai port 5204, output `frontend/test-results/cms-density`, dan laporan `E:\Temp\kilo\tnl-cms-density-results.json`.
+- RED proof awal terhadap artifact lama gagal pada padding canvas 32 px versus batas 24 px. Pada kandidat awal, assertion juga menemukan picker 42 px dan baris mobile 104,5 px akibat aksi bertumpuk. Setelah perbaikan, assertion yang sama lulus; batas ukuran maupun pemeriksaan perilaku tidak dihapus.
+- Bounds baru memeriksa canvas 16/24 px sesuai breakpoint 1024 px, kartu 16 px, baris tanpa metadata maksimal 60 px, overflow maksimal 48 px, dan picker/swatch tepat 44 px. Toolbar diuji pada lebar 320, 768, 1024, dan 1200 px; judul panjang diuji pada 320, 768, dan 1200 px.
+- Sembilan screenshot kandidat akhir diperiksa langsung, mencakup panel warna, Page Builder, error editor, daftar konten mobile, Dashboard gelap, serta judul editor panjang pada 320/768 px. Ini bukan review visual setiap halaman CMS.
+- Build produksi termasuk TypeScript serta lint lulus. Peringatan Vite mengenai native config loader dan inlineDynamicImports yang sudah ada tetap terlihat; tidak diatasi melalui perubahan konfigurasi di luar scope.
+- Satu suite frontend penuh pada source final lulus **860/860 tes**, tanpa failure atau pending/skip, melalui `npm.cmd test -- --maxWorkers=1 --reporter=dot --reporter=json --outputFile=test-results/cms-density-vitest.json`. Angka ini berasal dari satu laporan lengkap, bukan penjumlahan focused runs. Lima belas timeout pada run kelompok terdahulu tidak muncul kembali pada run penuh ini; tidak ada timeout dinaikkan atau assertion dihapus.
+- Review integrasi akhir secara read-only tidak menemukan regresi material pada diff produksi. Pemeriksaan akhir `git diff --check` juga lulus; Git hanya memberi pemberitahuan normalisasi CRLF.
+
+Pengujian mutasi tetap memakai API fixture. Saat verifikasi density selesai, patch belum di-commit atau di-deploy; bukti produksi pada bagian sebelumnya adalah rilis `f864a29`. Bukti rilis lanjutan dicatat terpisah di bawah.
+
+## Polish Menyeluruh CMS (2026-12-01)
+
+Polish lanjutan mempertahankan ukuran dan perilaku density di atas, kemudian merapikan hierarki teks, garis pembatas, serta alignment. Heading halaman memakai ukuran 24 px dan semibold; heading seksi, helper text, angka metrik, dan timestamp memakai treatment yang konsisten. Background field dan secondary controls mengikuti token kartu, dengan border lebih tenang melalui selector yang terbatas pada workspace admin.
+
+Sidebar mereservasi border kiri pada item aktif maupun tidak aktif agar ikon tidak bergeser saat navigasi. Shell memakai tinggi viewport dinamis, judul topbar dapat truncate, dan shadow tambahan pada topbar dihapus. Kartu metrik Dashboard sejajar, angka menggunakan tabular numerals, serta activity/system rows dapat membungkus pada ruang sempit. Tabel konten mempertahankan scroll keyboard dan aksi tanpa wrap, dengan heading serta kolom aksi dirapikan.
+
+Inbox membungkus subject dan URL panjang tanpa overflow, dengan status badge dan body text konsisten. Kolom jumlah Calls pada API Keys rata kanan; status Registrations desktop mengikuti treatment pill mobile. Form password mengelompokkan label dengan input masing-masing dan mempertahankan jarak 4 px. Payload, handler, role gates, pending guards, konfirmasi, ekspor, serta alur draft/publish tidak diubah.
+
+Bukti pemeriksaan sebelum gate rilis:
+
+- Focused suite shell, Dashboard, dan komponen CMS lulus **43/43** pada `frontend/test-results/cms-polish-vitest.json`.
+- Diagnostic geometri kandidat pada tujuh pengukuran mempertahankan overflow luar/main 0 px, canvas 16/24 px, kartu 16 px, kontrol 44 px, baris konten 52,5 px, dan toolbar editor 215 px pada lebar 320 px. Posisi ikon sidebar dan keseragaman tinggi kartu juga diperiksa.
+- Diagnostic API Keys dan Account lulus **8/8 pemeriksaan** pada lebar 1440/390 px dan tema terang/gelap, termasuk alignment angka, nilai Calls yang utuh, serta jarak label-input 4 px. Fixture menolak request selain GET; tidak ada perubahan backend produksi.
+- Delapan screenshot core/operasional diperiksa langsung. Cakupan ini bukan review visual setiap halaman CMS.
+- Review source akhir tidak menemukan regresi aplikasi material. Review menemukan scope dan urutan selector navigasi mobile pada tes baru yang perlu diperbaiki: tes menargetkan drawer yang sedang digunakan dan membukanya kembali sebelum memeriksa link aktif. Assertion alignment dan aksesibilitas tetap dipertahankan.
+
+Gate rilis polish:
+
+- Satu suite frontend penuh pada source kandidat lulus **860/860**, tanpa failure atau pending, melalui `npm.cmd test -- --maxWorkers=1 --reporter=dot --reporter=json --outputFile=test-results/cms-polish-release-vitest.json`. Tiga kegagalan pada focused run sebelumnya tidak muncul pada run penuh ini; timeout dan assertion unit tidak diubah.
+- Run browser polish awal mencatat **82 passed, 4 failed, 2 skipped**. Keempat kegagalan berada pada tes Dashboard mobile yang memakai selector navigasi ganda. Setelah scope dan urutan drawer diperbaiki, tes Dashboard diulang pada keempat profil dan kedua bahasa: **8/8 passed**, tanpa failure, skip, atau flaky. Ini adalah focused rerun, bukan klaim satu full run 88 tes baru. Laporan awal dan retest disimpan terpisah pada `E:\Temp\kilo\tnl-cms-polish-results.json` dan `E:\Temp\kilo\tnl-cms-polish-release-browser-results.json`.
+- Lint, build produksi termasuk TypeScript, serta pemeriksaan patch staged lulus. Artifact hasil build ini dipertahankan untuk deployment tanpa rebuild. Warning Vite native config loader existing tetap dicatat; konfigurasi tidak diubah untuk menyembunyikannya.
+- Preflight Tailscale memastikan keempat node sehat; API app/edge melaporkan database dan rate limiter terhubung. Pemeriksaan log backend sepuluh menit terakhir tidak menemukan error. Preflight tidak menggantikan pemeriksaan pascadeploy.

@@ -397,6 +397,7 @@ export function FormFieldsBuilder({
                                              <AdminActionMenu
                                                  label={t("adminRowActions").replace("{name}", field.label || t("adminBuilderUntitledQuestion").replace("{number}", String(idx + 1)))}
                                                  testId={`${testId}-question-actions-${idx}`}
+                                                 iconOnly
                                                  items={[
                                                      {
                                                          id: `${testId}-question-dup-${idx}`,

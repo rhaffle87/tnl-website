@@ -65,6 +65,32 @@ for (const locale of ["en", "id"] as const) {
 
         await page.goto("admin/content/posts");
         await expect(page.getByTestId("content-row-live-49")).toBeAttached();
+        const viewport = page.viewportSize()!;
+        const canvas = page.getByTestId("admin-content-canvas");
+        const canvasPadding = await canvas.evaluate((element) => {
+            const style = getComputedStyle(element);
+            return { top: Number.parseFloat(style.paddingTop), right: Number.parseFloat(style.paddingRight), bottom: Number.parseFloat(style.paddingBottom), left: Number.parseFloat(style.paddingLeft) };
+        });
+        const expectedCanvasPadding = viewport.width < 1024 ? 16 : 24;
+        expect(canvasPadding, "admin content canvas padding").toEqual({ top: expectedCanvasPadding, right: expectedCanvasPadding, bottom: expectedCanvasPadding, left: expectedCanvasPadding });
+
+        const contentCard = page.locator("[data-admin-card]").filter({ has: page.getByTestId("content-table") });
+        const card = contentCard.first();
+        const cardPadding = await card.evaluate((element) => {
+            const style = getComputedStyle(element);
+            return { top: Number.parseFloat(style.paddingTop), right: Number.parseFloat(style.paddingRight), bottom: Number.parseFloat(style.paddingBottom), left: Number.parseFloat(style.paddingLeft) };
+        });
+        expect(cardPadding, "content card padding").toEqual({ top: 16, right: 16, bottom: 16, left: 16 });
+
+        const singleLineRow = await page.getByTestId("content-row-live-49").boundingBox();
+        expect(singleLineRow, "single-line content row").not.toBeNull();
+        expect(singleLineRow!.height, "single-line content row height").toBeLessThanOrEqual(60);
+        const rowActions = page.getByTestId("content-actions-live-49");
+        const rowActionsBox = await rowActions.boundingBox();
+        expect(rowActionsBox, "content row overflow action").not.toBeNull();
+        expect(rowActionsBox!.width, "content row overflow action width").toBeLessThanOrEqual(48);
+        expect((await rowActions.getAttribute("aria-label"))?.trim(), "content row overflow action accessible name").toBeTruthy();
+
         await expect(page.getByTestId("content-tab-all")).toHaveText(`${copy.all} (52)`);
         await expect(page.getByTestId("content-tab-published")).toHaveText(copy.published);
         await expect(page.getByTestId("content-count")).toHaveText(`50 ${copy.of} 52`);
@@ -213,7 +239,7 @@ for (const locale of ["en", "id"] as const) {
             id: "cms-fixture-editor", name: "CMS browser fixture", email: "cms@example.test", role: "editor", divisions: [],
         } }));
         const item = {
-            id: "editor-fixture", title: "Saved event draft", title_id: "Draf acara tersimpan",
+            id: "editor-fixture", title: "Saved event draft for the laboratory programme with a long descriptive title ".repeat(4).trim(), title_id: "Draf acara tersimpan",
             status: "draft", live_status: "published", has_draft: true, type: "training", modules: [],
         };
         const payloads: Record<string, unknown>[] = [];
@@ -236,6 +262,13 @@ for (const locale of ["en", "id"] as const) {
         await page.goto("admin/content/events/editor-fixture");
         const title = page.getByTestId("content-field-title");
         await expect(title).toHaveValue(item.title);
+        for (const width of [320, 768, 1200]) {
+            await page.setViewportSize({ width, height: 700 });
+            const toolbar = await page.getByTestId("content-editor-bar").boundingBox();
+            expect(toolbar!.height, "long-title editor toolbar height").toBeLessThanOrEqual(240);
+            expect(await page.getByTestId("admin-main-scroll").evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+        }
+        await page.setViewportSize(originalViewport);
         const state = page.getByTestId("content-save-status");
         const publication = page.getByTestId("content-publication-summary");
         await expect(page.getByTestId("content-editor-status")).toHaveText(copy.published);

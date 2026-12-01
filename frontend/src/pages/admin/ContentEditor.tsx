@@ -170,10 +170,10 @@ function SectionCard({
     testId?: string;
 }) {
     return (
-        <section className="rounded-xl border border-[var(--tnl-border)] bg-[var(--card)] p-5 sm:p-6 shadow-xs" data-testid={testId}>
+        <section className="rounded-xl border border-[var(--tnl-border)] bg-[var(--card)] p-4 shadow-xs" data-testid={testId}>
             <header className="mb-4 border-b pb-3" style={{ borderColor: "var(--tnl-border)" }}>
-                <h2 className="text-base font-semibold text-[var(--tnl-heading)]">{title}</h2>
-                {description ? <p className="mt-1 text-xs text-[var(--tnl-body)]">{description}</p> : null}
+                <h2 className="text-balance text-base font-semibold text-[var(--tnl-heading)]">{title}</h2>
+                {description ? <p className="mt-1 text-pretty text-xs leading-5 text-[var(--tnl-muted)]">{description}</p> : null}
             </header>
             <div className="space-y-4">{children}</div>
         </section>
@@ -768,7 +768,7 @@ export default function ContentEditor() {
         <div data-testid={`content-editor-${resource}`}>
             {/* Sticky action bar — Save is always reachable without scrolling. */}
             <div
-                className="sticky top-0 z-20 -mx-4 -mt-4 mb-6 border-b px-4 py-3 sm:-mx-6 sm:-mt-6 sm:px-6 lg:-mx-8 lg:-mt-8 lg:px-8"
+                className="sticky top-0 z-20 -mx-4 -mt-4 mb-4 border-b px-4 py-3 lg:-mx-6 lg:-mt-6 lg:px-6"
                 style={{
                     borderColor: "var(--tnl-border)",
                     background: "var(--card)",
@@ -777,22 +777,23 @@ export default function ContentEditor() {
                 data-testid="content-editor-bar"
             >
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex min-w-0 flex-[1_1_18rem] flex-wrap items-start gap-2">
                         <Link
                             to={listUrl}
                             onClick={onBack}
-                            className="inline-flex items-center gap-1.5 rounded-[8px] border px-2.5 py-1.5 text-sm font-medium"
+                            className="tnl-btn tnl-btn-outline min-h-11 min-w-11 shrink-0 px-3 text-sm"
+                            aria-label={`Back to ${spec.label}`}
                             style={{ borderColor: "var(--tnl-border)", color: "var(--tnl-body)" }}
                             data-testid="content-editor-back"
                         >
                             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                            Back to {spec.label}
+                            <span className="hidden sm:inline">Back to {spec.label}</span>
                         </Link>
-                        <div className="min-w-0">
-                            <h1 className="truncate text-lg font-semibold text-[var(--tnl-heading)]" data-testid="content-editor-title">
+                        <div className="min-w-0 flex-[1_1_12rem]">
+                            <h1 className="line-clamp-2 break-words text-lg font-semibold text-[var(--tnl-heading)]" title={title} data-testid="content-editor-title">
                                 {title}
                             </h1>
-                            <div className="mt-1 flex items-center gap-2">
+                            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                                 {isNew
                                     ? <AdminStatusBadge variant="neutral" label={t("adminEditorNewItem")} testId="content-editor-status" />
                                     : <StatusPill published={publishedNow} testId="content-editor-status" />}
@@ -805,12 +806,12 @@ export default function ContentEditor() {
                                         {t("adminEditorUnsaved")}
                                     </span>
                                 ) : null}
-                                {saveError ? <button type="button" className="min-h-10 px-2 text-sm font-medium text-[var(--tnl-danger)] underline underline-offset-4" onClick={() => saveErrorRef.current?.scrollIntoView({ block: "center" })} data-testid="content-save-error-link">{t("adminEditorViewSaveError")}</button> : null}
+                                {saveError ? <button type="button" className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-[var(--tnl-danger)] underline underline-offset-4" onClick={() => saveErrorRef.current?.scrollIntoView({ block: "center" })} data-testid="content-save-error-link">{t("adminEditorViewSaveError")}</button> : null}
                             </div>
                         </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
                         <button
                             type="button"
                             onClick={() => setPreviewOpen(true)}
@@ -869,7 +870,7 @@ export default function ContentEditor() {
                 </div>
             </div>
 
-            <div className="mb-6 space-y-2 text-sm text-[var(--tnl-body)]">
+            <div className="mb-4 space-y-2 text-sm text-[var(--tnl-body)]">
                 <p role="status" aria-atomic="true" aria-busy={saveMutation.isPending || restoreRevision.isPending} data-testid="content-save-status">
                     {saveError ? t("adminEditorSaveFailed") : dirty ? t("adminEditorUnsavedServer") : isNew ? t("adminEditorNotSavedServer") : saveResult === "publish" && publishedNow ? t("adminEditorPublishedResult") : saveResult === "unpublish" && !publishedNow ? t("adminEditorUnpublishedResult") : t("adminEditorSavedServer")}
                 </p>
@@ -947,9 +948,9 @@ export default function ContentEditor() {
                 </div>
             ) : null}
 
-            <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start">
+            <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-4 items-start">
                 {/* Left: grouped content cards */}
-                <div className="space-y-6">
+                <div className="space-y-4">
                     {buckets.basic.length ? (
                         <SectionCard
                             title="Basic Details"
@@ -1049,7 +1050,7 @@ export default function ContentEditor() {
                     ) : null}
 
                     {!isNew && routeId ? (
-                        <div className="tnl-card p-5" data-testid="content-revisions-panel">
+                        <div className="tnl-card p-4" data-testid="content-revisions-panel">
                             <button
                                 type="button"
                                 onClick={() => setRevisionsOpen((v) => !v)}

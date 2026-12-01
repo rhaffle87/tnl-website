@@ -48,17 +48,18 @@ export function AdminCard({
     return (
         <div
             className={cn(
-                "rounded-xl border border-[var(--tnl-border)] bg-[var(--card)] p-5 sm:p-6 shadow-xs",
+                "min-w-0 rounded-xl border border-[var(--tnl-border)] bg-[var(--card)] p-4 shadow-xs",
                 className,
             )}
             data-testid={testId}
+            data-admin-card=""
         >
             {children}
         </div>
     );
 }
 
-/** Compact 13px section label with optional description / hint lines. */
+/** Compact section heading with optional description, hint, and actions. */
 export function AdminSectionHeader({
     title,
     description,
@@ -77,9 +78,9 @@ export function AdminSectionHeader({
     return (
         <div className={cn("flex flex-wrap items-start justify-between gap-3", className)} data-testid={testId}>
             <div className="min-w-0">
-                <h2 className="text-[13px] font-semibold text-[var(--tnl-heading)]">{title}</h2>
-                {description ? <p className="mt-1 text-xs text-[var(--tnl-body)]">{description}</p> : null}
-                {hint ? <p className="mt-1 text-xs text-[var(--tnl-tan-text)]">{hint}</p> : null}
+                <h2 className="text-balance text-sm font-semibold leading-6 text-[var(--tnl-heading)]">{title}</h2>
+                {description ? <p className="mt-1 text-pretty text-xs leading-5 text-[var(--tnl-muted)]">{description}</p> : null}
+                {hint ? <p className="mt-1 text-pretty text-xs leading-5 text-[var(--tnl-tan-text)]">{hint}</p> : null}
             </div>
             {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
         </div>
@@ -101,12 +102,12 @@ export function AdminPageHeader({
     className?: string;
 }) {
     return (
-        <div className={cn("mb-6 flex min-w-0 flex-col gap-4 xl:flex-row xl:items-start xl:justify-between", className)} data-testid={testId}>
-            <div className="min-w-0 xl:max-w-2xl">
-                <h1 className="tnl-h3 text-[26px]">{title}</h1>
-                {description ? <p className="mt-1.5 max-w-2xl text-sm text-[var(--tnl-body)]">{description}</p> : null}
+        <div className={cn("mb-4 flex min-w-0 flex-wrap items-start justify-between gap-3", className)} data-testid={testId}>
+            <div className="min-w-0 flex-[1_1_16rem]">
+                <h1 className="text-balance text-2xl font-semibold leading-tight text-[var(--tnl-heading)]">{title}</h1>
+                {description ? <p className="mt-1 max-w-2xl text-pretty text-sm leading-6 text-[var(--tnl-muted)]">{description}</p> : null}
             </div>
-            {actions ? <div className="flex min-w-0 flex-wrap items-center gap-2 xl:ml-auto xl:justify-end [&_.tnl-btn]:h-11 [&_.tnl-btn]:min-h-11 [&_.tnl-btn]:rounded-[var(--tnl-radius-button)] [&_.tnl-btn]:px-3 [&_.tnl-btn]:text-sm">{actions}</div> : null}
+            {actions ? <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2 [&_.tnl-btn]:h-11 [&_.tnl-btn]:min-h-11 [&_.tnl-btn]:rounded-[var(--tnl-radius-button)] [&_.tnl-btn]:px-3 [&_.tnl-btn]:text-sm">{actions}</div> : null}
         </div>
     );
 }

@@ -95,11 +95,15 @@ export function AccountSecurity() {
             <button type="button" className="tnl-btn tnl-btn-outline" onClick={() => setCodes([])}>{t("adminSecurityCodesDismiss")}</button>
         </div> : null}
         <form onSubmit={(e) => void changePassword(e)} className="mt-6 space-y-3 border-t border-[var(--tnl-border)] pt-4" aria-label={t("adminSecurityChangePassword")}>
-            <label htmlFor="change-current-password" className="block text-sm">{t("adminSecurityPassword")}</label>
-            <input id="change-current-password" name="current_password" type="password" className="tnl-field" autoComplete="current-password" required />
-            <label htmlFor="change-new-password" className="block text-sm">{t("adminSecurityNewPassword")}</label>
-            <input id="change-new-password" name="password" type="password" className="tnl-field" autoComplete="new-password" minLength={8} required />
-            {isEnabled ? <><label htmlFor="change-password-code" className="block text-sm">{t("adminSecurityCode")}</label><input id="change-password-code" name="code" className="tnl-field" autoComplete="one-time-code" required /></> : null}
+            <div>
+                <label htmlFor="change-current-password" className="mb-1 block text-sm">{t("adminSecurityPassword")}</label>
+                <input id="change-current-password" name="current_password" type="password" className="tnl-field" autoComplete="current-password" required />
+            </div>
+            <div>
+                <label htmlFor="change-new-password" className="mb-1 block text-sm">{t("adminSecurityNewPassword")}</label>
+                <input id="change-new-password" name="password" type="password" className="tnl-field" autoComplete="new-password" minLength={8} required />
+            </div>
+            {isEnabled ? <div><label htmlFor="change-password-code" className="mb-1 block text-sm">{t("adminSecurityCode")}</label><input id="change-password-code" name="code" className="tnl-field" autoComplete="one-time-code" required /></div> : null}
             <button type="submit" className="tnl-btn tnl-btn-outline" disabled={busy}>{t("adminSecurityChangePassword")}</button>
         </form>
         {error ? <p className="mt-3 text-sm text-[var(--tnl-danger)]" role="alert">{error}</p> : null}

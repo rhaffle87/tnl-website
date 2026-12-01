@@ -1,6 +1,36 @@
 /* Admin-only editorial styles. Imported by pages/admin/AdminUI.tsx so these
    rules stay out of the public CSS bundle. */
 
+@layer components {
+  /* Keep public-site CTA sizing out of the editing workspace. */
+  .tnl-admin-workspace .tnl-btn {
+    min-block-size: 2.75rem;
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .tnl-admin-workspace .tnl-btn-outline {
+    border-color: var(--tnl-border);
+    background-color: var(--card);
+  }
+
+  .tnl-admin-workspace .tnl-btn-outline:hover:not(:disabled):not([aria-disabled="true"]) {
+    border-color: var(--tnl-link);
+    background-color: var(--tnl-surface-2);
+  }
+
+  .tnl-admin-workspace :is(.tnl-field, .tnl-input) {
+    background-color: var(--card);
+  }
+
+  .tnl-admin-workspace :is(input, select):is(.tnl-field, .tnl-input) {
+    block-size: 2.75rem;
+    min-block-size: 2.75rem;
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+  }
+}
+
 /* 9. TNL Admin Custom Sidebar Scrollbar */
 .tnl-admin-sidebar-scroll {
   scrollbar-width: thin;

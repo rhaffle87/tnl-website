@@ -179,6 +179,7 @@ export function MediaLibrary() {
                                 <AdminActionMenu
                                     label={t("adminRowActions").replace("{name}", asset.filename)}
                                     testId={`media-actions-${asset.id}`}
+                                    iconOnly
                                     items={[
                                         {
                                             id: `media-copy-${asset.id}`,
