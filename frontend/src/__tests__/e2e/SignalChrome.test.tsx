@@ -126,22 +126,22 @@ describe("Signal Editorial chrome", () => {
     renderWithProviders(<SiteHeader />);
     const brand = screen.getByTestId("header-logo-link");
     expect(brand).toHaveTextContent("Signal Research Studio");
-    expect(brand).toHaveAccessibleName("Signal Research Studio");
+    expect(brand).toHaveAccessibleName("Signal Research StudioElectrical Engineering · ITS");
     expect(brand.querySelector(".signal-brand-title-compact")).toHaveTextContent("SRS · ITS");
     expect(brand.querySelector(".signal-brand-title-compact")).toHaveAttribute("aria-hidden", "true");
     await userEvent.click(screen.getByTestId("language-toggle-button"));
     expect(brand).toHaveTextContent("Studio Riset Sinyal");
-    expect(brand).toHaveAccessibleName("Studio Riset Sinyal");
+    expect(brand).toHaveAccessibleName("Studio Riset SinyalDepartemen Teknik Elektro · ITS");
   });
 
   it("keeps the full fallback brand accessible alongside its compact mobile label", async () => {
     renderWithProviders(<SiteHeader />);
     const brand = screen.getByTestId("header-logo-link");
-    expect(brand).toHaveAccessibleName("Telecommunication Network Laboratory");
+    expect(brand).toHaveAccessibleName("Telecommunication Network LaboratoryElectrical Engineering · ITS");
     expect(brand.querySelector(".signal-brand-title-full")).toHaveTextContent("Telecommunication Network Laboratory");
     expect(brand.querySelector(".signal-brand-title-compact")).toHaveTextContent("TNL · ITS");
     await userEvent.click(screen.getByTestId("language-toggle-button"));
-    expect(brand).toHaveAccessibleName("Laboratorium Jaringan Telekomunikasi");
+    expect(brand).toHaveAccessibleName("Laboratorium Jaringan TelekomunikasiDepartemen Teknik Elektro · ITS");
   });
 
   it("uses and persists the shared theme preference used by the CMS", async () => {
