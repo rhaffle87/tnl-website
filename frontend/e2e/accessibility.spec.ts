@@ -84,6 +84,7 @@ for (const locale of ["en", "id"] as const) {
             id: "latest", slug: "latest-workshop", title: "Latest workshop", title_id: "Workshop terbaru",
             description: "Details for the latest event.", description_id: "Informasi acara terbaru.",
             status: "published", created_at: "2026-12-01T03:00:00", reg_status: "upcoming",
+            is_full: false, closed_reason: "", registration_closed: false, waitlist_open: false,
         };
         let events = [
             { ...event, id: "old", slug: "open-house-tnl", title: "Old event", created_at: "2026-11-01T03:00:00" },
@@ -117,9 +118,15 @@ for (const locale of ["en", "id"] as const) {
         else await page.getByTestId("announcement-dismiss-button").click();
         await expect(popup).toBeHidden();
         expect(await page.evaluate(() => localStorage.getItem("tnl-announcement-7-event-latest"))).toBe("dismissed");
-        events = [{ ...event, id: "next", slug: "next-workshop", title: "Next workshop", title_id: "Workshop berikutnya", created_at: "2026-12-02T03:00:00" }];
+        events = [{ ...event, id: "next", slug: "next-workshop", title: "Next workshop", title_id: "Workshop berikutnya", created_at: "2026-12-02T03:00:00", reg_status: "full", is_full: true, closed_reason: "full", registration_closed: true, waitlist_open: true }];
         await page.reload();
         await expect(popup.getByRole("heading")).toHaveText(locale === "en" ? "Next workshop" : "Workshop berikutnya");
         await expect(cta).toHaveAttribute("href", "/activity/events/next-workshop");
+        await expect(popup.getByRole("link", { name: locale === "en" ? "Join Waitlist" : "Daftar Tunggu", exact: true })).toBeVisible();
+        await page.screenshot({ path: testInfo.outputPath("latest-event-waitlist.png") });
+        await cta.click();
+        await expect(page).toHaveURL(/\/activity\/events\/next-workshop$/);
+        await expect(popup).toBeHidden();
+        expect(await page.evaluate(() => localStorage.getItem("tnl-announcement-7-event-next"))).toBe("dismissed");
     });
 }

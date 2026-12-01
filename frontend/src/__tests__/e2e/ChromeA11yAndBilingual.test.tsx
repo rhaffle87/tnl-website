@@ -93,7 +93,7 @@ describe("chrome a11y and bilingual strings", () => {
     settingsData = settings({ enabled: true, title: "Open House", version: 12, url: "/activity?tab=events" });
     eventsData = [{
       id: "e1", slug: "open-house-tnl", title: "Open House", type: "event",
-      description: "", description_id: "", status: "published", reg_status: "full",
+      description: "", description_id: "", status: "published", reg_status: "full", waitlist_open: false,
       poster_urls: [], documentation: [], capacity: 0, price: 0,
       modules: [], contacts: [], form_fields: [], needs_review: false, issues: [],
       created_at: "", updated_at: "", version: 1,

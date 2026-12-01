@@ -750,10 +750,13 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
         : undefined);
     // A registration CTA is only meaningful when its selected event can accept
     // registrations or waitlist entries.
-    const closedRegistration = registrationTarget && (!selectedEvent || getRegistrationState(selectedEvent).closed || getRegistrationState(selectedEvent).full);
+    const registration = selectedEvent ? getRegistrationState(selectedEvent) : undefined;
+    const closedRegistration = registrationTarget && (!registration || registration.closed);
     const ctaLabel =
         (!automatic && pick(locale, announcement.cta_label, announcement.cta_label_id)) ||
-        (!registrationTarget || closedRegistration ? t("read_more") : t("register_now"));
+        (!registrationTarget || closedRegistration ? t("read_more") : registration?.waitlist
+            ? (locale === "id" ? "Daftar Tunggu" : "Join Waitlist")
+            : t("register_now"));
     const title = latestEvent ? pick(locale, latestEvent.title, latestEvent.title_id) : pick(locale, announcement.title, announcement.title_id);
     const body = latestEvent ? pick(locale, latestEvent.description, latestEvent.description_id) : pick(locale, announcement.body, announcement.body_id);
 
@@ -809,6 +812,7 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
                     </button>
                     <Link
                         to={ctaTarget}
+                        onClick={dismiss}
                         viewTransition
                         className="tnl-btn tnl-btn-primary inline-flex w-full items-center justify-center gap-1.5 sm:w-auto"
                         data-testid="announcement-cta-button"

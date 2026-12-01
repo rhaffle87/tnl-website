@@ -181,7 +181,26 @@ describe("latest event popup", () => {
   });
 
   it.each(["upcoming", "full", "closed", "past"] as const)("uses a neutral link when registration is %s", (reg_status) => {
-    vi.mocked(useEvents).mockReturnValue({ data: [eventFixture({ reg_status })] } as never);
+    vi.mocked(useEvents).mockReturnValue({ data: [eventFixture({ reg_status, waitlist_open: false })] } as never);
+    showPopup({ enabled: true, source: "latest_event", version: 3 });
+    expect(screen.getByTestId("announcement-cta-button")).toHaveTextContent("Read more");
+  });
+
+  it.each([
+    ["latest_event", "en"], ["latest_event", "id"], ["manual", "en"], ["manual", "id"],
+  ] as const)("shows the %s waitlist action in %s when a full event accepts entries", (source, locale) => {
+    vi.mocked(useEvents).mockReturnValue({ data: [eventFixture({
+      reg_status: "full", is_full: true, closed_reason: "full", registration_closed: true, waitlist_open: true,
+    })] } as never);
+    showPopup({ enabled: true, source, title: "Event notice", url: "/activity/events/new-event", version: 3 }, locale);
+    const cta = screen.getByRole("link", { name: locale === "id" ? "Daftar Tunggu" : "Join Waitlist" });
+    expect(cta).toHaveAttribute("href", "/activity/events/new-event");
+  });
+
+  it.each(["closed", "deadline"] as const)("keeps the waitlist CTA neutral when explicitly closed by %s", (closed_reason) => {
+    vi.mocked(useEvents).mockReturnValue({ data: [eventFixture({
+      reg_status: "full", is_full: true, closed_reason, registration_closed: true, waitlist_open: true,
+    })] } as never);
     showPopup({ enabled: true, source: "latest_event", version: 3 });
     expect(screen.getByTestId("announcement-cta-button")).toHaveTextContent("Read more");
   });
@@ -209,6 +228,13 @@ describe("latest event popup", () => {
     localStorage.setItem("tnl-announcement-3", "dismissed");
     showPopup({ enabled: true, source: "latest_event", version: 3 });
     expect(screen.getByTestId("announcement-popup")).toBeInTheDocument();
+  });
+
+  it.each(["latest_event", "manual"] as const)("dismisses the %s notice when its CTA is followed", (source) => {
+    showPopup({ enabled: true, source, title: "Event notice", url: "/activity/events/new-event", version: 3 });
+    fireEvent.click(screen.getByTestId("announcement-cta-button"));
+    expect(screen.queryByTestId("announcement-popup")).not.toBeInTheDocument();
+    expect(localStorage.getItem(`tnl-announcement-3${source === "latest_event" ? "-event-new" : ""}`)).toBe("dismissed");
   });
 
   it("switches to a newly fetched event and clears the shell state when no event remains", () => {
