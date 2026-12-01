@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Camera, Check, Download, ImageOff, Loader2, Search, Trash2 } from "lucide-react";
+import { BookOpen, Camera, Check, Download, ImageOff, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
 import { apiDelete, apiGet, apiPost } from "@/lib/api/api";
@@ -10,6 +10,7 @@ import { AdminCard, AdminPageHeader, AdminStatusBadge, AdminSwitch, adminError }
 import { Spinner } from "@/components/site/Primitives";
 import type { CrossrefHit, CrossrefSearch, ImportResult, LabPhotoSlot, LabPhotoSlots, MediaAsset } from "@/lib/types/types";
 import { MediaPickerModal } from "@/components/admin/media/MediaPickerModal";
+import { AdminActionMenu } from "@/components/admin/AdminActions";
 
 // Small local form primitives: AdminUI exports a value/onChange Field, these wrap arbitrary
 // controls (file inputs, numeric boxes) so the labels stay consistent with the rest of the CMS.
@@ -122,7 +123,7 @@ function SlotCard({ slot, onChanged }: { slot: LabPhotoSlot; onChanged: () => vo
                         <button
                             type="button"
                             onClick={() => setPickerOpen(true)}
-                            className="tnl-btn tnl-btn-outline mt-2 h-10 min-h-[40px] w-full text-sm"
+                            className="tnl-btn tnl-btn-outline mt-2 h-11 min-h-11 w-full text-sm"
                             data-testid={`lab-photo-library-${slot.id}`}
                         >
                             {selectedMedia ? selectedMedia.filename : t("adminMediaBrowseLibrary")}
@@ -134,7 +135,7 @@ function SlotCard({ slot, onChanged }: { slot: LabPhotoSlot; onChanged: () => vo
                         value={alt}
                         onChange={(e) => setAlt(e.target.value)}
                         placeholder={t("adminPagesPhotoPlaceholder")}
-                        className="tnl-field h-10 min-h-[40px] text-sm"
+                        className="tnl-field h-11 min-h-11 text-sm"
                         data-testid={`lab-photo-alt-${slot.id}`}
                     />
                 </Labelled>
@@ -143,23 +144,24 @@ function SlotCard({ slot, onChanged }: { slot: LabPhotoSlot; onChanged: () => vo
                         type="button"
                         onClick={() => void upload()}
                         disabled={busy}
-                        className="tnl-btn tnl-btn-primary h-10 min-h-[40px] text-sm disabled:opacity-60"
+                        className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm disabled:opacity-60"
                         data-testid={`lab-photo-upload-${slot.id}`}
                     >
                         {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Camera className="h-4 w-4" aria-hidden="true" />}
                         {t("adminReplace")}
                     </button>
-                    {slot.has_photo ? (
-                        <button
-                            type="button"
-                            onClick={() => clear.mutate()}
-                            className="rounded-lg border px-3 py-2 text-sm text-[var(--tnl-body)] hover:bg-[var(--tnl-surface-2)]"
-                            aria-label={`${t("adminClear")} ${slot.label}`}
-                            data-testid={`lab-photo-clear-${slot.id}`}
-                        >
-                            <Trash2 className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                    ) : null}
+                    {slot.has_photo ? <AdminActionMenu
+                        label={t("adminRowActions").replace("{name}", slot.label)}
+                        testId={`lab-photo-actions-${slot.id}`}
+                        items={[{
+                            id: `lab-photo-clear-${slot.id}`,
+                            label: t("adminClear"),
+                            testId: `lab-photo-clear-${slot.id}`,
+                            danger: true,
+                            confirm: { confirmLabel: t("adminConfirm"), question: `${t("adminClear")} ${slot.label}?` },
+                            onSelect: () => clear.mutateAsync(),
+                        }]}
+                    /> : null}
                 </div>
             </div>
             <MediaPickerModal
@@ -302,7 +304,7 @@ export function PublicationImportPage() {
                         value={author}
                         onChange={(e) => setAuthor(e.target.value)}
                         placeholder="Achmad Affandi"
-                        className="tnl-field h-10 min-h-[40px] text-sm"
+                        className="tnl-field h-11 min-h-11 text-sm"
                         data-testid="import-author-input"
                     />
                 </Labelled>
@@ -311,7 +313,7 @@ export function PublicationImportPage() {
                         value={q}
                         onChange={(e) => setQ(e.target.value)}
                         placeholder={t("adminPagesKeywordPlaceholder")}
-                        className="tnl-field h-10 min-h-[40px] text-sm"
+                        className="tnl-field h-11 min-h-11 text-sm"
                         data-testid="import-query-input"
                     />
                 </Labelled>
@@ -320,7 +322,7 @@ export function PublicationImportPage() {
                         value={yearFrom}
                         onChange={(e) => setYearFrom(e.target.value)}
                         inputMode="numeric"
-                        className="tnl-field h-10 min-h-[40px] text-sm"
+                        className="tnl-field h-11 min-h-11 text-sm"
                         data-testid="import-year-input"
                     />
                 </Labelled>
@@ -328,7 +330,7 @@ export function PublicationImportPage() {
                     type="button"
                     onClick={() => search.mutate()}
                     disabled={search.isPending}
-                    className="tnl-btn tnl-btn-primary h-10 min-h-[40px] text-sm disabled:opacity-60"
+                    className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm disabled:opacity-60"
                     data-testid="import-search-button"
                 >
                     {search.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Search className="h-4 w-4" aria-hidden="true" />}
@@ -346,7 +348,7 @@ export function PublicationImportPage() {
                             type="button"
                             onClick={() => doImport.mutate()}
                             disabled={!selectedCount || doImport.isPending}
-                            className="tnl-btn tnl-btn-primary h-10 min-h-[40px] text-sm disabled:opacity-50"
+                            className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm disabled:opacity-50"
                             data-testid="import-selected-button"
                         >
                             {doImport.isPending ? (

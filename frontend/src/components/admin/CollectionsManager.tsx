@@ -5,6 +5,7 @@ import { useMe } from "@/lib/api/hooks";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
 import { JsonValueField } from "@/components/admin/JsonValueField";
 import { AdminErrorBanner, AdminPageHeader, AdminSelect, ConfirmButton, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminActionMenu } from "@/components/admin/AdminActions";
 
 interface CollectionField { key: string; label: string; type: string; required?: boolean; options?: string[] }
 interface Collection { id: string; key: string; name: string; fields: CollectionField[]; template?: string }
@@ -33,7 +34,7 @@ export function CollectionsManager() {
     const { data, error: listError, refetch } = useQuery({ queryKey: ["admin", "collections"], queryFn: () => apiGet<{ items: Collection[] }>("/admin/collections"), retry: false });
     const definition = data?.items.find((entry) => entry.key === selected);
     const { data: itemData, error: itemError, refetch: refetchItems } = useQuery({ queryKey: ["admin", "collection-items", selected, offset], queryFn: () => apiGet<{ items: CollectionItem[]; total: number }>(`/admin/collections/${encodeURIComponent(selected)}/items?limit=50&offset=${offset}`), enabled: Boolean(selected), retry: false });
-    const act = async (fn: () => Promise<unknown>) => {
+    const act = async (fn: () => Promise<unknown>, keepConfirmationOpen = false) => {
         if (busy) return;
         setBusy(true); setError("");
         try {
@@ -41,7 +42,10 @@ export function CollectionsManager() {
             await qc.invalidateQueries({ queryKey: ["admin", "collections"] });
             await qc.invalidateQueries({ queryKey: ["admin", "collection-items"] });
             void qc.invalidateQueries({ queryKey: ["public", "collections"] });
-        } catch (err) { setError(adminError(err, t("adminCollectionError"))); }
+        } catch (err) {
+            setError(adminError(err, t("adminCollectionError")));
+            if (keepConfirmationOpen) throw err;
+        }
         finally { setBusy(false); }
     };
     const editDefinition = (entry?: Collection) => {
@@ -88,15 +92,38 @@ export function CollectionsManager() {
             {canEdit ? <button type="button" className="tnl-btn tnl-btn-outline mt-3" onClick={() => editItem()}>{t("adminCollectionNewItem")}</button> : null}
             {itemError ? <AdminErrorBanner message={adminError(itemError, t("adminCollectionError"))} onRetry={() => void refetchItems()} /> : null}
             <ul className="mt-3 space-y-3">{itemData?.items.map((item) => <li key={item.id} className="space-y-2 border-t border-[var(--tnl-border)] pt-3">
-                <p className="text-sm">{typeof item.values[definition.fields[0]?.key] === "string" ? item.values[definition.fields[0]?.key] as string : item.id} · {item.status}{item.has_draft ? ` · ${t("adminDraft")}` : ""}</p>
-                {canEdit ? <div className="flex flex-wrap gap-2">
-                    <button type="button" className="tnl-btn tnl-btn-outline" onClick={() => editItem(item)}>{t("adminEdit")}</button>
-                    {canPublish ? <>
-                        <button type="button" className="tnl-btn tnl-btn-outline" disabled={busy} onClick={() => void act(() => apiPatch(`/admin/collections/${selected}/items/${item.id}`, { status: "published" }))}>{t("adminPublish")}</button>
-                        {item.live_status === "published" || item.status === "published" ? <button type="button" className="tnl-btn tnl-btn-outline" disabled={busy} onClick={() => void act(() => apiPatch(`/admin/collections/${selected}/items/${item.id}`, { status: "draft" }))}>{t("adminUnpublish")}</button> : null}
-                    </> : null}
-                    <ConfirmButton label={t("adminDelete")} question={t("adminPagesRemoveQuestion")} confirmLabel={t("adminConfirm")} onConfirm={() => void act(() => apiDelete(`/admin/collections/${selected}/items/${item.id}`))} testId={`collection-item-delete-${item.id}`} />
-                </div> : null}
+                 <p className="text-sm">{typeof item.values[definition.fields[0]?.key] === "string" ? item.values[definition.fields[0]?.key] as string : item.id} · {item.status}{item.has_draft ? ` · ${t("adminDraft")}` : ""}</p>
+                 {canEdit ? <div className="flex flex-wrap gap-2">
+                     <button type="button" className="tnl-btn tnl-btn-outline" onClick={() => editItem(item)}>{t("adminEdit")}</button>
+                      <AdminActionMenu
+                          label={t("adminRowActions").replace("{name}", typeof item.values[definition.fields[0]?.key] === "string" ? item.values[definition.fields[0]?.key] as string : item.id)}
+                          testId={`collection-item-actions-${item.id}`}
+                          items={[
+                              ...(canPublish ? [{
+                                  id: "publish",
+                                  label: t("adminPublish"),
+                                  disabled: busy,
+                                  onSelect: () => act(() => apiPatch(`/admin/collections/${selected}/items/${item.id}`, { status: "published" })),
+                                  testId: `collection-item-publish-${item.id}`,
+                              }, ...(item.live_status === "published" || item.status === "published" ? [{
+                                  id: "unpublish",
+                                  label: t("adminUnpublish"),
+                                  disabled: busy,
+                                  onSelect: () => act(() => apiPatch(`/admin/collections/${selected}/items/${item.id}`, { status: "draft" })),
+                                  testId: `collection-item-unpublish-${item.id}`,
+                              }] : [])] : []),
+                             {
+                                 id: "delete",
+                                 label: t("adminDelete"),
+                                 danger: true,
+                                 separatorBefore: true,
+                                 confirm: { question: t("adminPagesRemoveQuestion"), confirmLabel: t("adminConfirm") },
+                                  onSelect: () => act(() => apiDelete(`/admin/collections/${selected}/items/${item.id}`), true),
+                                 testId: `collection-item-delete-${item.id}`,
+                             },
+                         ]}
+                      />
+                 </div> : null}
             </li>)}</ul>
             {offset > 0 || (itemData?.total ?? 0) > 50 ? <div className="mt-3 flex items-center gap-3">
                 <button type="button" className="tnl-btn tnl-btn-outline" disabled={offset === 0} onClick={() => { setOffset((old) => Math.max(0, old - 50)); setShowItem(false); }}>{t("adminPrevious")}</button>

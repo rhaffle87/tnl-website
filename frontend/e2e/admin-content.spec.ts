@@ -79,6 +79,16 @@ for (const locale of ["en", "id"] as const) {
         await expect(page.getByTestId("content-status-staged")).toHaveText(copy.published);
         await expect(page.getByTestId("content-draft-staged")).toHaveText(copy.saved);
         await expect(page.getByTestId("content-count")).toHaveAttribute("role", "status");
+        await expect(page.getByTestId("content-export-button")).toHaveAttribute("href", "/api/admin/content/posts/export/csv");
+        for (const id of ["content-tab-draft", "content-edit-staged", "content-actions-staged", "content-thumb-staged"]) {
+            const box = await page.getByTestId(id).boundingBox();
+            expect(box, id).not.toBeNull();
+            expect(box!.height, id).toBeGreaterThanOrEqual(44);
+            expect(box!.width, id).toBeGreaterThanOrEqual(44);
+        }
+        const selectionTarget = await page.getByTestId("content-select-staged").locator("..").boundingBox();
+        expect(selectionTarget!.height).toBeGreaterThanOrEqual(44);
+        expect(selectionTarget!.width).toBeGreaterThanOrEqual(44);
 
         const result = await new AxeBuilder({ page })
             .include('[data-testid="content-manager-posts"]')
@@ -94,9 +104,12 @@ for (const locale of ["en", "id"] as const) {
         expect(iconBox!.y + iconBox!.height).toBeLessThanOrEqual(inputBox!.y + inputBox!.height);
         await page.screenshot({ path: testInfo.outputPath("cms-drafts.png") });
 
+        await page.getByTestId("content-actions-staged").click();
         await page.getByTestId("content-toggle-publish-staged").click();
         await expect(page.getByTestId("content-status-staged")).toHaveText(copy.draft);
+        await page.getByTestId("content-actions-staged").click();
         await expect(page.getByTestId("content-toggle-publish-staged")).toBeEnabled();
+        await page.keyboard.press("Escape");
         await expect(page.getByTestId("content-draft-staged")).toHaveCount(0);
         await expect(page.getByTestId("content-tab-draft")).toHaveText(`${copy.draft} (2)`);
 
@@ -112,6 +125,7 @@ for (const locale of ["en", "id"] as const) {
 
         await page.getByTestId("content-select-live-0").check();
         await page.getByTestId("content-select-live-1").check();
+        await page.getByTestId("bulk-actions-menu").click();
         await page.getByTestId("bulk-delete-button").click();
         await page.getByTestId("bulk-delete-button-confirm").click();
         await expect(page.getByTestId("content-count")).toHaveText(`50 ${copy.of} 50`);
@@ -120,6 +134,7 @@ for (const locale of ["en", "id"] as const) {
         await expect(page.getByTestId("content-row-staged")).toHaveCount(1);
         await expect(page.getByTestId("content-bulk-bar")).toHaveCount(0);
 
+        await page.getByTestId("content-actions-unpublished").click();
         await page.getByTestId("content-delete-unpublished").click();
         await page.getByTestId("content-delete-unpublished-confirm").click();
         await expect(page.getByTestId("content-count")).toHaveText(`49 ${copy.of} 49`);
@@ -129,6 +144,7 @@ for (const locale of ["en", "id"] as const) {
         await page.getByTestId("content-tab-published").click();
         await expect(page.getByTestId("content-count")).toHaveText(`48 ${copy.of} 48`);
         await page.getByTestId("content-select-live-2").check();
+        await page.getByTestId("content-actions-live-2").click();
         await page.getByTestId("content-toggle-publish-live-2").click();
         await expect(page.getByTestId("content-count")).toHaveText(`47 ${copy.of} 47`);
         await expect(page.getByTestId("content-row-live-2")).toHaveCount(0);
@@ -158,12 +174,16 @@ test("CMS boolean publication status keeps a saved member draft separate from th
     await page.goto("admin/content/members");
     await expect(page.getByTestId("content-status-member")).toHaveText("Published");
     await expect(page.getByTestId("content-draft-member")).toHaveText("Draft saved");
+    await page.getByTestId("content-actions-member").click();
     await page.getByTestId("content-toggle-publish-member").click();
     await expect(page.getByTestId("content-status-member")).toHaveText("Draft");
+    await page.getByTestId("content-actions-member").click();
     await expect(page.getByTestId("content-toggle-publish-member")).toBeEnabled();
     await page.getByTestId("content-toggle-publish-member").click();
     await expect(page.getByTestId("content-status-member")).toHaveText("Published");
+    await page.getByTestId("content-actions-member").click();
     await expect(page.getByTestId("content-toggle-publish-member")).toBeEnabled();
+    await page.keyboard.press("Escape");
     expect(payloads).toEqual([{ published: false }, { published: true }]);
     expect(member.status).toBe("active");
     await expect(page.getByTestId("content-draft-member")).toHaveCount(0);
@@ -224,7 +244,9 @@ for (const locale of ["en", "id"] as const) {
         await page.clock.install();
         await title.fill("First local edit");
         await expect(state).toHaveText(copy.unsaved);
+        await page.getByTestId("content-editor-more-actions").click();
         await expect(page.getByTestId("content-publish-saved-button")).toBeDisabled();
+        await page.keyboard.press("Escape");
         await page.clock.fastForward(5100);
         await expect(page.getByTestId("content-autosave-indicator")).toHaveText(copy.browser);
         await expect(page.getByTestId("content-autosave-indicator")).toBeVisible();
@@ -268,16 +290,20 @@ for (const locale of ["en", "id"] as const) {
         await expect(title).toBeFocused();
         await expect(state).toHaveText(copy.unsaved);
         await expect(publication).toHaveText(copy.staged);
+        await page.getByTestId("content-editor-more-actions").click();
         await expect(page.getByTestId("content-publish-saved-button")).toBeDisabled();
+        await page.keyboard.press("Escape");
         await page.getByTestId("content-save-button").click();
         await expect(state).toHaveText(copy.saved);
         await expect(page.getByTestId("content-save-error")).toHaveCount(0);
         await expect(page.getByTestId("content-autosave-indicator")).toHaveCount(0);
         expect(payloads[1]).toMatchObject({ title: "Submitted draft", save_as_draft: true });
         expect(payloads[2]).toMatchObject({ title: "Typed while saving", save_as_draft: true });
+        await page.getByTestId("content-editor-more-actions").click();
         await page.getByTestId("content-publish-saved-button").click();
         await expect(publication).toHaveText(copy.live);
         expect(payloads[3]).toEqual({ status: "published" });
+        await page.getByTestId("content-editor-more-actions").click();
         await page.getByTestId("content-unpublish-button").click();
         await expect(page.getByTestId("content-editor-status")).toHaveText(copy.draft);
         expect(payloads[4]).toEqual({ status: "draft" });

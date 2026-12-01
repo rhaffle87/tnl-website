@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import { Upload } from "lucide-react";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { AdminErrorBanner, AdminPageHeader, AdminSectionHeader, AdminSelect, ConfirmButton, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminActionMenu } from "@/components/admin/AdminActions";
+import { AdminErrorBanner, AdminPageHeader, AdminSectionHeader, AdminSelect, Panel, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
 import type { MediaAsset } from "@/lib/types/types";
 
@@ -91,14 +92,14 @@ export function MediaLibrary() {
                     <input type="file" className="tnl-field pt-3" onChange={(e) => setFile(e.target.files?.[0] ?? null)} aria-label={t("adminMediaLibChooseFile")} data-testid="media-file-input" />
                     <input className="tnl-field" placeholder={t("adminMediaLibWhatShows")} value={alt} onChange={(e) => setAlt(e.target.value)} aria-label={t("adminAltText")} data-testid="media-alt-input" />
                     <input className="tnl-field" placeholder={t("adminMediaLibFolderPlaceholder")} value={folder} onChange={(e) => setFolder(e.target.value)} aria-label={t("adminFolder")} data-testid="media-folder-input" />
-                    <button type="button" onClick={upload} className="tnl-btn tnl-btn-primary" data-testid="media-upload-button">
+                    <button type="button" onClick={upload} className="tnl-btn tnl-btn-primary h-11 min-h-11" data-testid="media-upload-button">
                         <Upload className="h-4 w-4" aria-hidden="true" />
                         {t("adminUpload")}
                     </button>
                 </div>
                 <div className="mt-4 grid gap-3 lg:grid-cols-[1fr_auto]">
                     <input className="tnl-field" placeholder={t("adminMediaLibYoutubePlaceholder")} value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} aria-label="YouTube link" data-testid="media-video-input" />
-                    <button type="button" onClick={() => addVideo.mutate()} className="tnl-btn tnl-btn-outline" disabled={!videoUrl.trim()} data-testid="media-video-add-button">
+                    <button type="button" onClick={() => addVideo.mutate()} className="tnl-btn tnl-btn-outline h-11 min-h-11" disabled={!videoUrl.trim()} data-testid="media-video-add-button">
                         {t("adminMediaLibAddVideo")}
                     </button>
                 </div>
@@ -118,6 +119,7 @@ export function MediaLibrary() {
                     data-testid="media-search-input"
                 />
                 <AdminSelect
+                    className="h-11 min-h-11"
                     value={filterFolder}
                     onChange={(e) => {
                         setFilterFolder(e.target.value);
@@ -158,7 +160,7 @@ export function MediaLibrary() {
                                 {t("adminMediaLibUsedIn").replace("{count}", String(asset.used_in ?? 0))}
                             </p>
                             <input
-                                className="tnl-field mt-2 h-10 min-h-[40px] text-sm"
+                                className="tnl-field mt-2 h-11 min-h-11 text-sm"
                                 defaultValue={asset.alt}
                                 onBlur={(e) => {
                                     if (e.target.value !== asset.alt) {
@@ -174,24 +176,33 @@ export function MediaLibrary() {
                                 data-testid={`media-alt-${asset.id}`}
                             />
                             <div className="mt-3 flex flex-wrap items-center gap-2">
-                                <button
-                                    type="button"
-                                    onClick={async () => {
-                                        try {
-                                            await navigator.clipboard.writeText(asset.url);
-                                            toast.success(t("adminMediaLibLinkCopied"));
-                                        } catch {
-                                            toast.error(t("adminMediaLibLinkCopyError"));
-                                        }
-                                    }}
-                                    aria-label={t("adminMediaLibCopyAria").replace("{name}", asset.filename)}
-                                    className="rounded-[6px] border px-3 py-1.5 text-xs font-medium"
-                                    style={{ borderColor: "var(--tnl-border)" }}
-                                    data-testid={`media-copy-${asset.id}`}
-                                >
-                                    {t("adminMediaLibCopyLink")}
-                                </button>
-                                <ConfirmButton label={t("adminDelete")} confirmLabel={t("adminMediaLibDeleteConfirm")} question={t("adminMediaLibDeleteQuestion")} onConfirm={() => remove.mutate(asset.id)} testId={`media-delete-${asset.id}`} />
+                                <AdminActionMenu
+                                    label={t("adminRowActions").replace("{name}", asset.filename)}
+                                    testId={`media-actions-${asset.id}`}
+                                    items={[
+                                        {
+                                            id: `media-copy-${asset.id}`,
+                                            label: t("adminMediaLibCopyLink"),
+                                            testId: `media-copy-${asset.id}`,
+                                            onSelect: async () => {
+                                                try {
+                                                    await navigator.clipboard.writeText(asset.url);
+                                                    toast.success(t("adminMediaLibLinkCopied"));
+                                                } catch {
+                                                    toast.error(t("adminMediaLibLinkCopyError"));
+                                                }
+                                            },
+                                        },
+                                        {
+                                            id: `media-delete-${asset.id}`,
+                                            label: t("adminDelete"),
+                                            testId: `media-delete-${asset.id}`,
+                                            danger: true,
+                                            confirm: { confirmLabel: t("adminMediaLibDeleteConfirm"), question: t("adminMediaLibDeleteQuestion") },
+                                            onSelect: () => remove.mutateAsync(asset.id),
+                                        },
+                                    ]}
+                                />
                             </div>
                         </Panel>
                     ))}
@@ -203,10 +214,10 @@ export function MediaLibrary() {
                         {offset + 1}-{Math.min(offset + items.length, total)} / {total}
                     </span>
                     <div className="flex gap-2">
-                        <button type="button" className="tnl-btn tnl-btn-outline min-h-[40px] text-xs" disabled={offset === 0} onClick={() => setOffset((value) => Math.max(0, value - limit))}>
+                        <button type="button" className="tnl-btn tnl-btn-outline h-11 min-h-11 text-xs" disabled={offset === 0} onClick={() => setOffset((value) => Math.max(0, value - limit))}>
                             Previous
                         </button>
-                        <button type="button" className="tnl-btn tnl-btn-outline min-h-[40px] text-xs" disabled={offset + limit >= total} onClick={() => setOffset((value) => value + limit)}>
+                        <button type="button" className="tnl-btn tnl-btn-outline h-11 min-h-11 text-xs" disabled={offset + limit >= total} onClick={() => setOffset((value) => value + limit)}>
                             Next
                         </button>
                     </div>

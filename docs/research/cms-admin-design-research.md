@@ -186,3 +186,54 @@ Verifikasi rilis menggunakan source yang sama dengan build produksi dan dua perb
 - Snapshot rollback: CT 103 `/opt/tnl/.deploy-rollback/20261130-220604` dan CT 102 `/etc/nginx/.deploy-rollback/20261130-220604`. Worktree rilis dipertahankan untuk penelusuran artifact.
 
 Batas verifikasi tetap berlaku: alur tulis CMS diuji dengan API fixture, bukan dengan mengubah konten produksi. Pengujian pengguna dan pembaca layar nyata belum dilakukan. Bukti pengujian ulang untuk dua perbaikan sinkronisasi tes dicatat pada bagian pra-rilis; tidak diklaim sebagai satu rerun suite lengkap yang bersih.
+
+## Audit Konsistensi CMS (2026-12-01)
+
+Rilis berikutnya menyatukan kontrol yang sudah ada, tanpa mengubah backend, dependensi, kontrak payload, maupun kebijakan izin. Header mengikuti pola judul kiri dan maksimal tiga aksi utama; tindakan sekunder memakai menu bersama. Target interaksi GSM adalah 44 x 44 CSS px, dengan fokus keyboard, status pending, pemisah tindakan destruktif, dan konfirmasi yang dapat dicoba ulang. Angka tersebut merupakan standar produk, bukan klaim bahwa WCAG AA selalu mewajibkan 44 px.
+
+Empat area utama:
+
+- Dashboard: Create, Quick Actions, dan Collections memakai header serta menu bersama, dengan jarak KPI yang dipertahankan.
+- Tema: field warna inti dan pendukung memakai pola swatch/kapsul nilai seragam; border mempunyai checkerboard dan opacity 0-100%. Alpha, input parsial, dan teks invalid tidak diganti diam-diam. Header memuat Reset, Save draft outline, dan Publish primary.
+- Registrations: tiga kontrol header, ekspor Excel/CSV di menu Export, maintenance di More, status Live/Pause terpisah, KPI selebar kontainer, serta QR dan satu overflow per baris/kartu. Tindakan mutasi tetap mengikuti feature/role gates yang ada.
+- Komponen bersama: menu, switch/select, konfirmasi, media picker/crop, dan repeater memakai target serta pola keyboard yang konsisten. String baru terdaftar dalam kamus EN/ID.
+
+### Tabel Hasil Audit CMS
+
+| Halaman/komponen | Temuan dan penanganan |
+| --- | --- |
+| Dashboard dan panduan pengelola | Shortcut dikonsolidasikan tanpa menghilangkan tujuan; panduan dan metrik yang sudah sesuai dipertahankan. |
+| Colours & theme | Kontrol warna reusable, opacity border, reset terkonfirmasi, write lock, dan perlindungan edit saat respons save/publish lama selesai. |
+| Registrations | Header, KPI, ekspor, Live/Pause, menu desktop/mobile, konfirmasi reject/withdraw/anonymize/delete/retention; URL dan payload tetap. |
+| Daftar konten | Edit dan overflow, bulk delete terkonfirmasi, ekspor CSV native untuk seluruh resource, serta target tab/checkbox/thumbnail 44 px; pagination/cache/rollback tetap. |
+| Editor konten | Preview, Save primary, dan More; Cancel/status publish berada di menu, sedangkan status save/error/retry dan browser recovery tetap terlihat. |
+| Page builder dan revisions | Preview anchor native, block Settings dan overflow, restore revision terkonfirmasi; URL preview dan payload block dipertahankan. |
+| Collections | Publish/unpublish/delete dikonsolidasikan dengan konfirmasi dan error retry; kebijakan izin existing tidak diubah. |
+| Reusable blocks | Pola contextual dan konfirmasi yang sudah sesuai dipertahankan; mewarisi perbaikan kontrol bersama. |
+| Users | Role tetap inline; division/invitation/account actions dalam overflow. Dialog memilih Cancel terlebih dahulu. |
+| API keys | Revoke/purge berada di overflow terkonfirmasi; status memakai select bersama. |
+| Media library | Copy link dan Delete dalam overflow, dengan konfirmasi delete. |
+| Lab photos/consent | Clear photo dipindahkan ke overflow terkonfirmasi; izin dan endpoint tetap. |
+| Inbox | Ukuran kontrol diseragamkan; Archive yang reversibel tidak diberi konfirmasi tambahan. |
+| Settings | Retention menggunakan number input; pengeditan nilai dan media mewarisi kontrol bersama. |
+| Account, security, privacy jobs, activity log | Bagian yang sudah sesuai dipertahankan; tidak direkonstruksi hanya untuk menambah perubahan. |
+| Sidebar, topbar, login, invite, recovery, outbox, divisions | Target navigasi, toggle password/tema, disclosure, dan pilihan divisi diperbesar; label baru dilokalkan. |
+| Inline/gallery media dan picker | Replace/upload tetap terlihat, aksi tambahan di overflow; gallery removal dikonfirmasi, metadata dan urutan terjaga. |
+| Crop dialog | Memakai Dialog bersama dengan judul/instruksi, containment/restoration fokus, dan nested Escape; kalkulasi canvas tetap. |
+| Repeaters, form fields, JSON, tags | Header keyboard-safe, dua reorder controls dan overflow, remove terkonfirmasi, boolean switch, serta struktur list/tag yang valid. |
+
+Audit pra-rilis menemukan dan menutup tiga regresi konkret:
+
+1. Ekspor CSV sempat hilang dari resource non-Publications ketika aksi dikonsolidasikan. Anchor ekspor dikembalikan dan dua tes memeriksa URL serta ketiadaan atribut `download` tambahan.
+2. Konfirmasi menyimpan callback dari render lama sehingga penyelesaian upload di kartu lain dapat tertimpa ketika penghapusan dikonfirmasi. Menu kini mencari aksi terkini berdasarkan ID dan memblokir konfirmasi jika aksi hilang, disabled, busy, atau menu disabled. Tes memeriksa URL upload terbaru tetap tersimpan.
+3. Input RGB opaque yang baru dapat diedit ditolak validator kontras backend yang menerima hex. Request preview/save/publish menormalisasi RGB/RGBA opaque menjadi hex, sambil mempertahankan string border dan authored alpha. Tes juga memastikan respons lama tidak menimpa edit RGB baru. Fungsi kontras backend yang sebenarnya dijalankan secara terisolasi dan palet hasil normalisasi lulus sembilan pemeriksaan.
+
+Verifikasi pada source aplikasi final:
+
+- Satu eksekusi suite frontend lengkap lulus **859/859 tes**, tanpa skipped/pending/failure: `npm.cmd test -- --maxWorkers=2 --reporter=default --reporter=json --outputFile=test-results/cms-ui-release-vitest.json`. Ini hasil satu putaran bersih, bukan penjumlahan pengujian terarah.
+- Satu eksekusi browser lengkap lulus **70 skenario**, dua skenario navigasi mobile dilewati pada profil desktop, tanpa failure maupun flaky. Keempat profil desktop/mobile dan terang/gelap mencakup EN/ID, keyboard, axe, ekspor/filter, QR, konfirmasi, draft/publish, recovery, error/retry, serta geometri target kontrol. Konfigurasi sementara memakai port 5203 tanpa mengubah konfigurasi proyek atau menghentikan proses lain.
+- `npm.cmd run lint`, `npm.cmd run typecheck`, build produksi, dan pemeriksaan whitespace lulus. Backend, deployment scripts, `package.json`, dan lockfile tidak berubah.
+- Delapan screenshot fixture diperiksa langsung: Dashboard/menu, warna pendukung, Registrations/menu, daftar konten mobile, dan kondisi error editor; meliputi EN/ID, terang/gelap, dan desktop/mobile. Pemeriksaan ini bukan review visual setiap halaman CMS.
+- Audit dependensi tidak menemukan high/critical; empat moderate transitif existing pada rantai build PWA tetap dicatat tanpa upgrade paksa.
+
+Batas audit: suite mutasi CMS memakai fixture, bukan mutasi data produksi. Kebijakan izin/route existing, format tanggal/copy lama, serta beberapa perbaikan upload/secret-copy yang tidak diperkenalkan diff ini tidak diperluas menjadi proyek baru. Warna inti translucent tetap tunduk pada penolakan validator backend; nilai mentah dan alpha tidak diratakan diam-diam. Bukti deployment dicatat terpisah setelah selesai.

@@ -268,7 +268,7 @@ export default function AdminLayout() {
             {/* Zone 1: Pinned Brand Header */}
             <div className="shrink-0 border-b border-white/10 px-4 py-3.5 bg-[var(--gsm-obsidian)]">
                 <div className="flex items-center justify-between">
-                    <Link to="/admin" className="flex items-center gap-2.5" data-testid="admin-logo-link" onClick={() => setMobileOpen(false)}>
+                    <Link to="/admin" className="flex min-h-11 min-w-0 items-center gap-2.5" data-testid="admin-logo-link" onClick={() => setMobileOpen(false)}>
                         <TnlLogo variant="light" className="h-8 w-8 shrink-0" />
                         <div>
                             <span className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--tnl-inverse-muted)]">
@@ -283,7 +283,7 @@ export default function AdminLayout() {
                         <button
                             type="button"
                             onClick={toggleTheme}
-                            className="rounded-md p-1.5 text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-white/60 transition-colors hover:bg-white/10 hover:text-white"
                             aria-label={isDark ? t("adminLightMode") : t("adminDarkMode")}
                             title={isDark ? t("adminLightMode") : t("adminDarkMode")}
                             data-testid="admin-theme-toggle-button"
@@ -294,8 +294,8 @@ export default function AdminLayout() {
                             <button
                                 type="button"
                                 onClick={() => setMobileOpen(false)}
-                                className="rounded-md p-1.5 text-white/60 hover:bg-white/10 hover:text-white lg:hidden"
-                                aria-label="Close navigation"
+                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-white/60 hover:bg-white/10 hover:text-white lg:hidden"
+                                aria-label={t("adminCloseNavigation")}
                                 data-testid="admin-mobile-drawer-close"
                             >
                                 <X className="h-4 w-4" />
@@ -311,17 +311,17 @@ export default function AdminLayout() {
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Search menu…"
-                        className="h-8 w-full rounded-md border border-[var(--tnl-inverse-border)] bg-[var(--tnl-inverse-foreground)]/[0.06] pl-8 pr-7 text-xs text-[var(--tnl-inverse-foreground)] placeholder:text-[var(--tnl-inverse-muted)] transition-colors focus:border-[var(--gsm-emerald)] focus:bg-[var(--tnl-inverse-foreground)]/[0.1] focus:outline-none"
-                        aria-label="Search navigation menu"
+                        placeholder={t("adminNavSearchPlaceholder")}
+                        className="h-11 w-full rounded-md border border-[var(--tnl-inverse-border)] bg-[var(--tnl-inverse-foreground)]/[0.06] pl-8 pr-11 text-xs text-[var(--tnl-inverse-foreground)] placeholder:text-[var(--tnl-inverse-muted)] transition-colors focus:border-[var(--gsm-emerald)] focus:bg-[var(--tnl-inverse-foreground)]/[0.1] focus:outline-none"
+                        aria-label={t("adminNavSearch")}
                         data-testid="admin-nav-search"
                     />
                     {searchQuery ? (
                         <button
                             type="button"
                             onClick={() => setSearchQuery("")}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 text-white/40 hover:text-white"
-                            aria-label="Clear search"
+                            className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-white/60 hover:text-white"
+                            aria-label={t("adminClearSearch")}
                             data-testid="admin-nav-search-clear"
                         >
                             <X className="h-3.5 w-3.5" />
@@ -336,11 +336,11 @@ export default function AdminLayout() {
                 data-testid="admin-sidebar-scroll"
                 data-lenis-prevent
                 className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-3 space-y-4 tnl-admin-sidebar-scroll"
-                aria-label="Admin navigation"
+                aria-label={t("adminNavigation")}
             >
                 {filteredGroups.length === 0 ? (
                     <div className="px-2 py-4 text-center text-xs text-white/40" data-testid="admin-nav-no-results">
-                        No menu items found.
+                        {t("adminMenuNoResults")}
                     </div>
                 ) : (
                     filteredGroups.map((group) => {
@@ -357,7 +357,7 @@ export default function AdminLayout() {
                                     <button
                                         type="button"
                                         onClick={() => toggleGroup(group.id)}
-                                        className="group flex w-full items-center justify-between rounded px-2 py-1 text-left transition-colors hover:bg-white/[0.04]"
+                                        className="group flex min-h-11 w-full items-center justify-between rounded-md px-2 py-2 text-left transition-colors hover:bg-white/[0.04]"
                                         aria-expanded={!isCollapsed}
                                         data-testid={`admin-nav-group-toggle-${group.id}`}
                                     >
@@ -386,7 +386,7 @@ export default function AdminLayout() {
                                                     onClick={() => setMobileOpen(false)}
                                                     data-active={active}
                                                     aria-current={active ? "page" : undefined}
-                                                    className={`flex items-center gap-2.5 rounded-[7px] px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                                                    className={`flex min-h-11 items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium transition-colors ${
                                                         active
                                                             ? "bg-[var(--gsm-primary)] text-white shadow-sm font-semibold border-l-2 border-[var(--gsm-emerald)]"
                                                             : "text-white/70 hover:bg-white/[0.06] hover:text-white"
@@ -412,7 +412,7 @@ export default function AdminLayout() {
                     <Link
                         to="/admin/account"
                         onClick={() => setMobileOpen(false)}
-                        className="min-w-0 flex-1 rounded px-1 py-0.5 transition-colors hover:bg-white/[0.06]"
+                        className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-md px-1 py-1 transition-colors hover:bg-white/[0.06]"
                         title={t("adminSecurityTitle")}
                         data-testid="admin-account-link"
                     >
@@ -427,7 +427,7 @@ export default function AdminLayout() {
                     <button
                         type="button"
                         onClick={signOut}
-                        className="rounded p-1.5 text-white/60 hover:bg-white/10 hover:text-white transition-colors"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-white/60 hover:bg-white/10 hover:text-white transition-colors"
                         title={t("adminSignOut")}
                         aria-label={t("adminSignOut")}
                         data-testid="admin-sign-out-button"
@@ -456,7 +456,7 @@ export default function AdminLayout() {
 
             {/* Mobile Responsive Off-Canvas Drawer */}
             {mobileOpen && (
-                <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Admin navigation" data-testid="admin-mobile-drawer">
+                <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label={t("adminNavigation")} data-testid="admin-mobile-drawer">
                     {/* Dark Backdrop */}
                     <div
                         className="fixed inset-0 bg-black/60 backdrop-blur-[2px] transition-opacity"
@@ -487,8 +487,8 @@ export default function AdminLayout() {
                             ref={menuToggleRef}
                             type="button"
                             onClick={() => setMobileOpen(true)}
-                            className="rounded-md p-1.5 text-[var(--tnl-body)] hover:bg-[var(--tnl-surface)] hover:text-[var(--tnl-heading)] lg:hidden border border-[var(--tnl-border)]"
-                            aria-label="Open sidebar navigation"
+                             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--tnl-body)] hover:bg-[var(--tnl-surface)] hover:text-[var(--tnl-heading)] lg:hidden border border-[var(--tnl-border)]"
+                             aria-label={t("adminOpenNavigation")}
                             data-testid="admin-mobile-menu-toggle"
                         >
                             <Menu className="h-4 w-4" />
@@ -499,9 +499,9 @@ export default function AdminLayout() {
                                 <button
                                     type="button"
                                     onClick={() => (location.key === "default" ? navigate("/admin") : navigate(-1))}
-                                    className="-ml-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--tnl-border)] text-[var(--tnl-body)] transition-colors hover:border-[var(--tnl-link)] hover:bg-[var(--tnl-surface)] hover:text-[var(--tnl-heading)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-link)]"
-                                    aria-label="Back to previous page"
-                                    title="Back"
+                                    className="-ml-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-[var(--tnl-border)] text-[var(--tnl-body)] transition-colors hover:border-[var(--tnl-link)] hover:bg-[var(--tnl-surface)] hover:text-[var(--tnl-heading)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-link)]"
+                                    aria-label={t("adminBackPrevious")}
+                                    title={t("adminBack")}
                                     data-testid="admin-back"
                                 >
                                     <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -522,17 +522,17 @@ export default function AdminLayout() {
                             to="/"
                             target="_blank"
                             rel="noreferrer"
-                            className="hidden sm:inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--tnl-border)] bg-[var(--card)] px-2.5 py-1 text-xs font-medium text-[var(--tnl-heading)] hover:border-[var(--tnl-link)] hover:text-[var(--tnl-link)] transition-colors shadow-2xs"
+                            className="hidden min-h-11 sm:inline-flex items-center gap-1.5 rounded-[var(--tnl-radius-button)] border border-[var(--tnl-border)] bg-[var(--card)] px-3 text-sm font-medium text-[var(--tnl-heading)] hover:border-[var(--tnl-link)] hover:text-[var(--tnl-link)] transition-colors shadow-2xs"
                             data-testid="admin-view-site-link"
                         >
-                            <span>Live site</span>
+                            <span>{t("adminLiveSite")}</span>
                             <ArrowUpRight className="h-3 w-3" />
                         </Link>
                         <button
                             type="button"
                             onClick={signOut}
-                            className="inline-flex sm:hidden rounded p-1.5 text-[var(--tnl-body)] hover:text-[var(--tnl-danger)] transition-colors"
-                            aria-label="Sign out"
+                            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--tnl-body)] hover:text-[var(--tnl-danger)] transition-colors sm:hidden"
+                            aria-label={t("adminSignOut")}
                             data-testid="admin-mobile-sign-out"
                         >
                             <LogOut className="h-4 w-4" />

@@ -16,6 +16,7 @@ import { ArrowLeft, Eye, History, Monitor, Save, Smartphone } from "lucide-react
 import { apiGet, apiPost, apiPatch } from "@/lib/api/api";
 import { useMe } from "@/lib/api/hooks";
 import { AdminErrorBanner, AdminSelect, AdminStatusBadge, AdminSwitch, ConfirmButton, IssueList, StatusPill, adminError, issuesFromError } from "@/pages/admin/AdminUI";
+import { AdminActionMenu } from "@/components/admin/AdminActions";
 import { Spinner } from "@/components/site/Primitives";
 import { InlineMediaField, MultiMediaField } from "@/components/admin/media";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
@@ -804,6 +805,7 @@ export default function ContentEditor() {
                                         {t("adminEditorUnsaved")}
                                     </span>
                                 ) : null}
+                                {saveError ? <button type="button" className="min-h-10 px-2 text-sm font-medium text-[var(--tnl-danger)] underline underline-offset-4" onClick={() => saveErrorRef.current?.scrollIntoView({ block: "center" })} data-testid="content-save-error-link">{t("adminEditorViewSaveError")}</button> : null}
                             </div>
                         </div>
                     </div>
@@ -812,26 +814,18 @@ export default function ContentEditor() {
                         <button
                             type="button"
                             onClick={() => setPreviewOpen(true)}
-                            className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-sm"
+                            className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm"
                             data-testid="content-preview-button"
                         >
                             <Eye className="h-4 w-4" aria-hidden="true" />
-                            Preview
-                        </button>
-                        <button
-                            type="button"
-                            onClick={onCancel}
-                            className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-sm"
-                            data-testid="content-cancel-button"
-                        >
-                            Cancel
+                            {t("adminPagesPreview")}
                         </button>
                         <button
                             type="button"
                             onClick={submit}
                             disabled={saveMutation.isPending || restoreRevision.isPending}
                             aria-busy={saveMutation.isPending && statusAction === "save"}
-                            className="tnl-btn tnl-btn-primary h-10 min-h-[40px] text-sm"
+                            className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm"
                             data-testid="content-save-button"
                         >
                             <Save className="h-4 w-4" aria-hidden="true" />
@@ -843,9 +837,34 @@ export default function ContentEditor() {
                                         : t("adminEditorCreateDraft")
                                     : publishedNow ? t("adminDraftSave") : willPublish ? t("adminEditorSavePublish") : t("adminEditorSaveChanges")}
                         </button>
-                        {saveError ? <button type="button" className="min-h-10 px-2 text-sm font-medium text-[var(--tnl-danger)] underline underline-offset-4" onClick={() => saveErrorRef.current?.scrollIntoView({ block: "center" })} data-testid="content-save-error-link">{t("adminEditorViewSaveError")}</button> : null}
-                        {!isNew && (row?.has_draft || publishedNow) && ["editor", "super_admin"].includes(me?.role ?? "") ? <button type="button" className="tnl-btn tnl-btn-primary h-10 min-h-[40px] text-sm" disabled={dirty || saveMutation.isPending || restoreRevision.isPending} aria-busy={statusAction === "publish"} onClick={() => publishSaved(true)} data-testid="content-publish-saved-button">{statusAction === "publish" ? t("adminEditorPublishing") : t("adminDraftPublish")}</button> : null}
-                        {!isNew && publishedNow && ["editor", "super_admin"].includes(me?.role ?? "") ? <button type="button" className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-sm" disabled={dirty || saveMutation.isPending || restoreRevision.isPending} aria-busy={statusAction === "unpublish"} onClick={() => publishSaved(false)} data-testid="content-unpublish-button">{statusAction === "unpublish" ? t("adminEditorUnpublishing") : t("adminUnpublish")}</button> : null}
+                        <AdminActionMenu
+                            label={t("adminMoreActions")}
+                            testId="content-editor-more-actions"
+                            items={[
+                                {
+                                    id: "cancel",
+                                    label: t("adminCancel"),
+                                    onSelect: onCancel,
+                                    testId: "content-cancel-button",
+                                },
+                                ...(!isNew && (row?.has_draft || publishedNow) && ["editor", "super_admin"].includes(me?.role ?? "") ? [{
+                                    id: "publish",
+                                    label: statusAction === "publish" ? t("adminEditorPublishing") : t("adminDraftPublish"),
+                                    busy: saveMutation.isPending && statusAction === "publish",
+                                    disabled: dirty || saveMutation.isPending || restoreRevision.isPending,
+                                    onSelect: () => publishSaved(true),
+                                    testId: "content-publish-saved-button",
+                                }] : []),
+                                ...(!isNew && publishedNow && ["editor", "super_admin"].includes(me?.role ?? "") ? [{
+                                    id: "unpublish",
+                                    label: statusAction === "unpublish" ? t("adminEditorUnpublishing") : t("adminUnpublish"),
+                                    busy: saveMutation.isPending && statusAction === "unpublish",
+                                    disabled: dirty || saveMutation.isPending || restoreRevision.isPending,
+                                    onSelect: () => publishSaved(false),
+                                    testId: "content-unpublish-button",
+                                }] : []),
+                            ]}
+                        />
                     </div>
                 </div>
             </div>

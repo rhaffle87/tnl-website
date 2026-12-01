@@ -367,7 +367,7 @@ export function MediaPickerModal({
                             <button
                                 type="button"
                                 onClick={() => setActiveTab("library")}
-                                className={`px-3 py-1.5 text-xs font-semibold rounded-md whitespace-nowrap transition-colors ${
+                                className={`h-11 min-h-11 px-3 text-xs font-semibold rounded-md whitespace-nowrap transition-colors ${
                                     activeTab === "library"
                                         ? "bg-[var(--tnl-surface)] text-[var(--tnl-heading)] shadow-xs"
                                         : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
@@ -379,7 +379,7 @@ export function MediaPickerModal({
                             <button
                                 type="button"
                                 onClick={() => setActiveTab("upload")}
-                                className={`px-3 py-1.5 text-xs font-semibold rounded-md whitespace-nowrap transition-colors ${
+                                className={`h-11 min-h-11 px-3 text-xs font-semibold rounded-md whitespace-nowrap transition-colors ${
                                     activeTab === "upload"
                                         ? "bg-[var(--tnl-surface)] text-[var(--tnl-heading)] shadow-xs"
                                         : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
@@ -395,7 +395,7 @@ export function MediaPickerModal({
                             onClick={() => onOpenChange(false)}
                             aria-label={t("adminMediaClosePicker")}
                             title={t("adminMediaClose")}
-                            className="h-9 w-9 shrink-0 flex items-center justify-center rounded-lg border border-[var(--tnl-border)] text-[var(--tnl-body)] hover:text-[var(--tnl-heading)] hover:bg-[var(--tnl-surface-2)] transition-colors"
+                            className="h-11 min-h-11 w-11 min-w-11 shrink-0 flex items-center justify-center rounded-lg border border-[var(--tnl-border)] text-[var(--tnl-body)] hover:text-[var(--tnl-heading)] hover:bg-[var(--tnl-surface-2)] transition-colors"
                             data-testid="media-picker-close"
                         >
                             <X className="h-4 w-4" />
@@ -419,7 +419,7 @@ export function MediaPickerModal({
                                         aria-label={t("adminSearch")}
                                         value={searchQuery}
                                         onChange={(e) => setSearchQuery(e.target.value)}
-                                        className="tnl-field pl-8 h-9 text-sm w-full"
+                                        className="tnl-field pl-8 pr-12 h-11 min-h-11 text-sm w-full"
                                         data-testid="media-picker-search"
                                     />
                                     {searchQuery && (
@@ -427,7 +427,7 @@ export function MediaPickerModal({
                                             type="button"
                                             onClick={() => setSearchQuery("")}
                                             aria-label={t("adminMediaClearSearch")}
-                                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
+                                            className="absolute right-0 top-1/2 -translate-y-1/2 h-11 min-h-11 w-11 min-w-11 flex items-center justify-center text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
                                         >
                                             <X className="h-3.5 w-3.5" />
                                         </button>
@@ -469,7 +469,7 @@ export function MediaPickerModal({
                                     type="button"
                                     onClick={() => void refetch()}
                                     disabled={isRefetching}
-                                    className="h-9 w-9 flex items-center justify-center rounded-lg border border-[var(--tnl-border)] text-[var(--tnl-body)] hover:text-[var(--tnl-heading)] hover:bg-[var(--tnl-surface-2)] transition-colors"
+                                    className="h-11 min-h-11 w-11 min-w-11 flex items-center justify-center rounded-lg border border-[var(--tnl-border)] text-[var(--tnl-body)] hover:text-[var(--tnl-heading)] hover:bg-[var(--tnl-surface-2)] transition-colors"
                                     title={t("adminMediaRefreshLibrary")}
                                     aria-label={t("adminMediaRefreshLibrary")}
                                     data-testid="media-picker-refresh"
@@ -486,7 +486,7 @@ export function MediaPickerModal({
                                 {error ? (
                                     <div role="alert" data-testid="media-picker-error" className="flex flex-col items-center justify-center gap-3 p-6 text-center text-sm">
                                         <p className="font-semibold text-[var(--tnl-danger)]">{t("adminMediaLibraryLoadError")}</p>
-                                        <button type="button" onClick={() => void refetch()} className="tnl-btn tnl-btn-outline h-9 min-h-[36px] text-xs">
+                                        <button type="button" onClick={() => void refetch()} className="tnl-btn tnl-btn-outline h-11 min-h-11 px-3 text-sm">
                                             {t("adminRetry")}
                                         </button>
                                     </div>
@@ -581,7 +581,7 @@ export function MediaPickerModal({
                                             <button
                                                 type="button"
                                                 onClick={() => setOffset((current) => current + limit)}
-                                                className="tnl-btn tnl-btn-outline h-9 min-h-[36px] text-xs"
+                                                className="tnl-btn tnl-btn-outline h-11 min-h-11 px-3 text-sm"
                                                 data-testid="load-more-media"
                                             >
                                                 {t("adminLoadMore")}
@@ -669,7 +669,7 @@ export function MediaPickerModal({
                                             type="button"
                                             onClick={handleQuickSaveAlt}
                                             disabled={isSavingAlt || altDraft.trim() === focusedAsset.alt}
-                                            className="tnl-btn tnl-btn-secondary text-xs py-2 w-full disabled:opacity-40"
+                                            className="tnl-btn tnl-btn-outline h-11 min-h-11 px-3 text-sm w-full disabled:opacity-40"
                                             data-testid="media-picker-save-alt"
                                         >
                                             {isSavingAlt ? t("adminSaving") : t("adminMediaSaveAlt")}
@@ -776,7 +776,7 @@ export function MediaPickerModal({
                                     placeholder={t("adminMediaUploadAltHint")}
                                     value={uploadAlt}
                                     onChange={(e) => setUploadAlt(e.target.value)}
-                                    className="tnl-field text-xs h-9"
+                                    className="tnl-field h-11 min-h-11 text-sm"
                                     data-testid="media-picker-upload-alt"
                                 />
                             </div>
@@ -847,8 +847,9 @@ export function MediaPickerModal({
                                                 <button
                                                     type="button"
                                                     onClick={() => handleRemoveFromQueue(item.id)}
+                                                    disabled={isUploadingBatch}
                                                     aria-label={`${t("adminRemoveFromQueue")}: ${item.file.name}`}
-                                                    className="p-1 text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
+                                                    className="h-11 min-h-11 w-11 min-w-11 flex items-center justify-center rounded-md text-[var(--tnl-body)] hover:text-[var(--tnl-heading)] disabled:opacity-40"
                                                 >
                                                     <X className="h-3.5 w-3.5" />
                                                 </button>
@@ -865,7 +866,7 @@ export function MediaPickerModal({
                 {/* Narrow screens: the inspector is a collapsible panel above the footer. */}
                 {activeTab === "library" && focusedAsset ? (
                     <details className="md:hidden shrink-0 border-t border-[var(--tnl-border)] px-5 py-2">
-                        <summary className="cursor-pointer text-xs font-semibold text-[var(--tnl-heading)]">
+                        <summary className="min-h-11 cursor-pointer py-3 text-xs font-semibold text-[var(--tnl-heading)]">
                             {t("adminAssetDetails")}
                         </summary>
                         <div className="mt-2 flex gap-3">
@@ -908,7 +909,7 @@ export function MediaPickerModal({
                         <button
                             type="button"
                             onClick={() => onOpenChange(false)}
-                            className="tnl-btn tnl-btn-secondary text-xs py-2 px-4"
+                            className="tnl-btn tnl-btn-outline h-11 min-h-11 px-4 text-sm"
                             data-testid="media-picker-cancel"
                         >
                             {t("adminCancel")}
@@ -919,7 +920,7 @@ export function MediaPickerModal({
                                 type="button"
                                 onClick={handleConfirmSelection}
                                 disabled={selectedItems.length === 0}
-                                className="tnl-btn tnl-btn-primary text-xs py-2 px-5 disabled:opacity-40"
+                                className="tnl-btn tnl-btn-primary h-11 min-h-11 px-5 text-sm disabled:opacity-40"
                                 data-testid="media-picker-insert-button"
                             >
                                 {mode === "single"
@@ -931,12 +932,12 @@ export function MediaPickerModal({
                                 type="button"
                                 onClick={handleBatchUpload}
                                 disabled={isUploadingBatch || uploadQueue.length === 0}
-                                className="tnl-btn tnl-btn-primary text-xs py-2 px-5 disabled:opacity-40"
+                                className="tnl-btn tnl-btn-primary h-11 min-h-11 px-5 text-sm disabled:opacity-40"
                                 data-testid="media-picker-upload-submit"
                             >
                                 {isUploadingBatch ? (
                                     <>
-                                        <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" /> Uploading...
+                                        <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" aria-hidden="true" /> {t("adminUploading")}
                                     </>
                                 ) : (
                                     t("adminMediaUploadInsert")

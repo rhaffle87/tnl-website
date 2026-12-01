@@ -47,10 +47,15 @@ describe("admin key lifecycle UI", () => {
 
     expect(await screen.findByTestId("api-key-status-k-live")).toHaveTextContent("active");
     expect(screen.getByTestId("api-key-status-k-old")).toHaveTextContent("revoked");
-    expect(screen.getByTestId("api-key-revoke-k-live")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("api-key-actions-k-live"));
+    expect(await screen.findByTestId("api-key-revoke-k-live")).toBeInTheDocument();
     expect(screen.queryByTestId("api-key-revoke-k-old")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("api-key-purge-k-live")).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
 
-    fireEvent.click(screen.getByTestId("api-key-purge-k-old"));
+    fireEvent.click(screen.getByTestId("api-key-actions-k-old"));
+    fireEvent.click(await screen.findByTestId("api-key-purge-k-old"));
     fireEvent.click(await screen.findByTestId("api-key-purge-k-old-confirm"));
     await waitFor(() => expect(api.apiDelete).toHaveBeenCalledWith("/admin/api-keys/k-old/purge"));
   });

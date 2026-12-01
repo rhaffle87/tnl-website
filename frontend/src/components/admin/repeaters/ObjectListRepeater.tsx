@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { InlineMediaField } from "@/components/admin/media";
 import { AdminSelect, AdminSwitch } from "@/components/admin/controls";
+import { AdminActionMenu } from "@/components/admin/AdminActions";
 import { TagChipsField } from "./TagChipsField";
 import { useAdminT, type AdminStringKey } from "@/lib/i18n/admin-i18n";
 import { ADMIN_BUILDER_DEFAULT_KEYS } from "@/lib/i18n/admin-builders-strings";
@@ -280,15 +281,19 @@ export function ObjectListRepeater({
                                     }}
                                     data-testid={`${testId}-card-${itemIdx}`}
                                 >
-                                    {/* Card Header */}
-                                    <div className="flex items-center justify-between px-3.5 py-2.5 select-none bg-[var(--tnl-surface-2)] rounded-t-lg">
-                                        <div
-                                            className="flex flex-1 items-center gap-2.5 cursor-pointer"
-                                            onClick={() => toggleCollapse(itemIdx)}
-                                        >
-                                            <span className="font-mono text-xs font-bold text-[var(--tnl-tan-text)] dark:text-[var(--gsm-accent)]">
-                                                {String(itemIdx + 1).padStart(2, "0")}
-                                            </span>
+                                     {/* Card Header */}
+                                     <div className="flex items-center justify-between px-3.5 py-2.5 select-none bg-[var(--tnl-surface-2)] rounded-t-lg">
+                                         <button
+                                             type="button"
+                                             className="flex min-h-11 flex-1 items-center gap-2.5 text-left"
+                                             onClick={() => toggleCollapse(itemIdx)}
+                                             aria-expanded={!isCollapsed}
+                                             aria-controls={`${testId}-card-body-${itemIdx}`}
+                                             data-testid={`${testId}-card-toggle-${itemIdx}`}
+                                         >
+                                             <span className="font-mono text-xs font-bold text-[var(--tnl-tan-text)] dark:text-[var(--gsm-accent)]">
+                                                 {String(itemIdx + 1).padStart(2, "0")}
+                                             </span>
                                             <span className="text-xs font-semibold truncate max-w-[280px] md:max-w-[420px]" data-testid={`${testId}-card-title-${itemIdx}`}>
                                                 {titleValue}
                                             </span>
@@ -297,9 +302,9 @@ export function ObjectListRepeater({
                                                     · {subtitleValue}
                                                 </span>
                                             )}
-                                        </div>
+                                         </button>
 
-                                        <div className="flex items-center gap-1 shrink-0">
+                                         <div className="flex items-center gap-1 shrink-0">
                                             <button
                                                 type="button"
                                                 onClick={() => moveItem(itemIdx, "up")}
@@ -322,45 +327,34 @@ export function ObjectListRepeater({
                                             >
                                                 <ChevronDown className="h-4 w-4" aria-hidden="true" />
                                             </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => duplicateItem(itemIdx)}
-                                                className="rounded p-1 text-[var(--tnl-muted)] hover:text-[var(--gsm-primary)] hover:bg-[var(--gsm-primary-soft)] dark:hover:text-[var(--gsm-accent)]"
-                                                title={t("adminBuilderDuplicateItem")}
-                                                aria-label={t("adminBuilderDuplicateItem")}
-                                                data-testid={`${testId}-card-dup-${itemIdx}`}
-                                            >
-                                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => removeItem(itemIdx)}
-                                                className="rounded p-1 text-[var(--tnl-muted)] hover:text-[var(--tnl-danger)] hover:bg-[var(--tnl-danger)]/10"
-                                                title={t("adminBuilderDeleteItem")}
-                                                aria-label={t("adminBuilderDeleteItem")}
-                                                data-testid={`${testId}-card-remove-${itemIdx}`}
-                                            >
-                                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => toggleCollapse(itemIdx)}
-                                                className="rounded p-1 text-[var(--tnl-muted)] hover:text-[var(--foreground)] ml-1"
-                                                title={t(isCollapsed ? "adminBuilderExpand" : "adminBuilderCollapse")}
-                                                aria-label={t(isCollapsed ? "adminBuilderExpandItem" : "adminBuilderCollapseItem")}
-                                            >
-                                                {isCollapsed ? (
-                                                    <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                                                ) : (
-                                                    <ChevronUp className="h-4 w-4" aria-hidden="true" />
-                                                )}
-                                            </button>
-                                        </div>
-                                    </div>
+                                             <AdminActionMenu
+                                                 label={t("adminRowActions").replace("{name}", titleValue)}
+                                                 testId={`${testId}-card-actions-${itemIdx}`}
+                                                 items={[
+                                                     {
+                                                         id: `${testId}-card-dup-${itemIdx}`,
+                                                         label: t("adminBuilderDuplicateItem"),
+                                                         testId: `${testId}-card-dup-${itemIdx}`,
+                                                         icon: Copy,
+                                                         onSelect: () => duplicateItem(itemIdx),
+                                                     },
+                                                     {
+                                                         id: `${testId}-card-remove-${itemIdx}`,
+                                                         label: t("adminBuilderDeleteItem"),
+                                                         testId: `${testId}-card-remove-${itemIdx}`,
+                                                         icon: Trash2,
+                                                         danger: true,
+                                                         confirm: { question: t("adminConfirmQuestion"), confirmLabel: t("adminConfirm") },
+                                                         onSelect: () => removeItem(itemIdx),
+                                                     },
+                                                 ]}
+                                             />
+                                         </div>
+                                     </div>
 
                                     {/* Card Body */}
                                     {!isCollapsed && (
-                                        <div className="p-3.5 grid grid-cols-1 md:grid-cols-2 gap-3 border-t" style={{ borderColor: "var(--tnl-border)" }}>
+                                         <div id={`${testId}-card-body-${itemIdx}`} className="p-3.5 grid grid-cols-1 md:grid-cols-2 gap-3 border-t" style={{ borderColor: "var(--tnl-border)" }}>
                                             {fields.map((f) => {
                                                 const val = item[f.key];
                                                 const isWide = f.width === "full" || f.type === "textarea" || f.type === "media" || f.type === "tags";

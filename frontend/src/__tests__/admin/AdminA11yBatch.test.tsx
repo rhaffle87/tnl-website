@@ -26,6 +26,7 @@ const TEST_STRINGS = vi.hoisted(() => ({
     adminSelected: "Selected",
     adminItems: "items",
     adminCrop: "Crop",
+    adminMediaCropFrame: "Crop frame at x {x} y {y}. Arrow keys move; hold Shift for larger steps.",
     adminGenericAlt: "Generic image",
     adminCancel: "Cancel",
     adminUpload: "Upload",

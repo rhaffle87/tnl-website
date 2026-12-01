@@ -77,6 +77,12 @@ function changeField(key: string, value: string) {
     fireEvent.change(screen.getByTestId(`content-field-${key}`), { target: { value } });
 }
 
+function editorAction(id: string) {
+    const menu = screen.getByTestId("content-editor-more-actions");
+    if (menu.getAttribute("aria-expanded") !== "true") fireEvent.click(menu);
+    return screen.getByTestId(id);
+}
+
 function storeRecovery(fields: Record<string, unknown>) {
     localStorage.setItem(draftKey, JSON.stringify({
         timestamp: "2026-11-30T07:00:00Z",
@@ -151,14 +157,14 @@ describe("ContentEditor server and browser save states", () => {
         expect(screen.getByTestId("content-editor-status")).toHaveTextContent(/^Published$/);
         expect(summary).toHaveTextContent("A draft is saved on the server. The live version has not changed.");
         changeField("title", "Saved draft title");
-        expect(screen.getByTestId("content-publish-saved-button")).toBeDisabled();
+        expect(editorAction("content-publish-saved-button")).toHaveAttribute("aria-disabled", "true");
         fireEvent.click(screen.getByTestId("content-save-button"));
         await waitFor(() => expect(mocks.patch).toHaveBeenCalledWith("/admin/content/posts/post-1", expect.objectContaining({ title: "Saved draft title", status: "draft", save_as_draft: true })));
         await act(async () => { request.resolve({ ...serverRow, title: "Saved draft title" }); });
         await waitFor(() => expect(screen.getByTestId("content-save-status")).toHaveTextContent("Current content is saved on the server."));
         expect(client.getQueryData(["admin", "content", "posts", "post-1"])).toMatchObject({ title: "Saved draft title", live_status: "published", has_draft: true });
         expect(screen.queryByTestId("content-dirty-badge")).not.toBeInTheDocument();
-        expect(screen.getByTestId("content-publish-saved-button")).toBeEnabled();
+        expect(editorAction("content-publish-saved-button")).toBeEnabled();
         expect(summary).toHaveTextContent("The live version has not changed.");
     });
 
@@ -390,15 +396,15 @@ describe("ContentEditor server and browser save states", () => {
         expect(screen.getByTestId("content-field-body")).toHaveValue("<p>Newer body</p>");
         expect(client.getQueryData(["admin", "content", "posts", "post-1"])).toMatchObject({ title: "Submitted title", body: "<p>Server body</p>", live_status: "published", has_draft: true });
         expect(screen.getByTestId("content-save-status")).toHaveTextContent("Changes are not saved to the server.");
-        expect(screen.getByTestId("content-publish-saved-button")).toBeDisabled();
+        expect(editorAction("content-publish-saved-button")).toHaveAttribute("aria-disabled", "true");
 
         changeField("title", "Submitted title");
         changeField("body", "<p>Server body</p>");
         expect(screen.queryByTestId("content-dirty-badge")).not.toBeInTheDocument();
-        expect(screen.getByTestId("content-publish-saved-button")).toBeEnabled();
+        expect(editorAction("content-publish-saved-button")).toBeEnabled();
         changeField("title", "Future unsaved edit");
         expect(screen.getByTestId("content-dirty-badge")).toBeInTheDocument();
-        expect(screen.getByTestId("content-publish-saved-button")).toBeDisabled();
+        expect(editorAction("content-publish-saved-button")).toHaveAttribute("aria-disabled", "true");
         expect(mocks.patch).toHaveBeenCalledTimes(1);
     });
 
@@ -406,9 +412,10 @@ describe("ContentEditor server and browser save states", () => {
         serverRow = { ...serverRow, status: "draft", live_status: "draft", has_draft: true };
         const request = deferPatch();
         await mountEditor();
-        fireEvent.click(screen.getByTestId("content-publish-saved-button"));
+        fireEvent.click(editorAction("content-publish-saved-button"));
         await waitFor(() => expect(mocks.patch).toHaveBeenCalledWith("/admin/content/posts/post-1", { status: "published" }));
         expect(screen.getByTestId("content-editor-status")).toHaveTextContent(/^Draft$/);
+        expect(editorAction("content-publish-saved-button")).toHaveAttribute("aria-disabled", "true");
         expect(screen.getByTestId("content-publish-saved-button")).toHaveAttribute("aria-busy", "true");
         expect(screen.getByTestId("content-save-status")).toHaveAttribute("aria-busy", "true");
         changeField("title", "Typed while publishing");
@@ -417,7 +424,7 @@ describe("ContentEditor server and browser save states", () => {
         expect(screen.getByTestId("content-field-title")).toHaveValue("Typed while publishing");
         expect(screen.getByTestId("content-editor-status")).toHaveTextContent(/^Draft$/);
         expect(screen.getByTestId("content-dirty-badge")).toBeInTheDocument();
-        expect(screen.getByTestId("content-publish-saved-button")).toBeDisabled();
+        expect(editorAction("content-publish-saved-button")).toHaveAttribute("aria-disabled", "true");
         expect(screen.getByTestId("content-save-retry")).toBeDisabled();
         expect(screen.getByTestId("content-save-status")).toHaveAttribute("aria-busy", "false");
         expect(mocks.patch).toHaveBeenCalledTimes(1);
@@ -439,9 +446,10 @@ describe("ContentEditor server and browser save states", () => {
         serverRow = { id: "member-1", name: "Saved member", role: "lecturer", status: "active", published: true, live_status: "published", has_draft: false };
         const request = deferPatch();
         const { client } = await mountEditor({ resource: "members" });
-        fireEvent.click(screen.getByTestId("content-unpublish-button"));
+        fireEvent.click(editorAction("content-unpublish-button"));
         await waitFor(() => expect(mocks.patch).toHaveBeenCalledWith("/admin/content/members/member-1", { published: false }));
         expect(screen.getByTestId("content-editor-status")).toHaveTextContent(/^Published$/);
+        expect(editorAction("content-unpublish-button")).toHaveAttribute("aria-disabled", "true");
         expect(screen.getByTestId("content-unpublish-button")).toHaveAttribute("aria-busy", "true");
         changeField("name", "Newer member name");
         await act(async () => { request.resolve({ ...serverRow, published: false, live_status: "draft" }); });

@@ -1,10 +1,10 @@
 // Dashboard + Needs-review queue + Activity log + Maintainer guide.
 
 import { useEffect, useState } from "react";
-import { Menu } from "@base-ui/react/menu";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, BookOpen, Calendar, ChevronDown, ClipboardList, Image, Layers, Palette, Plus, ShieldCheck, UserPlus } from "lucide-react";
+import { ArrowUpRight, BookOpen, Calendar, ClipboardList, Image, Layers, Palette, Plus, ShieldCheck, UserPlus } from "lucide-react";
+import { AdminActionMenu, ADMIN_ACTION_BUTTON_CLASS } from "@/components/admin/AdminActions";
 import { apiGet } from "@/lib/api/api";
 import { useMe } from "@/lib/api/hooks";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
@@ -37,36 +37,6 @@ function reviewEditorPath(resource: string, id: string): string {
     if (normalized === "page") return `/admin/pages?selected=${encodeURIComponent(id)}`;
     const collection = normalized === "publication" ? "publications" : `${normalized}s`;
     return `/admin/content/${collection}/${encodeURIComponent(id)}`;
-}
-
-function DashboardActionMenu({ label, actions, primary = false, testId }: {
-    label: string;
-    actions: { label: string; to: string; icon: typeof Plus }[];
-    primary?: boolean;
-    testId: string;
-}) {
-    if (!actions.length) return null;
-    return (
-        <Menu.Root modal={false}>
-            <Menu.Trigger className={`tnl-btn ${primary ? "tnl-btn-primary" : "tnl-btn-outline"} h-9 min-h-9 px-3 text-xs`} data-testid={testId}>
-                {primary ? <Plus className="h-3.5 w-3.5" aria-hidden="true" /> : null}
-                {label}
-                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-            </Menu.Trigger>
-            <Menu.Portal>
-                <Menu.Positioner align="start" sideOffset={6} collisionPadding={8} positionMethod="fixed" className="z-[80]">
-                    <Menu.Popup className="max-h-[var(--available-height)] w-56 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1 shadow-lg" data-testid={`${testId}-menu`}>
-                        {actions.map(({ label: itemLabel, to, icon: Icon }) => (
-                            <Menu.LinkItem key={to} render={<Link to={to} />} closeOnClick label={itemLabel} className="flex min-h-10 items-center gap-3 rounded-md px-3 py-2 text-sm text-[var(--tnl-heading)] data-[highlighted]:bg-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--tnl-link)]">
-                                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                {itemLabel}
-                            </Menu.LinkItem>
-                        ))}
-                    </Menu.Popup>
-                </Menu.Positioner>
-            </Menu.Portal>
-        </Menu.Root>
-    );
 }
 
 export default function AdminDashboard() {
@@ -110,24 +80,21 @@ export default function AdminDashboard() {
     return (
         <div data-testid="admin-dashboard" className="space-y-6">
             {/* Layer 1: Header + Quick Action Command Bar */}
-            <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-                <AdminPageHeader
+            <AdminPageHeader
                     title="Dashboard"
                     description={t("adminDashboardDescription")}
                     testId="dashboard-header"
-                    className="!mb-0 min-w-0"
-                />
-                <div className="flex shrink-0 flex-wrap items-center gap-2" data-testid="dashboard-quick-actions">
-                    <DashboardActionMenu label={t("adminCreate")} actions={createActions} primary testId="dashboard-create" />
-                    <DashboardActionMenu label={t("adminDashboardQuickActions")} actions={quickActions} testId="dashboard-more-actions" />
+                    actions={<div className="flex flex-wrap items-center gap-2" data-testid="dashboard-quick-actions">
+                    <AdminActionMenu label={t("adminCreate")} items={createActions.map((action) => ({ ...action, id: action.to }))} primary testId="dashboard-create" />
+                    <AdminActionMenu label={t("adminDashboardQuickActions")} items={quickActions.map((action) => ({ ...action, id: action.to }))} testId="dashboard-more-actions" />
                     {canUseDashboardRoute(me?.role, "/admin/content/collections") ? (
-                        <Link to="/admin/content/collections" className="tnl-btn tnl-btn-outline h-9 min-h-9 px-3 text-xs" data-testid="dashboard-collections">
+                        <Link to="/admin/content/collections" className={ADMIN_ACTION_BUTTON_CLASS} data-testid="dashboard-collections">
                             <Layers className="h-3.5 w-3.5" aria-hidden="true" />
                             {t("adminDashboardCollections")}
                         </Link>
                     ) : null}
-                </div>
-            </div>
+                </div>}
+            />
 
             {/* Layer 2: Metric Cards Grid */}
             {isLoading ? (

@@ -57,7 +57,7 @@ export function InboxPage() {
                 title={t("adminInboxTitle")}
                 description={t("adminInboxDescription")}
                 actions={
-                    <button type="button" onClick={() => triageAll.mutate()} className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-sm" disabled={triageAll.isPending} data-testid="inbox-triage-button">
+                    <button type="button" onClick={() => triageAll.mutate()} className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" disabled={triageAll.isPending} data-testid="inbox-triage-button">
                         <Sparkles className="h-4 w-4" aria-hidden="true" />
                         {t(triageAll.isPending ? "adminInboxSorting" : "adminInboxSort")}
                     </button>
@@ -97,7 +97,7 @@ export function InboxPage() {
                             <p className="mt-3 whitespace-pre-wrap text-sm text-[var(--tnl-body)]">{msg.body}</p>
                             {msg.reply_delivery ? <p className="mt-2 text-xs" role="status">{t("adminOutbox")}: {msg.reply_delivery}</p> : null}
                             <div className="mt-4 flex flex-wrap gap-2">
-                                <button type="button" onClick={() => setReplyTo(replyTo === msg.id ? null : msg.id)} className="rounded-[6px] border px-3 py-1.5 text-xs font-medium" style={{ borderColor: "var(--tnl-border)" }} data-testid={`message-reply-${msg.id}`}>
+                                <button type="button" onClick={() => setReplyTo(replyTo === msg.id ? null : msg.id)} className="tnl-btn tnl-btn-outline h-11 min-h-11 px-3 text-sm" data-testid={`message-reply-${msg.id}`}>
                                     {t("adminInboxReplyByEmail")}
                                 </button>
                                 <button
@@ -108,8 +108,7 @@ export function InboxPage() {
                                             toast.success(t("adminInboxArchivedToast"));
                                         });
                                     }}
-                                    className="rounded-[6px] border px-3 py-1.5 text-xs font-medium"
-                                    style={{ borderColor: "var(--tnl-border)" }}
+                                    className="tnl-btn tnl-btn-outline h-11 min-h-11 px-3 text-sm"
                                     data-testid={`message-archive-${msg.id}`}
                                 >
                                     {t("adminInboxArchive")}
@@ -118,7 +117,7 @@ export function InboxPage() {
                             {replyTo === msg.id ? (
                                 <div className="mt-3">
                                     <textarea className="tnl-field" rows={4} value={replyBody} onChange={(e) => setReplyBody(e.target.value)} aria-label={t("adminInboxReplyLabel")} data-testid={`message-reply-body-${msg.id}`} />
-                                    <button type="button" onClick={() => reply.mutate(msg.id)} className="tnl-btn tnl-btn-primary mt-2 h-10 min-h-[40px] text-sm" disabled={!replyBody.trim()} data-testid={`message-send-${msg.id}`}>
+                                    <button type="button" onClick={() => reply.mutate(msg.id)} className="tnl-btn tnl-btn-primary mt-2 h-11 min-h-11 text-sm" disabled={!replyBody.trim()} data-testid={`message-send-${msg.id}`}>
                                         {t("adminInboxSendReply")}
                                     </button>
                                 </div>

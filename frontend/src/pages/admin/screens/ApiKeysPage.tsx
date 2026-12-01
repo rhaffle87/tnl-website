@@ -3,7 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiDelete, apiGet, apiPost } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { AdminPageHeader, AdminStatusBadge, AdminSwitch, ConfirmButton, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminActionMenu } from "@/components/admin/AdminActions";
+import { AdminPageHeader, AdminSelect, AdminStatusBadge, AdminSwitch, Panel, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
 import type { ApiKeyRecord } from "@/lib/types/types";
 
@@ -57,7 +58,7 @@ export function ApiKeysPage() {
                 title={t("adminApiKeysTitle")}
                 description={t("adminApiKeysDescription")}
                 actions={
-                    <a href="/api/v1-docs/openapi" target="_blank" rel="noopener noreferrer" className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-sm" data-testid="api-docs-link">
+                    <a href="/api/v1-docs/openapi" target="_blank" rel="noopener noreferrer" className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="api-docs-link">
                         {t("adminApiKeysDocs")}
                     </a>
                 }
@@ -66,17 +67,18 @@ export function ApiKeysPage() {
 
             <div className="mb-4 flex flex-wrap items-center gap-2">
                 <label htmlFor="api-key-status-filter" className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--tnl-tan-text)" }}>{t("adminStatus")}</label>
-                <select
+                <AdminSelect
                     id="api-key-status-filter"
                     data-testid="api-key-status-filter"
-                    className="tnl-field h-10 min-h-[40px] w-auto min-w-[160px] rounded-lg text-sm"
+                    className="h-11 min-h-11 w-auto min-w-[160px]"
+                    wrapperClassName="w-auto min-w-[160px]"
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
                 >
                     <option value="">{t("adminApiKeysAll")} ({data?.counts ? data.counts.active + data.counts.revoked : "—"})</option>
                     <option value="active">{t("adminApiKeysActive")} ({data?.counts?.active ?? "—"})</option>
                     <option value="revoked">{t("adminApiKeysRevoked")} ({data?.counts?.revoked ?? "—"})</option>
-                </select>
+                </AdminSelect>
             </div>
 
             <Panel className="mb-6">
@@ -89,7 +91,7 @@ export function ApiKeysPage() {
                         onCheckedChange={setWrite}
                         testId="api-key-write-checkbox"
                     />
-                    <button type="button" onClick={() => create.mutate()} className="tnl-btn tnl-btn-primary h-10 min-h-[40px] text-sm" disabled={!name.trim()} data-testid="api-key-create-button">
+                    <button type="button" onClick={() => create.mutate()} className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm" disabled={!name.trim()} data-testid="api-key-create-button">
                         {t("adminApiKeysCreate")}
                     </button>
                 </div>
@@ -139,11 +141,25 @@ export function ApiKeysPage() {
                                         </AdminStatusBadge>
                                     </td>
                                     <td className="py-3">
-                                        {key.active ? (
-                                            <ConfirmButton label={t("adminApiKeysRevoke")} confirmLabel={t("adminApiKeysRevokeConfirm")} question={t("adminApiKeysRevokeQuestion")} onConfirm={() => revoke.mutate(key.id)} testId={`api-key-revoke-${key.id}`} />
-                                        ) : (
-                                            <ConfirmButton label={t("adminDelete")} confirmLabel={t("adminApiKeysPurgeConfirm")} question={t("adminApiKeysPurgeQuestion")} onConfirm={() => purge.mutate(key.id)} testId={`api-key-purge-${key.id}`} />
-                                        )}
+                                        <AdminActionMenu
+                                            label={t("adminRowActions").replace("{name}", key.name)}
+                                            testId={`api-key-actions-${key.id}`}
+                                            items={[key.active ? {
+                                                id: `api-key-revoke-${key.id}`,
+                                                label: t("adminApiKeysRevoke"),
+                                                testId: `api-key-revoke-${key.id}`,
+                                                danger: true,
+                                                confirm: { confirmLabel: t("adminApiKeysRevokeConfirm"), question: t("adminApiKeysRevokeQuestion") },
+                                                onSelect: () => revoke.mutateAsync(key.id),
+                                            } : {
+                                                id: `api-key-purge-${key.id}`,
+                                                label: t("adminDelete"),
+                                                testId: `api-key-purge-${key.id}`,
+                                                danger: true,
+                                                confirm: { confirmLabel: t("adminApiKeysPurgeConfirm"), question: t("adminApiKeysPurgeQuestion") },
+                                                onSelect: () => purge.mutateAsync(key.id),
+                                            }]}
+                                        />
                                     </td>
                                 </tr>
                             ))}

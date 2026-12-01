@@ -10,7 +10,8 @@ import { toast } from "sonner";
 import { Download, Link2, Plus, Search } from "lucide-react";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, AdminStatusBadge, ConfirmButton, adminError } from "@/pages/admin/AdminUI";
+import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, AdminStatusBadge, adminError } from "@/pages/admin/AdminUI";
+import { ADMIN_ACTION_BUTTON_CLASS, AdminActionMenu } from "@/components/admin/AdminActions";
 import { Spinner } from "@/components/site/Primitives";
 import { MEMBER_SOCIAL_PRESETS, POST_SEO_PRESETS, type RepeaterFieldSpec, type PresetKeyConfig } from "@/components/admin/repeaters";
 import { CollectionsManager } from "@/components/admin/CollectionsManager";
@@ -461,7 +462,7 @@ export function toPayload(form: Record<string, unknown>, spec: ResourceSpec): Re
     return out;
 }
 
-// Collections that carry a cover/photo for the 36×36 thumbnail column.
+// Collections that carry a cover/photo for the thumbnail column.
 const PHOTO_KEYS = ["photo_url", "cover_url", "cover_image", "logo_url"];
 
 type StatusTab = "all" | "published" | "draft" | "needs_review";
@@ -693,38 +694,41 @@ function ContentList({ resource }: { resource: string }) {
                 actions={
                     <>
                         {resource === "publications" ? (
-                            <>
-                                <button
-                                    type="button"
-                                    onClick={() => relinkMutation.mutate()}
-                                    disabled={relinkMutation.isPending}
-                                    className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-sm"
-                                    data-testid="publications-relink-button"
-                                    title="Auto-match author names in papers with TNL members"
-                                >
-                                    <Link2 className="h-4 w-4" aria-hidden="true" />
-                                    {relinkMutation.isPending ? "Matching..." : "Re-link Authors"}
-                                </button>
-                                <Link
-                                    to="/admin/publications/import"
-                                    className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-sm"
-                                    data-testid="publications-import-link"
-                                >
-                                    <Download className="h-4 w-4" aria-hidden="true" />
-                                    Import from Crossref
-                                </Link>
-                            </>
-                        ) : null}
-                        <a
-                            href={`/api/admin/content/${resource}/export/csv`}
-                            className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-sm"
-                            data-testid="content-export-button"
-                        >
-                            Export
-                        </a>
+                            <AdminActionMenu
+                                label={t("adminMoreActions")}
+                                testId="publications-more-actions"
+                                items={[
+                                    {
+                                        id: "relink",
+                                        label: relinkMutation.isPending ? "Matching..." : "Re-link Authors",
+                                        icon: Link2,
+                                        disabled: relinkMutation.isPending,
+                                        onSelect: () => relinkMutation.mutate(),
+                                        testId: "publications-relink-button",
+                                    },
+                                    {
+                                        id: "import",
+                                        label: "Import from Crossref",
+                                        icon: Download,
+                                        to: "/admin/publications/import",
+                                        testId: "publications-import-link",
+                                    },
+                                    {
+                                        id: "export",
+                                        label: t("adminContentExport"),
+                                        href: `/api/admin/content/${resource}/export/csv`,
+                                        testId: "content-export-button",
+                                    },
+                                ]}
+                            />
+                        ) : (
+                            <a href={`/api/admin/content/${resource}/export/csv`} className={ADMIN_ACTION_BUTTON_CLASS} data-testid="content-export-button">
+                                {t("adminContentExport")}
+                            </a>
+                        )}
                         <Link
                             to={`/admin/content/${resource}/new`}
-                            className="tnl-btn tnl-btn-primary h-10 min-h-[40px] text-sm"
+                            className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm"
                             data-testid="content-add-button"
                         >
                             <Plus className="h-4 w-4" aria-hidden="true" />
@@ -738,7 +742,7 @@ function ContentList({ resource }: { resource: string }) {
             {/* One-row filter bar: status tabs + search + bulk actions */}
             <div className="mb-4 flex flex-wrap items-center gap-3" data-testid="content-filter-bar">
                 <div
-                    className="inline-flex items-center gap-1 rounded-[10px] border p-1"
+                    className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border p-1"
                     style={{ borderColor: "var(--tnl-border)", background: "var(--tnl-surface)" }}
                 >
                     {tabs.map((t) => {
@@ -752,7 +756,7 @@ function ContentList({ resource }: { resource: string }) {
                                     setSelected([]); // a hidden row must never survive a filter switch
                                 }}
                                 aria-pressed={active}
-                                className="rounded-[8px] px-3 py-1.5 text-sm font-medium transition-colors"
+                                className="min-h-11 min-w-11 rounded-md px-3 py-2 text-sm font-medium transition-colors"
                                 style={active ? { background: "var(--tnl-green)", color: "var(--primary-foreground)" } : { color: "var(--tnl-body)" }}
                                 data-testid={`content-tab-${t.id}`}
                             >
@@ -781,7 +785,7 @@ function ContentList({ resource }: { resource: string }) {
                     {tab !== "all" || searchInput.trim() ? (
                         <button
                             type="button"
-                            className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-sm"
+                            className={ADMIN_ACTION_BUTTON_CLASS}
                             data-testid="content-clear-filters"
                             onClick={() => {
                                 setTab("all");
@@ -804,18 +808,28 @@ function ContentList({ resource }: { resource: string }) {
                         <span className="text-sm" style={{ color: "var(--tnl-tan-text)" }}>
                             {selectedIds.size} {t("adminSelected")}
                         </span>
-                        <button type="button" onClick={() => bulkMutation.mutate("publish")} disabled={bulkMutation.isPending} className="tnl-btn tnl-btn-outline h-9 min-h-[36px] text-sm" data-testid="bulk-publish-button">
+                        <button type="button" onClick={() => bulkMutation.mutate("publish")} disabled={bulkMutation.isPending} className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="bulk-publish-button">
                             {t("adminPublish")}
                         </button>
-                        <button type="button" onClick={() => bulkMutation.mutate("unpublish")} disabled={bulkMutation.isPending} className="tnl-btn tnl-btn-outline h-9 min-h-[36px] text-sm" data-testid="bulk-unpublish-button">
+                        <button type="button" onClick={() => bulkMutation.mutate("unpublish")} disabled={bulkMutation.isPending} className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="bulk-unpublish-button">
                             {t("adminUnpublish")}
                         </button>
-                        <ConfirmButton
-                            label={t("adminDelete")}
-                            confirmLabel={t("adminDeleteThem")}
-                            question={`${t("adminDelete")} ${selectedIds.size} ${t("adminItems")}?`}
-                            onConfirm={() => bulkMutation.mutateAsync("delete").then(() => undefined, () => undefined)}
-                            testId="bulk-delete-button"
+                        <AdminActionMenu
+                            label={t("adminMoreActions")}
+                            testId="bulk-actions-menu"
+                            disabled={bulkMutation.isPending}
+                            items={[{
+                                id: "delete",
+                                label: t("adminDelete"),
+                                danger: true,
+                                separatorBefore: true,
+                                confirm: {
+                                    confirmLabel: t("adminDeleteThem"),
+                                    question: `${t("adminDelete")} ${selectedIds.size} ${t("adminItems")}?`,
+                                },
+                                onSelect: () => bulkMutation.mutateAsync("delete"),
+                                testId: "bulk-delete-button",
+                            }]}
                         />
                     </div>
                 ) : null}
@@ -845,20 +859,22 @@ function ContentList({ resource }: { resource: string }) {
                         <thead>
                             <tr className="text-left" style={{ color: "var(--tnl-tan-text)" }}>
                                 <th className="pb-2 pr-3 font-semibold">
-                                    <input
-                                        type="checkbox"
-                                        aria-label="Select all"
-                                        checked={allVisibleSelected}
-                                        onChange={(e) => {
-                                            if (e.target.checked) {
-                                                setSelected((s) => Array.from(new Set([...s, ...rows.map((r) => r.id)])));
-                                            } else {
-                                                const visibleIds = new Set(rows.map((r) => r.id));
-                                                setSelected((s) => s.filter((id) => !visibleIds.has(id)));
-                                            }
-                                        }}
-                                        data-testid="content-select-all"
-                                    />
+                                    <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
+                                        <input
+                                            type="checkbox"
+                                            aria-label="Select all"
+                                            checked={allVisibleSelected}
+                                            onChange={(e) => {
+                                                if (e.target.checked) {
+                                                    setSelected((s) => Array.from(new Set([...s, ...rows.map((r) => r.id)])));
+                                                } else {
+                                                    const visibleIds = new Set(rows.map((r) => r.id));
+                                                    setSelected((s) => s.filter((id) => !visibleIds.has(id)));
+                                                }
+                                            }}
+                                            data-testid="content-select-all"
+                                        />
+                                    </label>
                                 </th>
                                 {photoKey ? <th className="pb-2 pr-4 font-semibold">Preview</th> : null}
                                 <th className="pb-2 pr-4 font-semibold">Title</th>
@@ -875,21 +891,24 @@ function ContentList({ resource }: { resource: string }) {
                                 return (
                                     <tr key={row.id} className="border-t align-top" style={{ borderColor: "var(--tnl-border)" }} data-testid={`content-row-${row.id}`}>
                                         <td className="py-3 pr-3">
-                                            <input
-                                                type="checkbox"
-                                                aria-label={`Select ${title}`}
-                                                checked={selectedIds.has(row.id)}
-                                                onChange={(e) =>
-                                                    setSelected((s) => (e.target.checked ? [...s, row.id] : s.filter((x) => x !== row.id)))
-                                                }
-                                                data-testid={`content-select-${row.id}`}
-                                            />
+                                            <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
+                                                <input
+                                                    type="checkbox"
+                                                    aria-label={`Select ${title}`}
+                                                    checked={selectedIds.has(row.id)}
+                                                    onChange={(e) =>
+                                                        setSelected((s) => (e.target.checked ? [...s, row.id] : s.filter((x) => x !== row.id)))
+                                                    }
+                                                    data-testid={`content-select-${row.id}`}
+                                                />
+                                            </label>
                                         </td>
                                         {photoKey ? (
                                             <td className="py-3 pr-4">
                                                 <Link
                                                     to={`/admin/content/${resource}/${row.id}`}
-                                                    className="block h-9 w-9 shrink-0 overflow-hidden rounded-lg border"
+                                                    className="block h-11 w-11 shrink-0 overflow-hidden rounded-lg border"
+                                                    aria-label={`${t("adminEdit")} ${title}`}
                                                     style={{ borderColor: "var(--tnl-border)", background: "var(--tnl-surface)" }}
                                                     data-testid={`content-thumb-${row.id}`}
                                                 >
@@ -904,7 +923,7 @@ function ContentList({ resource }: { resource: string }) {
                                         <td className="py-3 pr-4">
                                             <Link
                                                 to={`/admin/content/${resource}/${row.id}`}
-                                                className="font-medium text-[var(--tnl-heading)] underline-offset-2 hover:underline"
+                                                className="inline-flex min-h-11 items-center font-medium text-[var(--tnl-heading)] underline-offset-2 hover:underline"
                                                 data-testid={`content-open-${row.id}`}
                                             >
                                                 {title}
@@ -928,37 +947,40 @@ function ContentList({ resource }: { resource: string }) {
                                         </td>
                                         <td className="py-3">
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        if (pendingToggles.current.has(row.id)) return;
-                                                        pendingToggles.current.add(row.id);
-                                                        setPendingIds((prev) => [...prev, row.id]);
-                                                        togglePublishMutation.mutate({ id: row.id, willPublish: !published });
-                                                    }}
-                                                    disabled={pendingIds.includes(row.id)}
-                                                    aria-busy={pendingIds.includes(row.id)}
-                                                    className="rounded-[6px] border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-[var(--tnl-surface)] disabled:opacity-60"
-                                                    style={{ borderColor: "var(--tnl-border)" }}
-                                                    data-testid={`content-toggle-publish-${row.id}`}
-                                                    title={published ? "Hide from website (set to draft)" : "Publish to website"}
-                                                >
-                                                    {pendingIds.includes(row.id) ? "Saving..." : published ? "Hide" : t("adminPublish")}
-                                                </button>
                                                 <Link
                                                     to={`/admin/content/${resource}/${row.id}`}
-                                                    className="rounded-[6px] border px-3 py-1.5 text-xs font-medium"
-                                                    style={{ borderColor: "var(--tnl-border)" }}
+                                                    className={ADMIN_ACTION_BUTTON_CLASS}
                                                     data-testid={`content-edit-${row.id}`}
                                                 >
                                                     {t("adminEdit")}
                                                 </Link>
-                                                <ConfirmButton
-                                                    label={t("adminDelete")}
-                                                    confirmLabel={t("adminDeleteItems")}
-                                                    question="Delete this item?"
-                                                    onConfirm={() => deleteMutation.mutateAsync(row.id).then(() => undefined, () => undefined)}
-                                                    testId={`content-delete-${row.id}`}
+                                                <AdminActionMenu
+                                                    label={t("adminRowActions").replace("{name}", title)}
+                                                    testId={`content-actions-${row.id}`}
+                                                    items={[
+                                                        {
+                                                            id: "status",
+                                                            label: pendingIds.includes(row.id) ? t("adminSaving") : published ? t("adminContentHide") : t("adminPublish"),
+                                                            disabled: pendingIds.includes(row.id),
+                                                            busy: pendingIds.includes(row.id),
+                                                            onSelect: () => {
+                                                                if (pendingToggles.current.has(row.id)) return;
+                                                                pendingToggles.current.add(row.id);
+                                                                setPendingIds((prev) => [...prev, row.id]);
+                                                                togglePublishMutation.mutate({ id: row.id, willPublish: !published });
+                                                            },
+                                                            testId: `content-toggle-publish-${row.id}`,
+                                                        },
+                                                        {
+                                                            id: "delete",
+                                                            label: t("adminDelete"),
+                                                            danger: true,
+                                                            separatorBefore: true,
+                                                            confirm: { confirmLabel: t("adminDeleteItems"), question: t("adminDeleteNamedQuestion").replace("{name}", title) },
+                                                            onSelect: () => deleteMutation.mutateAsync(row.id),
+                                                            testId: `content-delete-${row.id}`,
+                                                        },
+                                                    ]}
                                                 />
                                             </div>
                                         </td>

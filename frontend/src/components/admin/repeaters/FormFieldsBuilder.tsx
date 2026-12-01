@@ -25,6 +25,7 @@ import type { FormField } from "@/lib/types/types";
 import { useAdminT, type AdminStringKey } from "@/lib/i18n/admin-i18n";
 import { ADMIN_BUILDER_DEFAULT_KEYS } from "@/lib/i18n/admin-builders-strings";
 import { AdminSelect, AdminSwitch } from "@/components/admin/controls";
+import { AdminActionMenu } from "@/components/admin/AdminActions";
 
 export interface FormFieldsBuilderProps {
     label?: string;
@@ -346,12 +347,16 @@ export function FormFieldsBuilder({
                                     }}
                                     data-testid={`${testId}-question-${idx}`}
                                 >
-                                    {/* Question Card Header */}
-                                    <div className="flex items-center justify-between px-3.5 py-2.5 select-none bg-[var(--tnl-surface-2)] rounded-t-lg">
-                                        <div
-                                            className="flex flex-1 items-center gap-2.5 cursor-pointer"
-                                            onClick={() => toggleCollapse(idx)}
-                                        >
+                                     {/* Question Card Header */}
+                                     <div className="flex items-center justify-between px-3.5 py-2.5 select-none bg-[var(--tnl-surface-2)] rounded-t-lg">
+                                         <button
+                                             type="button"
+                                             className="flex min-h-11 flex-1 items-center gap-2.5 text-left"
+                                             onClick={() => toggleCollapse(idx)}
+                                             aria-expanded={!isCollapsed}
+                                             aria-controls={`${testId}-question-body-${idx}`}
+                                             data-testid={`${testId}-question-toggle-${idx}`}
+                                         >
                                             <span className="font-mono text-xs font-bold text-[var(--tnl-tan-text)] dark:text-[var(--gsm-accent)]">
                                                 {String(idx + 1).padStart(2, "0")}
                                             </span>
@@ -364,7 +369,7 @@ export function FormFieldsBuilder({
                                                     {t("adminRequired")}
                                                 </span>
                                             )}
-                                        </div>
+                                         </button>
 
                                         <div className="flex items-center gap-1 shrink-0">
                                             <button
@@ -389,45 +394,34 @@ export function FormFieldsBuilder({
                                             >
                                                 <ChevronDown className="h-4 w-4" aria-hidden="true" />
                                             </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => duplicateQuestion(idx)}
-                                                className="rounded p-1 text-[var(--tnl-muted)] hover:text-[var(--gsm-primary)] hover:bg-[var(--gsm-primary-soft)] dark:hover:text-[var(--gsm-accent)]"
-                                                title={t("adminBuilderDuplicateQuestion")}
-                                                aria-label={t("adminBuilderDuplicateQuestion")}
-                                                data-testid={`${testId}-question-dup-${idx}`}
-                                            >
-                                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => removeQuestion(idx)}
-                                                className="rounded p-1 text-[var(--tnl-muted)] hover:text-[var(--tnl-danger)] hover:bg-[var(--tnl-danger)]/10"
-                                                title={t("adminBuilderDeleteQuestion")}
-                                                aria-label={t("adminBuilderDeleteQuestion")}
-                                                data-testid={`${testId}-question-remove-${idx}`}
-                                            >
-                                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => toggleCollapse(idx)}
-                                                className="rounded p-1 text-[var(--tnl-muted)] hover:text-[var(--foreground)] ml-1"
-                                                title={t(isCollapsed ? "adminBuilderExpand" : "adminBuilderCollapse")}
-                                                aria-label={t(isCollapsed ? "adminBuilderExpandQuestion" : "adminBuilderCollapseQuestion")}
-                                            >
-                                                {isCollapsed ? (
-                                                    <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                                                ) : (
-                                                    <ChevronUp className="h-4 w-4" aria-hidden="true" />
-                                                )}
-                                            </button>
+                                             <AdminActionMenu
+                                                 label={t("adminRowActions").replace("{name}", field.label || t("adminBuilderUntitledQuestion").replace("{number}", String(idx + 1)))}
+                                                 testId={`${testId}-question-actions-${idx}`}
+                                                 items={[
+                                                     {
+                                                         id: `${testId}-question-dup-${idx}`,
+                                                         label: t("adminBuilderDuplicateQuestion"),
+                                                         testId: `${testId}-question-dup-${idx}`,
+                                                         icon: Copy,
+                                                         onSelect: () => duplicateQuestion(idx),
+                                                     },
+                                                     {
+                                                         id: `${testId}-question-remove-${idx}`,
+                                                         label: t("adminBuilderDeleteQuestion"),
+                                                         testId: `${testId}-question-remove-${idx}`,
+                                                         icon: Trash2,
+                                                         danger: true,
+                                                         confirm: { question: t("adminConfirmQuestion"), confirmLabel: t("adminConfirm") },
+                                                         onSelect: () => removeQuestion(idx),
+                                                     },
+                                                 ]}
+                                             />
                                         </div>
                                     </div>
 
                                     {/* Question Card Body */}
                                     {!isCollapsed && (
-                                        <div className="p-3.5 space-y-3.5 border-t" style={{ borderColor: "var(--tnl-border)" }}>
+                                         <div id={`${testId}-question-body-${idx}`} className="p-3.5 space-y-3.5 border-t" style={{ borderColor: "var(--tnl-border)" }}>
                                             {/* Row 1: Label & Field Key */}
                                             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                                 <div className="md:col-span-2 space-y-1">

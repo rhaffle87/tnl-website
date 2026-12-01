@@ -100,7 +100,25 @@ function renderContentManager(queryClient = createTestQueryClient()) {
   );
 }
 
+function openContentAction(id: string) {
+  fireEvent.click(screen.getByTestId(`content-actions-${id}`));
+  return screen.getByTestId(`content-toggle-publish-${id}`);
+}
+
 describe("admin UX/a11y audit fixes", () => {
+  it.each(["posts", "publications"])("preserves native CSV export for %s after action consolidation", async (resource) => {
+    mocks.apiGet.mockResolvedValue({ items: [], total: 0 });
+    renderWithProviders(
+      <Routes><Route path="/admin/content/:resource" element={<ContentManager />} /></Routes>,
+      { route: `/admin/content/${resource}` },
+    );
+    if (resource === "publications") fireEvent.click(screen.getByTestId("publications-more-actions"));
+    const link = await screen.findByTestId("content-export-button");
+    expect(link.tagName).toBe("A");
+    expect(link).toHaveAttribute("href", `/api/admin/content/${resource}/export/csv`);
+    expect(link).not.toHaveAttribute("download");
+  });
+
   it("shows an alert + retry on fetch error and never shows the empty state", async () => {
     mocks.failContent = true;
     renderContentManager();
@@ -190,11 +208,11 @@ describe("admin UX/a11y audit fixes", () => {
     await screen.findByTestId("content-row-d1");
     const listGetsBefore = mocks.apiGet.mock.calls.filter(([url]) => String(url).includes("/admin/content/posts")).length;
 
-    fireEvent.click(screen.getByTestId("content-toggle-publish-p1"));
-    expect(screen.getByTestId("content-toggle-publish-p1")).toBeDisabled();
+    fireEvent.click(openContentAction("p1"));
+    expect(openContentAction("p1")).toHaveAttribute("aria-disabled", "true");
     await waitFor(() => expect(screen.getByTestId("content-status-p1")).toHaveTextContent("Draft"));
 
-    await waitFor(() => expect(screen.getByTestId("content-toggle-publish-p1")).toHaveTextContent("Publish"));
+    expect(screen.getByTestId("content-toggle-publish-p1")).toHaveTextContent("Publish");
     expect(screen.getByTestId("content-row-d1")).toBeInTheDocument();
     const listGetsAfter = mocks.apiGet.mock.calls.filter(([url]) => String(url).includes("/admin/content/posts")).length;
     expect(listGetsAfter).toBe(listGetsBefore);
@@ -288,6 +306,7 @@ describe("admin UX/a11y audit fixes", () => {
 
     expect(screen.getByTestId("content-status-p1")).toHaveTextContent("Published");
     expect(screen.getByTestId("content-draft-p1")).toHaveTextContent("Draft saved");
+    openContentAction("p1");
     expect(screen.getByTestId("content-toggle-publish-p1")).toHaveTextContent("Hide");
     fireEvent.click(screen.getByTestId("content-toggle-publish-p1"));
 
@@ -323,12 +342,14 @@ describe("admin UX/a11y audit fixes", () => {
     mocks.apiPut.mockImplementationOnce(() => new Promise((_resolve, fail) => { reject = fail; }));
     renderContentManager(queryClient);
     await screen.findByTestId("content-row-p1");
-    fireEvent.click(screen.getByTestId("content-toggle-publish-p1"));
+    fireEvent.click(openContentAction("p1"));
     await waitFor(() => expect(mocks.apiPut).toHaveBeenCalled());
     await waitFor(() => expect(screen.getByTestId("content-status-p1")).toHaveTextContent("Draft"));
 
     reject(new Error("save failed"));
-    await waitFor(() => expect(screen.getByTestId("content-toggle-publish-p1")).toBeEnabled());
+    await waitFor(() => expect(screen.getByTestId("content-status-p1")).toHaveTextContent("Published"));
+    openContentAction("p1");
+    expect(screen.getByTestId("content-toggle-publish-p1")).toBeEnabled();
     expect(screen.getByTestId("content-status-p1")).toHaveTextContent("Published");
     expect(screen.getByTestId("content-draft-p1")).toHaveTextContent("Draft saved");
     expect(queryClient.getQueryData(["admin", "content", "posts", "p1"])).toEqual(detail);
@@ -347,9 +368,10 @@ describe("admin UX/a11y audit fixes", () => {
     mocks.apiPut.mockRejectedValueOnce(new Error("save failed"));
     renderContentManager(queryClient);
     await screen.findByTestId("content-row-p1");
-    fireEvent.click(screen.getByTestId("content-toggle-publish-p1"));
+    fireEvent.click(openContentAction("p1"));
     await waitFor(() => expect(mocks.apiPut).toHaveBeenCalled());
-    await waitFor(() => expect(screen.getByTestId("content-toggle-publish-p1")).toBeEnabled());
+    openContentAction("p1");
+    expect(screen.getByTestId("content-toggle-publish-p1")).toBeEnabled();
     expect(queryClient.getQueryData(cachedKey)).toEqual(cached);
     expect(queryClient.getQueryData(activeKey)).toEqual({ pages: [{ items: [activeRow], total: 1 }], pageParams: [0] });
   });
@@ -444,7 +466,7 @@ describe("admin UX/a11y audit fixes", () => {
     fireEvent.click(screen.getByTestId("content-tab-published"));
     await screen.findByTestId("content-row-p1");
     fireEvent.click(screen.getByTestId("content-select-p1"));
-    fireEvent.click(screen.getByTestId("content-toggle-publish-p1"));
+    fireEvent.click(openContentAction("p1"));
 
     await waitFor(() => expect(screen.getByTestId("content-tab-published")).toHaveTextContent("Published (0)"));
     expect(screen.queryByTestId("content-row-p1")).toBeNull();
@@ -470,9 +492,10 @@ describe("admin UX/a11y audit fixes", () => {
     await screen.findByTestId("content-row-p1");
     fireEvent.click(screen.getByTestId("content-select-p1"));
     fireEvent.click(screen.getByTestId("content-select-d1"));
-    fireEvent.click(screen.getByTestId("content-toggle-publish-p1"));
+    fireEvent.click(openContentAction("p1"));
     await waitFor(() => expect(screen.queryByTestId("content-row-p1")).toBeNull());
     expect(screen.getByTestId("content-bulk-bar")).toHaveTextContent("1 selected");
+    fireEvent.click(screen.getByTestId("bulk-actions-menu"));
     fireEvent.click(screen.getByTestId("bulk-delete-button"));
     fireEvent.click(screen.getByTestId("bulk-delete-button-confirm"));
     await waitFor(() => expect(mocks.apiPost).toHaveBeenCalledWith("/admin/content/posts/bulk", { ids: ["d1"], action: "delete" }));
@@ -487,13 +510,16 @@ describe("admin UX/a11y audit fixes", () => {
       : Promise.resolve({ ...contentRows()[1], status: "published", live_status: "published", has_draft: false }));
     renderContentManager();
     await screen.findByTestId("content-row-p1");
-    fireEvent.click(screen.getByTestId("content-toggle-publish-p1"));
+    fireEvent.click(openContentAction("p1"));
     await waitFor(() => expect(mocks.apiPut).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByTestId("content-toggle-publish-d1"));
-    await waitFor(() => expect(screen.getByTestId("content-toggle-publish-d1")).toHaveTextContent("Hide"));
+    fireEvent.click(openContentAction("d1"));
+    await waitFor(() => expect(screen.getByTestId("content-status-d1")).toHaveTextContent("Published"));
+    openContentAction("d1");
+    expect(screen.getByTestId("content-toggle-publish-d1")).toHaveTextContent("Hide");
 
     await act(async () => rejectFirst(new Error("first save failed")));
-    await waitFor(() => expect(screen.getByTestId("content-toggle-publish-p1")).toBeEnabled());
+    openContentAction("p1");
+    expect(screen.getByTestId("content-toggle-publish-p1")).toBeEnabled();
     expect(screen.getByTestId("content-status-p1")).toHaveTextContent("Published");
     expect(screen.getByTestId("content-draft-p1")).toHaveTextContent("Draft saved");
     expect(screen.getByTestId("content-status-d1")).toHaveTextContent("Published");
@@ -523,11 +549,12 @@ describe("admin UX/a11y audit fixes", () => {
     await screen.findByTestId("content-row-p1");
     fireEvent.click(screen.getByTestId("content-tab-published"));
     await screen.findByTestId("content-row-p1");
-    fireEvent.click(screen.getByTestId("content-toggle-publish-p1"));
+    fireEvent.click(openContentAction("p1"));
     await waitFor(() => expect(resolveOldRefresh).toBeTypeOf("function"));
-    fireEvent.click(screen.getByTestId("content-toggle-publish-d1"));
+    fireEvent.click(openContentAction("d1"));
     await waitFor(() => expect(mocks.apiPut).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(screen.getByTestId("content-toggle-publish-d1")).toBeEnabled());
+    openContentAction("d1");
+    expect(screen.getByTestId("content-toggle-publish-d1")).toBeEnabled();
 
     await act(async () => resolveOldRefresh({ items: [second], total: 1 }));
     await waitFor(() => expect(screen.getByTestId("content-tab-published")).toHaveTextContent("Published (1)"));
@@ -545,7 +572,7 @@ describe("admin UX/a11y audit fixes", () => {
     fireEvent.click(screen.getByTestId("probe"));
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveAttribute("aria-modal", "true");
-    expect(document.activeElement).toBe(screen.getByTestId("probe-confirm"));
+    expect(document.activeElement).toBe(screen.getByTestId("probe-cancel"));
 
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -580,7 +607,8 @@ describe("admin UX/a11y audit fixes", () => {
     renderWithProviders(<UsersPage />);
     await screen.findByTestId("user-row-u1");
 
-    fireEvent.click(screen.getByTestId("user-toggle-u1"));
+    fireEvent.click(screen.getByTestId("users-actions-u1"));
+    fireEvent.click(await screen.findByTestId("user-toggle-u1"));
     expect(screen.getByTestId("confirm-dialog")).toHaveAttribute("role", "dialog");
     expect(screen.getByTestId("confirm-accept")).toBeInTheDocument();
     expect(mocks.apiPatch).not.toHaveBeenCalled();
@@ -588,7 +616,9 @@ describe("admin UX/a11y audit fixes", () => {
     fireEvent.click(screen.getByTestId("confirm-cancel"));
     expect(screen.queryByTestId("confirm-dialog")).toBeNull();
 
-    fireEvent.click(screen.getByTestId("user-toggle-u1"));
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+    fireEvent.click(screen.getByTestId("users-actions-u1"));
+    fireEvent.click(await screen.findByTestId("user-toggle-u1"));
     fireEvent.click(screen.getByTestId("confirm-accept"));
     await waitFor(() => expect(mocks.apiPatch).toHaveBeenCalledWith("/admin/users/u1", { active: false }));
   });
@@ -600,8 +630,10 @@ describe("admin UX/a11y audit fixes", () => {
     const okSpy = vi.spyOn(toast, "success").mockImplementation(() => "" as never);
 
     renderWithProviders(<MediaLibrary />);
+    fireEvent.click(await screen.findByTestId("media-actions-a1"));
     const copy = await screen.findByTestId("media-copy-a1");
-    expect(copy).toHaveAccessibleName("Copy link for cover.png");
+    expect(screen.getByTestId("media-actions-a1")).toHaveAccessibleName("Actions for cover.png");
+    expect(copy).toHaveAccessibleName("Copy link");
     fireEvent.click(copy);
 
     await waitFor(() => expect(errSpy).toHaveBeenCalledWith("Could not copy the link."));

@@ -43,6 +43,6 @@ export function PasswordRecoveryForm({ token, onBack }: { token?: string | null;
             {error ? <p role="alert" className="text-sm text-[var(--tnl-danger)]">{error}</p> : null}
             <button type="submit" className="tnl-btn tnl-btn-primary w-full" disabled={busy}>{t(busy ? "adminWorking" : isConfirm ? "adminRecoveryConfirm" : "adminRecoveryRequest")}</button>
         </form>}
-        {onBack ? <button type="button" className="text-sm text-[var(--tnl-link)] underline" onClick={onBack}>{t("adminRecoveryBack")}</button> : <Link to="/admin/login" className="text-sm text-[var(--tnl-link)] underline">{t("adminRecoveryBack")}</Link>}
+        {onBack ? <button type="button" className="inline-flex min-h-11 items-center text-sm text-[var(--tnl-link)] underline" onClick={onBack}>{t("adminRecoveryBack")}</button> : <Link to="/admin/login" className="inline-flex min-h-11 items-center text-sm text-[var(--tnl-link)] underline">{t("adminRecoveryBack")}</Link>}
     </div>;
 }

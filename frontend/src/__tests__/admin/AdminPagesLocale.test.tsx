@@ -112,6 +112,24 @@ describe("admin pages locale", () => {
     });
 });
 
+async function clickPageAction(testId: string) {
+    fireEvent.click(screen.getByTestId("page-more-actions"));
+    fireEvent.click(await screen.findByTestId(testId));
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+}
+
+async function openBlockActions(blockId: string) {
+    await waitFor(() => expect(screen.getByTestId(`block-actions-${blockId}`)).toBeEnabled());
+    fireEvent.click(screen.getByTestId(`block-actions-${blockId}`));
+    await screen.findByRole("menu");
+}
+
+async function clickBlockAction(blockId: string, actionId: string) {
+    await openBlockActions(blockId);
+    fireEvent.click(await screen.findByTestId(actionId));
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+}
+
 describe("page builder controls and settings locale", () => {
     it.each(modes)("localizes builder controls without changing authored properties in %s", async (mode) => {
         const id = mode === "id";
@@ -119,19 +137,28 @@ describe("page builder controls and settings locale", () => {
         expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Authored CMS title");
         expect(screen.getByText(/\/authored-slug ·/)).toHaveTextContent(id ? "Status: draf" : "Status: draft");
         expect(screen.getByTestId("page-back-button")).toHaveTextContent(id ? "Semua halaman" : "All pages");
-        expect(screen.getByTestId("page-preview-link")).toHaveTextContent(id ? "Pratinjau" : "Preview");
+        fireEvent.click(screen.getByTestId("page-more-actions"));
+        expect(await screen.findByTestId("page-preview-link")).toHaveTextContent(id ? "Pratinjau" : "Preview");
         expect(screen.getByTestId("page-preview-link")).toHaveAttribute("href", "/p/authored-slug?preview=p1");
         expect(screen.getByTestId("page-revisions-button")).toHaveTextContent(id ? "Revisi" : "Revisions");
+        fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+        await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
         expect(screen.getByTestId("page-publish-button")).toHaveTextContent(id ? "Terbitkan" : "Publish");
         expect(screen.getByTestId("block-title-image-1")).toHaveTextContent(id ? "Gambar" : "Image");
         expect(screen.getByTestId("block-title-gallery-1")).toHaveTextContent(id ? "Galeri · tersembunyi" : "Gallery · hidden");
         expect(screen.getByTestId("block-title-plugin-1")).toHaveTextContent("plugin_type");
+        await openBlockActions("image-1");
         expect(screen.getByTestId("block-up-image-1")).toHaveAccessibleName(id ? "Pindahkan ke atas" : "Move up");
-        expect(screen.getByTestId("block-up-image-1")).toBeDisabled();
+        expect(screen.getByTestId("block-up-image-1")).toHaveAttribute("aria-disabled", "true");
         expect(screen.getByTestId("block-down-image-1")).toHaveAccessibleName(id ? "Pindahkan ke bawah" : "Move down");
         expect(screen.getByTestId("block-toggle-image-1")).toHaveAccessibleName(id ? "Sembunyikan widget" : "Hide widget");
-        expect(screen.getByTestId("block-toggle-gallery-1")).toHaveAccessibleName(id ? "Tampilkan widget" : "Show widget");
         expect(screen.getByTestId("block-duplicate-image-1")).toHaveAccessibleName(id ? "Duplikasi widget" : "Duplicate widget");
+        fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+        await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+        await openBlockActions("gallery-1");
+        expect(screen.getByTestId("block-toggle-gallery-1")).toHaveAccessibleName(id ? "Tampilkan widget" : "Show widget");
+        fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+        await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
         expect(screen.getByTestId("block-edit-image-1")).toHaveTextContent(id ? "Pengaturan" : "Settings");
         fireEvent.click(screen.getByTestId("block-edit-image-1"));
         expect(screen.getByText(id ? "Gambar Blok" : "Block Image")).toBeInTheDocument();
@@ -198,16 +225,16 @@ describe("page builder feedback and confirmation locale", () => {
     it.each(modes)("localizes widget action feedback and confirmation without changing payloads in %s", async (mode) => {
         const id = mode === "id";
         await openBuilder(mode);
-        fireEvent.click(screen.getByTestId("block-down-image-1"));
+        await clickBlockAction("image-1", "block-down-image-1");
         await waitFor(() => expect(mocks.success).toHaveBeenLastCalledWith(id ? "Urutan diperbarui." : "Order updated."));
         expect(mocks.apiPost).toHaveBeenLastCalledWith("/admin/pages/p1/reorder", { order: ["gallery-1", "image-1", "plugin-1"] });
-        fireEvent.click(screen.getByTestId("block-toggle-image-1"));
+        await clickBlockAction("image-1", "block-toggle-image-1");
         await waitFor(() => expect(mocks.success).toHaveBeenLastCalledWith(id ? "Widget disembunyikan." : "Widget hidden."));
         expect(mocks.apiPatch).toHaveBeenLastCalledWith("/admin/pages/p1/blocks/image-1", { hidden: true });
-        fireEvent.click(screen.getByTestId("block-toggle-gallery-1"));
+        await clickBlockAction("gallery-1", "block-toggle-gallery-1");
         await waitFor(() => expect(mocks.success).toHaveBeenLastCalledWith(id ? "Widget ditampilkan." : "Widget shown."));
         expect(mocks.apiPatch).toHaveBeenLastCalledWith("/admin/pages/p1/blocks/gallery-1", { hidden: false });
-        fireEvent.click(screen.getByTestId("block-duplicate-image-1"));
+        await clickBlockAction("image-1", "block-duplicate-image-1");
         await waitFor(() => expect(mocks.success).toHaveBeenLastCalledWith(id ? "Widget diduplikasi." : "Widget duplicated."));
         expect(mocks.apiPost).toHaveBeenLastCalledWith("/admin/pages/p1/blocks/image-1/duplicate");
         fireEvent.click(screen.getByTestId("add-widget-button"));
@@ -216,15 +243,17 @@ describe("page builder feedback and confirmation locale", () => {
         fireEvent.click(screen.getByTestId("block-edit-image-1"));
         fireEvent.click(screen.getByTestId("block-props-save-image-1"));
         await waitFor(() => expect(mocks.success).toHaveBeenLastCalledWith(id ? "Widget diperbarui." : "Widget updated."));
+        await openBlockActions("image-1");
         expect(screen.getByTestId("block-delete-image-1")).toHaveTextContent(id ? "Hapus" : "Remove");
         fireEvent.click(screen.getByTestId("block-delete-image-1"));
         const question = id ? "Hapus widget ini?" : "Remove this widget?";
-        expect(screen.getByRole("dialog", { name: question })).toBeInTheDocument();
+        expect(await screen.findByRole("dialog", { name: id ? "Hapus" : "Remove" })).toHaveAccessibleDescription(question);
         expect(screen.getByTestId("block-delete-image-1-confirm")).toHaveTextContent(id ? "Hapus widget" : "Remove it");
         fireEvent.click(screen.getByTestId("block-delete-image-1-cancel"));
         expect(mocks.apiDelete).not.toHaveBeenCalled();
-        fireEvent.click(screen.getByTestId("block-delete-image-1"));
-        fireEvent.click(screen.getByTestId("block-delete-image-1-confirm"));
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        await clickBlockAction("image-1", "block-delete-image-1");
+        fireEvent.click(await screen.findByTestId("block-delete-image-1-confirm"));
         await waitFor(() => expect(mocks.success).toHaveBeenLastCalledWith(id ? "Widget dihapus." : "Widget removed."));
         expect(mocks.apiDelete).toHaveBeenCalledWith("/admin/pages/p1/blocks/image-1");
     });
@@ -235,15 +264,17 @@ describe("page builder feedback and confirmation locale", () => {
         fireEvent.click(screen.getByTestId("page-publish-button"));
         await waitFor(() => expect(mocks.success).toHaveBeenLastCalledWith(id ? "Halaman diterbitkan." : "Page published."));
         expect(mocks.apiPatch).toHaveBeenLastCalledWith("/admin/pages/p1", { status: "published" });
-        fireEvent.click(screen.getByTestId("page-revisions-button"));
+        await clickPageAction("page-revisions-button");
         expect(await screen.findByText(id ? "Belum ada versi sebelumnya." : "No earlier versions yet.")).toBeInTheDocument();
-        fireEvent.click(screen.getByTestId("page-revisions-button"));
+        await clickPageAction("page-revisions-button");
         mocks.apiGet.mockResolvedValue({ items: [{ id: "r1", saved_at: "2026-01-01T00:00:00Z", saved_by: "", title: "Authored revision", block_count: 3 }], total: 1 });
-        fireEvent.click(screen.getByTestId("page-revisions-button"));
+        await clickPageAction("page-revisions-button");
         const revision = await screen.findByTestId("revision-r1");
         expect(revision).toHaveTextContent(id ? "tidak diketahui · 3 widget" : "unknown · 3 widget(s)");
         expect(screen.getByTestId("revision-restore-r1")).toHaveTextContent(id ? "Pulihkan" : "Restore");
         fireEvent.click(screen.getByTestId("revision-restore-r1"));
+        expect(mocks.apiPost).not.toHaveBeenCalled();
+        fireEvent.click(await screen.findByTestId("revision-restore-r1-confirm"));
         await waitFor(() => expect(mocks.success).toHaveBeenLastCalledWith(id ? "Versi dipulihkan." : "Version restored."));
         expect(mocks.apiPost).toHaveBeenLastCalledWith("/admin/pages/p1/revisions/r1/restore");
     });
@@ -251,15 +282,17 @@ describe("page builder feedback and confirmation locale", () => {
     it.each(modes)("localizes unpublish and failed mutations while preserving server issues in %s", async (mode) => {
         const id = mode === "id";
         await openBuilder(mode, { ...builderPage, status: "published" });
-        expect(screen.getByTestId("page-unpublish-button")).toHaveTextContent(id ? "Batalkan terbit" : "Unpublish");
+        fireEvent.click(screen.getByTestId("page-more-actions"));
+        expect(await screen.findByTestId("page-unpublish-button")).toHaveTextContent(id ? "Batalkan terbit" : "Unpublish");
         fireEvent.click(screen.getByTestId("page-unpublish-button"));
+        await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
         await waitFor(() => expect(mocks.success).toHaveBeenLastCalledWith(id ? "Penerbitan halaman dibatalkan." : "Page unpublished."));
         expect(mocks.apiPatch).toHaveBeenLastCalledWith("/admin/pages/p1", { status: "draft" });
         mocks.apiPatch.mockRejectedValueOnce(new Error("offline"));
-        fireEvent.click(screen.getByTestId("page-unpublish-button"));
+        await clickPageAction("page-unpublish-button");
         await waitFor(() => expect(mocks.error).toHaveBeenLastCalledWith(id ? "Tidak dapat menyimpan perubahan tersebut." : "Could not save that change."));
         mocks.apiPatch.mockRejectedValueOnce(new ApiError(422, { detail: { message: "Authored server detail", issues: [{ field: "props.title", severity: "error", code: "authored", message: "Authored issue", hint: "Authored hint" }] } }));
-        fireEvent.click(screen.getByTestId("page-unpublish-button"));
+        await clickPageAction("page-unpublish-button");
         await waitFor(() => expect(mocks.error).toHaveBeenLastCalledWith("Authored server detail"));
         expect(screen.getByText(id ? "Halaman ini belum dapat diterbitkan" : "This page cannot be published yet")).toBeInTheDocument();
         expect(screen.getByTestId("page-builder-issues")).toHaveTextContent("Authored issue");
@@ -313,7 +346,11 @@ describe("lab photo screen locale", () => {
         expect(within(stock).getByLabelText(id ? "Apa yang ditampilkan?" : "What does it show?"))
             .toHaveAttribute("placeholder", id ? "Mahasiswa mengonfigurasi router di Ruang B-301" : "Students configuring routers in Room B-301");
         expect(screen.getByTestId("lab-photo-upload-stock")).toHaveTextContent(id ? "Ganti" : "Replace");
-        expect(screen.getByTestId("lab-photo-clear-stock")).toHaveAccessibleName(id ? "Bersihkan Authored stock label" : "Clear Authored stock label");
+        expect(screen.getByTestId("lab-photo-actions-stock")).toHaveAccessibleName(id ? "Aksi untuk Authored stock label" : "Actions for Authored stock label");
+        fireEvent.click(screen.getByTestId("lab-photo-actions-stock"));
+        expect(await screen.findByTestId("lab-photo-clear-stock")).toHaveAccessibleName(id ? "Bersihkan" : "Clear");
+        fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+        await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
         expect(screen.getByTestId("lab-photos-stock-warning")).toHaveTextContent(id
             ? "2 slot masih menampilkan foto stok, dengan keterangan di situs “bukan foto Ruang B-301”. Unggah foto asli agar keterangan tersebut hilang secara otomatis."
             : "2 slots still show a stock photo, captioned on the site as “not a photo of Room B-301”. Upload a real photo and that caption disappears automatically.");
@@ -370,7 +407,10 @@ describe("lab photo screen locale", () => {
             .mockRejectedValueOnce(new ApiError(400, { detail: "Authored clear detail" }))
             .mockResolvedValueOnce({ ok: true });
         mount(<LabPhotosPage />, mode);
-        const clear = await screen.findByTestId("lab-photo-clear-own");
+        fireEvent.click(await screen.findByTestId("lab-photo-actions-own"));
+        fireEvent.click(await screen.findByTestId("lab-photo-clear-own"));
+        expect(mocks.apiDelete).not.toHaveBeenCalled();
+        const clear = await screen.findByTestId("lab-photo-clear-own-confirm");
         fireEvent.click(clear);
         await waitFor(() => expect(mocks.error).toHaveBeenLastCalledWith(id ? "Tidak dapat membersihkan slot ini." : "Could not clear this slot."));
         fireEvent.click(clear);
