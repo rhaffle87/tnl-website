@@ -237,3 +237,15 @@ Verifikasi pada source aplikasi final:
 - Audit dependensi tidak menemukan high/critical; empat moderate transitif existing pada rantai build PWA tetap dicatat tanpa upgrade paksa.
 
 Batas audit: suite mutasi CMS memakai fixture, bukan mutasi data produksi. Kebijakan izin/route existing, format tanggal/copy lama, serta beberapa perbaikan upload/secret-copy yang tidak diperkenalkan diff ini tidak diperluas menjadi proyek baru. Warna inti translucent tetap tunduk pada penolakan validator backend; nilai mentah dan alpha tidak diratakan diam-diam. Bukti deployment dicatat terpisah setelah selesai.
+
+## Hasil Deploy Produksi (2026-12-01)
+
+- Commit aplikasi terpasang: `f864a29184550c0980df6fbe36e8accdb6586778` (`feat(admin): Unify CMS actions and accessible controls`). Working tree bersih ketika artifact dicatat dan deploy dimulai. Build yang diuji dikirim tanpa rebuild dari commit/source lain.
+- Deploy melalui SSH/Tailscale ke CT 103 `100.65.129.8` memakai `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\deploy\deploy.ps1 -Execute -SkipFrontendBuild -SkipBackendDeploy`. Konfigurasi Nginx divalidasi dan di-reload pada CT 103 serta edge CT 102; source backend, venv, database schema, dan environment produksi tidak diganti.
+- Deploy dan pemeriksaan lingkungan berhasil; health terkonfirmasi pada `2026-12-01T05:26:50Z`. Keempat node lulus health check. Domain publik melaporkan `status=ok`, `database=connected`, dan `rate_limiter=connected`.
+- Semua **50/50 file artifact penting** yang diunduh dari domain publik cocok SHA256 dengan artifact lokal: HTML, manifest, service worker, seluruh JavaScript dan CSS terpilih. Tidak ada mismatch. Hash `index.html` pada CT 103: `33665fb90c96553e9426cd5f6131451d41e416075f335c9f46b279c1259c3812`.
+- Smoke browser produksi situs publik lulus **2/2** pada desktop dan mobile, memeriksa profil anggota, filter, modal, dan pergantian tema. Pemeriksaan login CMS pada kedua profil juga lulus: redirect pengguna anonim, toggle password, target kontrol minimal 44 px, overflow 0 px, dan tanpa page error JavaScript. Dua screenshot login produksi diperiksa. Tidak ada mutasi konten CMS produksi dalam verifikasi ini.
+- Backup database pra-deploy: `backups/db/tnl-backup-20261201-122603.archive`, ukuran 952,18 KB; SHA256 `f3a2b96961a6d8439acc2dfc67e5e41680a7c64ce17b67d33dda1cd656106113`.
+- Snapshot rollback tersedia pada CT 103 `/opt/tnl/.deploy-rollback/20261201-122602` dan CT 102 `/etc/nginx/.deploy-rollback/20261201-122602`. Skrip juga memverifikasi checksum environment tetap identik dengan snapshot pra-deploy.
+
+Hasil produksi ini melengkapi, bukan menggantikan, 859 tes unit dan 70 skenario browser fixture pada kandidat rilis. Audit tidak diklaim sebagai sertifikasi aksesibilitas atau pengujian semua alur tulis terhadap database produksi.
