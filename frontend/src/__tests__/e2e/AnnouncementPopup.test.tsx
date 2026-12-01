@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, screen } from "@testing-library/react";
-import { AnnouncementPopup, isRegistrationTarget } from "@/components/site/Chrome";
+import { useState } from "react";
+import { AnnouncementPopup, getLatestPublishedEvent, isRegistrationTarget } from "@/components/site/Chrome";
+import type { LabEvent } from "@/lib/types/types";
 import { useEvents, useSettings } from "@/lib/api/hooks";
 import { renderWithProviders } from "./test-utils";
 
@@ -14,17 +16,19 @@ type Announcement = Record<string, unknown>;
 function showPopup(announcement: Announcement, locale: "en" | "id" = "en") {
   window.localStorage.setItem("tnl-locale", locale);
   vi.mocked(useSettings).mockReturnValue({
-    data: { announcement },
+    data: { announcement: { source: "manual", ...announcement } },
   } as unknown as ReturnType<typeof useSettings>);
-  renderWithProviders(<AnnouncementPopup />);
+  const view = renderWithProviders(<AnnouncementPopup />);
   act(() => {
     vi.advanceTimersByTime(1000);
   });
+  return view;
 }
 
 describe("AnnouncementPopup CMS content", () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.mocked(useEvents).mockReturnValue({ data: [] } as never);
   });
 
   afterEach(() => {
@@ -140,6 +144,135 @@ describe("AnnouncementPopup CMS content", () => {
     ] } as never);
     showPopup({ enabled: true, title: "Closed event", body: "Registration closed.", url: "/activity/events/closed-event", version: 8 });
     expect(screen.getByTestId("announcement-cta-button")).toHaveTextContent("Read more");
+  });
+});
+
+function eventFixture(overrides: Partial<LabEvent> = {}): LabEvent {
+  return {
+    id: "new", slug: "new-event", title: "New event", title_id: "Acara baru", type: "event",
+    description: "New event details", description_id: "Detail acara baru", status: "published",
+    created_at: "2026-12-01T03:00:00", updated_at: "2026-12-01T03:00:00", start_date: "2026-12-02",
+    reg_status: "open", poster_urls: [], documentation: [], capacity: 0, price: 0,
+    modules: [], contacts: [], form_fields: [], needs_review: false, issues: [], ...overrides,
+  };
+}
+
+describe("latest event popup", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.mocked(useEvents).mockReturnValue({ data: [eventFixture()] } as never);
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  it("defaults to event content and its detail route instead of stale manual copy", () => {
+    showPopup({ enabled: true, source: undefined, version: 3, title: "Old Open House", body: "Full", url: "/news", cta_label: "Latest news" });
+    expect(screen.getByRole("heading")).toHaveTextContent("New event");
+    expect(screen.getByText("New event details")).toBeInTheDocument();
+    expect(screen.queryByText("Old Open House")).not.toBeInTheDocument();
+    expect(screen.getByTestId("announcement-cta-button")).toHaveAttribute("href", "/activity/events/new-event");
+    expect(screen.getByTestId("announcement-cta-button")).toHaveTextContent("Register now");
+  });
+
+  it("uses the event's Indonesian content", () => {
+    showPopup({ enabled: true, source: "latest_event", version: 3 }, "id");
+    expect(screen.getByRole("heading")).toHaveTextContent("Acara baru");
+    expect(screen.getByText("Detail acara baru")).toBeInTheDocument();
+  });
+
+  it.each(["upcoming", "full", "closed", "past"] as const)("uses a neutral link when registration is %s", (reg_status) => {
+    vi.mocked(useEvents).mockReturnValue({ data: [eventFixture({ reg_status })] } as never);
+    showPopup({ enabled: true, source: "latest_event", version: 3 });
+    expect(screen.getByTestId("announcement-cta-button")).toHaveTextContent("Read more");
+  });
+
+  it.each([undefined, [], { items: [] }])("does not show stale manual content before valid event data is available: %j", (data) => {
+    vi.mocked(useEvents).mockReturnValue({ data } as never);
+    showPopup({ enabled: true, source: "latest_event", title: "Stale notice", version: 3 });
+    expect(screen.queryByTestId("announcement-popup")).not.toBeInTheDocument();
+  });
+
+  it("remembers dismissal per event and resurfaces a new event without a settings version bump", () => {
+    const view = showPopup({ enabled: true, source: "latest_event", version: 3 });
+    fireEvent.click(screen.getByTestId("announcement-dismiss-button"));
+    expect(localStorage.getItem("tnl-announcement-3-event-new")).toBe("dismissed");
+    view.unmount();
+    const same = showPopup({ enabled: true, source: "latest_event", version: 3 });
+    expect(screen.queryByTestId("announcement-popup")).not.toBeInTheDocument();
+    same.unmount();
+    vi.mocked(useEvents).mockReturnValue({ data: [eventFixture({ id: "next", title: "Next event" })] } as never);
+    showPopup({ enabled: true, source: "latest_event", version: 3 });
+    expect(screen.getByRole("heading")).toHaveTextContent("Next event");
+  });
+
+  it("does not reuse the old manual dismissal for a new automatic event", () => {
+    localStorage.setItem("tnl-announcement-3", "dismissed");
+    showPopup({ enabled: true, source: "latest_event", version: 3 });
+    expect(screen.getByTestId("announcement-popup")).toBeInTheDocument();
+  });
+
+  it("switches to a newly fetched event and clears the shell state when no event remains", () => {
+    localStorage.setItem("tnl-locale", "en");
+    const onOpenChange = vi.fn();
+    let refresh!: () => void;
+    function Subject() {
+      const [, setRevision] = useState(0);
+      refresh = () => setRevision((value) => value + 1);
+      return <AnnouncementPopup onOpenChange={onOpenChange} />;
+    }
+    vi.mocked(useSettings).mockReturnValue({ data: { announcement: { enabled: true, version: 3 } } } as never);
+    renderWithProviders(<Subject />);
+    act(() => vi.advanceTimersByTime(1000));
+    expect(screen.getByRole("heading")).toHaveTextContent("New event");
+    vi.mocked(useEvents).mockReturnValue({ data: [eventFixture({ id: "next", title: "Next event" })] } as never);
+    act(() => refresh());
+    expect(screen.queryByTestId("announcement-popup")).not.toBeInTheDocument();
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    act(() => vi.advanceTimersByTime(1000));
+    expect(screen.getByRole("heading")).toHaveTextContent("Next event");
+    vi.mocked(useEvents).mockReturnValue({ data: [] } as never);
+    act(() => refresh());
+    expect(screen.queryByTestId("announcement-popup")).not.toBeInTheDocument();
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("keeps manual copy when published events exist", () => {
+    showPopup({ enabled: true, source: "manual", title: "Manual news", url: "/news", version: 3 });
+    expect(screen.getByRole("heading")).toHaveTextContent("Manual news");
+    expect(screen.getByTestId("announcement-cta-button")).toHaveAttribute("href", "/news");
+  });
+
+  it("encodes a public ID when the latest event has no slug", () => {
+    vi.mocked(useEvents).mockReturnValue({ data: [eventFixture({ id: "event / one", slug: "" })] } as never);
+    showPopup({ enabled: true, source: "latest_event", version: 3 });
+    expect(screen.getByTestId("announcement-cta-button")).toHaveAttribute("href", "/activity/events/event%20%2F%20one");
+  });
+
+  it("selects by creation time without prioritizing Open House, edits or the furthest scheduled date", () => {
+    const events = [
+      eventFixture({ id: "old", slug: "open-house-tnl", created_at: "2026-11-19T11:00:00Z", updated_at: "2026-12-03T00:00:00Z", start_date: "2028-01-01" }),
+      eventFixture(),
+      eventFixture({ id: "draft", status: "draft", created_at: "2027-01-01T00:00:00Z" }),
+    ];
+    const order = events.map((event) => event.id);
+    expect(getLatestPublishedEvent(events)?.id).toBe("new");
+    expect(events.map((event) => event.id)).toEqual(order);
+  });
+
+  it("compares offset timestamps as instants and treats timezone-less CMS timestamps as UTC", () => {
+    expect(getLatestPublishedEvent([
+      eventFixture({ id: "offset", created_at: "2026-12-01T09:30:00+07:00" }),
+      eventFixture({ id: "utc", created_at: "2026-12-01T03:00:00" }),
+    ])?.id).toBe("utc");
+  });
+
+  it("falls back to the event date for missing or invalid creation dates", () => {
+    expect(getLatestPublishedEvent([
+      eventFixture({ id: "invalid", created_at: "invalid", start_date: "2026-11-28" }),
+      eventFixture({ id: "undated", created_at: "", start_date: null }),
+      eventFixture({ id: "recent", created_at: "", start_date: "2026-12-02" }),
+    ])?.id).toBe("recent");
+    expect(getLatestPublishedEvent([eventFixture({ status: "draft" })])).toBeUndefined();
   });
 });
 

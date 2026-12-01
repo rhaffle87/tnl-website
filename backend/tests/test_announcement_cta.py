@@ -1,10 +1,8 @@
-"""The announcement popup is CMS-driven and now carries an optional call to action.
+"""Announcement sources and safe optional manual calls to action.
 
-Two contracts matter here:
-1. Every announcement written before the CTA fields existed must keep the old popup
-   behaviour (generic "Register now" button pointing at the events tab).
-2. The CTA target is admin-supplied, so it must never be able to smuggle a
-   `javascript:`/`data:` scheme into a rendered link.
+Missing source defaults to the latest published event, including legacy records.
+Manual content and CTA fields remain available, and admin-supplied targets must
+never smuggle a `javascript:`/`data:` scheme into a rendered link.
 """
 
 import pytest
@@ -13,11 +11,40 @@ from pydantic import ValidationError
 from models.core import Announcement
 
 
-def test_legacy_announcement_without_cta_keeps_defaults():
+def test_legacy_announcement_without_source_defaults_to_latest_event():
     legacy = Announcement(enabled=True, title="Cisco training", body="Room B-301.", version=3)
+    assert legacy.source == "latest_event"
+    assert legacy.enabled is True
+    assert legacy.style == "modal"
+    assert legacy.version == 3
     assert legacy.url is None
     assert legacy.cta_label is None
     assert legacy.cta_label_id is None
+
+
+@pytest.mark.parametrize("source", ["latest_event", "manual"])
+def test_announcement_source_roundtrips(source):
+    announcement = Announcement(
+        enabled=True,
+        source=source,
+        title="Cisco training",
+        title_id="Pelatihan Cisco",
+        body="Room B-301.",
+        body_id="Ruang B-301.",
+        cta_label="Latest news",
+        cta_label_id="Lihat berita",
+        url="/news",
+        style="card",
+        version=3,
+    )
+    restored = Announcement.model_validate_json(announcement.model_dump_json())
+    assert restored.source == source
+    assert restored == announcement
+
+
+def test_invalid_announcement_source_is_rejected():
+    with pytest.raises(ValidationError, match="source"):
+        Announcement(source="unknown")
 
 
 @pytest.mark.parametrize(
@@ -51,6 +78,7 @@ async def test_settings_update_persists_cta_and_public_api_serves_it(async_clien
     payload = {
         "announcement": {
             "enabled": True,
+            "source": "manual",
             "title": "Open House TNL 2026 registration is full",
             "title_id": "Kuota Open House TNL 2026 sudah penuh",
             "body": "Thank you for the enthusiasm.",
@@ -63,15 +91,37 @@ async def test_settings_update_persists_cta_and_public_api_serves_it(async_clien
     }
     res = await async_client.put("/admin/settings", json=payload, cookies=admin_cookies)
     assert res.status_code == 200, res.text
+    assert res.json()["announcement"]["source"] == "manual"
 
     public = await async_client.get("/public/settings")
     assert public.status_code == 200, public.text
     announcement = public.json()["announcement"]
+    assert announcement["source"] == "manual"
     assert announcement["url"] == "/news"
     assert announcement["cta_label_id"] == "Lihat berita"
     assert announcement["cta_label"] == "Latest news"
     # The endpoint bumps the version so a dismissed popup reappears with the new copy.
     assert announcement["version"] >= 2
+
+
+async def test_settings_update_persists_latest_event_source(async_client, admin_cookies, mock_db):
+    res = await async_client.put(
+        "/admin/settings",
+        json={"announcement": {"enabled": True, "source": "latest_event", "style": "card"}},
+        cookies=admin_cookies,
+    )
+    assert res.status_code == 200, res.text
+    assert res.json()["announcement"]["source"] == "latest_event"
+
+    stored = await mock_db.settings.find_one({"id": "settings"})
+    assert stored["announcement"]["source"] == "latest_event"
+
+    public = await async_client.get("/public/settings")
+    assert public.status_code == 200, public.text
+    announcement = public.json()["announcement"]
+    assert announcement["source"] == "latest_event"
+    assert announcement["enabled"] is True
+    assert announcement["style"] == "card"
 
 
 async def test_settings_update_rejects_a_dangerous_cta_target(async_client, admin_cookies):

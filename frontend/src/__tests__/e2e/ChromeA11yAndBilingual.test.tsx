@@ -28,7 +28,7 @@ const settings = (announcement: any) => ({
   short_name: "TNL",
   language_default: "",
   maintenance_mode: false,
-  announcement,
+  announcement: { source: "manual", ...announcement },
   contact: { email: "lab@example.test" },
   seo: { default_description: "desc" },
 });

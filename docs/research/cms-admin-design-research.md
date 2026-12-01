@@ -318,3 +318,17 @@ Gate rilis polish:
 - Smoke browser produksi situs publik lulus **2/2** pada desktop/mobile, memeriksa profil anggota, filter, modal, focus restoration, dan tema. Pemeriksaan login CMS lulus pada dua profil: redirect pengguna anonim, toggle password, target kontrol minimal 44 px, overflow 0 px, serta tanpa page error JavaScript. Kedua screenshot login produksi diperiksa langsung.
 
 Verifikasi produksi ini tidak melakukan mutasi konten CMS dan tidak menggantikan pengujian izin atau seluruh alur tulis terhadap database live. Commit aplikasi dibuat lokal; tidak ada operasi Git push pada rilis ini.
+
+## Popup Event Otomatis (2026-12-01)
+
+Popup secara default mengikuti event published yang paling baru dibuat, dengan fallback tanggal acara bila timestamp pembuatan tidak valid. Pemilihan satu lintasan tidak mengubah array cache API, tidak memprioritaskan Open House, dan tidak menganggap edit pada event lama sebagai event baru. Timestamp CMS tanpa zona waktu diperlakukan sebagai UTC. Judul, deskripsi, dan tautan memakai event yang sama serta mengikuti locale EN/ID; CTA mengikuti status pendaftaran. Saat data event belum tersedia atau tidak ada event published, mode otomatis tidak menampilkan teks pengumuman lama.
+
+Status dismissed dibedakan per versi pengaturan dan ID event. Event baru dapat muncul lagi tanpa kenaikan versi pengumuman; refresh data saat halaman terbuka memperbarui popup dan status shell. CMS menyediakan mode `latest_event` dan `manual`, mempertahankan teks manual ketika pengguna berganti mode. Model backend memvalidasi kedua mode dan memakai `latest_event` bila field source belum ada pada dokumen lama.
+
+Bukti verifikasi kandidat:
+
+- Focused frontend lulus **44/44** dalam satu run pada `frontend/test-results/latest-event-popup-vitest.json`, mencakup pemilihan event, locale, URL, status pendaftaran, dismissal, pergantian data, callback shell, serta mode manual.
+- Focused backend `tests/test_announcement_cta.py` lulus **17/17** melalui fixture database terisolasi, termasuk persistensi kedua mode pada endpoint admin/public dan penolakan URL berbahaya. Ruff, mypy model, dan Bandit scoped juga lulus pada cakupan masing-masing; suite backend penuh dan Mongo live tidak dijalankan.
+- Browser lulus **8/8**, tanpa failure/skip/flaky, pada desktop/mobile, terang/gelap, serta EN/ID. Cakupannya meliputi popup modal/card, konten dan CTA event terbaru, per-event dismissal, event baru tanpa bump versi, geometri viewport, serta axe A/AA. Laporan: `E:\Temp\kilo\tnl-latest-event-popup-results.json`; dua screenshot kandidat diperiksa langsung.
+- Lint, TypeScript/build produksi, dan `git diff --check` lulus. Run penuh 860 tes pada rilis polish sebelumnya bukan klaim full suite baru untuk perubahan popup ini.
+- Preflight deployment memastikan empat node sehat, log backend sepuluh menit terakhir tanpa error, serta source model produksi cocok dengan baseline repository setelah normalisasi CRLF/LF. Konfigurasi service backend juga identik SHA256 dengan repository.

@@ -376,11 +376,13 @@ export interface FocusArea {
 
 export interface AnnouncementSettings {
   enabled: boolean;
+  /** Missing source follows the latest published event; manual uses the copy below. */
+  source?: "latest_event" | "manual";
   title?: string | null;
   title_id?: string | null;
   body?: string | null;
   body_id?: string | null;
-  /** Optional CTA. Empty label -> generic "Register now"; empty url -> events tab. */
+  /** Manual CTA. An empty label follows the target's registration availability. */
   cta_label?: string | null;
   cta_label_id?: string | null;
   url?: string | null;

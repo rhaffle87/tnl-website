@@ -228,6 +228,14 @@ describe("cleanup, reorganization, and missing CMS UI features", () => {
 
         const view2 = mount(<SettingsPage />, { locale: "id" });
         expect(await screen.findByTestId("settings-header")).toHaveTextContent("Pengaturan situs");
+        expect(screen.getByTestId("settings-announcement-source")).toHaveValue("latest_event");
+        expect(screen.queryByTestId("settings-announcement-title")).not.toBeInTheDocument();
+        fireEvent.change(screen.getByTestId("settings-announcement-source"), { target: { value: "manual" } });
+        fireEvent.change(screen.getByTestId("settings-announcement-title"), { target: { value: "Manual notice" } });
+        fireEvent.change(screen.getByTestId("settings-announcement-source"), { target: { value: "latest_event" } });
+        expect(screen.queryByTestId("settings-announcement-title")).not.toBeInTheDocument();
+        fireEvent.change(screen.getByTestId("settings-announcement-source"), { target: { value: "manual" } });
+        expect(screen.getByTestId("settings-announcement-title")).toHaveValue("Manual notice");
         view2.unmount();
 
         const view3 = mount(<ApiKeysPage />, { locale: "id" });

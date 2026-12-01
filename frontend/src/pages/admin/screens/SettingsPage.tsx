@@ -244,6 +244,18 @@ export function SettingsPage() {
                             testId="settings-announcement-enabled"
                         />
                         <label className="block">
+                            <span className="mb-1 block text-sm font-medium text-[var(--tnl-heading)]">{t("adminSettingsAnnouncementSource")}</span>
+                            <AdminSelect
+                                value={current.announcement?.source ?? "latest_event"}
+                                onChange={(e) => set({ announcement: { ...current.announcement, source: e.target.value === "manual" ? "manual" : "latest_event" } })}
+                                data-testid="settings-announcement-source"
+                            >
+                                <option value="latest_event">{t("adminSettingsLatestEvent")}</option>
+                                <option value="manual">{t("adminSettingsManualAnnouncement")}</option>
+                            </AdminSelect>
+                            <span className="mt-1 block text-xs text-[var(--tnl-body)]">{t("adminSettingsAnnouncementSourceHelp")}</span>
+                        </label>
+                        <label className="block">
                             <span className="mb-1 block text-sm font-medium text-[var(--tnl-heading)]">{t("adminSettingsPresentation")}</span>
                             <AdminSelect
                                 value={current.announcement?.style ?? "modal"}
@@ -264,13 +276,17 @@ export function SettingsPage() {
                                 {t("adminSettingsStyleHelp")}
                             </span>
                         </label>
-                        <Field label={t("adminSettingsTitleEn")} value={current.announcement?.title ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, title: v } })} testId="settings-announcement-title" />
-                        <Field label={t("adminSettingsTitleId")} value={current.announcement?.title_id ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, title_id: v } })} testId="settings-announcement-title-id" />
-                        <Field label={t("adminSettingsMsgEn")} value={current.announcement?.body ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, body: v } })} testId="settings-announcement-body" />
-                        <Field label={t("adminSettingsMsgId")} value={current.announcement?.body_id ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, body_id: v } })} testId="settings-announcement-body-id" />
-                        <Field label="CTA label" value={current.announcement?.cta_label ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, cta_label: v } })} testId="settings-announcement-cta-label" />
-                        <Field label="CTA label (ID)" value={current.announcement?.cta_label_id ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, cta_label_id: v } })} testId="settings-announcement-cta-label-id" />
-                        <Field label="CTA URL" value={current.announcement?.url ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, url: v } })} testId="settings-announcement-cta-url" />
+                        {current.announcement?.source === "manual" && (
+                            <>
+                                <Field label={t("adminSettingsTitleEn")} value={current.announcement?.title ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, title: v } })} testId="settings-announcement-title" />
+                                <Field label={t("adminSettingsTitleId")} value={current.announcement?.title_id ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, title_id: v } })} testId="settings-announcement-title-id" />
+                                <Field label={t("adminSettingsMsgEn")} value={current.announcement?.body ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, body: v } })} testId="settings-announcement-body" />
+                                <Field label={t("adminSettingsMsgId")} value={current.announcement?.body_id ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, body_id: v } })} testId="settings-announcement-body-id" />
+                                <Field label="CTA label" value={current.announcement?.cta_label ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, cta_label: v } })} testId="settings-announcement-cta-label" />
+                                <Field label="CTA label (ID)" value={current.announcement?.cta_label_id ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, cta_label_id: v } })} testId="settings-announcement-cta-label-id" />
+                                <Field label="CTA URL" value={current.announcement?.url ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, url: v } })} testId="settings-announcement-cta-url" />
+                            </>
+                        )}
                     </div>
                 </Panel>
 

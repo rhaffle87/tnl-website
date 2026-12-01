@@ -103,13 +103,13 @@ class SeoDefaults(BaseModel):
 
 class Announcement(BaseModel):
     enabled: bool = False
+    # Missing source intentionally opts legacy announcements into the latest event.
+    source: Literal["latest_event", "manual"] = "latest_event"
     title: str | None = None
     title_id: str | None = None
     body: str | None = None
     body_id: str | None = None
-    # Call to action. Optional: with no `url` the popup falls back to the events tab,
-    # with no labels it falls back to the generic "Register now" button — so every
-    # announcement written before these fields existed keeps behaving the same.
+    # Optional manual call to action; latest_event uses the selected event's link.
     cta_label: str | None = None
     cta_label_id: str | None = None
     url: str | None = None
