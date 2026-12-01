@@ -37,7 +37,7 @@ export function AdminSwitch({
     id?: string;
 }) {
     return (
-        <div className={cn("flex items-start gap-3", disabled && "opacity-60", className)}>
+        <div className={cn("flex items-center gap-3", disabled && "opacity-60", className)}>
             <button
                 id={id}
                 type="button"
@@ -48,21 +48,14 @@ export function AdminSwitch({
                 onClick={() => onCheckedChange(!checked)}
                 data-testid={testId}
                 className={cn(
-                    "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors",
+                    "relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-transparent",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tnl-green)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--tnl-surface)]",
                     "disabled:cursor-not-allowed",
-                    checked
-                        ? "border-[var(--tnl-green)] bg-[var(--tnl-green)]"
-                        : "border-[var(--tnl-border)] bg-[var(--tnl-surface-2)]",
                 )}
             >
-                <span
-                    aria-hidden="true"
-                    className={cn(
-                        "pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform",
-                        checked ? "translate-x-[18px]" : "translate-x-0.5",
-                    )}
-                />
+                <span aria-hidden="true" className={cn("pointer-events-none relative inline-flex h-5 w-9 items-center rounded-full border transition-colors", checked ? "border-[var(--tnl-green)] bg-[var(--tnl-green)]" : "border-[var(--tnl-border)] bg-[var(--tnl-surface-2)]")}>
+                    <span className={cn("inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform", checked ? "translate-x-[18px]" : "translate-x-0.5")} />
+                </span>
             </button>
             {labelHidden ? null : id ? (
                 <span className="min-w-0">
@@ -90,7 +83,7 @@ type AdminSelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
 
 /**
  * A native `<select>` in the house style: appearance-none + pinned chevron,
- * h-9 / rounded-lg — identical in the editor, the media picker and settings.
+ * A 44px target shared by the editor, media picker and settings.
  */
 export function AdminSelect({ className = "", wrapperClassName = "", children, ...props }: AdminSelectProps) {
     return (
@@ -98,7 +91,7 @@ export function AdminSelect({ className = "", wrapperClassName = "", children, .
             <select
                 {...props}
                 className={cn(
-                    "h-9 w-full appearance-none rounded-lg border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] pl-3 pr-8 text-sm text-[var(--tnl-heading)]",
+                    "h-11 min-h-11 w-full appearance-none rounded-[var(--tnl-radius-button)] border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] pl-3 pr-8 text-sm text-[var(--tnl-heading)]",
                     "transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tnl-green)]",
                     "disabled:cursor-not-allowed disabled:opacity-60",
                     className,

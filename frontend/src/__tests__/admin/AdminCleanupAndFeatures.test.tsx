@@ -162,17 +162,22 @@ describe("cleanup, reorganization, and missing CMS UI features", () => {
         }));
 
         // Withdraw
-        fireEvent.click(screen.getByTestId("registration-withdraw-reg-1"));
+        fireEvent.click(screen.getByTestId("registration-actions-reg-1"));
+        fireEvent.click(await screen.findByTestId("registration-withdraw-reg-1"));
         fireEvent.click(await screen.findByTestId("registration-withdraw-reg-1-confirm"));
         await waitFor(() => expect(mocks.post).toHaveBeenCalledWith("/admin/registrations/reg-1/withdraw", {}));
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
         // Anonymize
-        fireEvent.click(screen.getByTestId("registration-anonymize-reg-1"));
+        fireEvent.click(screen.getByTestId("registration-actions-reg-1"));
+        fireEvent.click(await screen.findByTestId("registration-anonymize-reg-1"));
         fireEvent.click(await screen.findByTestId("registration-anonymize-reg-1-confirm"));
         await waitFor(() => expect(mocks.post).toHaveBeenCalledWith("/admin/registrations/reg-1/anonymize", {}));
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
         // Retention sweep
-        fireEvent.click(screen.getByTestId("registrar-retention-sweep"));
+        fireEvent.click(screen.getByTestId("registrar-more-menu"));
+        fireEvent.click(await screen.findByTestId("registrar-retention-sweep"));
         fireEvent.click(await screen.findByTestId("registrar-retention-sweep-confirm"));
         await waitFor(() => expect(mocks.post).toHaveBeenCalledWith("/admin/registrations/retention-sweep", {}));
     });

@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Crop, Loader2, X } from "lucide-react";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export type CropSource = { file?: File; url?: string; suggestedName?: string };
 
@@ -44,7 +45,9 @@ export function ImageCropDialog({
     onDone: (file: File) => void;
 }) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
+    const closeRef = useRef<HTMLButtonElement>(null);
     const t = useAdminT();
+    const loadError = t("adminMediaCropLoadError");
     const imageRef = useRef<HTMLImageElement | null>(null);
     const dragRef = useRef<{ startX: number; startY: number; base: CropRect } | null>(null);
     const [rect, setRect] = useState<CropRect>({ x: 0, y: 0, w: 0, h: 0 });
@@ -63,7 +66,7 @@ export function ImageCropDialog({
             img.crossOrigin = "anonymous";
             await new Promise<void>((resolve, reject) => {
                 img.onload = () => resolve();
-                img.onerror = () => reject(new Error("Could not load the image."));
+                img.onerror = () => reject(new Error(loadError));
                 img.src = objectUrl;
             });
             if (!src.url) URL.revokeObjectURL(objectUrl);
@@ -79,11 +82,11 @@ export function ImageCropDialog({
             setRect({ x: Math.round((w - cw) / 2), y: Math.round((h - ch) / 2), w: cw, h: ch });
             setPreset("free");
         } catch (err) {
-            setError(err instanceof Error ? err.message : "Could not load the image.");
+            setError(err instanceof Error ? err.message : loadError);
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [loadError]);
 
     useEffect(() => {
         if (open && source) void loadImage(source);
@@ -208,7 +211,7 @@ export function ImageCropDialog({
         out.toBlob(
             (blob) => {
                 if (!blob) {
-                    setError("Browser refused WebP encoding.");
+                    setError(t("adminMediaCropEncodingError"));
                     return;
                 }
                 const base = (source?.suggestedName || source?.file?.name || "cropped")
@@ -226,33 +229,39 @@ export function ImageCropDialog({
     if (!open) return null;
 
     return (
-        <div
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-4"
-            data-testid="image-crop-dialog"
-        >
-            <div className="w-full max-w-[600px] rounded-xl border border-[var(--tnl-border)] bg-[var(--card)] p-4 shadow-xl">
-                <div className="flex items-center justify-between">
-                    <h3 className="flex items-center gap-2 text-sm font-bold">
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent
+                size="lg"
+                showCloseButton={false}
+                initialFocus={closeRef}
+                aria-modal="true"
+                className="max-h-[calc(100dvh-2rem)] overflow-y-auto border border-[var(--tnl-border)] bg-[var(--card)] sm:max-w-[600px]"
+                data-testid="image-crop-dialog"
+            >
+                <DialogHeader className="flex-row items-center justify-between gap-3">
+                    <DialogTitle className="flex items-center gap-2 text-sm font-bold">
                         <Crop className="h-4 w-4" aria-hidden="true" />
-                        Crop &amp; convert to WebP
-                    </h3>
+                        {t("adminMediaCropTitle")}
+                    </DialogTitle>
                     <button
+                        ref={closeRef}
                         type="button"
                         onClick={() => onOpenChange(false)}
-                        className="rounded p-1 hover:bg-black/10 dark:hover:bg-white/10"
-                        aria-label="Close crop dialog"
+                        className="h-11 min-h-11 w-11 min-w-11 shrink-0 flex items-center justify-center rounded-md hover:bg-[var(--accent)]"
+                        aria-label={t("adminMediaCropClose")}
                         data-testid="image-crop-close"
                     >
-                        <X className="h-4 w-4" />
+                        <X className="h-4 w-4" aria-hidden="true" />
                     </button>
-                </div>
+                </DialogHeader>
+                <DialogDescription className="text-xs text-[var(--tnl-body)]">{t("adminMediaCropHelp")}</DialogDescription>
 
                 {loading ? (
                     <div className="flex h-64 items-center justify-center">
                         <Loader2 className="h-6 w-6 animate-spin" />
                     </div>
                 ) : error ? (
-                    <p className="py-8 text-center text-sm text-[var(--tnl-danger)]">{error}</p>
+                    <p role="alert" className="py-8 text-center text-sm text-[var(--tnl-danger)]">{error}</p>
                 ) : (
                     <>
                         <div className="mt-3 flex flex-wrap items-center gap-1.5">
@@ -261,12 +270,13 @@ export function ImageCropDialog({
                                     key={p.id}
                                     type="button"
                                     onClick={() => applyPreset(p.id)}
-                                    className={`rounded-full border px-3 py-1 text-xs font-medium ${
+                                    className={`h-11 min-h-11 min-w-11 rounded-md border px-3 text-xs font-medium ${
                                         preset === p.id ? "border-[var(--tnl-green)] bg-[var(--tnl-green)]/10" : "border-[var(--tnl-border)]"
                                     }`}
                                     data-testid={`image-crop-preset-${p.id.replace(":", "")}`}
+                                    aria-pressed={preset === p.id}
                                 >
-                                    {p.label}
+                                    {p.id === "free" ? t("adminMediaCropFree") : p.label}
                                 </button>
                             ))}
                         </div>
@@ -278,7 +288,7 @@ export function ImageCropDialog({
                                 height={display.h}
                                 tabIndex={0}
                                 role="application"
-                                aria-label={`${t("adminCrop")} frame at x ${rect.x} y ${rect.y}. Arrow keys move; hold Shift for larger steps.`}
+                                aria-label={t("adminMediaCropFrame").replace("{x}", String(rect.x)).replace("{y}", String(rect.y))}
                                 onKeyDown={onKeyDown}
                                 onPointerDown={onPointerDown}
                                 onPointerMove={onPointerMove}
@@ -289,22 +299,19 @@ export function ImageCropDialog({
                         </div>
 
                         <div className="mt-3 flex items-center justify-end gap-2">
-                            <span className="mr-auto text-[11px] text-[var(--tnl-body)]">
-                                Drag the frame, pick a ratio, then apply. Output: WebP (q85).
-                            </span>
                             <button
                                 type="button"
                                 onClick={applyCrop}
                                 disabled={rect.w < 4}
-                                className="tnl-btn tnl-btn-primary text-xs"
+                                className="tnl-btn tnl-btn-primary h-11 min-h-11 px-3 text-sm"
                                 data-testid="image-crop-apply"
                             >
-                                Apply crop
+                                {t("adminMediaCropApply")}
                             </button>
                         </div>
                     </>
                 )}
-            </div>
-        </div>
+            </DialogContent>
+        </Dialog>
     );
 }

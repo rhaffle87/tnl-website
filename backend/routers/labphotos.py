@@ -21,7 +21,7 @@ from routers.siteadmin import _get_page, _save_page
 
 router = APIRouter(tags=["lab-photos"])
 
-IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/avif"}
+IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"}
 MAX_BYTES = 10 * 1024 * 1024
 
 # slot id -> (block type, human label, which gallery frame or None for the hero)
@@ -137,7 +137,7 @@ async def replace_lab_photo(slot_id: str, request: Request,
             raise HTTPException(status_code=413, detail="Photos must be under 10 MB.")
         sniffed = sniff_content_type(data)
         if not sniffed or sniffed[0] not in IMAGE_TYPES:
-            raise HTTPException(status_code=422, detail="File content does not match a real JPG, PNG or WebP image.")
+            raise HTTPException(status_code=422, detail="File content does not match a real JPG, PNG, WebP or GIF image.")
         ctype, ext = sniffed
         media_doc = build_media_doc(data, ctype, ext, file.filename or f"photo{ext}", alt.strip(), "lab-photos")
         await db.media.insert_one(media_doc)

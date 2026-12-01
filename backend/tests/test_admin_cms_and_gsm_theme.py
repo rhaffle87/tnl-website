@@ -6,6 +6,30 @@ from routers.siteadmin import theme_contrast_report
 
 
 @pytest.mark.asyncio
+async def test_post_seo_metadata_round_trips_to_public_api(async_client, admin_cookies):
+    seo = {
+        "title": "Custom SEO title",
+        "description": "Custom search and social summary",
+        "og_image_url": "/api/media-files/social-card.webp",
+    }
+    created = await async_client.post("/admin/content/posts", json={
+        "title": "SEO article " + uuid4().hex[:6], "status": "published",
+        "body": "Full article body describing the experiment.", "seo": seo,
+    }, cookies=admin_cookies)
+    assert created.status_code == 201, created.text
+    post = created.json()
+    assert post["seo"] == seo
+
+    stored = await async_client.get(f"/admin/content/posts/{post['id']}", cookies=admin_cookies)
+    assert stored.status_code == 200, stored.text
+    assert stored.json()["seo"] == seo
+
+    public = await async_client.get(f"/public/posts/{post['slug']}")
+    assert public.status_code == 200, public.text
+    assert public.json()["seo"] == seo
+
+
+@pytest.mark.asyncio
 async def test_content_crud_and_undo_delete(async_client, admin_cookies):
     # 1. Create a post
     payload = {

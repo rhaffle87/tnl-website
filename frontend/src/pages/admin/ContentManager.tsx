@@ -1,18 +1,19 @@
-﻿// Generic content manager — LIST VIEW ONLY. One screen serves every content
+// Generic content manager — LIST VIEW ONLY. One screen serves every content
 // type. Fields are declared per resource so admins see plain-language labels,
 // not raw JSON. The dedicated create/edit form lives in ContentEditor.tsx and
 // is mounted on its own routes (/new and /:id).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Download, Link2, Plus, Search } from "lucide-react";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, AdminStatusBadge, ConfirmButton, adminError } from "@/pages/admin/AdminUI";
+import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, AdminStatusBadge, adminError } from "@/pages/admin/AdminUI";
+import { ADMIN_ACTION_BUTTON_CLASS, AdminActionMenu } from "@/components/admin/AdminActions";
 import { Spinner } from "@/components/site/Primitives";
-import { MEMBER_SOCIAL_PRESETS, type RepeaterFieldSpec, type PresetKeyConfig } from "@/components/admin/repeaters";
+import { MEMBER_SOCIAL_PRESETS, POST_SEO_PRESETS, type RepeaterFieldSpec, type PresetKeyConfig } from "@/components/admin/repeaters";
 import { CollectionsManager } from "@/components/admin/CollectionsManager";
 import type { ListResponse, QualityIssue } from "@/lib/types/types";
 
@@ -124,6 +125,7 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
             { key: "cover_url", label: "Cover image", type: "media", folder: "posts", aspect: "video", help: "Upload or pick cover photo for news article." },
             { key: "cover_alt", label: "Cover image description", type: "text", help: "Required whenever there is a cover image." },
             { key: "author", label: "Written by", type: "text" },
+            { key: "seo", label: "Search & social preview", type: "key_value", presetKeys: POST_SEO_PRESETS, help: "Optional title, description and preview image for this article." },
             { key: "status", label: "Status", type: "select", options: ["draft", "published"] },
         ],
     },
@@ -460,7 +462,7 @@ export function toPayload(form: Record<string, unknown>, spec: ResourceSpec): Re
     return out;
 }
 
-// Collections that carry a cover/photo for the 36×36 thumbnail column.
+// Collections that carry a cover/photo for the thumbnail column.
 const PHOTO_KEYS = ["photo_url", "cover_url", "cover_image", "logo_url"];
 
 type StatusTab = "all" | "published" | "draft" | "needs_review";
@@ -469,8 +471,16 @@ type StatusTab = "all" | "published" | "draft" | "needs_review";
 // list can grow as the admin asks for more instead of silently truncating.
 const CONTENT_PAGE_SIZE = 50;
 
+function lastReportedTotal(pages: ListResponse<Row>[]): number | undefined {
+    return pages.reduce<number | undefined>((total, page) => page.total ?? total, undefined);
+}
+
 export default function ContentManager() {
     const { resource = "posts" } = useParams<{ resource: string }>();
+    return <ContentList key={resource} resource={resource} />;
+}
+
+function ContentList({ resource }: { resource: string }) {
     const spec = RESOURCE_SPECS[resource];
     const t = useAdminT();
     const qc = useQueryClient();
@@ -478,12 +488,10 @@ export default function ContentManager() {
     const [searchInput, setSearchInput] = useState("");
     const [search, setSearch] = useState("");
     const [tab, setTab] = useState<StatusTab>("all");
-    const reviewOnly = tab === "needs_review";
     const [selected, setSelected] = useState<string[]>([]);
-    const [offset, setOffset] = useState(0);
-    const [accumulated, setAccumulated] = useState<Row[]>([]);
     const [pendingIds, setPendingIds] = useState<string[]>([]);
     const pendingToggles = useRef<Set<string>>(new Set());
+    const listKey = ["admin", "content", resource, "list"] as const;
 
     const relinkMutation = useMutation({
         mutationFn: () => apiPost<{ ok: boolean; updated: number; total_with_links: number; total: number }>("/admin/publications/relink-authors"),
@@ -494,11 +502,18 @@ export default function ContentManager() {
         onError: (err) => toast.error(adminError(err, "Could not relink authors.")),
     });
 
-    const { data, isLoading, error, isFetching, refetch } = useQuery({
-        queryKey: ["admin", "content", resource, search, offset, reviewOnly ? "needs_review" : "any"],
-        queryFn: () => apiGet<ListResponse<Row>>(
-            `/admin/content/${resource}?limit=${CONTENT_PAGE_SIZE}&offset=${offset}${search ? `&q=${encodeURIComponent(search)}` : ""}${reviewOnly ? "&status=needs_review" : ""}`
+    const { data, isLoading, error, isFetching, isFetchNextPageError, refetch, fetchNextPage, hasNextPage } = useInfiniteQuery({
+        queryKey: [...listKey, search, tab],
+        initialPageParam: 0,
+        queryFn: ({ pageParam }) => apiGet<ListResponse<Row>>(
+            `/admin/content/${resource}?limit=${CONTENT_PAGE_SIZE}&offset=${pageParam}${search ? `&q=${encodeURIComponent(search)}` : ""}${tab !== "all" ? `&status=${tab}` : ""}`
         ),
+        getNextPageParam: (lastPage, pages, lastOffset) => {
+            const total = lastReportedTotal(pages);
+            const loaded = pages.reduce((count, page) => count + page.items.length, 0);
+            const more = total === undefined ? lastPage.items.length === CONTENT_PAGE_SIZE : loaded < total;
+            return lastPage.items.length > 0 && more ? lastOffset + CONTENT_PAGE_SIZE : undefined;
+        },
         retry: false,
         enabled: Boolean(spec),
     });
@@ -509,37 +524,36 @@ export default function ContentManager() {
         return () => clearTimeout(timer);
     }, [searchInput]);
 
-    // Any filter switch invalidates the bulk selection and restarts pagination.
+    // Page caches are scoped to the resource, search, and server-side filter.
     useEffect(() => {
         setSelected([]);
-        setOffset(0);
-    }, [search, resource, reviewOnly]);
+    }, [search, tab]);
 
-    useEffect(() => {
-        const page = data?.items ?? [];
-        setAccumulated((prev) => {
-            if (offset === 0) return page;
-            const merged = new Map(prev.map((row) => [row.id, row]));
-            for (const row of page) merged.set(row.id, row);
-            return Array.from(merged.values());
-        });
-    }, [data, offset]);
-
-    const rows = accumulated;
-    const totalRows = data?.total ?? rows.length;
+    const rows = useMemo(() => {
+        const merged = new Map<string, Row>();
+        for (const page of data?.pages ?? []) {
+            for (const row of page.items) merged.set(row.id, row);
+        }
+        return Array.from(merged.values());
+    }, [data]);
+    const totalRows = lastReportedTotal(data?.pages ?? []);
 
     const isPublished = useCallback(
-        (row: Row) => (spec?.publishField === "published" ? Boolean(row.published) : row.status === "published"),
+        (row: Row) => row.live_status !== undefined
+            ? row.live_status === "published"
+            : spec?.publishField === "published" ? Boolean(row.published) : row.status === "published",
         [spec?.publishField]
     );
-    const visibleRows = useMemo(
-        () => rows.filter((row) => tab === "all" || tab === "needs_review" || (tab === "published" ? isPublished(row) : !isPublished(row))),
-        [rows, tab, isPublished]
-    );
-    const publishedCount = useMemo(() => rows.filter(isPublished).length, [rows, isPublished]);
-    const draftCount = rows.length - publishedCount;
-    const selectedIds = useMemo(() => new Set(selected), [selected]);
-    const allVisibleSelected = visibleRows.length > 0 && visibleRows.every((row) => selectedIds.has(row.id));
+    const selectedIds = useMemo(() => {
+        const visibleIds = new Set(rows.map((row) => row.id));
+        return new Set(selected.filter((id) => visibleIds.has(id)));
+    }, [selected, rows]);
+    useEffect(() => {
+        setSelected((previous) => previous.every((id) => selectedIds.has(id))
+            ? previous
+            : previous.filter((id) => selectedIds.has(id)));
+    }, [selectedIds]);
+    const allVisibleSelected = rows.length > 0 && rows.every((row) => selectedIds.has(row.id));
     const metaFor = useCallback((row: Row): string => {
         const candidates = ["authors", "venue", "year", "position_label", "role", "division", "category", "type", "kind", "start_date", "date", "location", "code", "semester"];
         const parts = candidates
@@ -565,8 +579,15 @@ export default function ContentManager() {
     };
 
     const resetContentPages = () => {
-        setAccumulated([]);
-        setOffset(0);
+        qc.setQueriesData<InfiniteData<ListResponse<Row>>>({ queryKey: listKey }, (old) => old
+            ? { ...old, pages: old.pages.slice(0, 1), pageParams: old.pageParams.slice(0, 1) }
+            : old);
+    };
+
+    const updateCachedRow = (id: string, update: (row: Row) => Row, queryKey: readonly unknown[] = listKey) => {
+        qc.setQueriesData<InfiniteData<ListResponse<Row>>>({ queryKey }, (old) => old
+            ? { ...old, pages: old.pages.map((page) => ({ ...page, items: page.items.map((row) => row.id === id ? update(row) : row) })) }
+            : old);
     };
 
     const deleteMutation = useMutation({
@@ -599,41 +620,37 @@ export default function ContentManager() {
         mutationFn: ({ id, willPublish }: { id: string; willPublish: boolean }) =>
             apiPut<Row>(`/admin/content/${resource}/${id}`, statusPatch(willPublish)),
         onMutate: async ({ id, willPublish }) => {
-            const key = ["admin", "content", resource];
-            await qc.cancelQueries({ queryKey: key });
-            const previous = qc.getQueriesData<ListResponse<Row>>({ queryKey: key });
-            const patch = statusPatch(willPublish);
-            qc.setQueriesData<ListResponse<Row>>({ queryKey: key }, (old) =>
-                old
-                    ? { ...old, items: old.items.map((row) => (row.id === id ? { ...row, ...patch } : row)) }
-                    : old
-            );
-            setAccumulated((prev) => prev.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+            await qc.cancelQueries({ queryKey: listKey });
+            const previous = qc.getQueriesData<InfiniteData<ListResponse<Row>>>({ queryKey: listKey })
+                .map(([queryKey, cached]) => [queryKey, cached?.pages.reduce<Row | undefined>(
+                    (found, page) => page.items.find((row) => row.id === id) ?? found, undefined,
+                )] as const);
+            updateCachedRow(id, (row) => ({ ...row, ...statusPatch(willPublish), live_status: willPublish ? "published" : "draft", has_draft: false }));
             return { previous };
         },
         onSuccess: (saved, variables) => {
-            qc.setQueriesData<ListResponse<Row>>({ queryKey: ["admin", "content", resource] }, (old) =>
-                old ? { ...old, items: old.items.map((row) => (row.id === saved.id ? saved : row)) } : old
-            );
-            setAccumulated((prev) => prev.map((row) => (row.id === saved.id ? saved : row)));
+            updateCachedRow(variables.id, (row) => ({ ...row, ...saved }));
             invalidateMeta();
             toast.success(variables.willPublish ? "Published." : "Moved to draft / Hidden.");
         },
         onError: (err, variables, context) => {
-            for (const [queryKey, data] of context?.previous ?? []) qc.setQueryData(queryKey, data);
-            setAccumulated((prev) =>
-                prev.map((row) => (row.id === variables.id ? { ...row, ...statusPatch(!variables.willPublish) } : row))
-            );
+            for (const [queryKey, previous] of context?.previous ?? []) {
+                if (previous) updateCachedRow(variables.id, () => previous, queryKey);
+            }
             toast.error(adminError(err, "Could not update status."));
         },
-        onSettled: (_res, _err, variables) => {
+        onSettled: async (_res, _err, variables) => {
             pendingToggles.current.delete(variables.id);
             setPendingIds((prev) => prev.filter((id) => id !== variables.id));
+            // A later toggle can cancel an earlier filtered refresh, even if it fails.
+            if (pendingToggles.current.size === 0) {
+                await qc.invalidateQueries({ queryKey: listKey, predicate: (query) => query.queryKey.at(-1) !== "all" });
+            }
         },
     });
 
     const bulkMutation = useMutation({
-        mutationFn: (action: string) => apiPost<{ updated: number; skipped: { title: string; reason: string }[] }>(`/admin/content/${resource}/bulk`, { ids: selected, action }),
+        mutationFn: (action: string) => apiPost<{ updated: number; skipped: { title: string; reason: string }[] }>(`/admin/content/${resource}/bulk`, { ids: Array.from(selectedIds), action }),
         onSuccess: (res) => {
             resetContentPages();
             invalidate();
@@ -662,11 +679,11 @@ export default function ContentManager() {
 
     const photoKey = PHOTO_KEYS.find((k) => spec.fields.some((f) => f.key === k));
 
-    const tabs: { id: StatusTab; label: string; count: number }[] = [
-        { id: "all", label: t("adminAll"), count: rows.length },
-        { id: "published", label: t("adminPublished"), count: publishedCount },
-        { id: "draft", label: t("adminDraft"), count: draftCount },
-        { id: "needs_review", label: "Needs review", count: reviewOnly ? totalRows : rows.filter((row) => row.needs_review).length },
+    const tabs: { id: StatusTab; label: string }[] = [
+        { id: "all", label: t("adminAll") },
+        { id: "published", label: t("adminPublished") },
+        { id: "draft", label: t("adminDraft") },
+        { id: "needs_review", label: t("adminContentNeedsReview") },
     ];
 
     return (
@@ -677,38 +694,41 @@ export default function ContentManager() {
                 actions={
                     <>
                         {resource === "publications" ? (
-                            <>
-                                <button
-                                    type="button"
-                                    onClick={() => relinkMutation.mutate()}
-                                    disabled={relinkMutation.isPending}
-                                    className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-sm"
-                                    data-testid="publications-relink-button"
-                                    title="Auto-match author names in papers with TNL members"
-                                >
-                                    <Link2 className="h-4 w-4" aria-hidden="true" />
-                                    {relinkMutation.isPending ? "Matching..." : "Re-link Authors"}
-                                </button>
-                                <Link
-                                    to="/admin/publications/import"
-                                    className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-sm"
-                                    data-testid="publications-import-link"
-                                >
-                                    <Download className="h-4 w-4" aria-hidden="true" />
-                                    Import from Crossref
-                                </Link>
-                            </>
-                        ) : null}
-                        <a
-                            href={`/api/admin/content/${resource}/export/csv`}
-                            className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-sm"
-                            data-testid="content-export-button"
-                        >
-                            Export
-                        </a>
+                            <AdminActionMenu
+                                label={t("adminMoreActions")}
+                                testId="publications-more-actions"
+                                items={[
+                                    {
+                                        id: "relink",
+                                        label: relinkMutation.isPending ? "Matching..." : "Re-link Authors",
+                                        icon: Link2,
+                                        disabled: relinkMutation.isPending,
+                                        onSelect: () => relinkMutation.mutate(),
+                                        testId: "publications-relink-button",
+                                    },
+                                    {
+                                        id: "import",
+                                        label: "Import from Crossref",
+                                        icon: Download,
+                                        to: "/admin/publications/import",
+                                        testId: "publications-import-link",
+                                    },
+                                    {
+                                        id: "export",
+                                        label: t("adminContentExport"),
+                                        href: `/api/admin/content/${resource}/export/csv`,
+                                        testId: "content-export-button",
+                                    },
+                                ]}
+                            />
+                        ) : (
+                            <a href={`/api/admin/content/${resource}/export/csv`} className={ADMIN_ACTION_BUTTON_CLASS} data-testid="content-export-button">
+                                {t("adminContentExport")}
+                            </a>
+                        )}
                         <Link
                             to={`/admin/content/${resource}/new`}
-                            className="tnl-btn tnl-btn-primary h-10 min-h-[40px] text-sm"
+                            className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm"
                             data-testid="content-add-button"
                         >
                             <Plus className="h-4 w-4" aria-hidden="true" />
@@ -722,7 +742,7 @@ export default function ContentManager() {
             {/* One-row filter bar: status tabs + search + bulk actions */}
             <div className="mb-4 flex flex-wrap items-center gap-3" data-testid="content-filter-bar">
                 <div
-                    className="inline-flex items-center gap-1 rounded-[10px] border p-1"
+                    className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border p-1"
                     style={{ borderColor: "var(--tnl-border)", background: "var(--tnl-surface)" }}
                 >
                     {tabs.map((t) => {
@@ -736,40 +756,42 @@ export default function ContentManager() {
                                     setSelected([]); // a hidden row must never survive a filter switch
                                 }}
                                 aria-pressed={active}
-                                className="rounded-[8px] px-3 py-1.5 text-sm font-medium transition-colors"
+                                className="min-h-11 min-w-11 rounded-md px-3 py-2 text-sm font-medium transition-colors"
                                 style={active ? { background: "var(--tnl-green)", color: "var(--primary-foreground)" } : { color: "var(--tnl-body)" }}
                                 data-testid={`content-tab-${t.id}`}
                             >
-                                {t.label} ({t.count})
+                                {t.label}{active && totalRows !== undefined && !error ? ` (${totalRows})` : ""}
                             </button>
                         );
                     })}
                 </div>
 
-                <div className="relative">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--tnl-body)]" aria-hidden="true" />
-                    <input
-                        type="search"
-                        value={searchInput}
-                        onChange={(e) => {
-                            setSearchInput(e.target.value);
-                            setSelected([]);
-                        }}
-                        placeholder={`${t("adminSearch")} ${resource.toLowerCase()}...`}
-                        className="tnl-field pl-9 sm:w-72"
-                        aria-label={t("adminSearch")}
-                        data-testid="content-search-input"
-                    />
+                <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative">
+                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--tnl-body)]" aria-hidden="true" />
+                        <input
+                            type="search"
+                            value={searchInput}
+                            onChange={(e) => {
+                                setSearchInput(e.target.value);
+                                setSelected([]);
+                            }}
+                            placeholder={`${t("adminSearch")} ${resource.toLowerCase()}...`}
+                            className="tnl-field pl-9 sm:w-72"
+                            aria-label={t("adminSearch")}
+                            data-testid="content-search-input"
+                        />
+                    </div>
                     {tab !== "all" || searchInput.trim() ? (
                         <button
                             type="button"
-                            className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-sm"
+                            className={ADMIN_ACTION_BUTTON_CLASS}
                             data-testid="content-clear-filters"
                             onClick={() => {
                                 setTab("all");
                                 setSearchInput("");
+                                setSearch("");
                                 setSelected([]);
-                                setOffset(0);
                             }}
                         >
                             {t("adminClearFilters") ?? "Clear filters"}
@@ -777,68 +799,82 @@ export default function ContentManager() {
                     ) : null}
                 </div>
 
-                {selected.length ? (
+                {selectedIds.size ? (
                     <div
                         className="flex flex-wrap items-center gap-2 rounded-[10px] border px-3 py-1.5"
                         style={{ borderColor: "var(--tnl-border)", background: "var(--tnl-surface)" }}
                         data-testid="content-bulk-bar"
                     >
                         <span className="text-sm" style={{ color: "var(--tnl-tan-text)" }}>
-                            {selected.length} {t("adminSelected")}
+                            {selectedIds.size} {t("adminSelected")}
                         </span>
-                        <button type="button" onClick={() => bulkMutation.mutate("publish")} disabled={bulkMutation.isPending} className="tnl-btn tnl-btn-outline h-9 min-h-[36px] text-sm" data-testid="bulk-publish-button">
+                        <button type="button" onClick={() => bulkMutation.mutate("publish")} disabled={bulkMutation.isPending} className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="bulk-publish-button">
                             {t("adminPublish")}
                         </button>
-                        <button type="button" onClick={() => bulkMutation.mutate("unpublish")} disabled={bulkMutation.isPending} className="tnl-btn tnl-btn-outline h-9 min-h-[36px] text-sm" data-testid="bulk-unpublish-button">
+                        <button type="button" onClick={() => bulkMutation.mutate("unpublish")} disabled={bulkMutation.isPending} className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="bulk-unpublish-button">
                             {t("adminUnpublish")}
                         </button>
-                        <ConfirmButton
-                            label={t("adminDelete")}
-                            confirmLabel={t("adminDeleteThem")}
-                            question={`${t("adminDelete")} ${selected.length} ${t("adminItems")}?`}
-                            onConfirm={() => bulkMutation.mutateAsync("delete").then(() => undefined, () => undefined)}
-                            testId="bulk-delete-button"
+                        <AdminActionMenu
+                            label={t("adminMoreActions")}
+                            testId="bulk-actions-menu"
+                            disabled={bulkMutation.isPending}
+                            items={[{
+                                id: "delete",
+                                label: t("adminDelete"),
+                                danger: true,
+                                separatorBefore: true,
+                                confirm: {
+                                    confirmLabel: t("adminDeleteThem"),
+                                    question: `${t("adminDelete")} ${selectedIds.size} ${t("adminItems")}?`,
+                                },
+                                onSelect: () => bulkMutation.mutateAsync("delete"),
+                                testId: "bulk-delete-button",
+                            }]}
                         />
                     </div>
                 ) : null}
             </div>
 
+            {tab === "draft" ? <p className="mb-3 text-xs text-[var(--tnl-body)]">{t("adminContentDraftFilterHelp")}</p> : null}
             {error ? (
                 <AdminErrorBanner
                     testId="content-list-error"
                     message={adminError(error, "Could not load this content. Please try again.")}
-                    onRetry={() => void refetch()}
+                    onRetry={() => void (isFetchNextPageError ? fetchNextPage() : refetch())}
                 />
-            ) : isLoading ? (
+            ) : null}
+            {isLoading ? (
                 <Spinner label="Loading..." />
-            ) : visibleRows.length === 0 ? (
-                <AdminCard>
+            ) : rows.length === 0 ? (
+                !error ? <AdminCard>
                     <p className="text-sm text-[var(--tnl-body)]" data-testid="content-empty">
-                        {rows.length === 0
-                            ? "Nothing here yet. Click “Add new” to create the first one."
-                            : "No items match this filter."}
+                        {tab !== "all" || search
+                            ? "No items match this filter."
+                            : "Nothing here yet. Click “Add new” to create the first one."}
                     </p>
-                </AdminCard>
+                </AdminCard> : null
             ) : (
                 <AdminCard className="overflow-x-auto">
-                    <table className="w-full text-sm" data-testid="content-table">
+                    <table className="w-full text-sm" data-testid="content-table" aria-busy={isFetching}>
                         <thead>
                             <tr className="text-left" style={{ color: "var(--tnl-tan-text)" }}>
                                 <th className="pb-2 pr-3 font-semibold">
-                                    <input
-                                        type="checkbox"
-                                        aria-label="Select all"
-                                        checked={allVisibleSelected}
-                                        onChange={(e) => {
-                                            if (e.target.checked) {
-                                                setSelected((s) => Array.from(new Set([...s, ...visibleRows.map((r) => r.id)])));
-                                            } else {
-                                                const visibleIds = new Set(visibleRows.map((r) => r.id));
-                                                setSelected((s) => s.filter((id) => !visibleIds.has(id)));
-                                            }
-                                        }}
-                                        data-testid="content-select-all"
-                                    />
+                                    <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
+                                        <input
+                                            type="checkbox"
+                                            aria-label="Select all"
+                                            checked={allVisibleSelected}
+                                            onChange={(e) => {
+                                                if (e.target.checked) {
+                                                    setSelected((s) => Array.from(new Set([...s, ...rows.map((r) => r.id)])));
+                                                } else {
+                                                    const visibleIds = new Set(rows.map((r) => r.id));
+                                                    setSelected((s) => s.filter((id) => !visibleIds.has(id)));
+                                                }
+                                            }}
+                                            data-testid="content-select-all"
+                                        />
+                                    </label>
                                 </th>
                                 {photoKey ? <th className="pb-2 pr-4 font-semibold">Preview</th> : null}
                                 <th className="pb-2 pr-4 font-semibold">Title</th>
@@ -847,7 +883,7 @@ export default function ContentManager() {
                             </tr>
                         </thead>
                         <tbody>
-                            {visibleRows.map((row) => {
+                            {rows.map((row) => {
                                 const published = isPublished(row);
                                 const title = String(row[spec.titleField] ?? "(untitled)");
                                 const meta = metaFor(row);
@@ -855,21 +891,24 @@ export default function ContentManager() {
                                 return (
                                     <tr key={row.id} className="border-t align-top" style={{ borderColor: "var(--tnl-border)" }} data-testid={`content-row-${row.id}`}>
                                         <td className="py-3 pr-3">
-                                            <input
-                                                type="checkbox"
-                                                aria-label={`Select ${title}`}
-                                                checked={selectedIds.has(row.id)}
-                                                onChange={(e) =>
-                                                    setSelected((s) => (e.target.checked ? [...s, row.id] : s.filter((x) => x !== row.id)))
-                                                }
-                                                data-testid={`content-select-${row.id}`}
-                                            />
+                                            <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
+                                                <input
+                                                    type="checkbox"
+                                                    aria-label={`Select ${title}`}
+                                                    checked={selectedIds.has(row.id)}
+                                                    onChange={(e) =>
+                                                        setSelected((s) => (e.target.checked ? [...s, row.id] : s.filter((x) => x !== row.id)))
+                                                    }
+                                                    data-testid={`content-select-${row.id}`}
+                                                />
+                                            </label>
                                         </td>
                                         {photoKey ? (
                                             <td className="py-3 pr-4">
                                                 <Link
                                                     to={`/admin/content/${resource}/${row.id}`}
-                                                    className="block h-9 w-9 shrink-0 overflow-hidden rounded-lg border"
+                                                    className="block h-11 w-11 shrink-0 overflow-hidden rounded-lg border"
+                                                    aria-label={`${t("adminEdit")} ${title}`}
                                                     style={{ borderColor: "var(--tnl-border)", background: "var(--tnl-surface)" }}
                                                     data-testid={`content-thumb-${row.id}`}
                                                 >
@@ -884,7 +923,7 @@ export default function ContentManager() {
                                         <td className="py-3 pr-4">
                                             <Link
                                                 to={`/admin/content/${resource}/${row.id}`}
-                                                className="font-medium text-[var(--tnl-heading)] underline-offset-2 hover:underline"
+                                                className="inline-flex min-h-11 items-center font-medium text-[var(--tnl-heading)] underline-offset-2 hover:underline"
                                                 data-testid={`content-open-${row.id}`}
                                             >
                                                 {title}
@@ -904,40 +943,44 @@ export default function ContentManager() {
                                         </td>
                                         <td className="py-3 pr-4">
                                             <AdminStatusBadge variant={published ? "published" : "draft"} testId={`content-status-${row.id}`} />
+                                            {published && row.has_draft ? <AdminStatusBadge variant="neutral" className="ml-1" testId={`content-draft-${row.id}`}>{t("adminContentSavedDraft")}</AdminStatusBadge> : null}
                                         </td>
                                         <td className="py-3">
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        if (pendingToggles.current.has(row.id)) return;
-                                                        pendingToggles.current.add(row.id);
-                                                        setPendingIds((prev) => [...prev, row.id]);
-                                                        togglePublishMutation.mutate({ id: row.id, willPublish: !published });
-                                                    }}
-                                                    disabled={pendingIds.includes(row.id)}
-                                                    aria-busy={pendingIds.includes(row.id)}
-                                                    className="rounded-[6px] border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-[var(--tnl-surface)] disabled:opacity-60"
-                                                    style={{ borderColor: "var(--tnl-border)" }}
-                                                    data-testid={`content-toggle-publish-${row.id}`}
-                                                    title={published ? "Hide from website (set to draft)" : "Publish to website"}
-                                                >
-                                                    {pendingIds.includes(row.id) ? "Saving..." : published ? "Hide" : t("adminPublish")}
-                                                </button>
                                                 <Link
                                                     to={`/admin/content/${resource}/${row.id}`}
-                                                    className="rounded-[6px] border px-3 py-1.5 text-xs font-medium"
-                                                    style={{ borderColor: "var(--tnl-border)" }}
+                                                    className={ADMIN_ACTION_BUTTON_CLASS}
                                                     data-testid={`content-edit-${row.id}`}
                                                 >
                                                     {t("adminEdit")}
                                                 </Link>
-                                                <ConfirmButton
-                                                    label={t("adminDelete")}
-                                                    confirmLabel={t("adminDeleteItems")}
-                                                    question="Delete this item?"
-                                                    onConfirm={() => deleteMutation.mutateAsync(row.id).then(() => undefined, () => undefined)}
-                                                    testId={`content-delete-${row.id}`}
+                                                <AdminActionMenu
+                                                    label={t("adminRowActions").replace("{name}", title)}
+                                                    testId={`content-actions-${row.id}`}
+                                                    items={[
+                                                        {
+                                                            id: "status",
+                                                            label: pendingIds.includes(row.id) ? t("adminSaving") : published ? t("adminContentHide") : t("adminPublish"),
+                                                            disabled: pendingIds.includes(row.id),
+                                                            busy: pendingIds.includes(row.id),
+                                                            onSelect: () => {
+                                                                if (pendingToggles.current.has(row.id)) return;
+                                                                pendingToggles.current.add(row.id);
+                                                                setPendingIds((prev) => [...prev, row.id]);
+                                                                togglePublishMutation.mutate({ id: row.id, willPublish: !published });
+                                                            },
+                                                            testId: `content-toggle-publish-${row.id}`,
+                                                        },
+                                                        {
+                                                            id: "delete",
+                                                            label: t("adminDelete"),
+                                                            danger: true,
+                                                            separatorBefore: true,
+                                                            confirm: { confirmLabel: t("adminDeleteItems"), question: t("adminDeleteNamedQuestion").replace("{name}", title) },
+                                                            onSelect: () => deleteMutation.mutateAsync(row.id),
+                                                            testId: `content-delete-${row.id}`,
+                                                        },
+                                                    ]}
                                                 />
                                             </div>
                                         </td>
@@ -948,19 +991,21 @@ export default function ContentManager() {
                     </table>
                 </AdminCard>
             )}
-            {!error && !isLoading && (rows.length > 0 || rows.length < totalRows) ? (
-                <AdminLoadMore
-                    shown={rows.length}
-                    total={totalRows}
-                    loading={isFetching}
-                    onMore={() => {
-                        setSelected([]); // page change is a filter change too
-                        setOffset((current) => current + CONTENT_PAGE_SIZE);
-                    }}
-                    testId="load-more-content"
-                    countTestId="content-count"
-                />
-            ) : null}
+            <AdminLoadMore
+                shown={rows.length}
+                total={totalRows}
+                loading={isFetching}
+                hasMore={Boolean(data) && hasNextPage}
+                announceCount
+                countReady={Boolean(data)}
+                onMore={() => {
+                    if (isFetching) return;
+                    setSelected([]); // page change is a filter change too
+                    void fetchNextPage({ cancelRefetch: false });
+                }}
+                testId="load-more-content"
+                countTestId="content-count"
+            />
         </div>
     );
 }

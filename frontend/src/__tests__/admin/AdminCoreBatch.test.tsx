@@ -81,7 +81,8 @@ describe("admin core audit fixes (RED first)", () => {
     renderWithProviders(<UsersPage />);
     await screen.findByTestId("user-row-u1");
 
-    fireEvent.click(screen.getByTestId("user-toggle-u1"));
+    fireEvent.click(screen.getByTestId("users-actions-u1"));
+    fireEvent.click(await screen.findByTestId("user-toggle-u1"));
     const dialog = screen.getByTestId("confirm-dialog");
     const message = dialog.querySelector("p");
     expect(message?.id).toBeTruthy();
@@ -115,8 +116,9 @@ describe("admin core audit fixes (RED first)", () => {
     fireEvent.click(screen.getByTestId("load-more-content"));
     await screen.findByTestId("content-row-d1");
 
-    fireEvent.click(screen.getByTestId("content-delete-p1"));
-    fireEvent.click(screen.getByTestId("content-delete-p1-confirm"));
+    fireEvent.click(screen.getByTestId("content-actions-p1"));
+    fireEvent.click(await screen.findByTestId("content-delete-p1"));
+    fireEvent.click(await screen.findByTestId("content-delete-p1-confirm"));
 
     await waitFor(() => {
       expect(screen.queryByTestId("content-row-p1")).toBeNull();

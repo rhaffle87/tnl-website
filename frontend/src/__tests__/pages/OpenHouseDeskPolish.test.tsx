@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
-import { screen, fireEvent, waitFor } from "@testing-library/react";
+import { screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { RegistrarPage } from "@/pages/admin/AdminScreens";
 import { renderWithProviders } from "./test-utils";
 import * as api from "@/lib/api/api";
@@ -63,6 +63,7 @@ describe("Open House check-in desk polish (flags enabled for regression coverage
     FEATURES.doorCheckIn = true;
     FEATURES.certificates = true;
     vi.mocked(api.apiPost).mockClear();
+    vi.mocked(api.apiPatch).mockClear();
   });
 
   afterAll(() => {
@@ -87,8 +88,11 @@ describe("Open House check-in desk polish (flags enabled for regression coverage
     expect(screen.queryByRole("button", { name: /sync sheets|score registrations/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: "Quality" })).not.toBeInTheDocument();
     expect(screen.queryByText(/not scored/i)).not.toBeInTheDocument();
-    expect(screen.getByTestId("registrations-export-button")).toHaveAttribute("href", "/api/admin/registrations/export");
+    fireEvent.click(screen.getByTestId("registrations-export-menu"));
+    expect(await screen.findByTestId("registrations-export-button")).toHaveAttribute("href", "/api/admin/registrations/export");
     expect(screen.getByTestId("registrations-export-excel-button")).toHaveAttribute("href", "/api/admin/registrations/export-excel");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
     expect(screen.getByTestId("checkin-submit-button")).toHaveClass("whitespace-nowrap", "shrink-0", "px-5");
   });
 
@@ -130,7 +134,13 @@ describe("Open House check-in desk polish (flags enabled for regression coverage
     expect(card).toHaveTextContent("Siti Rahma");
     expect(card).toHaveTextContent("belum@its.ac.id");
     expect(card).toHaveTextContent("5024211002");
-    expect(card.querySelector('[data-testid="registration-checkin-reg-2"]')).not.toBeNull();
+    fireEvent.click(within(card).getByTestId("registration-actions-mobile-reg-2"));
+    const menu = await screen.findByTestId("registration-actions-mobile-reg-2-menu");
+    const checkin = within(menu).getByTestId("registration-checkin-reg-2");
+    expect(checkin).toHaveAttribute("role", "menuitem");
+    fireEvent.click(checkin);
+    await waitFor(() => expect(api.apiPatch).toHaveBeenCalledWith("/admin/registrations/reg-2", { status: "attended" }));
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
   });
 });
 

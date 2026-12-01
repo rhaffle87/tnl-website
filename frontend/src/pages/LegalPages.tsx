@@ -390,15 +390,27 @@ export function PrivacyPage() {
                                             <td className="py-3 px-4">{isId ? "Permanen lokal" : "Persistent local"}</td>
                                         </tr>
                                         <tr>
-                                            <td className="py-3 px-4 font-mono font-semibold text-[var(--tnl-heading)]">theme</td>
+                                            <td className="py-3 px-4 font-mono font-semibold text-[var(--tnl-heading)]">tnl-theme</td>
                                             <td className="py-3 px-4 font-mono">localStorage</td>
                                             <td className="py-3 px-4">{isId ? "Menyimpan status mode tampilan (Light Mode / Dark Mode)." : "Stores dark / light mode preference."}</td>
                                             <td className="py-3 px-4">{isId ? "Permanen lokal" : "Persistent local"}</td>
                                         </tr>
                                         <tr>
-                                            <td className="py-3 px-4 font-mono font-semibold text-[var(--tnl-heading)]">mobile-reg-cta-dismissed</td>
+                                            <td className="py-3 px-4 font-mono font-semibold text-[var(--tnl-heading)]">tnl-announcement-{`{versi}`}</td>
+                                            <td className="py-3 px-4 font-mono">localStorage</td>
+                                            <td className="py-3 px-4">{isId ? "Mengingat bahwa popup pengumuman berversi tertentu telah ditutup pengunjung agar tidak muncul ulang pada kunjungan berikutnya." : "Remembers that a versioned announcement popup was dismissed so it does not reappear on later visits."}</td>
+                                            <td className="py-3 px-4">{isId ? "Permanen lokal" : "Persistent local"}</td>
+                                        </tr>
+                                        <tr>
+                                            <td className="py-3 px-4 font-mono font-semibold text-[var(--tnl-heading)]">tnl-dismiss-reg-bar</td>
                                             <td className="py-3 px-4 font-mono">sessionStorage</td>
                                             <td className="py-3 px-4">{isId ? "Mengingat status penutupan bar pendaftaran mobile agar tidak mengganggu navigasi." : "Remembers temporary dismissal of mobile registration bar."}</td>
+                                            <td className="py-3 px-4">{isId ? "Sesi browser" : "Session only"}</td>
+                                        </tr>
+                                        <tr>
+                                            <td className="py-3 px-4 font-mono font-semibold text-[var(--tnl-heading)]">tnl-chunk-reload-at</td>
+                                            <td className="py-3 px-4 font-mono">sessionStorage</td>
+                                            <td className="py-3 px-4">{isId ? "Stempel waktu terakhir percobaan muat ulang otomatis ketika modul situs versi lama gagal dimuat; mencegah loop reload berulang." : "Timestamp of the last automatic reload when a stale site module failed to load; prevents repeated reload loops."}</td>
                                             <td className="py-3 px-4">{isId ? "Sesi browser" : "Session only"}</td>
                                         </tr>
                                         <tr>
@@ -406,6 +418,17 @@ export function PrivacyPage() {
                                             <td className="py-3 px-4 font-mono">Cookie HttpOnly</td>
                                             <td className="py-3 px-4">{isId ? "Hanya untuk sesi login administrator CMS di /admin (SameSite=Lax, Secure). Pengunjung publik tidak diberikan cookie ini." : "CMS admin session authentication only (SameSite=Lax, Secure). Never set for public visitors."}</td>
                                             <td className="py-3 px-4">{isId ? "12 Jam / Saat Logout" : "12 Hours / On Logout"}</td>
+                                        </tr>
+                                        <tr>
+                                            <td className="py-3 px-4 font-mono font-semibold text-[var(--tnl-heading)]">{isId ? "Kunci khusus admin:" : "Admin-only keys:"}</td>
+                                            <td className="py-3 px-4 font-mono">localStorage</td>
+                                            <td className="py-3 px-4">
+                                                <code>tnl-admin-nav-collapsed</code>, <code>tnl-draft:{`{resource}:{id}`}</code>, <code>tnl-theme-tokens</code>.{" "}
+                                                {isId
+                                                    ? "Hanya tercipta di peramban operator CMS yang sudah terautentikasi (status sidebar, draf editor autosave, cache token tema). Tidak pernah disentuh oleh pengunjung publik."
+                                                    : "Created only in the browser of an authenticated CMS operator (sidebar state, editor autosave draft, cached theme tokens). Never touched by public visitors."}
+                                            </td>
+                                            <td className="py-3 px-4">{isId ? "Permanen lokal (admin)" : "Persistent local (admin)"}</td>
                                         </tr>
                                     </tbody>
                                 </table>

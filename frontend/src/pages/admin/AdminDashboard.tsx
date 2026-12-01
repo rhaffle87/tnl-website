@@ -1,9 +1,10 @@
-﻿// Dashboard + Needs-review queue + Activity log + Maintainer guide.
+// Dashboard + Needs-review queue + Activity log + Maintainer guide.
 
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, BookOpen, Calendar, ClipboardList, Image, Layers, Palette, Plus, ShieldCheck, UserPlus } from "lucide-react";
+import { AdminActionMenu, ADMIN_ACTION_BUTTON_CLASS } from "@/components/admin/AdminActions";
 import { apiGet } from "@/lib/api/api";
 import { useMe } from "@/lib/api/hooks";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
@@ -39,6 +40,7 @@ function reviewEditorPath(resource: string, id: string): string {
 }
 
 export default function AdminDashboard() {
+    const t = useAdminT();
     const { data: me } = useMe();
     const canReadAudit = Boolean(me && (AUDIT_ROLES as readonly string[]).includes(me.role));
     const { data, isLoading } = useQuery({
@@ -63,43 +65,36 @@ export default function AdminDashboard() {
         { label: "Needs review", value: data?.needs_review, to: "/admin/review", key: "review" },
     ].filter((card) => canUseDashboardRoute(me?.role, card.to));
 
+    const createActions = [
+        { label: t("adminDashboardNewNews"), to: "/admin/content/posts/new", accessPath: "/admin/content/posts", icon: Plus },
+        { label: t("adminDashboardNewEvent"), to: "/admin/content/events/new", accessPath: "/admin/content/events", icon: Calendar },
+        { label: t("adminDashboardNewMember"), to: "/admin/content/members/new", accessPath: "/admin/content/members", icon: UserPlus },
+    ].filter((action) => ["super_admin", "editor", "contributor"].includes(me?.role ?? "") && canUseDashboardRoute(me?.role, action.accessPath));
     const quickActions = [
-        { label: "New News", to: "/admin/content/posts/new", accessPath: "/admin/content/posts", icon: Plus, primary: true },
-        { label: "New Event", to: "/admin/content/events/new", accessPath: "/admin/content/events", icon: Calendar },
-        { label: "New Member", to: "/admin/content/members/new", accessPath: "/admin/content/members", icon: UserPlus },
-        { label: "Registrations Desk", to: "/admin/registrations", accessPath: "/admin/registrations", icon: ClipboardList },
-        { label: "Upload Media", to: "/admin/media", accessPath: "/admin/media", icon: Image },
-        { label: "Collections", to: "/admin/content/collections", accessPath: "/admin/content/collections", icon: Layers },
-        { label: "Site colours", to: "/admin/theme", accessPath: "/admin/theme", icon: Palette },
-        { label: "Maintainer guide", to: "/admin/guide", accessPath: "/admin/guide", icon: BookOpen },
+        { label: t("adminDashboardRegistrations"), to: "/admin/registrations", accessPath: "/admin/registrations", icon: ClipboardList },
+        { label: t("adminDashboardUploadMedia"), to: "/admin/media", accessPath: "/admin/media", icon: Image },
+        { label: t("adminDashboardSiteColours"), to: "/admin/theme", accessPath: "/admin/theme", icon: Palette },
+        { label: t("adminDashboardGuide"), to: "/admin/guide", accessPath: "/admin/guide", icon: BookOpen },
     ].filter((action) => canUseDashboardRoute(me?.role, action.accessPath));
 
     return (
         <div data-testid="admin-dashboard" className="space-y-6">
             {/* Layer 1: Header + Quick Action Command Bar */}
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                <AdminPageHeader
+            <AdminPageHeader
                     title="Dashboard"
-                    description="TNL Studio command center. Click any metric to manage live resources."
+                    description={t("adminDashboardDescription")}
                     testId="dashboard-header"
-                    className="!mb-0"
-                />
-                <div className="flex flex-wrap items-center gap-2" data-testid="dashboard-quick-actions">
-                    {quickActions.map((qa) => {
-                        const Icon = qa.icon;
-                        return (
-                            <Link
-                                key={qa.to}
-                                to={qa.to}
-                                className={qa.primary ? "tnl-btn tnl-btn-primary h-9 min-h-[36px] text-xs" : "tnl-btn tnl-btn-outline h-9 min-h-[36px] text-xs"}
-                            >
-                                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>{qa.label}</span>
-                            </Link>
-                        );
-                    })}
-                </div>
-            </div>
+                    actions={<div className="flex flex-wrap items-center gap-2" data-testid="dashboard-quick-actions">
+                    <AdminActionMenu label={t("adminCreate")} items={createActions.map((action) => ({ ...action, id: action.to }))} primary testId="dashboard-create" />
+                    <AdminActionMenu label={t("adminDashboardQuickActions")} items={quickActions.map((action) => ({ ...action, id: action.to }))} testId="dashboard-more-actions" />
+                    {canUseDashboardRoute(me?.role, "/admin/content/collections") ? (
+                        <Link to="/admin/content/collections" className={ADMIN_ACTION_BUTTON_CLASS} data-testid="dashboard-collections">
+                            <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                            {t("adminDashboardCollections")}
+                        </Link>
+                    ) : null}
+                </div>}
+            />
 
             {/* Layer 2: Metric Cards Grid */}
             {isLoading ? (

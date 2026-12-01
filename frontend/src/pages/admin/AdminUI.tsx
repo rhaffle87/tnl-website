@@ -101,12 +101,12 @@ export function AdminPageHeader({
     className?: string;
 }) {
     return (
-        <div className={cn("mb-6 flex flex-wrap items-start justify-between gap-4", className)} data-testid={testId}>
-            <div>
+        <div className={cn("mb-6 flex min-w-0 flex-col gap-4 xl:flex-row xl:items-start xl:justify-between", className)} data-testid={testId}>
+            <div className="min-w-0 xl:max-w-2xl">
                 <h1 className="tnl-h3 text-[26px]">{title}</h1>
                 {description ? <p className="mt-1.5 max-w-2xl text-sm text-[var(--tnl-body)]">{description}</p> : null}
             </div>
-            {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+            {actions ? <div className="flex min-w-0 flex-wrap items-center gap-2 xl:ml-auto xl:justify-end [&_.tnl-btn]:h-11 [&_.tnl-btn]:min-h-11 [&_.tnl-btn]:rounded-[var(--tnl-radius-button)] [&_.tnl-btn]:px-3 [&_.tnl-btn]:text-sm">{actions}</div> : null}
         </div>
     );
 }
@@ -179,6 +179,7 @@ export function ConfirmButton({
     onConfirm,
     testId,
     variant = "destructive",
+    disabled = false,
 }: {
     label: string;
     confirmLabel: string;
@@ -186,13 +187,16 @@ export function ConfirmButton({
     onConfirm: () => void | Promise<void>;
     testId: string;
     variant?: "destructive" | "primary";
+    disabled?: boolean;
 }) {
     const t = useAdminT();
     const [asking, setAsking] = useState(false);
     const [pending, setPending] = useState(false);
+    const [error, setError] = useState("");
+    const pendingRef = useRef(false);
     const triggerRef = useRef<HTMLButtonElement>(null);
     const dialogRef = useRef<HTMLDivElement>(null);
-    const acceptRef = useRef<HTMLButtonElement>(null);
+    const cancelRef = useRef<HTMLButtonElement>(null);
     const questionId = useId();
 
     const close = () => {
@@ -200,16 +204,21 @@ export function ConfirmButton({
         requestAnimationFrame(() => triggerRef.current?.focus());
     };
 
-    useFocusTrap(asking, dialogRef, { onEscape: close, initialFocusRef: acceptRef });
+    useFocusTrap(asking, dialogRef, { onEscape: () => { if (!pendingRef.current) close(); }, initialFocusRef: cancelRef });
 
     const accept = async () => {
-        if (pending) return; // guard against double submit
+        if (pendingRef.current) return;
+        pendingRef.current = true;
         setPending(true);
+        setError("");
         try {
             await onConfirm();
-        } finally {
-            setPending(false);
             close();
+        } catch (err) {
+            setError(adminError(err, t("adminActionFailed")));
+        } finally {
+            pendingRef.current = false;
+            setPending(false);
         }
     };
 
@@ -218,8 +227,9 @@ export function ConfirmButton({
             <button
                 ref={triggerRef}
                 type="button"
-                onClick={() => setAsking(true)}
-                className="rounded-[6px] border px-3 py-1.5 text-xs font-medium transition-colors"
+                disabled={disabled}
+                onClick={() => { setError(""); setAsking(true); }}
+                className="tnl-btn tnl-btn-outline h-11 min-h-11 min-w-11 px-3 text-sm"
                 style={
                     variant === "destructive"
                         ? { borderColor: "var(--tnl-danger-border)", color: "var(--tnl-danger)" }
@@ -244,26 +254,27 @@ export function ConfirmButton({
                 {question}
             </span>
             <button
-                ref={acceptRef}
                 type="button"
-                disabled={pending}
+                disabled={pending || disabled}
                 aria-busy={pending}
                 onClick={() => void accept()}
-                className="rounded-[6px] px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-50"
-                style={{ background: "var(--tnl-danger)" }}
+                className="tnl-btn h-11 min-h-11 min-w-11 px-3 text-sm font-semibold text-white disabled:opacity-50"
+                style={{ background: variant === "destructive" ? "var(--tnl-danger)" : "var(--tnl-green)" }}
                 data-testid={`${testId}-confirm`}
             >
                 {pending ? t("adminWorking") : confirmLabel}
             </button>
             <button
+                ref={cancelRef}
                 type="button"
                 disabled={pending}
                 onClick={close}
-                className="text-xs underline disabled:opacity-50"
+                className="tnl-btn tnl-btn-outline h-11 min-h-11 min-w-11 px-3 text-sm disabled:opacity-50"
                 data-testid={`${testId}-cancel`}
             >
                 {t("adminCancel")}
             </button>
+            {error ? <span role="alert" className="w-full text-sm text-[var(--tnl-danger)]">{error}</span> : null}
         </div>
     );
 }
@@ -288,7 +299,7 @@ export function AdminErrorBanner({
         >
             <span>{message}</span>
             {onRetry ? (
-                <button type="button" onClick={onRetry} className="tnl-btn tnl-btn-outline h-9 min-h-[36px] text-xs">
+                <button type="button" onClick={onRetry} className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm">
                     {t("adminRetry")}
                 </button>
             ) : null}
@@ -304,28 +315,35 @@ export function AdminLoadMore({
     testId,
     countTestId,
     loading = false,
-    hasMore = shown < total,
+    hasMore = total !== undefined && shown < total,
+    announceCount = false,
+    countReady = true,
 }: {
     shown: number;
-    total: number;
+    total: number | undefined;
     onMore: () => void;
     testId?: string;
     countTestId?: string;
     loading?: boolean;
     hasMore?: boolean;
+    announceCount?: boolean;
+    countReady?: boolean;
 }) {
     const t = useAdminT();
     return (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs" data-testid={countTestId} style={{ color: "var(--tnl-tan-text)" }}>
-                {shown} {t("adminOf")} {total}
+            <span className="text-xs" data-testid={countTestId} role={announceCount ? "status" : undefined} aria-atomic={announceCount || undefined} aria-busy={announceCount ? loading : undefined} style={{ color: "var(--tnl-tan-text)" }}>
+                {countReady ? total === undefined
+                    ? <>{t("adminContentItemsLoaded")}: {shown}</>
+                    : <>{shown} {t("adminOf")} {total}</>
+                    : null}
             </span>
             {hasMore ? (
                 <button
                     type="button"
                     onClick={onMore}
                     disabled={loading}
-                    className="tnl-btn tnl-btn-outline h-9 min-h-[36px] text-sm disabled:opacity-50"
+                    className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm disabled:opacity-50"
                     data-testid={testId}
                 >
                     {loading ? t("adminLoadingMore") : t("adminLoadMore")}

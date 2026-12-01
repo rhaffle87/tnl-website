@@ -1,0 +1,157 @@
+import { Fragment, useRef, useState, type HTMLAttributeAnchorTarget } from "react";
+import { Menu } from "@base-ui/react/menu";
+import { ChevronDown, MoreHorizontal, Plus, type LucideIcon } from "lucide-react";
+import { Link } from "react-router-dom";
+import { toast } from "sonner";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useAdminT } from "@/lib/i18n/admin-i18n";
+
+export const ADMIN_ACTION_BUTTON_CLASS = "tnl-btn tnl-btn-outline h-11 min-h-11 px-3 text-sm";
+
+export type AdminAction = {
+    id: string;
+    label: string;
+    icon?: LucideIcon;
+    to?: string;
+    href?: string;
+    target?: HTMLAttributeAnchorTarget;
+    rel?: string;
+    download?: string | boolean;
+    disabled?: boolean;
+    busy?: boolean;
+    danger?: boolean;
+    separatorBefore?: boolean;
+    onSelect?: () => void | Promise<unknown>;
+    confirm?: { question: string; confirmLabel: string };
+    testId?: string;
+};
+
+export function AdminActionMenu({ label, items, testId, primary = false, iconOnly = false, disabled = false }: {
+    label: string;
+    items: AdminAction[];
+    testId: string;
+    primary?: boolean;
+    iconOnly?: boolean;
+    disabled?: boolean;
+}) {
+    const t = useAdminT();
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const cancelRef = useRef<HTMLButtonElement>(null);
+    const pendingRef = useRef(false);
+    const [confirmation, setConfirmation] = useState<AdminAction | null>(null);
+    const [pending, setPending] = useState(false);
+    const [error, setError] = useState("");
+    const currentAction = confirmation ? items.find((item) => item.id === confirmation.id) : undefined;
+    const confirmationUnavailable = disabled || !currentAction?.confirm || currentAction.disabled || currentAction.busy;
+
+    if (!items.length) return null;
+
+    async function accept() {
+        if (!currentAction?.confirm || confirmationUnavailable || pendingRef.current) return;
+        pendingRef.current = true;
+        setPending(true);
+        setError("");
+        try {
+            // Parent form values can change while a confirmation is open.
+            await currentAction.onSelect?.();
+            setConfirmation(null);
+        } catch {
+            setError(t("adminActionFailed"));
+        } finally {
+            pendingRef.current = false;
+            setPending(false);
+        }
+    }
+
+    return (
+        <>
+            <Menu.Root modal={false}>
+                <Menu.Trigger
+                    ref={triggerRef}
+                    disabled={disabled || pending}
+                    aria-label={label}
+                    className={`tnl-btn ${primary ? "tnl-btn-primary" : "tnl-btn-outline"} h-11 min-h-11 ${iconOnly ? "w-11 min-w-11 px-0" : "px-3"} text-sm`}
+                    data-testid={testId}
+                >
+                    {iconOnly ? <MoreHorizontal className="h-4 w-4" aria-hidden="true" /> : <>
+                        {primary ? <Plus className="h-4 w-4" aria-hidden="true" /> : null}
+                        {label}
+                        <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                    </>}
+                </Menu.Trigger>
+                <Menu.Portal>
+                    <Menu.Positioner align="end" sideOffset={6} collisionPadding={8} positionMethod="fixed" className="z-[80]">
+                        <Menu.Popup
+                            finalFocus={confirmation ? false : undefined}
+                            aria-label={label}
+                            className="max-h-[var(--available-height)] w-60 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1 shadow-lg"
+                            data-testid={`${testId}-menu`}
+                        >
+                            {items.map((item, index) => {
+                                const Icon = item.icon;
+                                const className = `flex min-h-11 w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm ${item.danger ? "text-[var(--tnl-danger)]" : "text-[var(--tnl-heading)]"} data-[highlighted]:bg-[var(--accent)] data-[disabled]:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--tnl-link)]`;
+                                const content = <>{Icon ? <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /> : null}<span className="min-w-0 break-words">{item.label}</span></>;
+                                return (
+                                    <Fragment key={item.id}>
+                                        {item.separatorBefore && index > 0 ? <Menu.Separator className="my-1 border-t border-[var(--tnl-border)]" /> : null}
+                                        {(item.to || item.href) && !item.disabled && !item.busy ? (
+                                            <Menu.LinkItem
+                                                render={item.to ? <Link to={item.to} /> : undefined}
+                                                href={item.href}
+                                                target={item.target}
+                                                rel={item.rel}
+                                                download={item.download}
+                                                closeOnClick
+                                                label={item.label}
+                                                className={className}
+                                                data-testid={item.testId}
+                                            >{content}</Menu.LinkItem>
+                                        ) : (
+                                            <Menu.Item
+                                                disabled={item.disabled || item.busy}
+                                                aria-busy={item.busy || undefined}
+                                                label={item.label}
+                                                className={className}
+                                                data-testid={item.testId}
+                                                onClick={async () => {
+                                                    setError("");
+                                                    if (item.confirm) setConfirmation(item);
+                                                    else {
+                                                        try {
+                                                            await item.onSelect?.();
+                                                        } catch {
+                                                            toast.error(t("adminActionFailed"));
+                                                        }
+                                                    }
+                                                }}
+                                            >{content}</Menu.Item>
+                                        )}
+                                    </Fragment>
+                                );
+                            })}
+                        </Menu.Popup>
+                    </Menu.Positioner>
+                </Menu.Portal>
+            </Menu.Root>
+            <Dialog open={Boolean(confirmation)} disablePointerDismissal onOpenChange={(open) => {
+                if (!open && !pendingRef.current) setConfirmation(null);
+            }}>
+                <DialogContent size="md" showCloseButton={false} initialFocus={cancelRef} finalFocus={triggerRef}>
+                    <DialogHeader>
+                        <DialogTitle>{confirmation?.label}</DialogTitle>
+                        <DialogDescription>{confirmation?.confirm?.question}</DialogDescription>
+                    </DialogHeader>
+                    {error ? <p role="alert" className="text-sm text-[var(--tnl-danger)]">{error}</p> : null}
+                    <DialogFooter>
+                        <button ref={cancelRef} type="button" disabled={pending} onClick={() => setConfirmation(null)} className={ADMIN_ACTION_BUTTON_CLASS} data-testid={`${confirmation?.testId ?? confirmation?.id}-cancel`}>
+                            {t("adminCancel")}
+                        </button>
+                        <button type="button" disabled={pending || confirmationUnavailable} aria-busy={pending} onClick={() => void accept()} className="tnl-btn h-11 min-h-11 px-3 text-sm disabled:opacity-50" style={{ background: confirmation?.danger ? "var(--tnl-danger)" : "var(--tnl-green)", color: "var(--tnl-inverse-foreground)" }} data-testid={`${confirmation?.testId ?? confirmation?.id}-confirm`}>
+                            {pending ? t("adminWorking") : confirmation?.confirm?.confirmLabel}
+                        </button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </>
+    );
+}

@@ -1,16 +1,29 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiGet, apiPost, apiPut } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { AdminCard, AdminPageHeader, AdminSectionHeader, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminPageHeader, AdminSectionHeader, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminActionMenu } from "@/components/admin/AdminActions";
+import { AdminColorField, opaqueColorForContrast } from "@/components/admin/AdminColorField";
 import { applyThemeTokens } from "@/lib/theme/theme";
 import { Spinner } from "@/components/site/Primitives";
 import type { ThemeResponse, ThemeTokens } from "@/lib/types/types";
 
+function themeRequestTokens(tokens: ThemeTokens): ThemeTokens {
+    const next = { ...tokens };
+    // Contrast checks require opaque hex; border alpha and authored invalid values stay unchanged.
+    for (const key of ["primary_color", "emerald_color", "obsidian_color", "accent_color", "color_surface", "color_body", "color_tan_text", "color_green", "color_tan"] as const) {
+        const value = next[key];
+        if (typeof value === "string") next[key] = opaqueColorForContrast(value);
+    }
+    return next;
+}
+
 export function ThemePage() {
     const t = useAdminT();
     const qc = useQueryClient();
+    const writeLock = useRef(false);
     const { data, isLoading } = useQuery({
         queryKey: ["admin", "theme"],
         queryFn: () => apiGet<ThemeResponse>("/admin/theme"),
@@ -28,14 +41,14 @@ export function ThemePage() {
     }, [fingerprint, tokens, localEdits]);
     const { data: currentContrast, error: contrastError, isFetching: checkingContrast } = useQuery({
         queryKey: ["admin", "theme-contrast", contrastDraft?.fingerprint],
-        queryFn: () => apiPost<Pick<ThemeResponse, "contrast">>("/admin/theme/contrast", contrastDraft!.tokens),
+        queryFn: () => apiPost<Pick<ThemeResponse, "contrast">>("/admin/theme/contrast", themeRequestTokens(contrastDraft!.tokens)),
         enabled: localEdits && contrastDraft?.fingerprint === fingerprint,
         retry: false,
     });
     const checks = localEdits ? contrastDraft?.fingerprint === fingerprint ? currentContrast?.contrast ?? [] : [] : data?.contrast ?? [];
 
     const save = useMutation({
-        mutationFn: (next: ThemeTokens) => apiPut<{ draft: ThemeTokens }>("/admin/theme/draft", next),
+        mutationFn: (next: ThemeTokens) => apiPut<{ draft: ThemeTokens }>("/admin/theme/draft", themeRequestTokens(next)),
         onSuccess: (res, submitted) => {
             setDraft((current) => current && JSON.stringify(current) !== JSON.stringify(submitted) ? current : res.draft);
             void qc.invalidateQueries({ queryKey: ["admin", "theme"] });
@@ -45,7 +58,7 @@ export function ThemePage() {
     });
 
     const publish = useMutation({
-        mutationFn: (next: ThemeTokens) => apiPost<{ published: ThemeTokens }>("/admin/theme/publish", next),
+        mutationFn: (next: ThemeTokens) => apiPost<{ published: ThemeTokens }>("/admin/theme/publish", themeRequestTokens(next)),
         onSuccess: (res, submitted) => {
             setDraft((current) => current && JSON.stringify(current) !== JSON.stringify(submitted) ? current : res.published);
             applyThemeTokens(res.published);
@@ -63,31 +76,46 @@ export function ThemePage() {
             void qc.invalidateQueries({ queryKey: ["admin", "theme"] });
             toast.success(t("adminThemeResetToast"));
         },
+        onError: (err) => toast.error(adminError(err, t("adminThemeResetError"))),
     });
+
+    const writing = save.isPending || publish.isPending || reset.isPending;
+
+    const writeTheme = async (action: "save" | "publish" | "reset") => {
+        if (writeLock.current || writing || !tokens) return;
+        writeLock.current = true;
+        try {
+            if (action === "save") await save.mutateAsync(tokens);
+            else if (action === "publish") await publish.mutateAsync(tokens);
+            else await reset.mutateAsync();
+        } catch (error) {
+            // Reset confirmations stay open for retry; the other mutations report their own errors.
+            if (action === "reset") throw error;
+        } finally {
+            writeLock.current = false;
+        }
+    };
 
     if (isLoading || !tokens) return <Spinner label={t("adminLoading")} />;
 
-    const colorKeys: (keyof ThemeTokens)[] = [
-        "color_tan_text", "color_green_hover",
-        "color_surface", "color_border", "color_body",
+    const colorKeys: { key: keyof ThemeTokens; label: string }[] = [
+        { key: "color_tan_text", label: t("adminThemeAccentTextLabel") },
+        { key: "color_green_hover", label: t("adminThemePrimaryHoverLabel") },
+        { key: "color_surface", label: t("adminThemeSurfaceLabel") },
+        { key: "color_border", label: t("adminThemeBorderLabel") },
+        { key: "color_body", label: t("adminThemeBodyLabel") },
     ];
-    const LABELS: Record<string, string> = {
-        color_tan_text: "Darker tan (small text on light backgrounds)",
-        color_green_hover: "Dark green when hovered",
-        color_surface: "Page background",
-        color_border: "Lines and borders",
-        color_body: "Body text",
-    };
 
     const gsmKeys: { key: keyof ThemeTokens; label: string; desc: string; fallback: string }[] = [
-        { key: "primary_color", label: "GSM Deep Forest (Primary)", desc: "Brand identity, hero gradient, navbar accent, dark borders", fallback: "#223027" },
-        { key: "emerald_color", label: "GSM Emerald Glow", desc: "Digital pulse, active badges, status indicators, energy highlights", fallback: "#5D8A6B" },
-        { key: "obsidian_color", label: "GSM Obsidian Dark", desc: "Dark mode background, hero background, maximum depth", fallback: "#0C100E" },
-        { key: "accent_color", label: "GSM Warm Sand (Accent)", desc: "Golden-tan accent, call-to-action button, brand elegance", fallback: "#A8977B" },
-        { key: "accent_hover_color", label: "GSM Accent Hover Tan", desc: "Interactive button hover, active states, luminous glow", fallback: "#C2B091" },
+        { key: "primary_color", label: t("adminThemePrimaryLabel"), desc: t("adminThemePrimaryDesc"), fallback: "#223027" },
+        { key: "emerald_color", label: t("adminThemeEmeraldLabel"), desc: t("adminThemeEmeraldDesc"), fallback: "#5D8A6B" },
+        { key: "obsidian_color", label: t("adminThemeObsidianLabel"), desc: t("adminThemeObsidianDesc"), fallback: "#0C100E" },
+        { key: "accent_color", label: t("adminThemeAccentLabel"), desc: t("adminThemeAccentDesc"), fallback: "#A8977B" },
+        { key: "accent_hover_color", label: t("adminThemeAccentHoverLabel"), desc: t("adminThemeAccentHoverDesc"), fallback: "#C2B091" },
     ];
 
     const resetToGsmStandard = () => {
+        if (writeLock.current || writing) return;
         setDraft({
             ...tokens,
             primary_color: "#223027",
@@ -120,16 +148,19 @@ export function ThemePage() {
                 description={t("adminThemeDescription")}
                 actions={
                     <>
-                        <button type="button" onClick={resetToGsmStandard} className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-xs font-semibold" data-testid="theme-reset-gsm-button">
-                            {t("adminThemeResetGsm")}
-                        </button>
-                        <button type="button" onClick={() => reset.mutate()} className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-xs" data-testid="theme-reset-button">
-                            {t("adminThemeResetDb")}
-                        </button>
-                        <button type="button" onClick={() => save.mutate(tokens)} disabled={save.isPending || publish.isPending} className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-xs" data-testid="theme-save-draft-button">
+                        <AdminActionMenu
+                            label={t("adminReset")}
+                            testId="theme-reset-menu"
+                            disabled={writing}
+                            items={[
+                                { id: "theme-reset-gsm", label: t("adminThemeResetGsm"), danger: true, disabled: writing, testId: "theme-reset-gsm-button", onSelect: resetToGsmStandard, confirm: { question: t("adminThemeResetGsmQuestion"), confirmLabel: t("adminThemeResetGsmConfirm") } },
+                                { id: "theme-reset-db", label: t("adminThemeResetDb"), danger: true, disabled: writing, testId: "theme-reset-button", onSelect: () => writeTheme("reset"), confirm: { question: t("adminThemeResetDbQuestion"), confirmLabel: t("adminThemeResetDbConfirm") } },
+                            ]}
+                        />
+                        <button type="button" onClick={() => void writeTheme("save")} disabled={writing} className="tnl-btn tnl-btn-outline h-11 min-h-[44px] text-xs" data-testid="theme-save-draft-button">
                             {t("adminDraftSave")}
                         </button>
-                        <button type="button" onClick={() => publish.mutate(tokens)} disabled={save.isPending || publish.isPending} className="tnl-btn tnl-btn-primary h-10 min-h-[40px] text-xs" data-testid="theme-publish-button">
+                        <button type="button" onClick={() => void writeTheme("publish")} disabled={writing} className="tnl-btn tnl-btn-primary h-11 min-h-[44px] text-xs" data-testid="theme-publish-button">
                             {t("adminThemePublish")}
                         </button>
                     </>
@@ -148,6 +179,7 @@ export function ThemePage() {
                             type="text"
                             className="tnl-field text-sm"
                             value={tokens.gsm_edition_label ?? "GSM Kabinet Keberlanjutan 2026"}
+                            disabled={reset.isPending}
                             onChange={(e) => setDraft({ ...tokens, gsm_edition_label: e.target.value })}
                             placeholder={t("adminThemeEditionPlaceholder")}
                             aria-label={t("adminThemeEditionLabel")}
@@ -156,72 +188,43 @@ export function ThemePage() {
                 </div>
             </Panel>
 
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <Panel>
                     <AdminSectionHeader
                         className="mb-4 border-b border-[var(--tnl-border)] pb-3"
                         title={t("adminThemeCoreTitle")}
                         description={t("adminThemeCoreDesc")}
                     />
-                    <div className="space-y-3.5">
-                        {gsmKeys.map(({ key, label, desc, fallback }) => {
-                            const val = String(tokens[key] || fallback);
-                            return (
-                                <AdminCard key={key} className="flex items-center gap-3 p-2.5 sm:p-2.5">
-                                    <input
-                                        type="color"
-                                        value={val}
-                                        onChange={(e) => setDraft({ ...tokens, [key]: e.target.value })}
-                                        className="h-10 w-14 shrink-0 cursor-pointer rounded border border-[var(--tnl-border)] bg-transparent"
-                                        aria-label={label}
-                                        data-testid={`theme-gsm-${key}`}
-                                    />
-                                    <div className="min-w-0 flex-1">
-                                        <div className="flex items-center justify-between">
-                                            <label className="block text-sm font-semibold">{label}</label>
-                                            <span className="font-mono text-xs uppercase px-1.5 py-0.5 rounded bg-[var(--tnl-surface-2)] text-[var(--tnl-body)]">{val}</span>
-                                        </div>
-                                        <p className="text-xs text-[var(--tnl-muted)] truncate mt-0.5">{desc}</p>
-                                    </div>
-                                </AdminCard>
-                            );
-                        })}
+                    <div className="space-y-5">
+                        {gsmKeys.map(({ key, label, desc, fallback }) => (
+                            <AdminColorField
+                                key={key}
+                                label={label}
+                                description={desc}
+                                value={String(tokens[key] ?? fallback)}
+                                onChange={(value) => setDraft({ ...tokens, [key]: value })}
+                                disabled={reset.isPending}
+                                testId={`theme-color-${key}`}
+                                pickerTestId={`theme-gsm-${key}`}
+                            />
+                        ))}
                     </div>
 
-                    <div className="border-t pt-4 mt-6 border-[var(--tnl-border)]">
+                    <div className="border-t pt-4 mt-6 border-[var(--tnl-border)]" data-testid="theme-supporting-colours">
                         <AdminSectionHeader className="mb-3" title={t("adminThemeSupportingTitle")} />
-                        <div className="space-y-2">
-                            {colorKeys.map((key) => {
-                                const rawVal = String(tokens[key] ?? "");
-                                const isHex = /^#[0-9a-fA-F]{6}$/.test(rawVal);
-                                return (
-                                    <div key={key} className="flex items-center gap-3">
-                                        {isHex ? (
-                                            <input
-                                                type="color"
-                                                value={rawVal}
-                                                onChange={(e) => setDraft({ ...tokens, [key]: e.target.value })}
-                                                className="h-8 w-12 shrink-0 cursor-pointer rounded border border-[var(--tnl-border)]"
-                                                aria-label={LABELS[key]}
-                                                data-testid={`theme-color-${key}`}
-                                            />
-                                        ) : (
-                                            <input
-                                                type="text"
-                                                value={rawVal}
-                                                onChange={(e) => setDraft({ ...tokens, [key]: e.target.value })}
-                                                className="tnl-field h-8 w-44 shrink-0 px-2 py-1 font-mono text-xs"
-                                                aria-label={LABELS[key]}
-                                                data-testid={`theme-color-${key}`}
-                                            />
-                                        )}
-                                        <div className="min-w-0 flex-1">
-                                            <span className="text-xs font-medium">{LABELS[key]}</span>
-                                            {isHex ? <span className="ml-2 text-xs font-mono text-[var(--tnl-muted)]">{rawVal}</span> : null}
-                                        </div>
-                                    </div>
-                                );
-                            })}
+                        <div className="space-y-5">
+                            {colorKeys.map(({ key, label }) => (
+                                <AdminColorField
+                                    key={key}
+                                    label={label}
+                                    value={String(tokens[key] ?? "")}
+                                    onChange={(value) => setDraft({ ...tokens, [key]: value })}
+                                    disabled={reset.isPending}
+                                    allowAlpha={key === "color_border"}
+                                    testId={`theme-color-${key}`}
+                                    pickerTestId={`theme-color-${key}`}
+                                />
+                            ))}
                         </div>
                     </div>
                 </Panel>
@@ -233,7 +236,7 @@ export function ThemePage() {
                             description={t("adminThemePreviewDesc")}
                         />
 
-                        <div className="grid gap-3.5 mt-4 sm:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-3.5 mt-4 sm:grid-cols-2">
                             <div
                                 className="rounded-xl p-4 border transition-colors shadow-sm"
                                 style={{

@@ -30,15 +30,6 @@ logger = logging.getLogger(__name__)
 SESSION_COOKIE = "tnl_session"
 SESSION_TTL_DAYS = 14
 
-ROLES = ("super_admin", "editor", "contributor", "registrar", "viewer")
-ROLE_LABELS = {
-    "super_admin": "Super Admin",
-    "editor": "Editor",
-    "contributor": "Contributor",
-    "registrar": "Registrar",
-    "viewer": "Viewer",
-}
-
 PERMS: dict[str, set[str]] = {
     "super_admin": {"*"},
     "editor": {
@@ -62,12 +53,6 @@ DIVISION_OF = {
     "activities": "event",
     "events": "event",
     "equipment": "research",
-}
-DIVISION_LABELS = {
-    "media": "Media",
-    "academics": "Academics",
-    "event": "Event",
-    "research": "Research",
 }
 UNSCOPED_ROLES = ("super_admin",)
 

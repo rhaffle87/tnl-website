@@ -12,9 +12,21 @@ import { ADMIN_BUILDERS_STRINGS } from "./admin-builders-strings";
 import { ADMIN_MEDIA_STRINGS } from "./admin-media-strings";
 import { ADMIN_SCREENS_STRINGS } from "./admin-screens-strings";
 import { ADMIN_WORKFLOW_STRINGS } from "./admin-workflows-strings";
+import { ADMIN_UI_CONTROL_STRINGS } from "./admin-ui-controls-strings";
+import { ADMIN_THEME_CONTROLS_STRINGS } from "./admin-theme-controls-strings";
+import { ADMIN_REGISTRAR_CONTROL_STRINGS } from "./admin-registrar-controls-strings";
+import { ADMIN_OPERATIONS_CONTROLS_STRINGS } from "./admin-operations-controls-strings";
+import { ADMIN_MEDIA_CONTROLS_STRINGS } from "./admin-media-controls-strings";
+import { ADMIN_REPEATER_CONTROLS_STRINGS } from "./admin-repeater-controls-strings";
 
 export const ADMIN_STRINGS = {
   en: {
+    ...ADMIN_UI_CONTROL_STRINGS.en,
+    ...ADMIN_THEME_CONTROLS_STRINGS.en,
+    ...ADMIN_REGISTRAR_CONTROL_STRINGS.en,
+    ...ADMIN_OPERATIONS_CONTROLS_STRINGS.en,
+    ...ADMIN_MEDIA_CONTROLS_STRINGS.en,
+    ...ADMIN_REPEATER_CONTROLS_STRINGS.en,
     ...ADMIN_WORKFLOW_STRINGS.en,
     ...ADMIN_AUTH_STRINGS.en,
     ...ADMIN_PAGES_STRINGS.en,
@@ -161,6 +173,12 @@ export const ADMIN_STRINGS = {
     adminSkipToContent: "Skip to main content",
   },
   id: {
+    ...ADMIN_UI_CONTROL_STRINGS.id,
+    ...ADMIN_THEME_CONTROLS_STRINGS.id,
+    ...ADMIN_REGISTRAR_CONTROL_STRINGS.id,
+    ...ADMIN_OPERATIONS_CONTROLS_STRINGS.id,
+    ...ADMIN_MEDIA_CONTROLS_STRINGS.id,
+    ...ADMIN_REPEATER_CONTROLS_STRINGS.id,
     ...ADMIN_WORKFLOW_STRINGS.id,
     ...ADMIN_AUTH_STRINGS.id,
     ...ADMIN_PAGES_STRINGS.id,

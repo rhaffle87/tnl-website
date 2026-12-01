@@ -203,6 +203,11 @@ async def import_figma_tokens(
         or current_tokens.get("accent_hover_color")
         or "#C2B091"
     )
+    tan_text = (
+        search_nested_token(payload, ["color_tan_text", "tan_text", "text_tan", "darker_tan", "color-tan-text"])
+        or current_tokens.get("color_tan_text")
+        or ThemeTokens().color_tan_text
+    )
 
     edition_label = payload.get("edition_label") or payload.get("gsm_edition_label") or current_tokens.get("gsm_edition_label") or "GSM Sync from Figma"
 
@@ -213,6 +218,7 @@ async def import_figma_tokens(
         "obsidian_color": obsidian,
         "accent_color": accent,
         "accent_hover_color": accent_hover,
+        "color_tan_text": tan_text,
         "gsm_edition_label": str(edition_label),
         # keep legacy tokens aligned
         "color_green": primary,

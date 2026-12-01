@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
 import { useFocusTrap } from "@/lib/a11y/useFocusTrap";
-import { AdminErrorBanner, AdminLoadMore, AdminPageHeader, AdminSectionHeader, AdminSelect, ConfirmButton, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminActionMenu } from "@/components/admin/AdminActions";
+import { AdminErrorBanner, AdminLoadMore, AdminPageHeader, AdminSectionHeader, AdminSelect, Panel, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
 import { DivisionSelector } from "@/components/admin/DivisionSelector";
 import type { AuthUser, ListResponse } from "@/lib/types/types";
@@ -21,11 +22,11 @@ function UsersConfirmDialog({
     onCancel: () => void;
 }) {
     const dialogRef = useRef<HTMLDivElement>(null);
-    const acceptRef = useRef<HTMLButtonElement>(null);
+    const cancelRef = useRef<HTMLButtonElement>(null);
     const descriptionId = useId();
     const t = useAdminT();
 
-    useFocusTrap(true, dialogRef, { onEscape: onCancel, initialFocusRef: acceptRef });
+    useFocusTrap(true, dialogRef, { onEscape: onCancel, initialFocusRef: cancelRef });
 
     return (
         <div
@@ -42,18 +43,18 @@ function UsersConfirmDialog({
                 <p id={descriptionId} className="mt-2 text-sm text-[var(--tnl-body)]">{message}</p>
                 <div className="mt-5 flex justify-end gap-2">
                     <button
-                        ref={acceptRef}
                         type="button"
                         onClick={onAccept}
-                        className="tnl-btn tnl-btn-primary h-9 min-h-[36px] text-xs"
+                        className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm"
                         data-testid="confirm-accept"
                     >
                         {t("adminConfirm")}
                     </button>
                     <button
+                        ref={cancelRef}
                         type="button"
                         onClick={onCancel}
-                        className="tnl-btn tnl-btn-outline h-9 min-h-[36px] text-xs"
+                        className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm"
                         data-testid="confirm-cancel"
                     >
                         {t("adminCancel")}
@@ -137,14 +138,14 @@ export function UsersPage() {
                 <div className="mt-3 grid gap-3 lg:grid-cols-4">
                     <input className="tnl-field" placeholder={t("adminUsersNamePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} aria-label={t("adminUsersColName")} data-testid="invite-name-input" />
                     <input className="tnl-field" placeholder={t("adminUsersEmailPlaceholder")} value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Email" data-testid="invite-email-input" />
-                    <AdminSelect value={role} onChange={(e) => setRole(e.target.value)} aria-label={t("adminUsersColRole")} data-testid="invite-role-select">
+                    <AdminSelect className="h-11 min-h-11" value={role} onChange={(e) => setRole(e.target.value)} aria-label={t("adminUsersColRole")} data-testid="invite-role-select">
                         {["super_admin", "editor", "contributor", "registrar", "viewer"].map((r) => (
                             <option key={r} value={r}>
                                 {r.replace("_", " ")}
                             </option>
                         ))}
                     </AdminSelect>
-                    <button type="button" onClick={() => invite.mutate()} className="tnl-btn tnl-btn-primary" disabled={!name.trim() || !email.trim()} data-testid="invite-submit">
+                    <button type="button" onClick={() => invite.mutate()} className="tnl-btn tnl-btn-primary h-11 min-h-11" disabled={!name.trim() || !email.trim()} data-testid="invite-submit">
                         {t("adminUsersSendInvite")}
                     </button>
                 </div>
@@ -187,6 +188,7 @@ export function UsersPage() {
                                     <td className="py-3">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <AdminSelect
+                                                className="h-11 min-h-11"
                                                 value={user.role}
                                                 onChange={(e) => {
                                                     if (e.target.value === user.role) return;
@@ -208,28 +210,49 @@ export function UsersPage() {
                                                     </option>
                                                 ))}
                                             </AdminSelect>
-                                            <button
-                                                type="button"
-                                                onClick={() => setPendingChange({
-                                                    id: user.id,
-                                                    name: user.name,
-                                                    label: t(user.active ? "adminUsersConfirmDeactivate" : "adminUsersConfirmReactivate").replace("{name}", user.name),
-                                                    patch: { active: !user.active },
-                                                })}
-                                                className="rounded-[6px] border px-3 py-1.5 text-xs font-medium"
-                                                style={{ borderColor: "var(--tnl-border)" }}
-                                                data-testid={`user-toggle-${user.id}`}
-                                            >
-                                                {t(user.active ? "adminUsersDeactivate" : "adminUsersReactivate")}
-                                            </button>
-                                            {user.invite_pending ? <>
-                                                <button type="button" className="tnl-btn tnl-btn-outline text-xs" disabled={invitation.isPending} onClick={() => invitation.mutate({ id: user.id, revoke: false })}>{t("adminInviteRotate")}</button>
-                                                <ConfirmButton label={t("adminInviteRevoke")} question={t("adminInviteRevokeQuestion")} confirmLabel={t("adminConfirm")} onConfirm={() => invitation.mutate({ id: user.id, revoke: true })} testId={`invite-revoke-${user.id}`} />
-                                            </> : null}
+                                            <AdminActionMenu
+                                                label={t("adminRowActions").replace("{name}", user.name)}
+                                                testId={`users-actions-${user.id}`}
+                                                items={[
+                                                    {
+                                                        id: `user-toggle-${user.id}`,
+                                                        label: t(user.active ? "adminUsersDeactivate" : "adminUsersReactivate"),
+                                                        testId: `user-toggle-${user.id}`,
+                                                        onSelect: () => setPendingChange({
+                                                            id: user.id,
+                                                            name: user.name,
+                                                            label: t(user.active ? "adminUsersConfirmDeactivate" : "adminUsersConfirmReactivate").replace("{name}", user.name),
+                                                            patch: { active: !user.active },
+                                                        }),
+                                                    },
+                                                    ...(user.invite_pending ? [
+                                                        {
+                                                            id: `invite-rotate-${user.id}`,
+                                                            label: t("adminInviteRotate"),
+                                                            testId: `invite-rotate-${user.id}`,
+                                                            disabled: invitation.isPending,
+                                                            onSelect: () => invitation.mutateAsync({ id: user.id, revoke: false }),
+                                                        },
+                                                        {
+                                                            id: `invite-revoke-${user.id}`,
+                                                            label: t("adminInviteRevoke"),
+                                                            testId: `invite-revoke-${user.id}`,
+                                                            danger: true,
+                                                            confirm: { question: t("adminInviteRevokeQuestion"), confirmLabel: t("adminConfirm") },
+                                                            onSelect: () => invitation.mutateAsync({ id: user.id, revoke: true }),
+                                                        },
+                                                    ] : []),
+                                                    {
+                                                        id: `divisions-save-${user.id}`,
+                                                        label: t("adminDivisionsSave"),
+                                                        testId: `divisions-save-${user.id}`,
+                                                        disabled: !divisionEdits[user.id] || update.isPending,
+                                                        onSelect: () => setPendingChange({ id: user.id, name: user.name, label: `${t("adminDivisionsSave")}: ${user.name}?`, patch: { divisions: divisionEdits[user.id] } }),
+                                                    },
+                                                ]}
+                                            />
                                         </div>
-                                        <div className="mt-3"><DivisionSelector label={`${t("adminDivisions")}: ${user.name}`} value={divisionEdits[user.id] ?? user.divisions ?? []} onChange={(next) => setDivisionEdits((current) => ({ ...current, [user.id]: next }))}>
-                                            <button type="button" className="tnl-btn tnl-btn-outline text-xs" disabled={!divisionEdits[user.id] || update.isPending} onClick={() => setPendingChange({ id: user.id, name: user.name, label: `${t("adminDivisionsSave")}: ${user.name}?`, patch: { divisions: divisionEdits[user.id] } })}>{t("adminDivisionsSave")}</button>
-                                        </DivisionSelector></div>
+                                        <div className="mt-3"><DivisionSelector label={`${t("adminDivisions")}: ${user.name}`} value={divisionEdits[user.id] ?? user.divisions ?? []} onChange={(next) => setDivisionEdits((current) => ({ ...current, [user.id]: next }))} /></div>
                                     </td>
                                 </tr>
                             ))}

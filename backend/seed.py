@@ -380,22 +380,6 @@ PUBLICATIONS = [
     },
 ]
 
-# Hero highlight tiles, as published on the official laboratory page.
-HERO_HIGHLIGHTS = [
-    ("Advanced Research Equipment", "Perangkat Penelitian Lanjut",
-     "Modern routers, fiber optics, and wireless testbeds",
-     "Router modern, serat optik, dan testbed nirkabel"),
-    ("Hands-On Practicum", "Praktikum Langsung",
-     "Comprehensive networking modules for students",
-     "Modul jaringan yang komprehensif untuk mahasiswa"),
-    ("Research Collaboration", "Kolaborasi Penelitian",
-     "Open to university and industry partnerships",
-     "Terbuka untuk kemitraan universitas dan industri"),
-    ("Certified Training Programs", "Program Pelatihan Bersertifikat",
-     "Accredited short courses and workshops",
-     "Kursus singkat dan lokakarya tersertifikasi"),
-]
-
 FOCUS_AREAS = [
     {"name": "Research & Development", "name_id": "Penelitian & Pengembangan"},
     {"name": "Practicum", "name_id": "Praktikum"},
@@ -560,8 +544,6 @@ ALUMNI_ASSISTANTS_2022 = [
     # Research (1 member)
     ("Juan Farrel Aryasatya", "13.png", "head", "Research — Lead", "Research"),
 ]
-
-ASSISTANT_BATCH = "2026"
 
 # Source of the real member portraits and of the lab's published copy.
 LAB_SITE_UPLOADS = "https://riset.its.ac.id/lab-tnl/wp-content/uploads/2025/11"

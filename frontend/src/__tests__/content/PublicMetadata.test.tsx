@@ -63,6 +63,7 @@ describe("dynamic public metadata", () => {
     state.posts = {
       first: { id: "1", slug: "first", title: "First research", title_id: "Riset pertama", excerpt: "First excerpt", excerpt_id: "Ringkasan pertama", body: "", body_id: "", category: "Research", tags: [], status: "published", seo: {}, needs_review: false, issues: [], created_at: "", updated_at: "" },
       second: { id: "2", slug: "second", title: "Second research", title_id: "Riset kedua", excerpt: "Second excerpt", excerpt_id: "Ringkasan kedua", cover_url: "/cover.webp", body: "", body_id: "", category: "Research", tags: [], status: "published", seo: {}, needs_review: false, issues: [], created_at: "", updated_at: "" },
+      third: { id: "3", slug: "third", title: "Third research", excerpt: "Third excerpt", cover_url: "/cover.webp", body: "", body_id: "", category: "Research", tags: [], status: "published", seo: { og_image_url: "/social-card.webp" }, needs_review: false, issues: [], created_at: "", updated_at: "" },
     };
     state.events = {
       workshop: { id: "event-1", slug: "workshop", title: "Network Workshop", title_id: "Lokakarya Jaringan", description: "Workshop details", description_id: "Detail lokakarya", type: "training", poster_urls: [], documentation: [], capacity: 10, price: 0, modules: [], contacts: [], form_fields: [], status: "published", needs_review: false, issues: [], created_at: "", updated_at: "" },
@@ -91,6 +92,13 @@ describe("dynamic public metadata", () => {
     expect(meta('meta[property="og:image"]')).toBe("https://labtnl.site/cover.webp");
     expect(meta('meta[property="og:type"]')).toBe("article");
     expect(meta('meta[property="og:url"]')).toBe("https://labtnl.site/news/second");
+  });
+
+  it("prefers an explicitly configured post social image over the article cover", async () => {
+    renderWithProviders(<PublicRoutes />, { route: "/news/third" });
+    await waitFor(() => expect(document.title).toBe("Third research — Kabar Lab TNL ITS"));
+    expect(meta('meta[property="og:image"]')).toBe("https://labtnl.site/social-card.webp");
+    expect(meta('meta[name="twitter:image"]')).toBe("https://labtnl.site/social-card.webp");
   });
 
   it("uses event and custom page metadata when their route data is available", async () => {

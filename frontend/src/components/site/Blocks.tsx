@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { pick, pickProp, useLocale } from "@/lib/i18n/i18n";
 import { categoryKey, localizeCategory } from "@/lib/i18n/categoryLabels";
-import { useMembers, usePartners, usePosts, usePublicCollection, useSettings, useStats } from "@/lib/api/hooks";
+import { usePartners, usePosts, usePublicCollection, useSettings, useStats } from "@/lib/api/hooks";
 import { EmptyState, FilterChip, SectionHeading, Spinner, formatDate } from "@/components/site/Primitives";
 import { PublicRequestError } from "@/components/site/PublicRequestError";
 import { MemberSections } from "@/components/site/MemberSections";
@@ -1178,6 +1178,3 @@ function BlockView({ block }: { block: Block }) {
 }
 
 export { MemberSectionsPlaceholder } from "@/components/site/MemberSections";
-export function useMembersForBlocks() {
-    return useMembers();
-}

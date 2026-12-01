@@ -157,7 +157,8 @@ describe("InlineMediaField Component", () => {
         expect(screen.getByText("/api/media-files/members/doni.webp")).toBeInTheDocument();
 
         // Remove button clears value
-        const removeBtn = screen.getByTestId("test-inline-media-filled-remove-btn");
+        await user.click(screen.getByTestId("test-inline-media-filled-actions"));
+        const removeBtn = await screen.findByTestId("test-inline-media-filled-remove-btn");
         await user.click(removeBtn);
         expect(handleChange).toHaveBeenCalledWith("");
     });
@@ -207,8 +208,11 @@ describe("MultiMediaField Component", () => {
         expect(screen.getByText("#3")).toBeInTheDocument();
 
         // Remove item #2
-        const removeBtn1 = screen.getByTestId("test-multi-media-remove-1");
+        await user.click(screen.getByTestId("test-multi-media-actions-1"));
+        const removeBtn1 = await screen.findByTestId("test-multi-media-remove-1");
         await user.click(removeBtn1);
+        expect(handleChange).not.toHaveBeenCalled();
+        await user.click(await screen.findByTestId("test-multi-media-remove-1-confirm"));
         expect(handleChange).toHaveBeenCalledWith([
             "/api/media-files/events/photo1.webp",
             "/api/media-files/events/photo3.webp",
@@ -261,12 +265,11 @@ describe("MediaPickerModal Component", () => {
             expect.objectContaining({ id: "media-1" }),
         ]);
 
-        // Design System v2: the library filters are house selects (h-9 +
-        // pinned chevron) — not the 46px `tnl-field` browser arrow.
+        // Library filters keep native selection with the shared target and chevron.
         const folderSelect = screen.getByTestId("media-picker-folder") as HTMLSelectElement;
         expect(folderSelect.tagName).toBe("SELECT");
         expect(folderSelect.className).toContain("appearance-none");
-        expect(folderSelect.className).toContain("h-9");
+        expect(folderSelect.className).toContain("min-h-11");
         expect(folderSelect.parentElement?.className).toContain("w-40");
         expect(folderSelect.parentElement?.querySelector("svg")).not.toBeNull();
         expect((screen.getByTestId("media-picker-kind") as HTMLSelectElement).className).toContain("appearance-none");

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import {
     ArrowLeft,
     ArrowRight,
@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { MediaPickerModal } from "./MediaPickerModal";
 import type { MediaAsset } from "@/lib/types/types";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { ADMIN_ACTION_BUTTON_CLASS, AdminActionMenu } from "@/components/admin/AdminActions";
 
 export interface MultiMediaFieldProps {
     label?: string;
@@ -40,6 +41,7 @@ export function MultiMediaField({
     disabled = false,
 }: MultiMediaFieldProps) {
     const t = useAdminT();
+    const rawId = useId();
     const [pickerOpen, setPickerOpen] = useState(false);
     const [rawOpen, setRawOpen] = useState(false);
     const [isUploadingBatch, setIsUploadingBatch] = useState(false);
@@ -85,7 +87,7 @@ export function MultiMediaField({
             // Append newly chosen URLs avoiding duplicate consecutive items
             const merged = Array.from(new Set([...urlList, ...newUrls]));
             emitChange(merged);
-            toast.success(`Added ${newUrls.length} media item(s).`);
+            toast.success(t("adminMediaGalleryAdded").replace("{count}", String(newUrls.length)));
         }
     };
 
@@ -129,28 +131,30 @@ export function MultiMediaField({
         if (uploadedUrls.length > 0) {
             const merged = [...urlList, ...uploadedUrls];
             emitChange(merged);
-            toast.success(`Uploaded ${uploadedUrls.length} photo(s).`);
+            toast.success(t("adminMediaGalleryUploaded").replace("{count}", String(uploadedUrls.length)));
         } else {
-            toast.error("Failed to upload photos.");
+            toast.error(t("adminMediaGalleryUploadError"));
         }
     };
 
     return (
         <div className="space-y-2" data-testid={testId}>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
                 {label && (
-                    <label className="block text-sm font-medium text-[var(--tnl-heading)]">
+                    <label htmlFor={rawId} className="block text-sm font-medium text-[var(--tnl-heading)]">
                         {label} {urlList.length > 0 && <span className="text-xs text-[var(--tnl-body)]">({urlList.length})</span>}
                     </label>
                 )}
                 <button
                     type="button"
                     onClick={() => setRawOpen(!rawOpen)}
-                    className="text-xs text-[var(--tnl-body)] hover:text-[var(--tnl-heading)] inline-flex items-center gap-1 underline transition-colors"
+                    className="min-h-11 min-w-11 text-xs text-[var(--tnl-body)] hover:text-[var(--tnl-heading)] inline-flex items-center gap-1 underline transition-colors"
+                    aria-expanded={rawOpen}
+                    aria-controls={rawId}
                     data-testid={`${testId}-raw-toggle`}
                 >
-                    <span>{rawOpen ? "Hide raw URLs" : "Edit raw URLs"}</span>
-                    {rawOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                    <span>{t(rawOpen ? "adminMediaRawHide" : "adminMediaRawShow")}</span>
+                    {rawOpen ? <ChevronUp className="h-3 w-3" aria-hidden="true" /> : <ChevronDown className="h-3 w-3" aria-hidden="true" />}
                 </button>
             </div>
 
@@ -161,29 +165,30 @@ export function MultiMediaField({
                 multiple
                 accept="image/*"
                 onChange={(e) => {
+                    if (disabled || isUploadingBatch) return;
                     if (e.target.files) void handleUploadFiles(e.target.files);
                 }}
                 className="hidden"
-                disabled={disabled}
+                disabled={disabled || isUploadingBatch}
                 data-testid={`${testId}-file-input`}
             />
 
             {/* Thumbnails Grid if items exist */}
             {urlList.length > 0 && (
                 <div
-                    className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 p-2 rounded-xl border border-[var(--tnl-border)] bg-black/[0.02] dark:bg-white/[0.02]"
+                    className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-2.5 p-2 rounded-xl border border-[var(--tnl-border)] bg-black/[0.02] dark:bg-white/[0.02]"
                     data-testid={`${testId}-grid`}
                 >
                     {urlList.map((url, idx) => (
                         <div
                             key={`${url}-${idx}`}
-                            className="relative group rounded-lg overflow-hidden border border-[var(--tnl-border)] aspect-square bg-black/10 flex flex-col justify-between"
+                            className="relative min-w-0 rounded-lg overflow-hidden border border-[var(--tnl-border)] bg-black/10 flex flex-col"
                             data-testid={`${testId}-item-${idx}`}
                         >
                             <img
                                 src={url}
                                 alt={`${t("adminGenericAlt")} ${idx + 1}`}
-                                className="w-full h-full object-cover"
+                                className="aspect-square w-full object-cover"
                                 onError={(e) => {
                                     (e.target as HTMLElement).style.display = "none";
                                 }}
@@ -194,52 +199,40 @@ export function MultiMediaField({
                                 #{idx + 1}
                             </div>
 
-                            {/* Floating control buttons */}
-                            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-1.5 flex items-center justify-between text-white">
+                            <div className="flex items-center justify-between border-t border-[var(--tnl-border)] bg-[var(--card)] p-1.5 text-[var(--tnl-heading)]" data-testid={`${testId}-controls-${idx}`}>
                                 <div className="flex items-center gap-0.5">
                                     <button
                                         type="button"
                                         onClick={() => handleMove(idx, -1)}
-                                        disabled={idx === 0 || disabled}
-                                        className="h-6 w-6 rounded flex items-center justify-center hover:bg-white/20 disabled:opacity-30"
-                                        title="Move left/up"
+                                        disabled={idx === 0 || disabled || isUploadingBatch}
+                                        className="h-11 min-h-11 w-11 min-w-11 rounded-md flex items-center justify-center hover:bg-[var(--accent)] disabled:opacity-30"
+                                        aria-label={t("adminMediaGalleryMoveEarlier").replace("{index}", String(idx + 1))}
                                         data-testid={`${testId}-move-left-${idx}`}
                                     >
-                                        <ArrowLeft className="h-3 w-3" />
+                                        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => handleMove(idx, 1)}
-                                        disabled={idx === urlList.length - 1 || disabled}
-                                        className="h-6 w-6 rounded flex items-center justify-center hover:bg-white/20 disabled:opacity-30"
-                                        title="Move right/down"
+                                        disabled={idx === urlList.length - 1 || disabled || isUploadingBatch}
+                                        className="h-11 min-h-11 w-11 min-w-11 rounded-md flex items-center justify-center hover:bg-[var(--accent)] disabled:opacity-30"
+                                        aria-label={t("adminMediaGalleryMoveLater").replace("{index}", String(idx + 1))}
                                         data-testid={`${testId}-move-right-${idx}`}
                                     >
-                                        <ArrowRight className="h-3 w-3" />
+                                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
                                     </button>
                                 </div>
 
-                                <div className="flex items-center gap-0.5">
-                                    <a
-                                        href={url}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="h-6 w-6 rounded flex items-center justify-center hover:bg-white/20"
-                                        title="View full size"
-                                    >
-                                        <ExternalLink className="h-3 w-3" />
-                                    </a>
-                                    <button
-                                        type="button"
-                                        onClick={() => handleRemove(idx)}
-                                        disabled={disabled}
-                                        className="h-6 w-6 rounded flex items-center justify-center text-[var(--tnl-danger)] hover:bg-[color-mix(in_srgb,var(--tnl-danger)_18%,transparent)]"
-                                        title="Remove asset"
-                                        data-testid={`${testId}-remove-${idx}`}
-                                    >
-                                        <Trash2 className="h-3 w-3" />
-                                    </button>
-                                </div>
+                                <AdminActionMenu
+                                    label={t("adminMediaGalleryActions").replace("{index}", String(idx + 1))}
+                                    testId={`${testId}-actions-${idx}`}
+                                    iconOnly
+                                    disabled={disabled || isUploadingBatch}
+                                    items={[
+                                        { id: `${testId}-view-${idx}`, label: t("adminMediaViewFull"), icon: ExternalLink, href: url, target: "_blank", rel: "noreferrer", testId: `${testId}-view-${idx}` },
+                                        { id: `${testId}-remove-${idx}`, label: t("adminRemove"), icon: Trash2, danger: true, separatorBefore: true, testId: `${testId}-remove-${idx}`, onSelect: () => handleRemove(idx), confirm: { question: t("adminMediaGalleryRemoveQuestion").replace("{index}", String(idx + 1)), confirmLabel: t("adminRemove") } },
+                                    ]}
+                                />
                             </div>
                         </div>
                     ))}
@@ -263,6 +256,7 @@ export function MultiMediaField({
                 onDrop={(e) => {
                     e.preventDefault();
                     setIsDragging(false);
+                    if (disabled || isUploadingBatch) return;
                     if (e.dataTransfer.files) void handleUploadFiles(e.dataTransfer.files);
                 }}
                 className={`rounded-xl border-2 border-dashed p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 transition-colors ${
@@ -278,32 +272,32 @@ export function MultiMediaField({
                     </div>
                     <div>
                         <p className="text-xs font-semibold text-[var(--tnl-heading)]">
-                            {isUploadingBatch ? "Uploading photos..." : "Drop photos here or pick from Library"}
+                            {t(isUploadingBatch ? "adminMediaGalleryUploading" : "adminMediaGalleryDrop")}
                         </p>
                         <p className="text-xs text-[var(--tnl-body)]">
-                            Multi-select & reordering supported
+                            {t("adminMediaGalleryHelp")}
                         </p>
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
                         disabled={disabled || isUploadingBatch}
-                        className="tnl-btn tnl-btn-secondary text-xs py-1.5 px-3 h-auto"
+                        className={ADMIN_ACTION_BUTTON_CLASS}
                         data-testid={`${testId}-upload-btn`}
                     >
-                        <Upload className="h-3 w-3 mr-1 inline" /> Upload Photos
+                        <Upload className="h-4 w-4" aria-hidden="true" /> {t("adminMediaUploadPhotos")}
                     </button>
                     <button
                         type="button"
                         onClick={() => setPickerOpen(true)}
                         disabled={disabled || isUploadingBatch}
-                        className="tnl-btn tnl-btn-primary text-xs py-1.5 px-3 h-auto"
+                        className="tnl-btn tnl-btn-primary h-11 min-h-11 px-3 text-sm"
                         data-testid={`${testId}-add-library-btn`}
                     >
-                        <Plus className="h-3 w-3 mr-1 inline" /> Add from Library
+                        <Plus className="h-4 w-4" aria-hidden="true" /> {t("adminMediaAddLibrary")}
                     </button>
                 </div>
             </div>
@@ -312,6 +306,7 @@ export function MultiMediaField({
             {rawOpen && (
                 <div className="pt-1.5 space-y-1">
                     <textarea
+                        id={rawId}
                         rows={3}
                         value={urlList.join(", ")}
                         onChange={(e) => {
@@ -320,12 +315,13 @@ export function MultiMediaField({
                             emitChange(split);
                         }}
                         placeholder="https://..., https://..."
+                        aria-label={label ? t("adminMediaRawUrlsFor").replace("{label}", label) : t("adminMediaRawUrls")}
                         className="tnl-field font-mono text-xs py-1.5"
-                        disabled={disabled}
+                        disabled={disabled || isUploadingBatch}
                         data-testid={`${testId}-raw-textarea`}
                     />
                     <p className="text-xs text-[var(--tnl-body)]">
-                        Separate URLs with commas.
+                        {t("adminMediaRawHelp")}
                     </p>
                 </div>
             )}

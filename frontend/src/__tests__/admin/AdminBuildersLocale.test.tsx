@@ -87,7 +87,7 @@ function RepeaterHarness() {
 }
 
 describe("object repeater locale copy", () => {
-    it.each(["en", "id"] as const)("localizes built-in schema copy and supports real add/move/duplicate/delete interactions in %s", (locale) => {
+    it.each(["en", "id"] as const)("localizes built-in schema copy and supports real add/move/duplicate/delete interactions in %s", async (locale) => {
         render(<Locale locale={locale}><RepeaterHarness /></Locale>);
         const add = locale === "en" ? "+ Add Item" : "+ Tambah Item";
         expect(screen.getByText(locale === "en" ? "No items yet. Click the button below to add one." : "Belum ada item. Klik tombol di bawah untuk menambahkan.")).toBeInTheDocument();
@@ -104,12 +104,21 @@ describe("object repeater locale copy", () => {
         fireEvent.click(screen.getByRole("button", { name: add }));
         fireEvent.click(screen.getAllByRole("button", { name: locale === "en" ? "Move item down" : "Pindahkan item ke bawah" })[0]);
         expect(screen.getByTestId("object-list-repeater-card-title-1")).toHaveTextContent("Title (English)");
-        fireEvent.click(screen.getAllByRole("button", { name: locale === "en" ? "Duplicate item" : "Duplikat item" })[1]);
+        fireEvent.click(screen.getByTestId("object-list-repeater-card-actions-1"));
+        fireEvent.click(await screen.findByRole("menuitem", { name: locale === "en" ? "Duplicate item" : "Duplikat item" }));
+        await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
         expect(JSON.parse(screen.getByTestId("saved-items").textContent!)).toHaveLength(3);
         fireEvent.click(screen.getByRole("button", { name: locale === "en" ? "Collapse all" : "Ciutkan semua" }));
         expect(screen.queryByTestId("object-list-repeater-item-0-title")).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole("button", { name: locale === "en" ? "Expand all" : "Perluas semua" }));
-        fireEvent.click(screen.getAllByRole("button", { name: locale === "en" ? "Delete item" : "Hapus item" })[0]);
+        fireEvent.click(screen.getByTestId("object-list-repeater-card-actions-0"));
+        fireEvent.click(await screen.findByRole("menuitem", { name: locale === "en" ? "Delete item" : "Hapus item" }));
+        const confirmation = await screen.findByRole("dialog", { name: locale === "en" ? "Delete item" : "Hapus item" });
+        expect(confirmation).toHaveAccessibleDescription(locale === "en" ? "Are you sure?" : "Apakah Anda yakin?");
+        expect(JSON.parse(screen.getByTestId("saved-items").textContent!)).toHaveLength(3);
+        await waitFor(() => expect(within(confirmation).getByRole("button", { name: locale === "en" ? "Cancel" : "Batal" })).toHaveFocus());
+        fireEvent.click(within(confirmation).getByRole("button", { name: locale === "en" ? "Confirm" : "Konfirmasi" }));
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         const saved = JSON.parse(screen.getByTestId("saved-items").textContent!);
         expect(saved).toEqual([{ title: "Title (English)", custom: "", file_type: "pdf" }, { title: "Title (English)", custom: "", file_type: "pdf" }]);
     });
@@ -149,7 +158,7 @@ describe("form builder locale copy", () => {
             .getByText("Registration Form Preview (Read-Only)")).toBeInTheDocument();
     });
 
-    it.each(["en", "id"] as const)("localizes built-in controls and preserves real question/option edits in %s", (locale) => {
+    it.each(["en", "id"] as const)("localizes built-in controls and preserves real question/option edits in %s", async (locale) => {
         render(<Locale locale={locale}><FormHarness /></Locale>);
         expect(screen.getByText(locale === "en" ? "Registration Form Fields" : "Kolom Formulir Pendaftaran")).toBeInTheDocument();
         expect(screen.getByText(locale === "en" ? "Question Label" : "Label Pertanyaan")).toBeInTheDocument();
@@ -169,7 +178,14 @@ describe("form builder locale copy", () => {
         expect(screen.getByTestId("form-fields-builder-question-title-1")).toHaveTextContent(locale === "en" ? "New Question 2" : "Pertanyaan Baru 2");
         fireEvent.click(screen.getAllByRole("button", { name: locale === "en" ? "Move question down" : "Pindahkan pertanyaan ke bawah" })[0]);
         expect(screen.getByTestId("form-fields-builder-question-title-1")).toHaveTextContent("Authored question");
-        fireEvent.click(screen.getAllByRole("button", { name: locale === "en" ? "Delete question" : "Hapus pertanyaan" })[0]);
+        fireEvent.click(screen.getByTestId("form-fields-builder-question-actions-0"));
+        fireEvent.click(await screen.findByRole("menuitem", { name: locale === "en" ? "Delete question" : "Hapus pertanyaan" }));
+        const confirmation = await screen.findByRole("dialog", { name: locale === "en" ? "Delete question" : "Hapus pertanyaan" });
+        expect(confirmation).toHaveAccessibleDescription(locale === "en" ? "Are you sure?" : "Apakah Anda yakin?");
+        expect(JSON.parse(screen.getByTestId("saved-fields").textContent!)).toHaveLength(2);
+        await waitFor(() => expect(within(confirmation).getByRole("button", { name: locale === "en" ? "Cancel" : "Batal" })).toHaveFocus());
+        fireEvent.click(within(confirmation).getByRole("button", { name: locale === "en" ? "Confirm" : "Konfirmasi" }));
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         fireEvent.click(screen.getByRole("button", { name: locale === "en" ? "Preview Form" : "Pratinjau Formulir" }));
         const preview = screen.getByTestId("form-fields-builder-preview-pane");
         expect(within(preview).getByText(locale === "en" ? "Registration Form Preview (Read-Only)" : "Pratinjau Formulir Pendaftar (Hanya Baca)")).toBeInTheDocument();
@@ -221,4 +237,3 @@ describe("built-in default matching", () => {
         expect(screen.getAllByText(text)).toHaveLength(3);
     });
 });
-

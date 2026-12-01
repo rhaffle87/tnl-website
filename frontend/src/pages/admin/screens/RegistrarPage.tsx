@@ -5,9 +5,10 @@ import { Award, Download, FileSpreadsheet, Mail, QrCode } from "lucide-react";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
 import { FEATURES } from "@/lib/utils/features";
-import { AdminCard, AdminPageHeader, AdminSelect, AdminStatusBadge, ConfirmButton, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminCard, AdminPageHeader, AdminSelect, AdminStatusBadge, Panel, adminError } from "@/pages/admin/AdminUI";
 import { useMe } from "@/lib/api/hooks";
 import { Spinner } from "@/components/site/Primitives";
+import { AdminActionMenu, type AdminAction } from "@/components/admin/AdminActions";
 import { PrivacyJobs } from "@/components/admin/PrivacyJobs";
 import type { LabEvent, ListResponse, Registration } from "@/lib/types/types";
 
@@ -177,83 +178,198 @@ export function RegistrarPage() {
     const exportCsvUrl = `/api/admin/registrations/export${eventId ? `?event_id=${eventId}` : ""}${status ? `${eventId ? "&" : "?"}status=${status}` : ""}`;
     const exportExcelUrl = `/api/admin/registrations/export-excel${eventId ? `?event_id=${eventId}` : ""}${status ? `${eventId ? "&" : "?"}status=${status}` : ""}`;
 
+    const maintenanceActions: AdminAction[] = [];
+    if (FEATURES.certificates) {
+        maintenanceActions.push({
+            id: "issue-certificates",
+            label: !eventId
+                ? `${t("adminRegistrarIssueCerts")} (${t("adminRegistrarIssueCertsDisabledTip")})`
+                : t(issueCerts.isPending ? "adminRegistrarIssuingCerts" : "adminRegistrarIssueCerts"),
+            icon: Award,
+            disabled: !eventId || issueCerts.isPending,
+            onSelect: async () => { await issueCerts.mutateAsync(); },
+            testId: "issue-certificates-btn",
+        });
+    }
+    if (canManage) {
+        maintenanceActions.push({
+            id: "retention-sweep",
+            label: t("adminRegistrarRetentionSweep"),
+            separatorBefore: maintenanceActions.length > 0,
+            danger: true,
+            disabled: retentionSweep.isPending,
+            onSelect: async () => { await retentionSweep.mutateAsync(); },
+            confirm: { question: t("adminRegistrarRetentionSweepQuestion"), confirmLabel: t("adminConfirm") },
+            testId: "registrar-retention-sweep",
+        });
+    }
+
+    const renderRegistrationActions = (reg: Registration, mobile = false) => {
+        const suffix = `${mobile ? "-mobile" : ""}-${reg.id}`;
+        const rowPending = (setRegStatus.isPending && setRegStatus.variables.id === reg.id)
+            || (withdrawReg.isPending && withdrawReg.variables === reg.id)
+            || (anonymizeReg.isPending && anonymizeReg.variables === reg.id)
+            || (deleteReg.isPending && deleteReg.variables === reg.id);
+        const actions: AdminAction[] = [];
+        if (FEATURES.certificates && reg.certificate_code) {
+            actions.push({
+                id: "download-certificate",
+                label: t("adminRegistrarDownloadCert"),
+                href: `/api/certificates/${reg.certificate_code}/pdf`,
+                download: true,
+                icon: Download,
+                testId: `download-cert${suffix}`,
+            });
+        }
+        if (FEATURES.doorCheckIn) {
+            actions.push({
+                id: "attended",
+                label: t("adminRegistrarAttended"),
+                disabled: rowPending,
+                onSelect: async () => { await setRegStatus.mutateAsync({ id: reg.id, next: "attended" }); },
+                testId: `registration-${mobile ? "checkin" : "attended"}-${reg.id}`,
+            });
+        }
+        actions.push({
+            id: "reject",
+            label: t("adminRegistrarReject"),
+            separatorBefore: actions.length > 0,
+            danger: true,
+            disabled: rowPending,
+            onSelect: async () => { await setRegStatus.mutateAsync({ id: reg.id, next: "rejected" }); },
+            confirm: {
+                question: t("adminRegistrarRejectQuestion").replace("{email}", reg.email),
+                confirmLabel: t("adminRegistrarReject"),
+            },
+            testId: `registration-${mobile ? "reject" : "rejected"}-${reg.id}`,
+        });
+        if (canManage && !reg.anonymized && reg.status !== "rejected") {
+            actions.push({
+                id: "withdraw",
+                label: t("adminRegistrarWithdraw"),
+                danger: true,
+                disabled: rowPending,
+                onSelect: async () => { await withdrawReg.mutateAsync(reg.id); },
+                confirm: {
+                    question: t("adminRegistrarWithdrawQuestion").replace("{email}", reg.email),
+                    confirmLabel: t("adminConfirm"),
+                },
+                testId: `registration-withdraw${suffix}`,
+            });
+        }
+        if (canManage && !reg.anonymized) {
+            actions.push({
+                id: "anonymize",
+                label: t("adminRegistrarAnonymize"),
+                separatorBefore: true,
+                danger: true,
+                disabled: rowPending,
+                onSelect: async () => { await anonymizeReg.mutateAsync(reg.id); },
+                confirm: {
+                    question: t("adminRegistrarAnonymizeQuestion").replace("{email}", reg.email),
+                    confirmLabel: t("adminConfirm"),
+                },
+                testId: `registration-anonymize${suffix}`,
+            });
+        }
+        if (canManage) {
+            actions.push({
+                id: "delete",
+                label: t("adminDelete"),
+                separatorBefore: reg.anonymized,
+                danger: true,
+                disabled: rowPending,
+                onSelect: async () => { await deleteReg.mutateAsync(reg.id); },
+                confirm: {
+                    question: t("adminRegistrarDeleteQuestion").replace("{email}", reg.email),
+                    confirmLabel: t("adminRegistrarDeleteEntry"),
+                },
+                testId: `registration-delete${suffix}`,
+            });
+        }
+        return (
+            <div className="flex items-center gap-2">
+                {canManage && !reg.anonymized ? (
+                    <a
+                        href={`/api/admin/registrations/${encodeURIComponent(reg.id)}/qr`}
+                        download={`qr-${reg.id}.png`}
+                        className="tnl-btn tnl-btn-outline h-11 min-h-[44px] min-w-[44px] text-xs"
+                        title={t("adminRegistrarQrTitle")}
+                        data-testid={`registration-qr${suffix}`}
+                    >
+                        <QrCode className="h-4 w-4" aria-hidden="true" />
+                        {t("adminRegistrarQrLink")}
+                    </a>
+                ) : null}
+                <AdminActionMenu
+                    label={t("adminRegistrarActionsFor").replace("{email}", reg.email)}
+                    items={actions}
+                    iconOnly
+                    disabled={rowPending}
+                    testId={`registration-actions${suffix}`}
+                />
+            </div>
+        );
+    };
+
     return (
         <div data-testid="registrar-page">
             <AdminPageHeader
                 title={t("adminRegistrarTitle")}
                 description={t(FEATURES.doorCheckIn || FEATURES.certificates ? "adminRegistrarDescEnabled" : "adminRegistrarDescLimited")}
                 actions={
-                    <div className="flex flex-wrap items-center gap-2">
-                        <div
-                            className="flex h-10 items-center gap-2 rounded-full border px-3"
-                            style={{ borderColor: "var(--tnl-border)" }}
-                            data-testid="registrations-live-badge"
-                        >
-                            <span className={`tnl-admin-live-badge-dot${isLive ? "" : " is-paused"}`} aria-hidden="true" />
-                            <span className="text-xs font-medium">{t(isLive ? "adminRegistrarLive" : "adminRegistrarPaused")}</span>
-                            <button
-                                type="button"
-                                onClick={() => setIsLive((v) => !v)}
-                                className="text-xs underline"
-                                style={{ color: "var(--tnl-link)" }}
-                                data-testid="registrations-live-toggle"
-                                aria-pressed={isLive}
-                            >
-                                {t(isLive ? "adminRegistrarPause" : "adminRegistrarResume")}
-                            </button>
-                            <span className="text-xs text-[var(--tnl-muted)]" data-testid="registrations-last-updated">
-                                {dataUpdatedAt ? t("adminRegistrarUpdatedAt").replace("{time}", new Date(dataUpdatedAt).toLocaleTimeString()) : t("adminRegistrarWaiting")}
-                            </span>
-                        </div>
-                        {FEATURES.certificates ? (
-                            <button
-                                type="button"
-                                onClick={() => issueCerts.mutate()}
-                                className="tnl-btn tnl-btn-primary h-10 min-h-[40px] text-sm"
-                                disabled={!eventId || issueCerts.isPending}
-                                data-testid="issue-certificates-btn"
-                                title={t(!eventId ? "adminRegistrarIssueCertsDisabledTip" : "adminRegistrarIssueCertsTip")}
-                            >
-                                <Award className="h-4 w-4" aria-hidden="true" />
-                                {t(issueCerts.isPending ? "adminRegistrarIssuingCerts" : "adminRegistrarIssueCerts")}
-                            </button>
-                        ) : null}
+                    <div className="flex flex-wrap items-center gap-2" data-testid="registrar-header-actions">
                         {canManage ? (
-                            <>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        if (!bulkOpen && !bulkEventId && eventId) setBulkEventId(eventId);
-                                        setBulkOpen((v) => !v);
-                                    }}
-                                    aria-expanded={bulkOpen}
-                                    className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-sm"
-                                    data-testid="registrar-bulk-email-open"
-                                >
-                                    <Mail className="h-4 w-4 mr-1.5" aria-hidden="true" />
-                                    {t("adminRegistrarBulkEmail")}
-                                </button>
-                                <ConfirmButton
-                                    label={t("adminRegistrarRetentionSweep")}
-                                    confirmLabel={t("adminConfirm")}
-                                    question={t("adminRegistrarRetentionSweepQuestion")}
-                                    onConfirm={() => retentionSweep.mutate()}
-                                    testId="registrar-retention-sweep"
-                                />
-                            </>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    if (!bulkOpen && !bulkEventId && eventId) setBulkEventId(eventId);
+                                    setBulkOpen((v) => !v);
+                                }}
+                                aria-expanded={bulkOpen}
+                                className="tnl-btn tnl-btn-outline h-11 min-h-[44px] min-w-[44px] text-sm"
+                                data-testid="registrar-bulk-email-open"
+                            >
+                                <Mail className="h-4 w-4" aria-hidden="true" />
+                                {t("adminRegistrarBulkEmail")}
+                            </button>
                         ) : null}
-                        <a href={exportExcelUrl} className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-sm" data-testid="registrations-export-excel-button">
-                            <FileSpreadsheet className="h-4 w-4 mr-1.5" aria-hidden="true" />
-                            {t("adminRegistrarExportExcel")}
-                        </a>
-                        <a href={exportCsvUrl} className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-sm" data-testid="registrations-export-button">
-                            <Download className="h-4 w-4 mr-1.5" aria-hidden="true" />
-                            {t("adminRegistrarExportCsv")}
-                        </a>
+                        <AdminActionMenu
+                            label={t("adminRegistrarExport")}
+                            items={[
+                                { id: "export-excel", label: t("adminRegistrarExportExcel"), href: exportExcelUrl, icon: FileSpreadsheet, testId: "registrations-export-excel-button" },
+                                { id: "export-csv", label: t("adminRegistrarExportCsv"), href: exportCsvUrl, icon: Download, testId: "registrations-export-button" },
+                            ]}
+                            testId="registrations-export-menu"
+                        />
+                        {maintenanceActions.length ? (
+                            <AdminActionMenu label={t("adminRegistrarMore")} items={maintenanceActions} testId="registrar-more-menu" />
+                        ) : null}
                     </div>
                 }
                 testId="registrar-header"
             />
+
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2" data-testid="registrations-live-status">
+                <div className="flex flex-wrap items-center gap-3" data-testid="registrations-live-badge">
+                    <span className="inline-flex items-center gap-2 text-xs font-medium">
+                        <span className={`tnl-admin-live-badge-dot${isLive ? "" : " is-paused"}`} aria-hidden="true" />
+                        {t(isLive ? "adminRegistrarLive" : "adminRegistrarPaused")}
+                    </span>
+                    <button
+                        type="button"
+                        onClick={() => setIsLive((v) => !v)}
+                        className="tnl-btn tnl-btn-outline h-11 min-h-[44px] min-w-[44px] text-xs"
+                        data-testid="registrations-live-toggle"
+                        aria-pressed={isLive}
+                    >
+                        {t(isLive ? "adminRegistrarPause" : "adminRegistrarResume")}
+                    </button>
+                </div>
+                <p className="text-xs text-[var(--tnl-tan-text)]" data-testid="registrations-last-updated">
+                    {dataUpdatedAt ? t("adminRegistrarUpdatedAt").replace("{time}", new Date(dataUpdatedAt).toLocaleTimeString()) : t("adminRegistrarWaiting")}
+                </p>
+            </div>
 
             {bulkOpen && canManage ? (
                 <Panel className="mb-5" data-testid="registrar-bulk-email-panel">
@@ -304,7 +420,7 @@ export function RegistrarPage() {
                                 type="button"
                                 onClick={() => bulkEmail.mutate()}
                                 disabled={!(bulkEventId || eventId) || !bulkSubject.trim() || !bulkBody.trim() || bulkEmail.isPending}
-                                className="tnl-btn tnl-btn-primary h-10 min-h-[40px] text-sm"
+                                className="tnl-btn tnl-btn-primary h-11 min-h-[44px] min-w-[44px] text-sm"
                                 data-testid="bulk-email-submit"
                             >
                                 {t(bulkEmail.isPending ? "adminRegistrarBulkEmailSending" : "adminRegistrarBulkEmailSend")}
@@ -315,7 +431,7 @@ export function RegistrarPage() {
                 </Panel>
             ) : null}
 
-            <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="checkin-kpi-strip">
+            <div className={`mb-5 grid grid-cols-1 gap-3 ${rejected > 0 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"}`} data-testid="checkin-kpi-strip">
                 <AdminCard className="!p-4" testId="checkin-kpi-registered">
                     <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--tnl-tan-text)" }}>{t("adminRegistrarKpiRegistered")}</p>
                     <p className="mt-1 text-2xl font-bold tabular-nums">{registered} <span className="text-base font-medium" style={{ color: "var(--tnl-tan-text)" }}>/ {quota || "—"}</span></p>
@@ -403,7 +519,7 @@ export function RegistrarPage() {
                                 type="button"
                                 onClick={() => setCheckinResult(null)}
                                 aria-label={t("adminRegistrarCheckinDismiss")}
-                                className="rounded px-1.5 text-base leading-none"
+                                className="inline-flex h-11 min-h-[44px] min-w-[44px] items-center justify-center rounded text-base leading-none"
                             >
                                 ×
                             </button>
@@ -442,80 +558,25 @@ export function RegistrarPage() {
                                 </div>
                             </div>
                             <p className="mt-2 text-xs" style={{ color: "var(--tnl-tan-text)" }}>{reg.event_title}</p>
-                            <div className="mt-3 flex flex-wrap gap-2">
-                                {FEATURES.doorCheckIn ? (
-                                    <button
-                                        type="button"
-                                        onClick={() => setRegStatus.mutate({ id: reg.id, next: "attended" })}
-                                        className="tnl-btn tnl-btn-primary min-h-[40px] text-xs"
-                                        data-testid={`registration-checkin-${reg.id}`}
-                                    >
-                                        {t("adminRegistrarCheckinAction")}
-                                    </button>
-                                ) : null}
-                                <button
-                                    type="button"
-                                    onClick={() => setRegStatus.mutate({ id: reg.id, next: "rejected" })}
-                                    className="tnl-btn tnl-btn-outline min-h-[40px] text-xs text-[var(--tnl-danger)]"
-                                    data-testid={`registration-reject-${reg.id}`}
-                                >
-                                    {t("adminRegistrarRejectMobile")}
-                                </button>
-                                {canManage && !reg.anonymized ? (
-                                    <a
-                                        href={`/api/admin/registrations/${encodeURIComponent(reg.id)}/qr`}
-                                        download={`qr-${reg.id}.png`}
-                                        className="tnl-btn tnl-btn-outline min-h-[40px] text-xs"
-                                        title={t("adminRegistrarQrTitle")}
-                                        data-testid={`registration-qr-mobile-${reg.id}`}
-                                    >
-                                        <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
-                                        {t("adminRegistrarQrLink")}
-                                    </a>
-                                ) : null}
-                                {canManage && !reg.anonymized && reg.status !== "rejected" ? (
-                                    <ConfirmButton
-                                        label={t("adminRegistrarWithdraw")}
-                                        confirmLabel={t("adminConfirm")}
-                                        question={t("adminRegistrarWithdrawQuestion").replace("{email}", reg.email)}
-                                        onConfirm={() => withdrawReg.mutate(reg.id)}
-                                        testId={`registration-withdraw-mobile-${reg.id}`}
-                                    />
-                                ) : null}
-                                {canManage && !reg.anonymized ? (
-                                    <ConfirmButton
-                                        label={t("adminRegistrarAnonymize")}
-                                        confirmLabel={t("adminConfirm")}
-                                        question={t("adminRegistrarAnonymizeQuestion").replace("{email}", reg.email)}
-                                        onConfirm={() => anonymizeReg.mutate(reg.id)}
-                                        testId={`registration-anonymize-mobile-${reg.id}`}
-                                    />
-                                ) : null}
-                                {canManage ? (
-                                    <ConfirmButton
-                                        label={t("adminDelete")}
-                                        confirmLabel={t("adminRegistrarDeleteEntry")}
-                                        question={t("adminRegistrarDeleteQuestion").replace("{email}", reg.email)}
-                                        onConfirm={() => deleteReg.mutate(reg.id)}
-                                        testId={`registration-delete-mobile-${reg.id}`}
-                                    />
-                                ) : null}
+                            <div className="mt-3">
+                                {renderRegistrationActions(reg, true)}
                             </div>
                         </AdminCard>
                     );
                 })}
             </div>
 
-                <Panel>
-                    <div className="hidden overflow-x-auto md:block">
+                <Panel className="hidden md:block">
+                    <div className="overflow-x-auto">
                         <table className="w-full text-sm" data-testid="registrations-table">
+                        <caption className="sr-only">{t("adminRegistrarTitle")}</caption>
                         <thead>
                             <tr className="text-left" style={{ color: "var(--tnl-tan-text)" }}>
-                                <th className="pb-2 pr-4 font-semibold">{t("adminRegistrarColName")}</th>
-                                <th className="pb-2 pr-4 font-semibold">{t("adminRegistrarColEvent")}</th>
-                                <th className="pb-2 pr-4 font-semibold">{t("adminRegistrarColStatus")}</th>
-                                {FEATURES.certificates ? <th className="pb-2 pr-4 font-semibold">{t("adminRegistrarColCert")}</th> : null}
-                                <th className="pb-2 font-semibold">{t("adminRegistrarColDecide")}</th>
+                                <th scope="col" className="pb-2 pr-4 font-semibold">{t("adminRegistrarColName")}</th>
+                                <th scope="col" className="pb-2 pr-4 font-semibold">{t("adminRegistrarColEvent")}</th>
+                                <th scope="col" className="pb-2 pr-4 font-semibold">{t("adminRegistrarColStatus")}</th>
+                                {FEATURES.certificates ? <th scope="col" className="pb-2 pr-4 font-semibold">{t("adminRegistrarColCert")}</th> : null}
+                                <th scope="col" className="pb-2 font-semibold">{t("adminRegistrarActions")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -537,95 +598,16 @@ export function RegistrarPage() {
                                     {FEATURES.certificates ? (
                                         <td className="py-3 pr-4">
                                             {reg.certificate_code ? (
-                                                <a
-                                                    href={`/api/certificates/${reg.certificate_code}/pdf`}
-                                                    download
-                                                    className="inline-flex items-center gap-1 rounded-[6px] border px-2 py-0.5 text-xs font-mono font-semibold transition-colors hover:border-[var(--tnl-link)]"
-                                                    style={{ borderColor: "var(--tnl-border)", color: "var(--tnl-link)" }}
-                                                    title={t("adminRegistrarDownloadCert")}
-                                                    data-testid={`download-cert-${reg.id}`}
-                                                >
-                                                    <Download className="h-3 w-3" />
+                                                <span className="text-xs font-mono font-semibold">
                                                     {reg.certificate_code}
-                                                </a>
+                                                </span>
                                             ) : (
                                                 <span className="text-xs" style={{ color: "var(--tnl-tan-text)" }}>—</span>
                                             )}
                                         </td>
                                     ) : null}
                                     <td className="py-3">
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            {FEATURES.doorCheckIn ? (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setRegStatus.mutate({ id: reg.id, next: "attended" })}
-                                                    className={`rounded-[6px] border px-2.5 py-1 text-xs font-medium capitalize transition-colors ${
-                                                        reg.status === "attended"
-                                                            ? "bg-[var(--tnl-green)] text-white border-[var(--tnl-green)]"
-                                                            : "hover:border-[var(--tnl-link)] hover:text-[var(--tnl-link)]"
-                                                    }`}
-                                                    style={{ borderColor: reg.status === "attended" ? undefined : "var(--tnl-border)" }}
-                                                    data-testid={`registration-attended-${reg.id}`}
-                                                    title={t("adminRegistrarAttendedTip")}
-                                                >
-                                                    {t("adminRegistrarAttended")}
-                                                </button>
-                                            ) : null}
-                                            <button
-                                                type="button"
-                                                onClick={() => setRegStatus.mutate({ id: reg.id, next: "rejected" })}
-                                                className={`rounded-[6px] border px-2.5 py-1 text-xs font-medium transition-colors ${
-                                                    reg.status === "rejected"
-                                                        ? "bg-[var(--tnl-danger)] text-white border-[var(--tnl-danger)]"
-                                                        : "text-[var(--tnl-danger)] hover:border-[var(--tnl-danger)] hover:bg-[var(--tnl-danger)]/10"
-                                                }`}
-                                                style={{ borderColor: reg.status === "rejected" ? undefined : "var(--tnl-border)" }}
-                                                data-testid={`registration-rejected-${reg.id}`}
-                                                title={t("adminRegistrarRejectTip")}
-                                            >
-                                                {t("adminRegistrarReject")}
-                                            </button>
-                                            {canManage && !reg.anonymized ? (
-                                                <a
-                                                    href={`/api/admin/registrations/${encodeURIComponent(reg.id)}/qr`}
-                                                    download={`qr-${reg.id}.png`}
-                                                    className="inline-flex items-center gap-1 rounded-[6px] border px-2.5 py-1 text-xs font-medium"
-                                                    style={{ borderColor: "var(--tnl-border)" }}
-                                                    title={t("adminRegistrarQrTitle")}
-                                                    data-testid={`registration-qr-${reg.id}`}
-                                                >
-                                                    <QrCode className="h-3 w-3" aria-hidden="true" />
-                                                    {t("adminRegistrarQrLink")}
-                                                </a>
-                                            ) : null}
-                                            {canManage && !reg.anonymized && reg.status !== "rejected" ? (
-                                                <ConfirmButton
-                                                    label={t("adminRegistrarWithdraw")}
-                                                    confirmLabel={t("adminConfirm")}
-                                                    question={t("adminRegistrarWithdrawQuestion").replace("{email}", reg.email)}
-                                                    onConfirm={() => withdrawReg.mutate(reg.id)}
-                                                    testId={`registration-withdraw-${reg.id}`}
-                                                />
-                                            ) : null}
-                                            {canManage && !reg.anonymized ? (
-                                                <ConfirmButton
-                                                    label={t("adminRegistrarAnonymize")}
-                                                    confirmLabel={t("adminConfirm")}
-                                                    question={t("adminRegistrarAnonymizeQuestion").replace("{email}", reg.email)}
-                                                    onConfirm={() => anonymizeReg.mutate(reg.id)}
-                                                    testId={`registration-anonymize-${reg.id}`}
-                                                />
-                                            ) : null}
-                                            {canManage && (
-                                                <ConfirmButton
-                                                    label={t("adminDelete")}
-                                                    confirmLabel={t("adminRegistrarDeleteEntry")}
-                                                    question={t("adminRegistrarDeleteQuestion").replace("{email}", reg.email)}
-                                                    onConfirm={() => deleteReg.mutate(reg.id)}
-                                                    testId={`registration-delete-${reg.id}`}
-                                                />
-                                            )}
-                                        </div>
+                                        {renderRegistrationActions(reg)}
                                     </td>
                                 </tr>
                             ))}

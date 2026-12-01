@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, waitFor, fireEvent, act } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MediaPickerModal } from "@/components/admin/media";
@@ -26,6 +26,7 @@ const TEST_STRINGS = vi.hoisted(() => ({
     adminSelected: "Selected",
     adminItems: "items",
     adminCrop: "Crop",
+    adminMediaCropFrame: "Crop frame at x {x} y {y}. Arrow keys move; hold Shift for larger steps.",
     adminGenericAlt: "Generic image",
     adminCancel: "Cancel",
     adminUpload: "Upload",
@@ -126,8 +127,9 @@ describe("A3 — crop canvas keyboard support", () => {
             }
         }
         vi.stubGlobal("Image", FakeImage);
+        const clearRect = vi.fn();
         vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-            clearRect: vi.fn(),
+            clearRect,
             drawImage: vi.fn(),
             fillRect: vi.fn(),
             strokeRect: vi.fn(),
@@ -141,9 +143,7 @@ describe("A3 — crop canvas keyboard support", () => {
                 onDone={vi.fn()}
             />,
         );
-        await act(async () => {
-            await Promise.resolve();
-        });
+        await waitFor(() => expect(clearRect).toHaveBeenCalled());
         const canvas = await screen.findByTestId("image-crop-canvas");
         if (presetId) fireEvent.click(screen.getByTestId(`image-crop-preset-${presetId}`));
         return canvas;

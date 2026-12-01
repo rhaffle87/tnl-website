@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api";
 import { AdminErrorBanner, AdminPageHeader, AdminSectionHeader, AdminStatusBadge, ConfirmButton, IssueList, Panel, adminError, issuesFromError } from "@/pages/admin/AdminUI";
+import { AdminActionMenu } from "@/components/admin/AdminActions";
 import { Spinner } from "@/components/site/Primitives";
 import { InlineMediaField, MultiMediaField } from "@/components/admin/media";
 import { KeyValueMapEditor } from "@/components/admin/repeaters";
@@ -288,39 +289,46 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                        <button type="button" onClick={onBack} className="tnl-btn tnl-btn-outline h-9 min-h-[36px] text-xs" data-testid="page-back-button">
+                        <button type="button" onClick={onBack} className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="page-back-button">
                             {t("adminPagesAllPages")}
-                        </button>
-                        <a
-                            href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/p/${encodeURIComponent(page.slug)}?preview=${encodeURIComponent(page.id)}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="tnl-btn tnl-btn-outline h-9 min-h-[36px] text-xs"
-                            data-testid="page-preview-link"
-                        >
-                            {t("adminPagesPreview")}
-                        </a>
-                        <button
-                            type="button"
-                            onClick={() => setShowRevisions((v) => !v)}
-                            className="tnl-btn tnl-btn-outline h-9 min-h-[36px] text-xs"
-                            data-testid="page-revisions-button"
-                        >
-                            <History className="h-3.5 w-3.5" aria-hidden="true" />
-                            {t("adminPagesRevisions")}
                         </button>
                         {page.status === "published" ? (
                             <>
-                            {page.has_draft ? <button type="button" onClick={() => publish("published")} disabled={busy} aria-busy={busy} className="tnl-btn tnl-btn-primary h-9 min-h-[36px] text-xs disabled:opacity-60" data-testid="page-publish-button">{t("adminDraftPublish")}</button> : null}
-                            <button type="button" onClick={() => publish("draft")} disabled={busy} aria-busy={busy} className="tnl-btn tnl-btn-outline h-9 min-h-[36px] text-xs disabled:opacity-60" data-testid="page-unpublish-button">
-                                {t("adminUnpublish")}
-                            </button>
+                            {page.has_draft ? <button type="button" onClick={() => publish("published")} disabled={busy} aria-busy={busy} className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm disabled:opacity-60" data-testid="page-publish-button">{t("adminDraftPublish")}</button> : null}
                             </>
                         ) : (
-                            <button type="button" onClick={() => publish("published")} disabled={busy} aria-busy={busy} className="tnl-btn tnl-btn-primary h-9 min-h-[36px] text-xs disabled:opacity-60" data-testid="page-publish-button">
+                            <button type="button" onClick={() => publish("published")} disabled={busy} aria-busy={busy} className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm disabled:opacity-60" data-testid="page-publish-button">
                                 {t("adminPublish")}
                             </button>
                         )}
+                        <AdminActionMenu
+                            label={t("adminMoreActions")}
+                            testId="page-more-actions"
+                            items={[
+                                {
+                                    id: "preview",
+                                    label: t("adminPagesPreview"),
+                                    href: `${import.meta.env.BASE_URL.replace(/\/$/, "")}/p/${encodeURIComponent(page.slug)}?preview=${encodeURIComponent(page.id)}`,
+                                    target: "_blank",
+                                    rel: "noopener noreferrer",
+                                    testId: "page-preview-link",
+                                },
+                                {
+                                    id: "revisions",
+                                    label: t("adminPagesRevisions"),
+                                    icon: History,
+                                    onSelect: () => setShowRevisions((v) => !v),
+                                    testId: "page-revisions-button",
+                                },
+                                ...(page.status === "published" ? [{
+                                    id: "unpublish",
+                                    label: t("adminUnpublish"),
+                                    disabled: busy,
+                                    onSelect: () => publish("draft"),
+                                    testId: "page-unpublish-button",
+                                }] : []),
+                            ]}
+                        />
                     </div>
                 </div>
             </div>
@@ -351,18 +359,7 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                                 <span>
                                     {new Date(rev.saved_at).toLocaleString()} · {rev.saved_by || t("adminPagesUnknownAuthor")} · {rev.block_count} {t("adminPagesWidgetCount")}
                                 </span>
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        mutate(() => apiPost<PageDoc>(`/admin/pages/${pageId}/revisions/${rev.id}/restore`), t("adminPagesRestored"))
-                                    }
-                                    disabled={busy}
-                                    className="rounded-[6px] border px-3 py-1.5 text-xs font-medium disabled:opacity-50"
-                                    style={{ borderColor: "var(--tnl-border)" }}
-                                    data-testid={`revision-restore-${rev.id}`}
-                                >
-                                    {t("adminPagesRestore")}
-                                </button>
+                                <ConfirmButton label={t("adminPagesRestore")} confirmLabel={t("adminPagesRestore")} question={t("adminRestoreRevisionQuestion")} variant="primary" disabled={busy} onConfirm={() => mutate(() => apiPost<PageDoc>(`/admin/pages/${pageId}/revisions/${rev.id}/restore`), t("adminPagesRestored"))} testId={`revision-restore-${rev.id}`} />
                             </li>
                         ))}
                         {!(revisions?.items ?? []).length ? (
@@ -419,34 +416,6 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                                     </h3>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <button type="button" onClick={() => move(index, -1)} disabled={index === 0 || busy} className="flex h-9 w-9 items-center justify-center rounded-[6px] border disabled:opacity-40" style={{ borderColor: "var(--tnl-border)" }} aria-label={t("adminPagesMoveUp")} data-testid={`block-up-${block.id}`}>
-                                        <ArrowUp className="h-4 w-4" />
-                                    </button>
-                                    <button type="button" onClick={() => move(index, 1)} disabled={index === blocks.length - 1 || busy} className="flex h-9 w-9 items-center justify-center rounded-[6px] border disabled:opacity-40" style={{ borderColor: "var(--tnl-border)" }} aria-label={t("adminPagesMoveDown")} data-testid={`block-down-${block.id}`}>
-                                        <ArrowDown className="h-4 w-4" />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => mutate(() => apiPatch<PageDoc>(`/admin/pages/${pageId}/blocks/${block.id}`, { hidden: !block.hidden }), block.hidden ? t("adminPagesWidgetShown") : t("adminPagesWidgetHidden"))}
-                                        disabled={busy}
-                                        className="flex h-9 w-9 items-center justify-center rounded-[6px] border disabled:opacity-40"
-                                        style={{ borderColor: "var(--tnl-border)" }}
-                                        aria-label={block.hidden ? t("adminPagesShowWidget") : t("adminPagesHideWidget")}
-                                        data-testid={`block-toggle-${block.id}`}
-                                    >
-                                        {block.hidden ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => mutate(() => apiPost<PageDoc>(`/admin/pages/${pageId}/blocks/${block.id}/duplicate`), t("adminPagesWidgetDuplicated"))}
-                                        disabled={busy}
-                                        className="flex h-9 w-9 items-center justify-center rounded-[6px] border disabled:opacity-40"
-                                        style={{ borderColor: "var(--tnl-border)" }}
-                                        aria-label={t("adminPagesDuplicateWidget")}
-                                        data-testid={`block-duplicate-${block.id}`}
-                                    >
-                                        <Copy className="h-4 w-4" />
-                                    </button>
                                     <button
                                         type="button"
                                         onClick={() => {
@@ -454,20 +423,24 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                                              setVisualPropsValid(true);
                                             setPropsText(JSON.stringify(block.props ?? {}, null, 2));
                                         }}
-                                        className="rounded-[6px] border px-3 py-1.5 text-xs font-medium"
+                                        className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm"
                                         style={{ borderColor: "var(--tnl-border)" }}
                                         data-testid={`block-edit-${block.id}`}
                                     >
                                         {t("adminSettings")}
                                     </button>
-                                    <ConfirmButton
-                                        label={t("adminRemove")}
-                                        confirmLabel={t("adminPagesRemoveConfirm")}
-                                        question={t("adminPagesRemoveQuestion")}
-                                        onConfirm={() =>
-                                            mutate(() => apiDelete<PageDoc>(`/admin/pages/${pageId}/blocks/${block.id}`), t("adminPagesWidgetRemoved"))
-                                        }
-                                        testId={`block-delete-${block.id}`}
+                                    <AdminActionMenu
+                                        label={t("adminRowActions").replace("{name}", meta ? t(meta.label) : block.type)}
+                                        iconOnly
+                                        disabled={busy}
+                                        testId={`block-actions-${block.id}`}
+                                        items={[
+                                            { id: "up", label: t("adminPagesMoveUp"), icon: ArrowUp, disabled: index === 0 || busy, onSelect: () => move(index, -1), testId: `block-up-${block.id}` },
+                                            { id: "down", label: t("adminPagesMoveDown"), icon: ArrowDown, disabled: index === blocks.length - 1 || busy, onSelect: () => move(index, 1), testId: `block-down-${block.id}` },
+                                            { id: "toggle", label: block.hidden ? t("adminPagesShowWidget") : t("adminPagesHideWidget"), icon: block.hidden ? EyeOff : Eye, disabled: busy, onSelect: () => mutate(() => apiPatch<PageDoc>(`/admin/pages/${pageId}/blocks/${block.id}`, { hidden: !block.hidden }), block.hidden ? t("adminPagesWidgetShown") : t("adminPagesWidgetHidden")), testId: `block-toggle-${block.id}` },
+                                            { id: "duplicate", label: t("adminPagesDuplicateWidget"), icon: Copy, disabled: busy, onSelect: () => mutate(() => apiPost<PageDoc>(`/admin/pages/${pageId}/blocks/${block.id}/duplicate`), t("adminPagesWidgetDuplicated")), testId: `block-duplicate-${block.id}` },
+                                            { id: "delete", label: t("adminRemove"), danger: true, separatorBefore: true, disabled: busy, onSelect: () => mutate(() => apiDelete<PageDoc>(`/admin/pages/${pageId}/blocks/${block.id}`), t("adminPagesWidgetRemoved")), confirm: { question: t("adminPagesRemoveQuestion"), confirmLabel: t("adminPagesRemoveConfirm") }, testId: `block-delete-${block.id}` },
+                                        ]}
                                     />
                                 </div>
                             </div>

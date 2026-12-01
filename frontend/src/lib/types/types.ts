@@ -472,14 +472,6 @@ export interface AiTriage {
   spam_probability?: number;
 }
 
-export interface AiReview {
-  ai_ok: boolean;
-  substance_level?: number;
-  substance_label?: string;
-  placeholder_probability?: number;
-  claim_probability?: number;
-}
-
 export interface ContactMessage {
   id: string;
   name: string;

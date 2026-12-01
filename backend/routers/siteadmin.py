@@ -412,6 +412,15 @@ async def reset_theme(request: Request):
 
 
 # ---------------------------------------------------------------- audit log
+def _redact_private_values(value, fields):
+    """Remove private field names wherever they occur inside a restore snapshot."""
+    if isinstance(value, dict):
+        return {k: _redact_private_values(v, fields) for k, v in value.items() if k not in fields}
+    if isinstance(value, list):
+        return [_redact_private_values(item, fields) for item in value]
+    return value
+
+
 def _redacted_audit_detail(doc: dict):
     """Strip personal fields from restore snapshots: audit:read is held by read-only
     roles that content reads redact, so the audit view must redact them too. The
@@ -422,8 +431,7 @@ def _redacted_audit_detail(doc: dict):
     restore = detail.get("restore")
     fields = PRIVATE_FIELDS.get(doc.get("resource") or "")
     if isinstance(restore, dict) and fields:
-        restore = {k: v for k, v in restore.items() if k not in fields}
-        detail = {**detail, "restore": restore}
+        detail = {**detail, "restore": _redact_private_values(restore, fields)}
     return detail
 
 

@@ -1,4 +1,4 @@
-﻿// Public registration dialog: modal chrome around the shared RegistrationForm.
+// Public registration dialog: modal chrome around the shared RegistrationForm.
 
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";

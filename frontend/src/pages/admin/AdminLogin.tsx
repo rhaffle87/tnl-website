@@ -157,7 +157,7 @@ function Shell({ title, subtitle, children }: { title: string; subtitle: string;
                             <button
                                 type="button"
                                 onClick={toggleTheme}
-                                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--tnl-border)] bg-[var(--tnl-surface)] text-[var(--tnl-heading)] transition-colors hover:border-[var(--tnl-link)]"
+                                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--tnl-border)] bg-[var(--tnl-surface)] text-[var(--tnl-heading)] transition-colors hover:border-[var(--tnl-link)]"
                                 aria-label={isDark ? t("adminLightMode") : t("adminDarkMode")}
                                 data-testid="login-theme-toggle"
                             >
@@ -261,14 +261,14 @@ export default function AdminLogin() {
                             id="login-password"
                             name="password"
                             type={showPassword ? "text" : "password"}
-                            className="tnl-field pr-11"
+                            className="tnl-field pr-14"
                             required
                             autoComplete="current-password"
                             data-testid="login-password-input"
                         />
                         <button
                             type="button"
-                            className="absolute right-3 top-1/2 -translate-y-1/2 p-1"
+                            className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md"
                             style={{ color: "var(--tnl-tan-text)" }}
                             aria-label={showPassword ? t("adminAuthHidePassword") : t("adminAuthShowPassword")}
                             data-testid="login-password-toggle"
@@ -382,12 +382,12 @@ export function AdminInviteAccept() {
                     </span>
                     <label className="sr-only" htmlFor="invite-password">{t("adminAuthNewPassword")}</label>
                     <div className="relative">
-                        <input id="invite-password" name="password" type={showPassword ? "text" : "password"} autoComplete="new-password" className="tnl-field pr-12" required minLength={8} disabled={busy} data-testid="invite-password-input" />
+                        <input id="invite-password" name="password" type={showPassword ? "text" : "password"} autoComplete="new-password" className="tnl-field pr-14" required minLength={8} disabled={busy} data-testid="invite-password-input" />
                         <button
                             type="button"
                             onClick={() => setShowPassword((value) => !value)}
                             aria-label={showPassword ? t("adminAuthHidePassword") : t("adminAuthShowPassword")}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-2 text-[var(--tnl-body)]"
+                            className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-[var(--tnl-body)]"
                             data-testid="invite-password-toggle"
                         >
                             {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
@@ -401,12 +401,12 @@ export function AdminInviteAccept() {
                     </span>
                     <label className="sr-only" htmlFor="invite-confirm">{t("adminAuthRepeatPassword")}</label>
                     <div className="relative">
-                        <input id="invite-confirm" ref={confirmRef} name="confirm" type={showConfirm ? "text" : "password"} autoComplete="new-password" className="tnl-field pr-12" required minLength={8} disabled={busy} data-testid="invite-confirm-input" />
+                        <input id="invite-confirm" ref={confirmRef} name="confirm" type={showConfirm ? "text" : "password"} autoComplete="new-password" className="tnl-field pr-14" required minLength={8} disabled={busy} data-testid="invite-confirm-input" />
                         <button
                             type="button"
                             onClick={() => setShowConfirm((value) => !value)}
                             aria-label={showConfirm ? t("adminAuthHidePassword") : t("adminAuthShowPassword")}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-2 text-[var(--tnl-body)]"
+                            className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-[var(--tnl-body)]"
                             data-testid="invite-confirm-toggle"
                         >
                             {showConfirm ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}

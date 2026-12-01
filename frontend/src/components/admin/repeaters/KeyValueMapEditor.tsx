@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { JsonValueField } from "@/components/admin/JsonValueField";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { AdminActionMenu } from "@/components/admin/AdminActions";
 import {
     Linkedin,
     Instagram,
@@ -25,6 +26,12 @@ export interface PresetKeyConfig {
     icon?: "linkedin" | "instagram" | "scholar" | "scopus" | "sinta" | "orcid" | "github" | "website" | "cv";
     validateUrl?: boolean;
 }
+
+export const POST_SEO_PRESETS: PresetKeyConfig[] = [
+    { key: "title", label: "SEO title", placeholder: "Optional override for the document title" },
+    { key: "description", label: "SEO description", placeholder: "Short summary for search and social cards" },
+    { key: "og_image_url", label: "Social preview image", placeholder: "/api/media-files/... or https://...", icon: "website" },
+];
 
 export const MEMBER_SOCIAL_PRESETS: PresetKeyConfig[] = [
     { key: "linkedin", label: "LinkedIn", placeholder: "https://linkedin.com/in/username", icon: "linkedin", validateUrl: true },
@@ -307,15 +314,19 @@ export function KeyValueMapEditor({
                                                 onValidityChange?.(next.length === 0);
                                             }} />
                                         </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => removeCustomKey(keyName)}
-                                            className="rounded p-1.5 text-[var(--tnl-muted)] hover:text-[var(--tnl-danger)] hover:bg-[var(--tnl-danger)]/10 transition-colors"
-                                            aria-label={`Remove property ${keyName}`}
-                                            data-testid={`${testId}-remove-${keyName}`}
-                                        >
-                                            <Trash2 className="h-4 w-4" aria-hidden="true" />
-                                        </button>
+                                         <AdminActionMenu
+                                             label={t("adminRowActions").replace("{name}", keyName)}
+                                             testId={`${testId}-actions-${keyName}`}
+                                             items={[{
+                                                 id: `${testId}-remove-${keyName}`,
+                                                 label: `${t("adminRemove")} ${keyName}`,
+                                                 testId: `${testId}-remove-${keyName}`,
+                                                 icon: Trash2,
+                                                 danger: true,
+                                                 confirm: { question: t("adminConfirmQuestion"), confirmLabel: t("adminConfirm") },
+                                                 onSelect: () => removeCustomKey(keyName),
+                                             }]}
+                                         />
                                     </div>
                                 ))}
                             </div>

@@ -1,5 +1,6 @@
 import { useId, useState, type KeyboardEvent, type ClipboardEvent } from "react";
 import { X, Tag } from "lucide-react";
+import { useAdminT } from "@/lib/i18n/admin-i18n";
 
 export interface TagChipsFieldProps {
     label?: string;
@@ -14,10 +15,11 @@ export function TagChipsField({
     label,
     value,
     onChange,
-    placeholder = "Type and press Enter or comma...",
+    placeholder,
     help,
     testId,
 }: TagChipsFieldProps) {
+    const t = useAdminT();
     const [inputValue, setInputValue] = useState("");
     const listId = useId();
     const helpId = useId();
@@ -98,7 +100,7 @@ export function TagChipsField({
                 {tags.map((tag, idx) => (
                     <li
                         key={`${tag}-${idx}`}
-                        className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
+                        className="inline-flex items-center gap-1 rounded-md pl-2.5 text-xs font-medium transition-colors"
                         style={{
                             backgroundColor: "var(--card)",
                             color: "var(--foreground)",
@@ -110,8 +112,8 @@ export function TagChipsField({
                         <button
                             type="button"
                             onClick={() => removeTag(idx)}
-                            className="rounded p-0.5 opacity-60 hover:opacity-100 hover:bg-[var(--tnl-danger)]/10 hover:text-[var(--tnl-danger)] transition-colors"
-                            aria-label={`Remove tag ${tag}`}
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md opacity-60 hover:opacity-100 hover:bg-[var(--tnl-danger)]/10 hover:text-[var(--tnl-danger)] transition-colors"
+                            aria-label={t("adminRemoveTag").replace("{tag}", tag)}
                             data-testid={`tag-chip-remove-${idx}`}
                         >
                             <X className="h-3 w-3" aria-hidden="true" />
@@ -119,6 +121,7 @@ export function TagChipsField({
                     </li>
                 ))}
 
+                <li className="min-w-[140px] flex-1 list-none">
                 <input
                     id={listId}
                     type="text"
@@ -131,10 +134,11 @@ export function TagChipsField({
                             addTag(inputValue);
                         }
                     }}
-                    placeholder={tags.length === 0 ? placeholder : "Add more..."}
-                    className="flex-1 min-w-[140px] bg-transparent px-2 py-1 text-sm outline-none placeholder:text-[var(--tnl-muted)]"
+                    placeholder={tags.length === 0 ? placeholder ?? t("adminTagPlaceholder") : t("adminTagAddMore")}
+                    className="min-h-11 w-full bg-transparent px-2 py-1 text-sm outline-none placeholder:text-[var(--tnl-muted)]"
                     data-testid={testId ? `${testId}-input` : "tag-chips-input"}
                 />
+                </li>
             </ul>
 
             {help && (

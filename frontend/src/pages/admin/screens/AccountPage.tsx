@@ -1,4 +1,4 @@
-﻿// Personal account page: 2FA and password management for the signed-in user.
+// Personal account page: 2FA and password management for the signed-in user.
 
 import { AccountSecurity } from "@/components/admin/AccountSecurity";
 

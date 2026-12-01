@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import {
     TagChipsField,
     KeyValueMapEditor,
@@ -170,7 +170,7 @@ describe("Visual Repeater & Structured Field Builder Tests", () => {
             { key: "date", label: "Date", type: "text" },
         ];
 
-        it("renders items, moves order, duplicates, and deletes item", () => {
+        it("renders items, moves order, duplicates, and deletes item", async () => {
             const onChange = vi.fn();
             const initialItems = [
                 { title: "Module 1", detail: "Detail 1", date: "2026-11-28" },
@@ -196,7 +196,8 @@ describe("Visual Repeater & Structured Field Builder Tests", () => {
             expect(onChange).toHaveBeenCalledWith([initialItems[1], initialItems[0]]);
 
             // Duplicate item 0
-            const dupBtn = screen.getByTestId("modules-repeater-card-dup-0");
+            fireEvent.click(screen.getByTestId("modules-repeater-card-actions-0"));
+            const dupBtn = await screen.findByTestId("modules-repeater-card-dup-0");
             fireEvent.click(dupBtn);
             expect(onChange).toHaveBeenCalledWith([
                 initialItems[0],
@@ -205,8 +206,11 @@ describe("Visual Repeater & Structured Field Builder Tests", () => {
             ]);
 
             // Remove item 0
-            const removeBtn = screen.getByTestId("modules-repeater-card-remove-0");
+            await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+            fireEvent.click(screen.getByTestId("modules-repeater-card-actions-0"));
+            const removeBtn = await screen.findByTestId("modules-repeater-card-remove-0");
             fireEvent.click(removeBtn);
+            fireEvent.click(await screen.findByTestId("modules-repeater-card-remove-0-confirm"));
             expect(onChange).toHaveBeenCalledWith([initialItems[1]]);
         });
 

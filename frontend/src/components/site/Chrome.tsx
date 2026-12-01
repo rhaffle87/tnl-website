@@ -183,10 +183,10 @@ function MobileNav({ id, title, onClose, triggerRef, desktopFocusRef }: {
     );
 }
 
-function LogoMark({ short }: { short?: string }) {
+function LogoMark() {
     return (
-        <span className="signal-brand-mark flex shrink-0 items-center justify-center" aria-label={short || "TNL"}>
-            <TnlLogo variant="auto" className="h-9 w-9 sm:h-10 sm:w-10" />
+        <span className="signal-brand-mark flex shrink-0 items-center justify-center" aria-hidden="true">
+            <TnlLogo variant="auto" alt="" className="h-9 w-9" />
         </span>
     );
 }
@@ -228,18 +228,23 @@ export function SiteHeader() {
 
     const title = pick(locale, settings?.site_title, settings?.site_title_id).trim() ||
         (locale === "id" ? "Laboratorium Jaringan Telekomunikasi" : "Telecommunication Network Laboratory");
+    const shortName = settings?.short_name?.trim() || "TNL";
+    const brandMeta = locale === "id" ? "Departemen Teknik Elektro · ITS" : "Electrical Engineering · ITS";
 
 
     return (
         <>
             <header className="signal-header" data-scrolled={scrolled ? "true" : undefined} data-testid="site-header">
                 <div className="tnl-container signal-header-row">
-                    <Link ref={logoRef} to="/" viewTransition className="signal-brand" data-testid="header-logo-link">
-                        <LogoMark short={settings?.short_name ?? "TNL"} />
+                    <Link ref={logoRef} to="/" viewTransition className="signal-brand" title={title} data-testid="header-logo-link">
+                        <LogoMark />
                         <span className="signal-brand-copy">
-                            <span className="signal-brand-title">{title}</span>
+                            <span className="signal-brand-title">
+                                <span className="signal-brand-title-full">{title}</span>
+                                <span className="signal-brand-title-compact" aria-hidden="true">{shortName} · ITS</span>
+                            </span>
                             <span className="signal-brand-meta">
-                                {locale === "id" ? "Departemen Teknik Elektro · ITS" : "Electrical Engineering · ITS"}
+                                {brandMeta}
                             </span>
                         </span>
                     </Link>

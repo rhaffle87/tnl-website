@@ -11,6 +11,17 @@ import type { LabEvent } from "@/lib/types/types";
 import { AdminLocaleProvider } from "@/lib/i18n/admin-i18n";
 import { LocaleContext, STRINGS } from "@/lib/i18n/i18n";
 
+function openContentAction(id: string) {
+  fireEvent.click(screen.getByTestId(`content-actions-${id}`));
+  return screen.getByTestId(`content-toggle-publish-${id}`);
+}
+
+function openEditorAction(id: string) {
+  const menu = screen.getByTestId("content-editor-more-actions");
+  if (menu.getAttribute("aria-expanded") !== "true") fireEvent.click(menu);
+  return screen.getByTestId(id);
+}
+
 vi.mock("@/lib/api/api", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api/api")>("@/lib/api/api");
   return {
@@ -128,14 +139,17 @@ describe("Admin CMS Components", () => {
     expect(screen.getByRole("button", { name: /Sign in|Masuk/i })).toBeInTheDocument();
   });
 
-  it("RegistrarPage renders exports and filters without Sheets or scoring controls", () => {
+  it("RegistrarPage renders exports and filters without Sheets or scoring controls", async () => {
     renderWithProviders(<RegistrarPage />, { route: "/admin/registrations" });
 
     expect(screen.getAllByText(/Registrations/i).length).toBeGreaterThan(0);
     expect(screen.queryByTestId("registrations-score-button")).toBeNull();
     expect(screen.queryByTestId("sync-sheet-btn")).toBeNull();
-    expect(screen.getByText("Export Excel (.xlsx)")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("registrations-export-menu"));
+    expect(await screen.findByText("Export Excel (.xlsx)")).toBeTruthy();
     expect(screen.getByText("CSV")).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
     expect(screen.queryByText("Quality")).toBeNull();
   });
 
@@ -162,9 +176,11 @@ describe("Admin CMS Components", () => {
     expect(accentInput).toHaveValue("#a8977b");
   });
 
-  it("RegistrarPage renders delete button for admin and confirms deletion", async () => {
+  it("RegistrarPage exposes the delete action for admin and confirms deletion", async () => {
+    vi.mocked(api.apiDelete).mockClear();
     renderWithProviders(<RegistrarPage />, { route: "/admin/registrations" });
 
+    fireEvent.click(await screen.findByTestId("registration-actions-reg-1"));
     const delBtn = await screen.findByTestId("registration-delete-reg-1");
     expect(delBtn).toBeInTheDocument();
 
@@ -172,12 +188,14 @@ describe("Admin CMS Components", () => {
 
     const confirmBtn = await screen.findByTestId("registration-delete-reg-1-confirm");
     expect(confirmBtn).toBeInTheDocument();
+    expect(api.apiDelete).not.toHaveBeenCalled();
 
     fireEvent.click(confirmBtn);
 
     await waitFor(() => {
       expect(api.apiDelete).toHaveBeenCalledWith("/admin/registrations/reg-1");
     });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
   it("ContentManager renders 1-click Hide/Publish toggle for events and updates status", async () => {
@@ -188,7 +206,8 @@ describe("Admin CMS Components", () => {
       { route: "/admin/content/events" }
     );
 
-    const toggleBtn = await screen.findByTestId("content-toggle-publish-ev-1");
+    await screen.findByTestId("content-row-ev-1");
+    const toggleBtn = openContentAction("ev-1");
     expect(toggleBtn).toBeInTheDocument();
     expect(toggleBtn).toHaveTextContent("Hide");
 
@@ -210,16 +229,22 @@ describe("Admin CMS Components", () => {
       { route: "/admin/content/events" }
     );
 
-    const toggleBtn = await screen.findByTestId("content-toggle-publish-ev-1");
+    await screen.findByTestId("content-row-ev-1");
+    const toggleBtn = openContentAction("ev-1");
     fireEvent.click(toggleBtn);
-    fireEvent.click(screen.getByTestId("content-toggle-publish-ev-1"));
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+    fireEvent.click(screen.getByTestId("content-actions-ev-1"));
+    await waitFor(() => expect(screen.getByTestId("content-toggle-publish-ev-1")).toBeInTheDocument());
     await waitFor(() => expect(api.apiPut).toHaveBeenCalledTimes(1));
-    expect(screen.getByTestId("content-toggle-publish-ev-1")).toBeDisabled();
+    expect(screen.getByTestId("content-toggle-publish-ev-1")).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByTestId("content-toggle-publish-ev-1")).toHaveAttribute("aria-busy", "true");
+    fireEvent.click(screen.getByTestId("content-toggle-publish-ev-1"));
+    expect(api.apiPut).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.getByTestId("content-status-ev-1")).toHaveTextContent("Draft"));
 
     finish({ id: "ev-1", status: "draft" });
     await waitFor(() => expect(screen.getByTestId("content-toggle-publish-ev-1")).toHaveTextContent("Publish"));
+    expect(api.apiPut).toHaveBeenCalledTimes(1);
   });
 
   it("RegistrarPage shows the live 15s badge and can pause polling", async () => {
@@ -229,14 +254,20 @@ describe("Admin CMS Components", () => {
     expect(badge).toHaveTextContent("Live · 15s");
     expect(screen.getByTestId("registrations-last-updated")).toBeInTheDocument();
 
-    // Check-in keeps working: the delete affordance is still rendered while live.
+    // Registration management remains available while polling is live or paused.
+    fireEvent.click(await screen.findByTestId("registration-actions-reg-1"));
     expect(await screen.findByTestId("registration-delete-reg-1")).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
 
     fireEvent.click(screen.getByTestId("registrations-live-toggle"));
 
     await waitFor(() => expect(badge).toHaveTextContent("Live paused"));
     expect(screen.getByTestId("registrations-live-toggle")).toHaveTextContent("Resume");
-    expect(screen.getByTestId("registration-delete-reg-1")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("registration-actions-reg-1"));
+    expect(await screen.findByTestId("registration-delete-reg-1")).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
   });
 
   /* ---------------------------------------------------------------- *
@@ -252,7 +283,8 @@ describe("Admin CMS Components", () => {
     );
 
     // Row + row actions still present.
-    expect(await screen.findByTestId("content-toggle-publish-ev-1")).toBeInTheDocument();
+    await screen.findByTestId("content-row-ev-1");
+    expect(openContentAction("ev-1")).toBeInTheDocument();
     expect(screen.getByTestId("content-edit-ev-1")).toHaveAttribute("href", "/admin/content/events/ev-1");
     expect(screen.getByTestId("content-add-button")).toHaveAttribute("href", "/admin/content/events/new");
 
@@ -260,10 +292,10 @@ describe("Admin CMS Components", () => {
     expect(screen.queryByTestId("content-save-button")).toBeNull();
     expect(screen.queryByTestId("content-cancel-button")).toBeNull();
 
-    // One-row filter bar with counts.
+    // Only the active filter displays its server total.
     expect(screen.getByTestId("content-filter-bar")).toBeInTheDocument();
     expect(screen.getByTestId("content-tab-all")).toHaveTextContent("All (1)");
-    expect(screen.getByTestId("content-tab-draft")).toHaveTextContent("Draft (0)");
+    expect(screen.getByTestId("content-tab-draft")).toHaveTextContent(/^Draft$/);
     expect(screen.getByTestId("content-search-input")).toBeInTheDocument();
     expect(screen.getByTestId("content-table")).toBeInTheDocument();
   });
@@ -283,13 +315,13 @@ describe("Admin CMS Components", () => {
 
     expect(screen.getByTestId("content-editor-title")).toHaveTextContent("New Event");
     expect(screen.getByTestId("content-editor-back")).toHaveAttribute("href", "/admin/content/events");
-    expect(screen.getByTestId("content-editor-status")).toHaveTextContent("Draft");
+    expect(screen.getByTestId("content-editor-status")).toHaveTextContent("Not saved");
     expect(screen.getByTestId("content-save-button").parentElement).toHaveClass("flex-wrap");
     expect(screen.getByTestId("content-save-button")).toHaveTextContent("Create as Draft");
 
     // Publishing the draft must update the action label, not keep a stale promise.
     fireEvent.change(screen.getByTestId("content-field-status"), { target: { value: "published" } });
-    expect(screen.getByTestId("content-editor-status")).toHaveTextContent("Published");
+    expect(screen.getByTestId("content-editor-status")).toHaveTextContent("Not saved");
     expect(screen.getByTestId("content-save-button")).toHaveTextContent("Create & Publish");
 
     // Bilingual tab switcher present, EN active by default.
@@ -316,7 +348,7 @@ describe("Admin CMS Components", () => {
     fireEvent.change(screen.getByTestId("content-field-title"), { target: { value: "Updated title" } });
 
     expect(await screen.findByTestId("content-dirty-badge")).toHaveTextContent("Unsaved changes");
-    expect(screen.getByTestId("content-save-button")).toHaveTextContent("Save changes");
+    expect(screen.getByTestId("content-save-button")).toHaveTextContent("Save draft");
 
     fireEvent.click(screen.getByTestId("content-save-button"));
 
@@ -375,13 +407,13 @@ describe("Admin CMS Components", () => {
     await screen.findByTestId("content-dirty-badge");
 
     // Declining the confirm keeps us in the editor.
-    fireEvent.click(screen.getByTestId("content-cancel-button"));
+    fireEvent.click(openEditorAction("content-cancel-button"));
     expect(confirmSpy).toHaveBeenCalled();
     expect(screen.getByTestId("content-editor-events")).toBeInTheDocument();
 
     // Accepting it navigates to the list view.
     confirmSpy.mockReturnValue(true);
-    fireEvent.click(screen.getByTestId("content-cancel-button"));
+    fireEvent.click(openEditorAction("content-cancel-button"));
     expect(await screen.findByTestId("content-add-button")).toBeInTheDocument();
 
     confirmSpy.mockRestore();
@@ -399,12 +431,11 @@ describe("Admin CMS Components", () => {
       { route: "/admin/content/members/m-1" }
     );
 
-    // Selects: house style (h-9, appearance-none) with the pinned chevron —
-    // never the 46px `tnl-field` browser arrow that broke the toolbar rows.
+    // Selects use the shared 44px target and pinned chevron.
     const position = (await screen.findByTestId("content-field-position")) as HTMLSelectElement;
     expect(position.tagName).toBe("SELECT");
     expect(position.className).toContain("appearance-none");
-    expect(position.className).toContain("h-9");
+    expect(position).toHaveClass("h-11", "min-h-11");
     expect(position.parentElement?.className).toContain("relative");
     expect(position.parentElement?.querySelector("svg")).not.toBeNull();
     expect((screen.getByTestId("content-field-division") as HTMLSelectElement).className).toContain("appearance-none");
@@ -412,6 +443,7 @@ describe("Admin CMS Components", () => {
     // Booleans: a real switch (role + aria-checked), not a raw Yes/No checkbox.
     const head = screen.getByTestId("content-field-is_head");
     expect(head).toHaveAttribute("role", "switch");
+    expect(head).toHaveClass("h-11", "w-11");
     expect(head).toHaveAttribute("aria-checked", "true");
     fireEvent.click(head);
     expect(head).toHaveAttribute("aria-checked", "false");

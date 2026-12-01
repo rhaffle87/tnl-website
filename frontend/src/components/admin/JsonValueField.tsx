@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { AdminSwitch } from "@/components/admin/controls";
 
 /** Keep JSON types intact; invalid edits never replace the last valid value. */
 export function JsonValueField({ value, onChange, label, testId, onValidityChange }: {
@@ -13,7 +14,7 @@ export function JsonValueField({ value, onChange, label, testId, onValidityChang
     const [error, setError] = useState(false);
     const t = useAdminT();
     if (typeof value === "boolean") {
-        return <input id={testId} type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} aria-label={label} data-testid={testId} />;
+        return <AdminSwitch id={testId} label={label} checked={value} onCheckedChange={onChange} testId={testId} />;
     }
     if (typeof value === "number") {
         return <><input id={testId} type="number" step="any" className="tnl-field text-sm" value={text ?? value} aria-label={label} aria-invalid={error || undefined} aria-describedby={error ? `${testId}-error` : undefined} data-testid={testId} onChange={(e) => {

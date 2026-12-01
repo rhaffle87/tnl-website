@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import {
     ChevronDown,
     ChevronUp,
@@ -16,6 +16,7 @@ import { MediaPickerModal } from "./MediaPickerModal";
 import { ImageCropDialog, type CropSource } from "./ImageCropDialog";
 import type { MediaAsset } from "@/lib/types/types";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { ADMIN_ACTION_BUTTON_CLASS, AdminActionMenu } from "@/components/admin/AdminActions";
 
 export interface InlineMediaFieldProps {
     label?: string;
@@ -47,6 +48,7 @@ export function InlineMediaField({
     disabled = false,
 }: InlineMediaFieldProps) {
     const t = useAdminT();
+    const manualId = useId();
     const [pickerOpen, setPickerOpen] = useState(false);
     const [manualOpen, setManualOpen] = useState(false);
     const [isUploadingDirect, setIsUploadingDirect] = useState(false);
@@ -86,7 +88,7 @@ export function InlineMediaField({
 
             if (!res.ok) {
                 const err = (await res.json().catch(() => null)) as { detail?: string } | null;
-                throw new Error(err?.detail || `Upload failed (HTTP ${res.status})`);
+                throw new Error(err?.detail || t("adminMediaHttpUploadError").replace("{status}", String(res.status)));
             }
 
             const asset = (await res.json()) as MediaAsset;
@@ -94,9 +96,9 @@ export function InlineMediaField({
             if (onAltChange && asset.alt) {
                 onAltChange(asset.alt);
             }
-            toast.success("Image uploaded & applied.");
+            toast.success(t("adminMediaInlineApplied"));
         } catch (err: any) {
-            toast.error(err.message || "Could not upload file.");
+            toast.error(err.message || t("adminMediaUploadError"));
         } finally {
             setIsUploadingDirect(false);
         }
@@ -109,7 +111,7 @@ export function InlineMediaField({
             if (onAltChange && chosen.alt) {
                 onAltChange(chosen.alt);
             }
-            toast.success("Media selected.");
+            toast.success(t("adminMediaInlineSelected"));
         }
     };
 
@@ -123,18 +125,20 @@ export function InlineMediaField({
     return (
         <div className="space-y-1.5" data-testid={testId}>
             {label && (
-                <div className="flex items-center justify-between">
-                    <label className="block text-sm font-medium text-[var(--tnl-heading)]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label htmlFor={manualId} className="block text-sm font-medium text-[var(--tnl-heading)]">
                         {label}
                     </label>
                     <button
                         type="button"
                         onClick={() => setManualOpen(!manualOpen)}
-                        className="text-xs text-[var(--tnl-body)] hover:text-[var(--tnl-heading)] inline-flex items-center gap-1 underline transition-colors"
+                        className="min-h-11 min-w-11 text-xs text-[var(--tnl-body)] hover:text-[var(--tnl-heading)] inline-flex items-center gap-1 underline transition-colors"
+                        aria-expanded={manualOpen}
+                        aria-controls={manualId}
                         data-testid={`${testId}-manual-toggle`}
                     >
-                        <span>{manualOpen ? "Hide manual URL" : "Paste URL manually"}</span>
-                        {manualOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                        <span>{t(manualOpen ? "adminMediaManualHide" : "adminMediaManualShow")}</span>
+                        {manualOpen ? <ChevronUp className="h-3 w-3" aria-hidden="true" /> : <ChevronDown className="h-3 w-3" aria-hidden="true" />}
                     </button>
                 </div>
             )}
@@ -145,6 +149,7 @@ export function InlineMediaField({
                 type="file"
                 accept={accept === "image" ? "image/*" : undefined}
                 onChange={(e) => {
+                    if (disabled || isUploadingDirect) return;
                     const f = e.target.files?.[0];
                     if (f) {
                         e.target.value = "";
@@ -157,7 +162,7 @@ export function InlineMediaField({
                     }
                 }}
                 className="hidden"
-                disabled={disabled}
+                disabled={disabled || isUploadingDirect}
                 data-testid={`${testId}-file-input`}
             />
 
@@ -199,67 +204,49 @@ export function InlineMediaField({
                             <span className="font-mono text-xs text-[var(--tnl-body)] truncate block flex-1 min-w-0" title={value ?? ""}>
                                 {value}
                             </span>
-                            <a
-                                href={value ?? "#"}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-white/40 hover:text-white p-1"
-                                title="Open in new tab"
-                            >
-                                <ExternalLink className="h-3.5 w-3.5" />
-                            </a>
                         </div>
 
                         {/* Button strip */}
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2" data-testid={`${testId}-actions-row`}>
                             <button
                                 type="button"
                                 onClick={() => setPickerOpen(true)}
-                                disabled={disabled}
-                                className="tnl-btn tnl-btn-secondary text-xs py-1 px-2.5 h-auto inline-flex items-center gap-1.5"
+                                disabled={disabled || isUploadingDirect}
+                                className={ADMIN_ACTION_BUTTON_CLASS}
                                 data-testid={`${testId}-replace-btn`}
                             >
-                                <RefreshCw className="h-3 w-3" />
-                                <span>Replace</span>
+                                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                                <span>{t("adminReplace")}</span>
                             </button>
 
                             <button
                                 type="button"
                                 onClick={() => fileInputRef.current?.click()}
                                 disabled={disabled || isUploadingDirect}
-                                className="tnl-btn tnl-btn-secondary text-xs py-1 px-2.5 h-auto inline-flex items-center gap-1.5"
+                                className={ADMIN_ACTION_BUTTON_CLASS}
                                 data-testid={`${testId}-upload-btn`}
                             >
-                                <Upload className="h-3 w-3" />
-                                <span>Upload</span>
+                                <Upload className="h-4 w-4" aria-hidden="true" />
+                                <span>{t("adminUpload")}</span>
                             </button>
 
-                            {isImageField ? (
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setCropSource({ url: value ?? undefined, suggestedName: value?.split("/").pop() });
-                                        setCropOpen(true);
-                                    }}
-                                    disabled={disabled || isUploadingDirect}
-                                    className="tnl-btn tnl-btn-secondary text-xs py-1 px-2.5 h-auto inline-flex items-center gap-1.5"
-                                    data-testid={`${testId}-crop-btn`}
-                                >
-                                    <Crop className="h-3 w-3" />
-                                    <span>Crop → WebP</span>
-                                </button>
-                            ) : null}
-
-                            <button
-                                type="button"
-                                onClick={() => onChange("")}
-                                disabled={disabled}
-                                className="rounded-md border border-[var(--tnl-danger-border)] text-[var(--tnl-danger)] hover:bg-[color-mix(in_srgb,var(--tnl-danger)_12%,transparent)] text-xs py-1 px-2.5 h-auto inline-flex items-center gap-1.5 transition-colors"
-                                data-testid={`${testId}-remove-btn`}
-                            >
-                                <Trash2 className="h-3 w-3" />
-                                <span>Remove</span>
-                            </button>
+                            <AdminActionMenu
+                                label={t("adminMoreActions")}
+                                testId={`${testId}-actions`}
+                                iconOnly
+                                disabled={disabled || isUploadingDirect}
+                                items={[
+                                    ...(isImageField ? [{
+                                        id: `${testId}-crop`, label: t("adminMediaCropAction"), icon: Crop, testId: `${testId}-crop-btn`,
+                                        onSelect: () => {
+                                            setCropSource({ url: value ?? undefined, suggestedName: value?.split("/").pop() });
+                                            setCropOpen(true);
+                                        },
+                                    }] : []),
+                                    { id: `${testId}-view`, label: t("adminMediaViewFull"), icon: ExternalLink, href: value ?? "", target: "_blank", rel: "noreferrer", testId: `${testId}-view-link` },
+                                    { id: `${testId}-remove`, label: t("adminRemove"), icon: Trash2, danger: true, separatorBefore: true, testId: `${testId}-remove-btn`, onSelect: () => onChange("") },
+                                ]}
+                            />
                         </div>
                     </div>
                 </div>
@@ -281,6 +268,7 @@ export function InlineMediaField({
                     onDrop={(e) => {
                         e.preventDefault();
                         setIsDragging(false);
+                        if (disabled || isUploadingDirect) return;
                         const file = e.dataTransfer.files?.[0];
                         if (file) {
                             if (isImageField) {
@@ -308,33 +296,33 @@ export function InlineMediaField({
                         </div>
                         <div>
                             <p className="text-xs font-semibold text-[var(--tnl-heading)]">
-                                {isUploadingDirect ? "Optimizing & uploading..." : "Drag an image here, or upload"}
+                                {t(isUploadingDirect ? "adminMediaInlineUploading" : "adminMediaInlineDrop")}
                             </p>
                             <p className="text-xs text-[var(--tnl-body)]">
-                                Auto-compressed to WebP in folder{" "}
+                                {t("adminMediaInlineFolder")}{" "}
                                 <span className="font-mono text-[var(--tnl-heading)]">/{defaultFolder}</span>
                             </p>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <button
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
                             disabled={disabled || isUploadingDirect}
-                            className="tnl-btn tnl-btn-secondary text-xs py-1.5 px-3 h-auto"
+                            className={ADMIN_ACTION_BUTTON_CLASS}
                             data-testid={`${testId}-direct-upload-btn`}
                         >
-                            <Upload className="h-3 w-3 mr-1 inline" /> Upload
+                            <Upload className="h-4 w-4" aria-hidden="true" /> {t("adminUpload")}
                         </button>
                         <button
                             type="button"
                             onClick={() => setPickerOpen(true)}
                             disabled={disabled || isUploadingDirect}
-                            className="tnl-btn tnl-btn-primary text-xs py-1.5 px-3 h-auto"
+                            className="tnl-btn tnl-btn-primary h-11 min-h-11 px-3 text-sm"
                             data-testid={`${testId}-choose-library-btn`}
                         >
-                            Choose from Library
+                            {t("adminMediaChooseLibrary")}
                         </button>
                     </div>
                 </div>
@@ -344,16 +332,18 @@ export function InlineMediaField({
             {manualOpen && (
                 <div className="pt-1.5 space-y-1">
                     <input
+                        id={manualId}
                         type="text"
                         value={value ?? ""}
                         onChange={(e) => onChange(e.target.value)}
-                        placeholder="https://... or /api/media-files/..."
-                        className="tnl-field font-mono text-xs py-1.5"
-                        disabled={disabled}
+                        placeholder={t("adminMediaManualPlaceholder")}
+                        aria-label={label ? t("adminMediaManualUrlFor").replace("{label}", label) : t("adminMediaManualUrl")}
+                        className="tnl-field h-11 min-h-11 font-mono text-xs"
+                        disabled={disabled || isUploadingDirect}
                         data-testid={`${testId}-manual-input`}
                     />
                     <p className="text-xs text-[var(--tnl-body)]">
-                        Supports external URLs or manual file paths.
+                        {t("adminMediaManualHelp")}
                     </p>
                 </div>
             )}

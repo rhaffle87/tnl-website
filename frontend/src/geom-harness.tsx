@@ -18,7 +18,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "./index.css";
 import { LocaleProvider } from "@/components/site/SiteLayout";
-import { SiteFooter, AnnouncementPopup } from "@/components/site/Chrome";
+import { SiteHeader, SiteFooter, AnnouncementPopup } from "@/components/site/Chrome";
 import { MemberSections } from "@/components/site/MemberSections";
 import { BlockRenderer } from "@/components/site/Blocks";
 import { MediaPickerModal, InlineMediaField } from "@/components/admin/media";
@@ -30,7 +30,7 @@ import { SignalHero } from "@/components/site/SignalHero";
 const params = new URLSearchParams(window.location.search);
 const only = params.get("only") ?? "media";
 const announcementStyle = params.get("style") ?? "modal";
-const route = params.get("route") ?? "/admin/content/members/1";
+const route = params.get("route") ?? (only === "header" ? "/" : "/admin/content/members/1");
 
 const svg = (label: string) =>
     `data:image/svg+xml,${encodeURIComponent(
@@ -55,6 +55,9 @@ const assets = Array.from({ length: 12 }, (_, i) => ({
 }));
 
 const SETTINGS = {
+    site_title: "Telecommunication Network Laboratory",
+    site_title_id: "Laboratorium Jaringan Telekomunikasi",
+    short_name: "TNL",
     announcement: {
         enabled: true,
         title: "Open House TNL 2026 registration is full",
@@ -171,7 +174,7 @@ function shell(children: React.ReactNode) {
     return (
         <StrictMode>
             <QueryClientProvider client={queryClient}>
-                <MemoryRouter initialEntries={[only === "editor" ? route : "/member"]}>
+                <MemoryRouter initialEntries={[only === "editor" || only === "header" ? route : "/member"]}>
                     <LocaleProvider>{children}</LocaleProvider>
                 </MemoryRouter>
             </QueryClientProvider>
@@ -195,6 +198,8 @@ function adminRoutes() {
 createRoot(document.getElementById("root")!).render(
     only === "hero"
         ? shell(<SignalHero props={HERO} />)
+        : only === "header"
+          ? shell(<><SiteHeader /><main style={{ minHeight: "200vh" }}>Header geometry fixture</main></>)
         : only === "footer"
           ? shell(<SiteFooter />)
           : only === "media"

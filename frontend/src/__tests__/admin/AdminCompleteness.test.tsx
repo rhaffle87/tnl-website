@@ -15,6 +15,7 @@ import { ThemePage, UsersPage } from "@/pages/admin/AdminScreens";
 import { RESOURCE_SPECS, toForm, toPayload } from "@/pages/admin/ContentManager";
 import type { AuthUser, PageDoc } from "@/lib/types/types";
 import { ADMIN_WORKFLOW_STRINGS } from "@/lib/i18n/admin-workflows-strings";
+import { ADMIN_STRINGS } from "@/lib/i18n/admin-i18n";
 import { MailOutbox } from "@/components/admin/MailOutbox";
 
 const mocks = vi.hoisted(() => ({
@@ -49,7 +50,20 @@ describe("audited admin data preservation", () => {
     it("keeps new workflow translations complete in English and Indonesian", () => {
         expect(Object.keys(ADMIN_WORKFLOW_STRINGS.en).sort()).toEqual(Object.keys(ADMIN_WORKFLOW_STRINGS.id).sort());
         expect(Object.values(ADMIN_WORKFLOW_STRINGS.id).every((value) => value.trim().length > 0)).toBe(true);
+        expect(Object.keys(ADMIN_STRINGS.en).sort()).toEqual(Object.keys(ADMIN_STRINGS.id).sort());
     });
+    it("exposes and preserves per-post SEO metadata in the news editor", () => {
+        const seoField = RESOURCE_SPECS.posts.fields.find((field) => field.key === "seo");
+        expect(seoField).toBeDefined();
+        expect(seoField?.type).toBe("key_value");
+        const post = {
+            id: "post-seo-1", title: "Article",
+            seo: { title: "Custom title", description: "Custom description", og_image_url: "/api/media-files/social.webp" },
+        };
+        const payload = toPayload(toForm(post, RESOURCE_SPECS.posts), RESOURCE_SPECS.posts);
+        expect(payload.seo).toEqual(post.seo);
+    });
+
     it("edits a scalar without stringifying nested, numeric, boolean or null properties", () => {
         const changed = vi.fn();
         function Harness() {
@@ -59,9 +73,11 @@ describe("audited admin data preservation", () => {
         mount(<Harness />);
         fireEvent.change(screen.getByTestId("map-val-title"), { target: { value: "Updated" } });
         expect(changed).toHaveBeenLastCalledWith({ ...page.blocks[0].props, title: "Updated" });
-        expect(screen.getByTestId("map-val-enabled")).toHaveAttribute("type", "checkbox");
+        expect(screen.getByTestId("map-val-enabled")).toHaveAttribute("role", "switch");
+        expect(screen.getByTestId("map-val-enabled")).toHaveAttribute("aria-checked", "false");
         fireEvent.click(screen.getByTestId("map-val-enabled"));
         expect(changed.mock.lastCall?.[0].enabled).toBe(true);
+        expect(screen.getByTestId("map-val-enabled")).toHaveAttribute("aria-checked", "true");
         fireEvent.change(screen.getByTestId("map-val-count"), { target: { value: "12" } });
         expect(changed.mock.lastCall?.[0].count).toBe(12);
         fireEvent.click(screen.getByTestId("map-raw-toggle"));
@@ -109,7 +125,10 @@ describe("audited admin data preservation", () => {
         mocks.patch.mockResolvedValue(page);
         mount(<PagesList />);
         fireEvent.click(await screen.findByTestId("page-card-custom-path"));
+        fireEvent.click(await screen.findByTestId("page-more-actions"));
         expect(await screen.findByTestId("page-preview-link")).toHaveAttribute("href", "/p/custom-path?preview=page-201");
+        fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+        await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
         fireEvent.click(screen.getByTestId("block-edit-hero"));
         fireEvent.change(screen.getByTestId("block-props-hero-val-title"), { target: { value: "Changed" } });
         fireEvent.click(screen.getByTestId("block-props-save-hero"));
@@ -233,11 +252,16 @@ describe("account and invitation workflows", () => {
         await waitFor(() => expect(mocks.post).toHaveBeenCalledWith("/admin/users", { name: "New member", email: "new@example.com", role: "contributor", divisions: ["Research"] }));
         const row = await screen.findByTestId("user-row-pending");
         fireEvent.click(within(row).getByLabelText("External"));
-        fireEvent.click(within(row).getByText("Save divisions")); fireEvent.click(await screen.findByTestId("confirm-accept"));
+        fireEvent.click(within(row).getByTestId("users-actions-pending"));
+        fireEvent.click(await screen.findByTestId("divisions-save-pending")); fireEvent.click(await screen.findByTestId("confirm-accept"));
         await waitFor(() => expect(mocks.patch).toHaveBeenCalledWith("/admin/users/pending", { divisions: ["Academic", "External"] }));
-        fireEvent.click(within(row).getByText("Rotate & resend invitation"));
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        fireEvent.click(within(row).getByTestId("users-actions-pending"));
+        fireEvent.click(await screen.findByTestId("invite-rotate-pending"));
         await waitFor(() => expect(mocks.post).toHaveBeenCalledWith("/admin/users/pending/invite", {}));
-        fireEvent.click(screen.getByTestId("invite-revoke-pending")); fireEvent.click(await screen.findByTestId("invite-revoke-pending-confirm"));
+        await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+        fireEvent.click(within(row).getByTestId("users-actions-pending"));
+        fireEvent.click(await screen.findByTestId("invite-revoke-pending")); fireEvent.click(await screen.findByTestId("invite-revoke-pending-confirm"));
         await waitFor(() => expect(mocks.remove).toHaveBeenCalledWith("/admin/users/pending/invite"));
     });
 });

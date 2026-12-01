@@ -10,12 +10,12 @@ import { Spinner } from "@/components/site/Primitives";
 import { InlineMediaField } from "@/components/admin/media";
 import type { FigmaImportTokensResult, FigmaSyncStatus, FigmaTokenResult, SiteSettings } from "@/lib/types/types";
 
-function Field({ label, value, onChange, help, testId }: { label: string; value: string; onChange: (v: string) => void; help?: string; testId: string }) {
+function Field({ label, value, onChange, help, testId, type = "text" }: { label: string; value: string; onChange: (v: string) => void; help?: string; testId: string; type?: "text" | "number" }) {
     const fieldId = useId();
     return (
         <div>
             <label htmlFor={fieldId} className="mb-1.5 block text-sm font-medium">{label}</label>
-            <input id={fieldId} className="tnl-field" value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} data-testid={testId} />
+            <input id={fieldId} type={type} step={type === "number" ? 1 : undefined} className="tnl-field" value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} data-testid={testId} />
             {help ? <p className="mt-1 text-xs" style={{ color: "var(--tnl-tan-text)" }}>{help}</p> : null}
         </div>
     );
@@ -281,6 +281,7 @@ export function SettingsPage() {
                         <Field label="Title template" value={current.seo?.title_template ?? ""} onChange={(v) => set({ seo: { ...current.seo, title_template: v } })} testId="settings-seo-title-template" />
                         <Field
                             label={t("adminSettingsRetention")}
+                            type="number"
                             value={String(current.retention_days ?? 90)}
                             onChange={(v) => set({ retention_days: Number(v) || 90 })}
                             help={t("adminSettingsRetentionHelp")}
