@@ -186,7 +186,7 @@ function MobileNav({ id, title, onClose, triggerRef, desktopFocusRef }: {
 function LogoMark({ short }: { short?: string }) {
     return (
         <span className="signal-brand-mark flex shrink-0 items-center justify-center" aria-label={short || "TNL"}>
-            <TnlLogo variant="auto" className="h-9 w-9 sm:h-10 sm:w-10" />
+            <TnlLogo variant="auto" className="h-9 w-9" />
         </span>
     );
 }
@@ -234,10 +234,13 @@ export function SiteHeader() {
         <>
             <header className="signal-header" data-scrolled={scrolled ? "true" : undefined} data-testid="site-header">
                 <div className="tnl-container signal-header-row">
-                    <Link ref={logoRef} to="/" viewTransition className="signal-brand" data-testid="header-logo-link">
+                    <Link ref={logoRef} to="/" viewTransition className="signal-brand" aria-label={title} title={title} data-testid="header-logo-link">
                         <LogoMark short={settings?.short_name ?? "TNL"} />
                         <span className="signal-brand-copy">
-                            <span className="signal-brand-title">{title}</span>
+                            <span className="signal-brand-title">
+                                <span className="signal-brand-title-full">{title}</span>
+                                <span className="signal-brand-title-compact" aria-hidden="true">{settings?.short_name?.trim() || "TNL"} · ITS</span>
+                            </span>
                             <span className="signal-brand-meta">
                                 {locale === "id" ? "Departemen Teknik Elektro · ITS" : "Electrical Engineering · ITS"}
                             </span>

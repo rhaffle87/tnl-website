@@ -124,9 +124,24 @@ describe("Signal Editorial chrome", () => {
       data: { site_title: "Signal Research Studio", site_title_id: "Studio Riset Sinyal", short_name: "SRS" },
     } as ReturnType<typeof useSettings>);
     renderWithProviders(<SiteHeader />);
-    expect(screen.getByTestId("header-logo-link")).toHaveTextContent("Signal Research Studio");
+    const brand = screen.getByTestId("header-logo-link");
+    expect(brand).toHaveTextContent("Signal Research Studio");
+    expect(brand).toHaveAccessibleName("Signal Research Studio");
+    expect(brand.querySelector(".signal-brand-title-compact")).toHaveTextContent("SRS · ITS");
+    expect(brand.querySelector(".signal-brand-title-compact")).toHaveAttribute("aria-hidden", "true");
     await userEvent.click(screen.getByTestId("language-toggle-button"));
-    expect(screen.getByTestId("header-logo-link")).toHaveTextContent("Studio Riset Sinyal");
+    expect(brand).toHaveTextContent("Studio Riset Sinyal");
+    expect(brand).toHaveAccessibleName("Studio Riset Sinyal");
+  });
+
+  it("keeps the full fallback brand accessible alongside its compact mobile label", async () => {
+    renderWithProviders(<SiteHeader />);
+    const brand = screen.getByTestId("header-logo-link");
+    expect(brand).toHaveAccessibleName("Telecommunication Network Laboratory");
+    expect(brand.querySelector(".signal-brand-title-full")).toHaveTextContent("Telecommunication Network Laboratory");
+    expect(brand.querySelector(".signal-brand-title-compact")).toHaveTextContent("TNL · ITS");
+    await userEvent.click(screen.getByTestId("language-toggle-button"));
+    expect(brand).toHaveAccessibleName("Laboratorium Jaringan Telekomunikasi");
   });
 
   it("uses and persists the shared theme preference used by the CMS", async () => {
@@ -242,7 +257,7 @@ describe("Signal Editorial chrome", () => {
     expect(footer.querySelectorAll("h3")).toHaveLength(3);
   });
 
-  it("toggles header compact scrolled state when the window scrolls past 24px", () => {
+  it("toggles the header scrolled appearance when the window scrolls past 24px", () => {
     Object.defineProperty(window, "scrollY", { value: 0, writable: true, configurable: true });
     renderWithProviders(<SiteHeader />);
     const header = screen.getByTestId("site-header");
@@ -251,5 +266,9 @@ describe("Signal Editorial chrome", () => {
     Object.defineProperty(window, "scrollY", { value: 64, writable: true, configurable: true });
     fireEvent(window, new Event("scroll"));
     expect(header).toHaveAttribute("data-scrolled", "true");
+
+    Object.defineProperty(window, "scrollY", { value: 0, writable: true, configurable: true });
+    fireEvent(window, new Event("scroll"));
+    expect(header).not.toHaveAttribute("data-scrolled");
   });
 });

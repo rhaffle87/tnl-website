@@ -34,6 +34,85 @@ test.beforeEach(async ({ page }) => {
     });
 });
 
+test.describe("Brand header geometry", () => {
+    for (const [locale, theme] of [["en", "light"], ["en", "dark"], ["id", "light"], ["id", "dark"]] as const) {
+        test(`${locale}, ${theme}: keeps the brand aligned and unwrapped across resize and scroll`, async ({ page }, testInfo) => {
+            const pageErrors: string[] = [];
+            page.on("pageerror", (error) => pageErrors.push(error.message));
+            await page.addInitScript((mode) => localStorage.setItem("tnl-theme", mode), theme);
+            await page.goto("/geom.html?only=header");
+            const header = page.getByTestId("site-header");
+            await expect(header).toBeVisible();
+            if (locale === "id") await page.getByTestId("language-toggle-button").click();
+            if (theme === "dark") await expect(page.locator("html")).toHaveClass(/dark/);
+            else await expect(page.locator("html")).not.toHaveClass(/dark/);
+            await page.evaluate(() => document.fonts.ready);
+
+            for (const width of [1440, 1280, 1279, 1024, 768, 767, 640, 400, 375]) {
+                await page.setViewportSize({ width, height: 900 });
+                for (const scrollY of [0, 64, 0]) {
+                    await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), scrollY);
+                    if (scrollY) await expect(header).toHaveAttribute("data-scrolled", "true");
+                    else await expect(header).not.toHaveAttribute("data-scrolled");
+                    const layout = await header.evaluate((element) => {
+                        const row = element.querySelector<HTMLElement>(".signal-header-row")!;
+                        const brand = element.querySelector<HTMLElement>(".signal-brand")!;
+                        const copy = element.querySelector<HTMLElement>(".signal-brand-copy")!;
+                        const title = element.querySelector<HTMLElement>(".signal-brand-title")!;
+                        const meta = element.querySelector<HTMLElement>(".signal-brand-meta")!;
+                        const mark = element.querySelector<HTMLElement>(".signal-brand-mark")!;
+                        const controls = element.querySelector<HTMLElement>(".signal-header-controls")!;
+                        const nav = element.querySelector<HTMLElement>(".signal-main-nav")!;
+                        const rb = row.getBoundingClientRect();
+                        const bb = brand.getBoundingClientRect();
+                        const cb = copy.getBoundingClientRect();
+                        const mb = mark.getBoundingClientRect();
+                        const next = getComputedStyle(nav).display === "none" ? controls : nav;
+                        return {
+                            rowHeight: rb.height,
+                            brandPaddingTop: bb.top - rb.top,
+                            brandPaddingBottom: rb.bottom - bb.bottom,
+                            titleLines: title.getBoundingClientRect().height / parseFloat(getComputedStyle(title).lineHeight),
+                            titleOverflow: title.scrollWidth - title.clientWidth,
+                            metaOverflow: meta.scrollWidth - meta.clientWidth,
+                            copyHeight: cb.height,
+                            markHeight: mark.offsetHeight,
+                            centerDifference: Math.abs(cb.top + cb.height / 2 - mb.top - mb.height / 2),
+                            nextGap: next.getBoundingClientRect().left - bb.right,
+                            dividerHeight: getComputedStyle(nav, "::before").height,
+                            overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                        };
+                    });
+                    const context = `${locale}, ${width}px, scroll ${scrollY}: ${JSON.stringify(layout)}`;
+                    expect(layout.titleLines, context).toBeLessThanOrEqual(1.05);
+                    expect(layout.titleOverflow, context).toBeLessThanOrEqual(1);
+                    expect(layout.metaOverflow, context).toBeLessThanOrEqual(1);
+                    expect(layout.copyHeight, context).toBeLessThanOrEqual(38);
+                    expect(layout.rowHeight, context).toBe(72);
+                    expect(layout.markHeight, context).toBe(36);
+                    expect(layout.brandPaddingTop, context).toBeGreaterThanOrEqual(12);
+                    expect(Math.abs(layout.brandPaddingTop - layout.brandPaddingBottom), context).toBeLessThanOrEqual(1);
+                    expect(layout.centerDifference, context).toBeLessThanOrEqual(1);
+                    expect(layout.nextGap, context).toBeGreaterThanOrEqual(8);
+                    if (width >= 1280) {
+                        expect(layout.nextGap, context).toBeLessThanOrEqual(16);
+                        expect(layout.dividerHeight, context).toBe("24px");
+                    }
+                    expect(layout.overflow, context).toBeLessThanOrEqual(1);
+                    await expect(header.locator(width >= 768 ? ".signal-brand-title-full" : ".signal-brand-title-compact")).toBeVisible();
+                }
+                if (testInfo.project.name === "desktop" && [375, 1280, 1440].includes(width)) {
+                    const name = `header-${locale}-${theme}-${width}`;
+                    const path = testInfo.outputPath(`${name}.png`);
+                    await header.screenshot({ path });
+                    await testInfo.attach(name, { path, contentType: "image/png" });
+                }
+            }
+            expect(pageErrors).toEqual([]);
+        });
+    }
+});
+
 test.describe("Signal hero motion", () => {
     test("stays within the viewport and honors reduced-motion preference", async ({ page }) => {
         await page.goto("/geom.html?only=hero");
@@ -430,7 +509,6 @@ test.describe("InlineMediaField 320px pane", () => {
                 thumbW: thumb?.getBoundingClientRect().width ?? 0,
                 thumbnailInside: thumb ? thumb.getBoundingClientRect().right <= pr.right + 1 : true,
                 farRightInside: farRight <= pr.right + 1,
-                cropBtn: buttons.some((b) => b.dataset.testid?.endsWith("crop-btn")),
                 pageOverflow: document.documentElement.scrollWidth - innerWidth,
             };
         });
@@ -449,10 +527,11 @@ test.describe("InlineMediaField 320px pane", () => {
         expect(probe.thumbW).toBeGreaterThan(0);
         expect(probe.thumbW).toBeLessThanOrEqual(242);
         expect(probe.farRightInside).toBe(true);
-        expect(probe.cropBtn).toBe(true);
         expect(probe.pageOverflow).toBeLessThanOrEqual(1);
 
         // The crop dialog opens with the current asset as its source.
+        await page.getByTestId("geom-inline-media-actions").click();
+        await expect(page.getByTestId("geom-inline-media-crop-btn")).toBeVisible();
         await page.locator('[data-testid="geom-inline-media-crop-btn"]').click();
         await expect(page.locator('[data-testid="image-crop-dialog"]')).toBeVisible();
         await expect(page.locator('[data-testid="image-crop-canvas"]')).toBeVisible();
