@@ -77,6 +77,50 @@ test("mobile navigation: keyboard dialog and focus restoration", async ({ page }
 });
 
 for (const locale of ["en", "id"] as const) {
+    test(`event portal editorial layout adapts to CMS content (${locale})`, async ({ page }, testInfo) => {
+        await page.addInitScript(value => localStorage.setItem("tnl-locale", value), locale);
+        const poster = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800"><rect width="600" height="800" fill="#223027"/><text x="50" y="150" fill="#f2ece1" font-size="48">TNL / 2027</text></svg>');
+        const event = {
+            id: "editorial", slug: "editorial", title: "TNL PKM Project 2027: Ideas, Research and Collaboration",
+            title_id: "TNL PKM Project 2027: Ide, Riset dan Kolaborasi", status: "published", type: "recruitment",
+            description: "A programme for ideas and collaboration.\nEvery detail is managed in the CMS.", description_id: "Program untuk ide dan kolaborasi.\nSemua informasi dikelola melalui CMS.",
+            cover_image: poster, poster_urls: [poster], start_date: "2026-12-02", end_date: "2026-12-05", registration_deadline: "2026-12-06",
+            registration_state: "open", event_status: "ongoing", capacity: 50, seats_left: 20, location: "B-301, ITS",
+            modules: [{ title: "Meet the programme", title_id: "Kenali programnya", detail: "Discuss your research ideas." }],
+            contacts: [{ name: "Programme team", email: "programme-team@example.test", phone: "08123456789" }],
+            documentation: [], form_fields: [{ type: "text", label: "Full name", required: true }],
+        };
+        await page.route("**/api/public/settings", async route => {
+            const response = await route.fetch();
+            await route.fulfill({ response, json: { ...await response.json(), announcement: { enabled: false } } });
+        });
+        await page.route("**/api/public/events/editorial", route => route.fulfill({ json: event }));
+        await page.goto("activity/events/editorial");
+        const hero = page.locator(".portal-hero");
+        await expect(hero).toBeVisible();
+        await expect(page.locator(".portal-title")).toHaveCSS("font-family", /Lora/);
+        await expect(page.locator(".portal-poster img")).toHaveCount(1);
+        await expect(page.locator(".portal-poster img")).toHaveCSS("object-fit", "contain");
+        await expect(page.locator(".portal-form-heading")).toHaveCSS("display", "block");
+        await expect(page.locator(".portal-description")).toContainText(locale === "id" ? "Semua informasi" : "Every detail");
+        const nav = page.getByRole("navigation", { name: locale === "id" ? "Navigasi acara" : "Event navigation" });
+        for (const anchor of await nav.locator("a").all()) {
+            const target = await anchor.getAttribute("href");
+            await expect(page.locator(target!)).toHaveCount(1);
+        }
+        await audit(page);
+        await page.screenshot({ path: testInfo.outputPath("event-portal-editorial.png"), fullPage: true });
+        await page.setViewportSize({ width: 320, height: 800 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+        const action = page.getByTestId("event-register-button-editorial");
+        await action.focus();
+        await page.keyboard.press("Enter");
+        await expect(page.locator("#form-section")).toBeFocused();
+        await page.keyboard.press("Tab");
+        await expect(page.getByLabel(/Full name/)).toBeFocused();
+        await audit(page);
+    });
+
     test(`event registration follows business states (${locale})`, async ({ page }, testInfo) => {
         await page.addInitScript((value) => localStorage.setItem("tnl-locale", value), locale);
         const baseEvent = {

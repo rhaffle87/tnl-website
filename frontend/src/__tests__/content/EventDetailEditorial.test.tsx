@@ -15,7 +15,17 @@ function renderDetail(route = "/activity/events/cms-event") {
 }
 
 describe("CMS event detail route", () => {
-  beforeEach(() => { localStorage.setItem("tnl-locale", "en"); state.isLoading = false; state.isError = false; state.data = { ...state.data, id: "public-id", slug: "cms-event", title: "CMS Event Detail", reg_status: "open", registration_state: undefined, event_status: undefined, reg_open_date: undefined, is_full: undefined, closed_reason: undefined, registration_closed: undefined, waitlist_open: undefined, form_fields: [{ label: "Full name", type: "text", required: true, options: [] }] }; });
+  beforeEach(() => {
+    localStorage.setItem("tnl-locale", "en");
+    state.isLoading = false;
+    state.isError = false;
+    state.data = {
+      id: "public-id", slug: "cms-event", title: "CMS Event Detail", description: "CMS description", reg_status: "open",
+      modules: [{ title: "CMS session", detail: "Session details" }], contacts: [{ name: "CMS contact", email: "contact@example.org" }],
+      documentation: [{ url: "/uploads/documentation.jpg", alt: "CMS documentation" }],
+      form_fields: [{ label: "Full name", type: "text", required: true, options: [] }],
+    };
+  });
   it("automatically renders the Open House portal layout for any CMS event", () => {
     state.data!.type = "workshop";
     state.data!.gallery_images = ["/uploads/independent-workshop.jpg"];
@@ -44,6 +54,32 @@ describe("CMS event detail route", () => {
     expect(screen.getByTestId("registration-form")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Register now" })).toHaveAttribute("href", "#form-section");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+  it("keeps long CMS copy out of the masthead and links to its reading section", () => {
+    state.data!.description = "A long event introduction\nWith its own second paragraph.";
+    renderDetail();
+    const description = screen.getByText(/A long event introduction/);
+    expect(description.closest("header")).toBeNull();
+    expect(description.closest("section")).toHaveAccessibleName("About the event");
+    expect(screen.getByRole("navigation", { name: "Event navigation" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "About the event" })).toHaveAttribute("href", "#event-overview");
+  });
+  it("renders each CMS image once without carousel controls or unrelated fallback art", () => {
+    Object.assign(state.data!, { cover_image: "/uploads/poster.jpg", poster_urls: ["/uploads/poster.jpg", "/uploads/second.jpg"], gallery_images: ["/uploads/second.jpg"] });
+    const { container } = renderDetail();
+    expect(container.querySelectorAll('img[src="/uploads/poster.jpg"]')).toHaveLength(1);
+    expect(container.querySelectorAll('img[src="/uploads/second.jpg"]')).toHaveLength(1);
+    expect(container.querySelector(".portal-poster img")).toHaveAttribute("fetchpriority", "high");
+    expect(screen.queryByTestId("carousel-counter")).not.toBeInTheDocument();
+  });
+  it("adapts the editorial layout when optional event content is absent", () => {
+    Object.assign(state.data!, { description: "", description_id: "", cover_image: "", poster_urls: [], gallery_images: [], modules: [], contacts: [], documentation: [] });
+    const { container } = renderDetail();
+    expect(container.querySelector(".portal-hero")).toHaveAttribute("data-has-media", "false");
+    const navigation = screen.getByRole("navigation", { name: "Event navigation" });
+    expect(navigation.querySelectorAll("a")).toHaveLength(1);
+    expect(navigation.querySelector("a")).toHaveAttribute("href", "#form-section");
+    expect(screen.getByTestId("registration-form")).toBeInTheDocument();
   });
   it("presents dated metadata as a readable definition list with machine-readable dates", () => {
     state.data!.start_date = "2026-12-01";
