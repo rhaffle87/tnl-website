@@ -5,7 +5,6 @@ from uuid import uuid4
 
 import pytest
 import os
-from lib.auth import hash_password
 
 SEED_PASSWORD = os.environ["SEED_ADMIN_PASSWORD"]
 

@@ -776,7 +776,7 @@ function RichTextBlock({ props }: { props: Record<string, unknown> }) {
     return (
         <section className="tnl-section" data-testid="block-rich-text">
             <div className="tnl-container">
-                {/* Sanitized server-side by lib/sanitize.py before storage. */}
+                {/* Sanitized server-side by lib/publishing.py before storage and public projection. */}
                 <div className="tnl-prose max-w-3xl" dangerouslySetInnerHTML={{ __html: html }} />
             </div>
         </section>

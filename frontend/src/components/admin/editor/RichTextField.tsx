@@ -1,6 +1,6 @@
 // Visual rich-text editor for every CMS field whose schema type is "html".
 //
-// Output is plain HTML that matches the backend allowlist in `backend/lib/sanitize.py`
+// Output is plain HTML that matches the backend allowlist in `backend/lib/publishing.py`
 // (p, br, hr, strong, em, u, s, a, ul, ol, li, h3-h6, blockquote, code, pre, img, figure,
 // figcaption, table...). The toolbar only offers what the sanitizer keeps, so nothing an
 // editor applies can silently disappear when the article is saved. Legacy plain-text values

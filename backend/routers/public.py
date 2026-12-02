@@ -413,6 +413,9 @@ async def submit_registration(event_id: str, request: Request):
     if not avail["waitlist_open"]:
         raise HTTPException(status_code=400, detail=f"Registration is not open right now ({avail['reg_status']}).")
 
+    # Reject excess attempts before multipart parsing (which may spool files) or
+    # an outbound captcha verification. Keep the existing successful-submit cap.
+    await rate_limit_async("registration_try", f"regtry:{client_ip(request)}", 30, 3600)
     form = await request.form(max_files=20, max_fields=110)
     if (form.get("company_website") or "").strip():
         raise HTTPException(status_code=400, detail="Spam detected.")
@@ -430,8 +433,6 @@ async def submit_registration(event_id: str, request: Request):
     if form.get("consent") not in ("1", "true", "on"):
         raise HTTPException(status_code=422, detail="Consent is required to register (UU PDP).")
 
-    # Count every attempt, not only successful ones, before any file is written to disk.
-    await rate_limit_async("registration_try", f"regtry:{client_ip(request)}", 30, 3600)
     data, uploads = await validate_registration_form(ev.get("form_fields") or [], form, _upload_header_ok)
     email = next((v for k, v in data.items() if isinstance(v, str) and EMAIL_OK.match(v)), "")
     nim = next((data.get(field_key(f.get("label", "")), "") for f in ev.get("form_fields") or []

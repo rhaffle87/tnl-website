@@ -212,7 +212,6 @@ def triage_message(name: str, subject: str, body: str) -> dict:
 
     low = haystack.lower()
     subject_low = (subject or "").lower()
-    words = _words(haystack)
     letters = [c for c in haystack if c.isalpha()]
     shout_ratio = (sum(1 for c in letters if c.isupper()) / len(letters)) if letters else 0.0
     link_hits = low.count("http://") + low.count("https://") + low.count("www.")
