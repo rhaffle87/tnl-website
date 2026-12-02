@@ -21,3 +21,23 @@ Deployed directly to production and pushed to `feat/cms-editor-studio-polish-202
 - Rollback: CT 103 `/opt/tnl/.deploy-rollback/20261202-084352`;
   CT 102 `/etc/nginx/.deploy-rollback/20261202-084352`. Older snapshots retained.
 - Production environment unchanged; no dependency installation or database schema migration.
+
+## Automatic Open House style portals — 2 December 2026
+
+Correction to the previous release: event duplication and inline forms were deployed, but the
+Open House portal layout was still a dedicated page. Commit `da467dc41ace63e231348ff720b327a349f09742`
+now renders a generic CMS event portal at every published `/activity/events/<slug>` route.
+The portal uses the Open House visual structure with event-specific hero media, bilingual facts,
+program, contacts, documentation and registration. No event-specific route or code edit is required.
+The existing dedicated Open House route remains compatible.
+
+Verification: 88 focused tests, lint, typecheck and production build passed. A new test first
+reproduced the missing portal layout. All 24 browser regressions passed, including duplicate,
+edit, publish and portal checks from CMS in EN/ID across desktop/mobile and light/dark profiles.
+Production: 51/51 artifact hashes matched; four portal browser profiles passed with zero page
+errors and zero application writes. All infrastructure health checks passed; backend error
+journal empty. Backend source and production environment unchanged.
+Backup: `tnl-backup-20261202-090546.archive`, 961.75 KB, SHA256
+`002415ab7fd679f1952ef220b995d3474ab5d1c323910ee1801cd79f4110d1fb`.
+Rollback snapshots: CT 103 `/opt/tnl/.deploy-rollback/20261202-090544`;
+CT 102 `/etc/nginx/.deploy-rollback/20261202-090544`. Earlier snapshots retained.
