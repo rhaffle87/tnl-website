@@ -119,3 +119,42 @@ Fresh backup: `tnl-backup-20261202-105716.archive`, 988899 bytes, SHA256
 `66f5f8e2e866ce028d5501b47a48ac77bd30a1a7501b37319387af35d35670b7`.
 Rollback snapshots: CT 103 `/opt/tnl/.deploy-rollback/20261202-105714`;
 CT 102 `/etc/nginx/.deploy-rollback/20261202-105714`. Earlier snapshots retained.
+
+## Campaign identity and responsive registration - 2 December 2026
+
+Application commit: `fa9bdb1d0cca83632f5b96e834556ce170d5143c`.
+Separate CMS hero artwork from the event poster. Supply an original text-free network SVG
+when no dedicated hero is configured, retaining the event poster in the overview.
+Expose optional hero_image, validated hero_position (center/top/bottom), portal_accent
+(sand/sage/pearl), and per-question section (auto/details/responses/documents) in CMS.
+Defaults keep existing records compatible; create, publish and duplicate preserve settings.
+No production CMS records were modified to apply the new default artwork.
+
+Scope the transparent compact navigation to loaded event portals; keep normal chrome for
+loading/unavailable states and other routes. The header becomes solid on scroll and retains
+the existing mobile dialog, focus return, language and theme controls. Group portal form
+questions into native fieldsets while preserving authored order, field names, conditional
+visibility and submission behavior. Stable group keys preserve native file selections when
+an earlier conditional section appears. Existing registration dialogs remain ungrouped.
+
+Verification: full backend suite 411 passed. Frontend focused run 147 passed, followed by
+65 registration/chrome/detail checks including the native file retention regression (these
+runs overlap; do not sum them as unique tests). All 40 isolated browser regressions passed.
+After final grouping/header refinements, all eight layout cases passed on the final build,
+covering EN/ID, light/dark, 320/390/768/1024/1440px, menu focus, reduced motion, Axe checks,
+CMS accent/focus publication and actual browser file retention. Lint, typecheck, build,
+Ruff and diff checks passed. Existing build deprecation warnings remain. No full frontend
+suite pass is claimed. Candidate desktop/mobile artwork was visually inspected.
+
+Deployment changed frontend and backend/models/content.py only, guarded by production
+baseline hashes. No dependency installation, database migration or content mutation.
+Production: 53/53 artifact hashes including SVG matched. Backend model SHA256:
+`36af7038f85967bfa190b7c2ae0bb66eefcd9c7e72c360cfb739ce15987aafba`.
+Service configuration and environment hashes unchanged. Four read-only browser profiles
+passed live TNL PKM artwork selection, transparent header, grouped form, keyboard navigation,
+canonical date, motion and reduced motion with zero page errors or application writes.
+All infrastructure nodes healthy; backend error journal empty.
+Fresh backup: `tnl-backup-20261202-112430.archive`, 995128 bytes, SHA256
+`fbdb63724bccef9cb7564f10abb00a6b78b28d0e90cfa5c14b6b34c498fa4a8b`.
+Rollback snapshots: CT 103 `/opt/tnl/.deploy-rollback/20261202-112430`;
+CT 102 `/etc/nginx/.deploy-rollback/20261202-112430`. Earlier snapshots retained.
