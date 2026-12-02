@@ -508,6 +508,20 @@ export function FormFieldsBuilder({
                                             </div>
 
                                             {/* Options Sub-Builder (Conditional for select type) */}
+                                            <div className="space-y-1">
+                                            <label htmlFor={`${testId}-section-${idx}`} className="block text-xs font-medium">{t("adminBuilderPortalSection")}</label>
+                                            <AdminSelect
+                                                id={`${testId}-section-${idx}`}
+                                                value={field.section || "auto"}
+                                                onChange={e => updateField(idx, { section: e.target.value as FormField["section"] })}
+                                                data-testid={`${testId}-section-${idx}`}
+                                            >
+                                                <option value="auto">{t("adminBuilderSectionAuto")}</option>
+                                                <option value="details">{t("adminBuilderSectionDetails")}</option>
+                                                <option value="responses">{t("adminBuilderSectionResponses")}</option>
+                                                <option value="documents">{t("adminBuilderSectionDocuments")}</option>
+                                            </AdminSelect>
+                                            </div>
                                             {field.type === "select" && (
                                                 <div className="rounded-lg border p-3 space-y-2.5" style={{ backgroundColor: "var(--card)", borderColor: "var(--tnl-border)" }} data-testid={`${testId}-options-pane-${idx}`}>
                                                     <div className="flex items-center justify-between">

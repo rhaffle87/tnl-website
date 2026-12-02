@@ -169,7 +169,10 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
             ...BILINGUAL("title", "Title"),
             { key: "type", label: "Kind", type: "select", options: ["training", "recruitment", "workshop", "practicum", "social", "open_house"] },
             ...BILINGUAL("description", "Description", "textarea"),
-            { key: "cover_image", label: "Cover image", type: "media", folder: "events", aspect: "video", help: "Main banner or poster image." },
+            { key: "cover_image", label: "Event poster", type: "media", folder: "events", aspect: "auto", help: "The complete poster appears below the hero. Keep its original proportions." },
+            { key: "hero_image", label: "Hero artwork", type: "media", folder: "events", aspect: "video", help: "Use a wide image without text. Leave empty for the automatic network artwork." },
+            { key: "hero_position", label: "Hero image focus", type: "select", options: ["center", "top", "bottom"] },
+            { key: "portal_accent", label: "Portal accent", type: "select", options: ["sand", "sage", "pearl"] },
             { key: "gallery_images", label: "Gallery images", type: "media_list", folder: "events", help: "Posters and documentation photos. Several images become a carousel." },
             { key: "whatsapp_group_url", label: "Link Grup WhatsApp Pasca-Registrasi", type: "text", help: "Tautan undangan grup WhatsApp resmi (https://chat.whatsapp.com/...) yang hanya muncul di layar sukses dan email setelah pendaftaran berhasil." },
             { key: "start_date", label: "Starts on", type: "date" },
@@ -377,6 +380,8 @@ export function toForm(row: Row, spec: ResourceSpec): Record<string, unknown> {
     const out: Record<string, unknown> = {};
     for (const field of spec.fields) {
         let value = row[field.key];
+        if (field.key === "hero_position") value = value || "center";
+        if (field.key === "portal_accent") value = value || "sand";
         if (field.key === "registration_deadline" && !value) value = row.reg_close_date;
         if (field.key === "registration_open") value = row.registration_open !== false;
         if (field.key === "gallery_images" && (spec === RESOURCE_SPECS.events || spec === RESOURCE_SPECS.activities)) value = mergedGallery(row);

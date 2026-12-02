@@ -1,5 +1,7 @@
 /* Portal-only styles: CMS content and imagery define each event's identity. */
-.event-portal { --portal-gradient-space: ; background: var(--gsm-bg-page); }
+.event-portal { --portal-gradient-space: ; --portal-accent: var(--gsm-accent-hover); background: var(--gsm-bg-page); }
+.event-portal[data-portal-accent=sage] { --portal-accent: color-mix(in oklab,var(--gsm-emerald) 28%,white); }
+.event-portal[data-portal-accent=pearl] { --portal-accent: var(--tnl-inverse-foreground); }
 .event-portal :is(h1,h2,h3,p,dd,a) { overflow-wrap: anywhere; }
 .event-portal :is(h1,h2,h3) { text-wrap: balance; }
 .event-portal p { text-wrap: pretty; }
@@ -9,13 +11,17 @@
   --tnl-tan-text: var(--tnl-inverse-foreground);
   --tnl-border: var(--tnl-inverse-border);
   --gsm-border-focus: var(--gsm-accent-hover);
-  padding-block: 1.5rem 0;
+  padding-block: calc(1.5rem + 73px) 0;
   background: var(--gsm-obsidian);
   overflow: clip;
   isolation: isolate;
 }
 .event-portal .portal-backdrop { position: absolute; inset: 0; pointer-events: none; }
 .event-portal .portal-backdrop img { inline-size: 100%; block-size: 100%; object-fit: cover; object-position: center; opacity: .62; }
+.event-portal[data-hero-position=top] .portal-backdrop img { object-position: center top; }
+.event-portal[data-hero-position=bottom] .portal-backdrop img { object-position: center bottom; }
+.event-portal[data-hero-artwork=automatic] .portal-backdrop img { opacity: 1; }
+.event-portal[data-hero-artwork=automatic] .portal-backdrop::after { background: linear-gradient(180deg var(--portal-gradient-space),color-mix(in oklab,var(--gsm-obsidian) 60%,transparent),transparent 48%,var(--gsm-obsidian)); }
 .event-portal .portal-backdrop::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg var(--portal-gradient-space),color-mix(in oklab,var(--gsm-obsidian) 78%,transparent) 0%,color-mix(in oklab,var(--gsm-obsidian) 38%,transparent) 42%,var(--gsm-obsidian) 100%); }
 @supports (background: linear-gradient(in oklab,black,white)) {
   .event-portal { --portal-gradient-space: in oklab; }
@@ -32,12 +38,12 @@
 .event-portal .portal-eyebrow p { color: var(--tnl-tan-text); }
 .event-portal .portal-status { display: inline-flex; align-items: center; gap: .5rem; color: var(--tnl-body); }
 .event-portal .portal-status::before { content: ""; inline-size: .375rem; block-size: .375rem; border-radius: 50%; background: currentColor; }
-.event-portal .portal-masthead .portal-title { font-family: var(--font-quote,Georgia,serif); font-size: clamp(3.25rem,1.75rem + 5vw,8rem); line-height: 1.04; font-weight: 500; letter-spacing: inherit; margin: 0; }
+.event-portal .portal-masthead .portal-title { font-family: var(--font-quote,Georgia,serif); font-size: clamp(3.25rem,1.75rem + 5vw,8rem); line-height: 1.04; font-weight: 500; letter-spacing: inherit; margin: 0; max-inline-size: 17ch; }
 .event-portal .portal-host { display: flex; gap: .875rem; align-items: center; margin-block-start: 2rem; }
 .event-portal .portal-host p { font-size: .8125rem; line-height: 1.6; }
 .event-portal .portal-host span { display: block; font-size: .75rem; }
 .event-portal .portal-hero-action { display: grid; justify-items: start; gap: 1rem; margin-block-start: 2rem; }
-.event-portal .portal-masthead .utility-button-primary { background: var(--gsm-accent-hover); border-color: var(--gsm-accent-hover); color: var(--gsm-accent-ink); }
+.event-portal .portal-masthead .utility-button-primary { background: var(--portal-accent); border-color: var(--portal-accent); color: var(--gsm-accent-ink); }
 .event-portal .portal-masthead .utility-button:disabled { opacity: 1; color: var(--tnl-inverse-foreground); background: var(--gsm-obsidian); }
 .event-portal .utility-button { min-block-size: 48px; border-radius: 0; padding-inline: 1.5rem; }
 .event-portal .portal-note { font-size: .875rem; line-height: 1.8; max-inline-size: 38rem; color: var(--tnl-body); }
@@ -79,6 +85,16 @@
 .event-portal .portal-form :is(input:not([type=file]):not([type=checkbox]),textarea,select) { border-radius: 0; }
 .event-portal .portal-form :is(input,select,textarea) { font-size: 1rem; }
 .event-portal .portal-form .tnl-btn { border-radius: 0; }
+.event-portal .registration-fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.event-portal .registration-fieldset + .registration-fieldset { margin-block-start: 2.5rem; }
+.event-portal .registration-fieldset legend { display: flex; align-items: baseline; gap: .75rem; inline-size: 100%; padding-block-end: 1rem; margin-block-end: 1.5rem; border-bottom: 1px solid var(--tnl-border); font-weight: 500; font-size: 1rem; }
+.event-portal .registration-fieldset legend > span { color: var(--tnl-tan-text); font: .75rem/1.6 var(--font-mono); font-variant-numeric: tabular-nums; }
+.event-portal .registration-section-fields { display: grid; gap: 1.5rem; }
+.event-portal .registration-question { min-inline-size: 0; }
+.event-portal .registration-question label { line-height: 1.65; }
+.event-portal .registration-question input[type=file] { max-inline-size: 100%; min-block-size: 52px; padding: .5rem; }
+.event-portal .registration-question input[type=file]::file-selector-button { margin-inline-end: .75rem; padding: .5rem .75rem; border: 1px solid var(--tnl-border); background: var(--gsm-bg-elevated); color: var(--tnl-heading); cursor: pointer; }
+.event-portal .registration-consent-heading { font-weight: 500; margin-block-end: .75rem; }
 .event-portal .portal-contact-list { list-style: none; margin: 0; padding: 0; }
 .event-portal .portal-contact-list li { padding-block: 1.25rem; border-top: 1px solid var(--tnl-border); }
 .event-portal .portal-contact-list li > div { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin-block-start: .5rem; }

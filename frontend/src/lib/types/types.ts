@@ -116,6 +116,7 @@ export interface FormField {
   options: string[];
   show_if_field?: string | null;
   show_if_value?: string | null;
+  section?: "auto" | "details" | "responses" | "documents";
 }
 
 export interface MediaItemRef {
@@ -132,6 +133,9 @@ export interface LabEvent {
   description: string;
   description_id: string;
   cover_image?: string | null;
+  hero_image?: string | null;
+  hero_position?: "center" | "top" | "bottom";
+  portal_accent?: "sand" | "sage" | "pearl";
   poster_urls: string[];
   gallery_images?: string[];
   whatsapp_group_url?: string | null;

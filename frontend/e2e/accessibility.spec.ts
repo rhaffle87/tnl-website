@@ -88,7 +88,11 @@ for (const locale of ["en", "id"] as const) {
             registration_state: "open", event_status: "ongoing", capacity: 50, seats_left: 20, location: "B-301, ITS",
             modules: [{ title: "Meet the programme", title_id: "Kenali programnya", detail: "Discuss your research ideas." }],
             contacts: [{ name: "Programme team", email: "programme-team@example.test", phone: "08123456789" }],
-            documentation: [], form_fields: [{ type: "text", label: "Full name", required: true }],
+            documentation: [], form_fields: [
+                { type: "text", label: "Full name", required: true },
+                { type: "textarea", label: "Optional proposal", show_if_field: "Full name", show_if_value: "Show" },
+                { type: "file", label: "Portfolio", required: false },
+            ],
         };
         await page.route("**/api/public/settings", async route => {
             const response = await route.fetch();
@@ -98,6 +102,12 @@ for (const locale of ["en", "id"] as const) {
         await page.goto("activity/events/editorial");
         const hero = page.locator(".portal-hero");
         await expect(hero).toBeVisible();
+        const header = page.getByTestId("site-header");
+        await expect(header).toHaveAttribute("data-event-portal", "true");
+        await expect(header).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+        const heroInk = await page.locator(".portal-title").evaluate(el => getComputedStyle(el).color);
+        await expect(page.getByTestId("language-toggle-button")).toHaveCSS("color", heroInk);
+        if (testInfo.project.name.startsWith("desktop")) await expect(page.getByTestId("nav-home-link")).toHaveCSS("color", heroInk);
         await expect(page.getByTestId("event-hero-backdrop")).toHaveAttribute("aria-hidden", "true");
         await expect(page.locator(".portal-backdrop img")).toHaveCSS("object-fit", "cover");
         expect(await page.locator(".portal-backdrop").evaluate(el => getComputedStyle(el, "::after").backgroundImage)).toContain("linear-gradient");
@@ -124,13 +134,30 @@ for (const locale of ["en", "id"] as const) {
         await page.screenshot({ path: testInfo.outputPath("event-portal-editorial.png"), fullPage: true });
         await page.setViewportSize({ width: 320, height: 800 });
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+        await page.setViewportSize({ width: 1024, height: 768 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
         const action = page.getByTestId("event-register-button-editorial");
         await action.focus();
         await page.keyboard.press("Enter");
         await expect(page.locator("#form-section")).toBeFocused();
         await page.keyboard.press("Tab");
         await expect(page.getByLabel(/Full name/)).toBeFocused();
+        await page.getByLabel("Portfolio").setInputFiles({ name: "portfolio.txt", mimeType: "text/plain", buffer: Buffer.from("Isolated test file") });
+        await page.getByLabel(/Full name/).fill("Show");
+        await expect(page.getByLabel("Optional proposal")).toBeVisible();
+        expect(await page.getByLabel("Portfolio").evaluate((input: HTMLInputElement) => input.files?.[0]?.name)).toBe("portfolio.txt");
+        await expect(header).toHaveAttribute("data-scrolled", "true");
+        expect(await header.evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
         await audit(page);
+        await page.setViewportSize({ width: 768, height: 1024 });
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await expect(header).not.toHaveAttribute("data-scrolled", "true");
+        await page.getByTestId("mobile-menu-button").click();
+        await expect(page.getByRole("dialog")).toBeVisible();
+        await audit(page);
+        await page.keyboard.press("Escape");
+        await expect(page.getByTestId("mobile-menu-button")).toBeFocused();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     });
 
     test(`event registration follows business states (${locale})`, async ({ page }, testInfo) => {

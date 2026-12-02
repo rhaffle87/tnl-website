@@ -27,6 +27,8 @@ for (const locale of ["en", "id"] as const) {
         await expect(page.getByTestId("content-event-portal")).toBeVisible();
         await expect(page.getByTestId("content-event-portal-link")).toHaveCount(0);
         await page.getByTestId("content-field-title").fill("TNL PKM PROJECT 2027");
+        await page.getByTestId("content-field-hero_position").selectOption("top");
+        await page.getByTestId("content-field-portal_accent").selectOption("sage");
         await page.getByTestId("content-field-status").selectOption("published");
         await page.getByTestId("content-save-button").click();
         await expect(page).toHaveURL(/\/admin\/content\/events\/new-pkm$/);
@@ -34,6 +36,8 @@ for (const locale of ["en", "id"] as const) {
         await expect(portalLink).toHaveAttribute("href", "/activity/events/tnl-pkm-2027");
         await portalLink.click();
         await expect(page.getByTestId("event-portal")).toBeVisible();
+        await expect(page.getByTestId("event-portal")).toHaveAttribute("data-hero-position", "top");
+        await expect(page.getByTestId("event-portal")).toHaveAttribute("data-portal-accent", "sage");
         await expect(page.getByRole("heading", { level: 1, name: "TNL PKM PROJECT 2027" })).toBeVisible();
         await expect(page.getByTestId("registration-form-unavailable")).toBeVisible();
         await page.goto("activity?tab=events");

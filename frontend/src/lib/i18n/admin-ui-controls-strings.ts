@@ -1,5 +1,11 @@
 export const ADMIN_UI_CONTROL_STRINGS = {
     en: {
+        adminEventPoster: "Event poster",
+        adminEventPosterHelp: "The complete poster appears below the hero. Keep its original proportions.",
+        adminEventHero: "Hero artwork",
+        adminEventHeroHelp: "Use a wide image without text. Leave empty for the automatic network artwork.",
+        adminEventFocus: "Hero image focus",
+        adminEventAccent: "Portal accent",
         adminActionFailed: "The action could not be completed. Try again.",
         adminRowActions: "Actions for {name}",
         adminMoreActions: "More actions",
@@ -29,6 +35,12 @@ export const ADMIN_UI_CONTROL_STRINGS = {
         adminContentDuplicateError: "Could not duplicate this event. Try again.",
     },
     id: {
+        adminEventPoster: "Poster acara",
+        adminEventPosterHelp: "Poster utuh ditampilkan di bawah hero. Pertahankan proporsi aslinya.",
+        adminEventHero: "Artwork hero",
+        adminEventHeroHelp: "Gunakan gambar lebar tanpa tulisan. Kosongkan untuk ilustrasi jaringan otomatis.",
+        adminEventFocus: "Titik fokus gambar hero",
+        adminEventAccent: "Aksen portal",
         adminActionFailed: "Tindakan belum berhasil. Coba lagi.",
         adminRowActions: "Aksi untuk {name}",
         adminMoreActions: "Aksi lainnya",

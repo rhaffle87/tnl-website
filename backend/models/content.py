@@ -7,7 +7,7 @@ are aware UTC datetimes so JavaScript `new Date(...)` parses them correctly.
 
 import uuid
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -127,6 +127,7 @@ class FormField(BaseModel):
     options: list[str] = []
     show_if_field: str | None = None  # label of the controlling field
     show_if_value: str | None = None
+    section: Literal["auto", "details", "responses", "documents"] = "auto"
 
 
 class MediaItem(BaseModel):
@@ -144,6 +145,9 @@ class Event(BaseModel):
     description: str = ""
     description_id: str = ""
     cover_image: str | None = None
+    hero_image: str | None = None
+    hero_position: Literal["center", "top", "bottom"] = "center"
+    portal_accent: Literal["sand", "sage", "pearl"] = "sand"
     poster_urls: list[str] = []
     gallery_images: list[str] = []
     documentation: list[MediaItem] = []

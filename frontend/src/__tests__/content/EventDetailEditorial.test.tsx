@@ -67,12 +67,13 @@ describe("CMS event detail route", () => {
   it("uses CMS art as a decorative hero while preserving one intact accessible poster", () => {
     Object.assign(state.data!, { cover_image: "/uploads/poster.jpg", poster_urls: ["/uploads/poster.jpg", "/uploads/second.jpg"], gallery_images: ["/uploads/second.jpg"] });
     const { container } = renderDetail();
-    expect(container.querySelectorAll('img[src="/uploads/poster.jpg"]')).toHaveLength(2);
+    expect(container.querySelectorAll('img[src="/uploads/poster.jpg"]')).toHaveLength(1);
     expect(container.querySelectorAll('img[src="/uploads/second.jpg"]')).toHaveLength(1);
     const backdrop = screen.getByTestId("event-hero-backdrop");
     expect(backdrop).toHaveAttribute("aria-hidden", "true");
     expect(backdrop.querySelector("img")).toHaveAttribute("alt", "");
     expect(backdrop.querySelector("img")).toHaveAttribute("fetchpriority", "high");
+    expect(backdrop.querySelector("img")).toHaveAttribute("src", "/assets/events/portal-network.svg");
     expect(container.querySelectorAll('.portal-poster img[src="/uploads/poster.jpg"]')).toHaveLength(1);
     expect(screen.queryByTestId("carousel-counter")).not.toBeInTheDocument();
   });
@@ -80,7 +81,7 @@ describe("CMS event detail route", () => {
     Object.assign(state.data!, { description: "", description_id: "", cover_image: "", poster_urls: [], gallery_images: [], modules: [], contacts: [], documentation: [] });
     const { container } = renderDetail();
     expect(container.querySelector(".portal-hero")).toHaveAttribute("data-has-media", "false");
-    expect(screen.queryByTestId("event-hero-backdrop")).not.toBeInTheDocument();
+    expect(screen.getByTestId("event-hero-backdrop").querySelector("img")).toHaveAttribute("src", "/assets/events/portal-network.svg");
     const navigation = screen.getByRole("navigation", { name: "Event navigation" });
     expect(navigation.querySelectorAll("a")).toHaveLength(1);
     expect(navigation.querySelector("a")).toHaveAttribute("href", "#form-section");
@@ -100,6 +101,42 @@ describe("CMS event detail route", () => {
     expect(screen.getByText("CMS session").closest("section")).toHaveAccessibleName();
     expect(container.querySelectorAll("h4")).toHaveLength(0);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+  it("uses CMS campaign artwork, focus and accent independently of the poster", () => {
+    Object.assign(state.data!, { hero_image: "/uploads/clean-art.jpg", cover_image: "/uploads/poster.jpg", hero_position: "top", portal_accent: "sage" });
+    renderDetail();
+    expect(screen.getByTestId("event-hero-backdrop").querySelector("img")).toHaveAttribute("src", "/uploads/clean-art.jpg");
+    expect(screen.getByTestId("event-portal")).toHaveAttribute("data-hero-position", "top");
+    expect(screen.getByTestId("event-portal")).toHaveAttribute("data-portal-accent", "sage");
+  });
+  it("groups questions without changing their order, keys or conditional visibility", () => {
+    state.data!.form_fields = [
+      { type: "text", label: "Name", required: true, options: [] },
+      { type: "textarea", label: "Research idea", required: true, options: [], section: "responses" },
+      { type: "file", label: "Portfolio", required: false, options: [] },
+      { type: "text", label: "Extra detail", required: false, options: [], show_if_field: "Name", show_if_value: "Show" },
+    ];
+    renderDetail();
+    expect(screen.getByRole("group", { name: /Participant details/ })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: /Your responses/ })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: /Supporting documents/ })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Extra detail")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Name/), { target: { value: "Show" } });
+    const inputs = screen.getByTestId("registration-form").querySelectorAll("input[name^=f_],textarea");
+    expect(Array.from(inputs).map(input => input.getAttribute("name"))).toEqual(["f_name", "f_research-idea", "f_portfolio", "f_extra-detail"]);
+  });
+  it("preserves native file selections when an earlier conditional section appears", () => {
+    state.data!.form_fields = [
+      { type: "text", label: "Choice", options: [] },
+      { type: "textarea", label: "Optional idea", options: [], show_if_field: "Choice", show_if_value: "yes" },
+      { type: "file", label: "CV", options: [] },
+    ];
+    renderDetail();
+    const fileInput = screen.getByLabelText("CV");
+    fireEvent.change(fileInput, { target: { files: [new File(["test"], "cv.pdf", { type: "application/pdf" })] } });
+    fireEvent.change(screen.getByLabelText("Choice"), { target: { value: "yes" } });
+    expect(screen.getByLabelText("CV")).toBe(fileInput);
+    expect((fileInput as HTMLInputElement).files?.[0].name).toBe("cv.pdf");
   });
   it("places registration directly after key facts, before the curriculum", () => {
     renderDetail();

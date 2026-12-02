@@ -110,8 +110,8 @@ async def test_duplicate_copies_effective_authored_event_as_fresh_draft(async_cl
     assert clone["title_id"] == "Lokakarya perutean bertahap (salinan)"
     assert clone["description"] == "Staged routing workshop description."
     assert clone["form_fields"] == [
-        {"type": "text", "label": "Staged name", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
-        {"type": "email", "label": "Staged email", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
+        {"type": "text", "label": "Staged name", "required": True, "options": [], "show_if_field": None, "show_if_value": None, "section": "auto"},
+        {"type": "email", "label": "Staged email", "required": True, "options": [], "show_if_field": None, "show_if_value": None, "section": "auto"},
     ]
     assert clone["start_date"] == source["start_date"]
     assert clone["end_date"] == source["end_date"]
@@ -191,3 +191,38 @@ async def test_duplicate_requires_event_edit_scope_and_existing_event(async_clie
     assert outsider_request.status_code == 403
     assert missing.status_code == 404
     assert unsupported.status_code == 404
+
+
+async def test_portal_settings_survive_create_publish_duplicate_and_public_read(async_client, cms_db):
+    editor = await session(cms_db, divisions=["event"])
+    authored = {
+        "title": "Independent portal campaign", "slug": "portal-campaign", "status": "draft",
+        "hero_image": "/uploads/clean-hero.jpg", "hero_position": "top", "portal_accent": "sage",
+        "form_fields": [{"label": "Research idea", "type": "textarea", "section": "responses"}],
+    }
+    created = await async_client.post("/admin/content/events", cookies=editor, json=authored)
+    assert created.status_code == 201, created.text
+    item = created.json()
+    published = await async_client.patch(f"/admin/content/events/{item['id']}", cookies=editor, json={"status": "published"})
+    assert published.status_code == 200, published.text
+    public_result = await async_client.get(f"/public/events/{item['slug']}")
+    assert public_result.status_code == 200, public_result.text
+    public_item = public_result.json()
+    for field in ("hero_image", "hero_position", "portal_accent", "form_fields"):
+        assert public_item[field] == item[field]
+    duplicate = await async_client.post(f"/admin/content/events/{item['id']}/duplicate", cookies=editor)
+    assert duplicate.status_code == 201, duplicate.text
+    for field in ("hero_image", "hero_position", "portal_accent", "form_fields"):
+        assert duplicate.json()[field] == item[field]
+    assert duplicate.json()["status"] == "draft"
+
+
+async def test_portal_settings_validate_presets_and_default_for_legacy_records(async_client, cms_db):
+    legacy = Event(title="Legacy event")
+    assert legacy.hero_image is None
+    assert legacy.hero_position == "center"
+    assert legacy.portal_accent == "sand"
+    editor = await session(cms_db, divisions=["event"])
+    for invalid in ({"hero_position": "arbitrary"}, {"portal_accent": "#ffffff"}, {"form_fields": [{"label": "Name", "section": "unknown"}]}):
+        response = await async_client.post("/admin/content/events", cookies=editor, json={"title": "Invalid campaign", **invalid})
+        assert response.status_code == 422, response.text

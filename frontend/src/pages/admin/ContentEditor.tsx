@@ -386,6 +386,13 @@ function renderControl(field: FieldSpec, form: Record<string, unknown>, setField
 }
 
 function FieldBlock({ field, form, setField, ctx }: { field: FieldSpec; form: Record<string, unknown>; setField: SetField; ctx: Ctx }) {
+    const t = useAdminT();
+    if (ctx.resource === "events") {
+        if (field.key === "cover_image") field = { ...field, label: t("adminEventPoster"), help: t("adminEventPosterHelp") };
+        if (field.key === "hero_image") field = { ...field, label: t("adminEventHero"), help: t("adminEventHeroHelp") };
+        if (field.key === "hero_position") field = { ...field, label: t("adminEventFocus") };
+        if (field.key === "portal_accent") field = { ...field, label: t("adminEventAccent") };
+    }
     const showLabel = !SELF_LABELLED.has(field.type);
     return (
         <div className="space-y-1.5">

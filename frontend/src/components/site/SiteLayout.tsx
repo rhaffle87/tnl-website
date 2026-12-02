@@ -307,7 +307,7 @@ export default function SiteLayout() {
 
     return (
         <SmoothScrollProvider>
-            <div className="flex min-h-svh flex-col" style={{ background: "var(--background)" }}>
+            <div className="site-surface flex min-h-svh flex-col" style={{ background: "var(--background)" }}>
                 <a href="#main-content" className="tnl-skip-link">{t("skip_to_content")}</a>
                 <MaintenanceNotice />
                 <SiteHeader />

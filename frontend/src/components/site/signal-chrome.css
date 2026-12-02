@@ -40,6 +40,27 @@
 }
 .signal-header[data-scrolled="true"]::before { opacity: 1; }
 
+/* The existing navigation overlays only a loaded event portal. Other routes and
+   unavailable/loading states retain the normal opaque header. 73px = row + rule. */
+.site-surface:has(.event-portal) > .signal-header[data-event-portal] { margin-block-end: -73px; }
+.site-surface:has(.event-portal) > .signal-header[data-event-portal]:not([data-scrolled]) {
+    --chrome-ink: var(--tnl-inverse-foreground);
+    --chrome-muted: var(--tnl-inverse-foreground);
+    --chrome-label: var(--tnl-inverse-foreground);
+    --chrome-rule: var(--tnl-inverse-border);
+    --chrome-focus: var(--gsm-accent-hover);
+    background: transparent;
+    backdrop-filter: none;
+    box-shadow: none;
+}
+.site-surface:has(.event-portal) > .signal-header[data-event-portal] .signal-brand-title-full,
+.site-surface:has(.event-portal) > .signal-header[data-event-portal] .signal-brand-meta { display: none; }
+.site-surface:has(.event-portal) > .signal-header[data-event-portal] .signal-brand-title-compact { display: block; }
+.site-surface:has(.event-portal) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-brand-mark img[src$="tnl-logo-dark.svg"] { display: none; }
+.site-surface:has(.event-portal) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-brand-mark img[src$="tnl-logo-white.svg"] { display: block; }
+.site-surface:has(.event-portal) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-control:hover { background: color-mix(in oklab,var(--tnl-inverse-foreground) 12%,transparent); }
+.site-surface:has(.event-portal) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-nav-pill { background: color-mix(in oklab,var(--tnl-inverse-foreground) 12%,transparent); }
+
 .signal-header-row,
 .signal-brand,
 .signal-header-controls,

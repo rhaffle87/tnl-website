@@ -17,6 +17,7 @@ export function EventPortal({ event }: { event: LabEvent }) {
     const key = event.slug || event.id;
     const title = pick(locale, event.title, event.title_id);
     const description = pick(locale, event.description, event.description_id);
+    const heroImage = event.hero_image || "/assets/events/portal-network.svg";
     const { closed, waitlist } = getRegistrationState(event);
     const copy = getRegistrationCopy(event, locale);
     const images = [...new Set([event.cover_image, ...(event.poster_urls ?? []), ...(event.gallery_images ?? [])].filter((url): url is string => Boolean(url)))];
@@ -29,11 +30,11 @@ export function EventPortal({ event }: { event: LabEvent }) {
     const contactsLabel = locale === "id" ? "Kontak panitia" : "Event contacts";
 
     return (
-        <article className="utility-editorial event-portal" data-testid="event-portal">
+        <article className="utility-editorial event-portal" data-testid="event-portal" data-hero-artwork={event.hero_image ? "custom" : "automatic"} data-hero-position={event.hero_position || "center"} data-portal-accent={event.portal_accent || "sand"}>
             <header className="utility-masthead portal-masthead">
-                {images.length ? <div className="portal-backdrop" aria-hidden="true" data-testid="event-hero-backdrop">
-                    <img src={images[0]} alt="" fetchPriority="high" width={1600} height={900} />
-                </div> : null}
+                <div className="portal-backdrop" aria-hidden="true" data-testid="event-hero-backdrop">
+                    <img src={heroImage} alt="" fetchPriority="high" width={1600} height={900} />
+                </div>
                 <div className="tnl-container">
                     <div className="portal-topline">
                         <Link to="/activity?tab=events" className="portal-back" data-testid="event-detail-back">
@@ -101,7 +102,7 @@ export function EventPortal({ event }: { event: LabEvent }) {
                     </div>
                     <div className="open-house-form portal-form">
                         <div className="portal-form-heading"><h2 id="form-section" tabIndex={-1}>{locale === "id" ? "Formulir Pendaftaran" : "Registration Form"}</h2>{waitlist ? <p className="portal-note">{copy.note}</p> : null}</div>
-                        <RegistrationForm event={event} submitRegistration={submitRegistration} />
+                        <RegistrationForm event={event} submitRegistration={submitRegistration} grouped />
                     </div>
                 </div>
             </section>
