@@ -31,6 +31,7 @@ Implement `backend/lib/cache.py` (`PublicCache`, `cached_public_json`, `invalida
 - **O(1) versioned key invalidation**: each namespace maintains `cache:ver:{namespace}` incremented via Redis `INCR` on CMS/page/settings/theme/lab-photo/publication/collection/v1/registration mutations (`siteadmin.py`, `content.py`, `labphotos.py`, `pubimport.py`, `apiv1.py`, `public.py`, `registrar.py`), avoiding `KEYS`/`SCAN`.
 - **Fail-open resilience**: on `RedisError` or serialization error, `cached_public_json` logs a warning and executes the live MongoDB loader directly so cache unavailability never breaks public reads.
 - Responses on allowlisted routes emit `X-Cache: HIT` or `X-Cache: MISS` without setting a blanket `Cache-Control: public` header.
+- Settings and event cache keys include the business calendar date (`APP_TZ`, default `Asia/Jakarta`). Date-derived registration status and `server_today` therefore refresh at local midnight without waiting for the response TTL to expire. Event schedule status and registration availability are separate; an explicit registration deadline remains inclusive even when it follows the event end date.
 
 ## Consequences
 

@@ -34,6 +34,26 @@ afterEach(() => {
 });
 
 describe("RegistrationDialog accessibility", () => {
+  it.each([
+    ["open", false, { full: false, closed: false, waitlist: false }],
+    ["full", true, { full: true, closed: false, waitlist: true }],
+    ["full", false, { full: true, closed: true, waitlist: false }],
+    ["not_yet_open", true, { full: false, closed: true, waitlist: false }],
+    ["closed_manual", true, { full: false, closed: true, waitlist: false }],
+    ["closed_deadline", true, { full: false, closed: true, waitlist: false }],
+    ["closed_event", true, { full: false, closed: true, waitlist: false }],
+  ] as const)("uses canonical %s over conflicting legacy flags", (registration_state, waitlist_open, expected) => {
+    expect(getRegistrationState({ registration_state, waitlist_open, reg_status: "past", closed_reason: "past", is_full: true, registration_closed: true })).toEqual(expected);
+  });
+
+  it.each(["en", "id"] as const)("explains upcoming registration in the direct form in %s", locale => {
+    localStorage.setItem("tnl-locale", locale);
+    renderWithProviders(<RegistrationDialog event={{ ...event, registration_state: "not_yet_open", reg_open_date: "2026-12-02" }} onClose={vi.fn()} />);
+    expect(screen.getByTestId("registration-closed-dialog")).toHaveTextContent(locale === "id"
+      ? "Pendaftaran dibuka pada 2 Desember 2026." : "Registration opens on 2 December 2026.");
+    expect(screen.queryByTestId("registration-submit-button")).not.toBeInTheDocument();
+  });
+
   it("keeps an allowed waitlist open despite the full-event closed flag", () => {
     expect(getRegistrationState({ is_full: true, reg_status: "full", closed_reason: "full", registration_closed: true, waitlist_open: true } as any))
       .toEqual({ full: true, closed: false, waitlist: true });

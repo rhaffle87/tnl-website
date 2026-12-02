@@ -1,12 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { Route, Routes } from "react-router-dom";
 import { renderWithProviders } from "./test-utils";
 import EventDetailPage from "@/pages/EventDetailPage";
-import { useEvent } from "@/lib/api/hooks";
+import { useEvent, useSubmitRegistration } from "@/lib/api/hooks";
+import { formatDate } from "@/components/site/Primitives";
 
 const { state } = vi.hoisted(() => ({ state: { data: { id: "public-id", slug: "cms-event", title: "CMS Event Detail", description: "CMS description", reg_status: "open", modules: [{ title: "CMS session", detail: "Session details" }], contacts: [{ name: "CMS contact", email: "contact@example.org" }], documentation: [{ url: "/uploads/documentation.jpg", alt: "CMS documentation" }], form_fields: [] } as Record<string, unknown> | undefined, isLoading: false, isError: false } }));
-vi.mock("@/lib/api/hooks", async (original) => ({ ...await original<typeof import("@/lib/api/hooks")>(), useEvent: vi.fn(() => state) }));
+vi.mock("@/lib/api/hooks", async (original) => ({ ...await original<typeof import("@/lib/api/hooks")>(), useEvent: vi.fn(() => state), useSubmitRegistration: vi.fn(() => ({ mutateAsync: vi.fn() })) }));
 vi.mock("@/components/site/RegistrationDialog", () => ({ RegistrationDialog: ({ event, onClose }: { event: { id: string }; onClose: () => void }) => <div role="dialog" data-event-id={event.id}><button onClick={onClose}>Close registration</button></div> }));
 
 function renderDetail(route = "/activity/events/cms-event") {
@@ -14,7 +15,7 @@ function renderDetail(route = "/activity/events/cms-event") {
 }
 
 describe("CMS event detail route", () => {
-  beforeEach(() => { state.isLoading = false; state.isError = false; state.data = { ...state.data, id: "public-id", slug: "cms-event", title: "CMS Event Detail", reg_status: "open", is_full: undefined, closed_reason: undefined, registration_closed: undefined, waitlist_open: undefined }; });
+  beforeEach(() => { localStorage.setItem("tnl-locale", "en"); state.isLoading = false; state.isError = false; state.data = { ...state.data, id: "public-id", slug: "cms-event", title: "CMS Event Detail", reg_status: "open", registration_state: undefined, event_status: undefined, reg_open_date: undefined, is_full: undefined, closed_reason: undefined, registration_closed: undefined, waitlist_open: undefined, form_fields: [{ label: "Full name", type: "text", required: true, options: [] }] }; });
   it("loads the existing public event hook by route slug and preserves CMS content", () => {
     renderDetail();
     expect(useEvent).toHaveBeenCalledWith("cms-event");
@@ -24,6 +25,14 @@ describe("CMS event detail route", () => {
     expect(screen.getByRole("link", { name: /contact@example.org/ })).toHaveAttribute("href", "mailto:contact@example.org");
     expect(screen.getByTestId("event-detail-back")).toHaveAttribute("href", "/activity?tab=events");
     expect(screen.queryByTestId("event-detail-link-cms-event")).not.toBeInTheDocument();
+  });
+  it("renders the CMS registration form directly on the event's own page", () => {
+    state.data!.form_fields = [{ label: "Full name", type: "text", required: true, options: [] }];
+    renderDetail();
+    expect(useSubmitRegistration).toHaveBeenCalledWith("public-id");
+    expect(screen.getByTestId("registration-form")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Register now" })).toHaveAttribute("href", "#form-section");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
   it("presents dated metadata as a readable definition list with machine-readable dates", () => {
     state.data!.start_date = "2026-12-01";
@@ -46,11 +55,17 @@ describe("CMS event detail route", () => {
     const module = screen.getByText("CMS session");
     expect(register.compareDocumentPosition(module) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
-  it("opens the unchanged registration dialog with the public event ID", () => {
+  it("submits the inline CMS form using the public event ID", async () => {
+    const mutateAsync = vi.fn().mockResolvedValue({ ok: true, status: "registered", message: "Registration received" });
+    vi.mocked(useSubmitRegistration).mockReturnValueOnce({ mutateAsync } as unknown as ReturnType<typeof useSubmitRegistration>);
     renderDetail();
-    fireEvent.click(screen.getByTestId("event-register-button-cms-event"));
-    expect(screen.getByRole("dialog")).toHaveAttribute("data-event-id", "public-id");
-    fireEvent.click(screen.getByText("Close registration"));
+    fireEvent.change(screen.getByLabelText(/Full name/), { target: { value: "Test Participant" } });
+    fireEvent.click(screen.getByTestId("registration-consent-checkbox"));
+    fireEvent.submit(screen.getByTestId("registration-form"));
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+    expect(mutateAsync.mock.calls[0][0].get("f_full-name")).toBe("Test Participant");
+    expect(mutateAsync.mock.calls[0][0].get("consent")).toBe("1");
+    expect(await screen.findByTestId("registration-success")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
   it.each(["closed", "past", "upcoming"]) ("does not open registration for server status %s", (status) => {
@@ -58,8 +73,97 @@ describe("CMS event detail route", () => {
     renderDetail();
     expect(screen.getByTestId("event-register-button-cms-event")).toBeDisabled();
   });
+  it.each([
+    ["en", "ongoing", "In progress", "Register now"],
+    ["id", "ongoing", "Berlangsung", "Daftar sekarang"],
+    ["en", "past", "Past event", "Register now"],
+    ["id", "past", "Kegiatan selesai", "Daftar sekarang"],
+  ] as const)("uses structured open registration independently of the %s event schedule", (locale, schedule, scheduleLabel, buttonLabel) => {
+    localStorage.setItem("tnl-locale", locale);
+    Object.assign(state.data!, {
+      event_status: schedule,
+      registration_state: "open",
+      reg_status: "past",
+      closed_reason: "past",
+      registration_closed: true,
+    });
+    renderDetail();
+    expect(screen.getByTestId("event-status-badge-cms-event")).toHaveTextContent(scheduleLabel);
+    expect(screen.getByTestId("event-register-button-cms-event")).toHaveTextContent(buttonLabel);
+    expect(screen.getByTestId("event-register-button-cms-event")).toBeEnabled();
+  });
+  it.each([
+    ["en", "Upcoming", "Registration Not Yet Open", "Registration opens on 4 December 2026."],
+    ["id", "Akan datang", "Pendaftaran Belum Dibuka", "Pendaftaran dibuka pada 4 Desember 2026."],
+  ] as const)("explains not-yet-open registration with a localized opening date in %s", (locale, scheduleLabel, buttonLabel, note) => {
+    localStorage.setItem("tnl-locale", locale);
+    Object.assign(state.data!, {
+      event_status: "upcoming",
+      registration_state: "not_yet_open",
+      reg_status: "closed",
+      closed_reason: "closed",
+      registration_closed: true,
+      reg_open_date: "2026-12-04",
+    });
+    renderDetail();
+    expect(screen.getByTestId("event-status-badge-cms-event")).toHaveTextContent(scheduleLabel);
+    expect(screen.getByTestId("event-reg-note-cms-event")).toHaveTextContent(note);
+    expect(screen.getByTestId("event-register-button-cms-event")).toHaveTextContent(buttonLabel);
+    expect(screen.getByTestId("event-register-button-cms-event")).toBeDisabled();
+  });
+  it.each([
+    ["en", "Capacity Full", "Capacity is full."],
+    ["id", "Kuota Penuh", "Kuota peserta telah terpenuhi."],
+  ] as const)("uses the capacity-full copy when waitlist is disabled in %s", (locale, buttonLabel, note) => {
+    localStorage.setItem("tnl-locale", locale);
+    Object.assign(state.data!, {
+      event_status: "ongoing",
+      registration_state: "full",
+      reg_status: "open",
+      registration_closed: false,
+      is_full: false,
+      waitlist_open: false,
+    });
+    renderDetail();
+    expect(screen.getByTestId("event-status-badge-cms-event")).toHaveTextContent(locale === "id" ? "Berlangsung" : "In progress");
+    expect(screen.getByTestId("event-reg-note-cms-event")).toHaveTextContent(note);
+    expect(screen.getByTestId("event-register-button-cms-event")).toHaveTextContent(buttonLabel);
+    expect(screen.getByTestId("event-register-button-cms-event")).toBeDisabled();
+  });
+  it.each([
+    ["en", "closed_manual", "Registration Closed"],
+    ["id", "closed_manual", "Pendaftaran Ditutup"],
+    ["en", "closed_deadline", "Registration Closed"],
+    ["id", "closed_deadline", "Pendaftaran Ditutup"],
+    ["en", "closed_event", "Registration Closed"],
+    ["id", "closed_event", "Pendaftaran Ditutup"],
+  ] as const)("keeps structured %s registration closure distinct from capacity", (locale, registrationState, buttonLabel) => {
+    localStorage.setItem("tnl-locale", locale);
+    Object.assign(state.data!, {
+      registration_state: registrationState,
+      reg_status: "full",
+      is_full: true,
+      waitlist_open: true,
+      registration_closed: true,
+    });
+    renderDetail();
+    expect(screen.getByTestId("event-register-button-cms-event")).toHaveTextContent(buttonLabel);
+    expect(screen.getByTestId("event-register-button-cms-event")).toBeDisabled();
+  });
+  it("preserves calendar dates when the viewer is west of UTC", () => {
+    const timezone = process.env.TZ;
+    try {
+      process.env.TZ = "America/Los_Angeles";
+      expect(formatDate("2026-12-02", "en")).toBe("2 December 2026");
+      expect(formatDate("2026-12-02", "id")).toBe("2 Desember 2026");
+    } finally {
+      if (timezone === undefined) delete process.env.TZ;
+      else process.env.TZ = timezone;
+    }
+  });
   it("allows a full event to reach its enabled waitlist", () => {
     state.data!.reg_status = "full";
+    state.data!.registration_state = "full";
     state.data!.is_full = true;
     state.data!.closed_reason = "full";
     state.data!.registration_closed = true;
@@ -67,8 +171,9 @@ describe("CMS event detail route", () => {
     renderDetail();
     const button = screen.getByTestId("event-register-button-cms-event");
     expect(button).toBeEnabled();
-    fireEvent.click(button);
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(button).toHaveAttribute("href", "#form-section");
+    expect(screen.getByTestId("registration-form")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
   it("keeps a full event closed when explicitly closed by the organizer", () => {
     state.data!.reg_status = "closed";
@@ -82,8 +187,9 @@ describe("CMS event detail route", () => {
   it("preserves full/waitlist registration behavior", () => {
     state.data!.reg_status = "full";
     renderDetail();
-    fireEvent.click(screen.getByTestId("event-register-button-cms-event"));
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByTestId("event-register-button-cms-event")).toHaveAttribute("href", "#form-section");
+    expect(screen.getByTestId("registration-form")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
   it("accepts a public event ID for records without a slug", () => {
     renderDetail("/activity/events/public-id");

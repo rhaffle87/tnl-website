@@ -20,6 +20,11 @@ export const ADMIN_UI_CONTROL_STRINGS = {
         adminRestoreRevisionQuestion: "Restore this revision? It will replace the current page content.",
         adminContentExport: "Export",
         adminContentHide: "Hide",
+        adminContentViewEventPage: "View event page",
+        adminContentDuplicateAsDraft: "Duplicate as draft",
+        adminContentDuplicating: "Duplicating...",
+        adminContentDuplicateSuccess: "Event duplicated as a draft.",
+        adminContentDuplicateError: "Could not duplicate this event. Try again.",
     },
     id: {
         adminActionFailed: "Tindakan belum berhasil. Coba lagi.",
@@ -42,5 +47,10 @@ export const ADMIN_UI_CONTROL_STRINGS = {
         adminRestoreRevisionQuestion: "Pulihkan revisi ini? Konten halaman saat ini akan diganti.",
         adminContentExport: "Ekspor",
         adminContentHide: "Sembunyikan",
+        adminContentViewEventPage: "Lihat halaman acara",
+        adminContentDuplicateAsDraft: "Duplikasi sebagai draft",
+        adminContentDuplicating: "Menduplikasi...",
+        adminContentDuplicateSuccess: "Acara berhasil diduplikasi sebagai draft.",
+        adminContentDuplicateError: "Acara belum berhasil diduplikasi. Coba lagi.",
     },
 };

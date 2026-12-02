@@ -77,6 +77,69 @@ test("mobile navigation: keyboard dialog and focus restoration", async ({ page }
 });
 
 for (const locale of ["en", "id"] as const) {
+    test(`event registration follows business states (${locale})`, async ({ page }, testInfo) => {
+        await page.addInitScript((value) => localStorage.setItem("tnl-locale", value), locale);
+        const baseEvent = {
+            id: "business-clock", slug: "business-clock", title: "WIB registration workshop", title_id: "Workshop pendaftaran WIB",
+            description: "Registration uses the published business calendar.", description_id: "Pendaftaran mengikuti kalender bisnis yang dipublikasikan.",
+            status: "published", type: "recruitment", start_date: "2026-12-02", end_date: "2026-12-05",
+            reg_open_date: "2026-12-02", registration_deadline: "2026-12-06", registration_open: true,
+            capacity: 1, spots_left: 1, seats_left: 1, registered_count: 0,
+            registration_state: "open", event_status: "ongoing", server_today: "2026-12-02",
+            reg_status: "open", closed_reason: null, registration_closed: false, is_full: false, waitlist_open: true,
+            form_fields: [{ type: "text", label: "Full name", required: true }],
+        };
+        let event: Record<string, unknown> = baseEvent;
+        await page.route("**/api/public/settings", async route => {
+            const response = await route.fetch();
+            const settings = await response.json();
+            await route.fulfill({ response, json: { ...settings, server_today: event.server_today, announcement: { enabled: false } } });
+        });
+        await page.route("**/api/public/events", route => route.fulfill({ json: [event] }));
+        await page.route("**/api/public/events/business-clock", route => route.fulfill({ json: event }));
+        const cases = [
+            { name: "open", fields: {}, en: /register now/i, id: /daftar sekarang/i, disabled: false },
+            { name: "not-yet-open", fields: { registration_state: "not_yet_open", event_status: "upcoming", server_today: "2026-12-01", reg_status: "upcoming", closed_reason: "upcoming", registration_closed: true, waitlist_open: false }, en: /registration not yet open|registration opens soon/i, id: /pendaftaran belum dibuka/i, disabled: true },
+            { name: "full", fields: { registration_state: "full", reg_status: "full", closed_reason: "full", registration_closed: true, is_full: true, waitlist_open: false, spots_left: 0, seats_left: 0 }, en: /capacity full|fully booked/i, id: /kuota penuh/i, disabled: true },
+            { name: "waitlist", fields: { registration_state: "full", reg_status: "full", closed_reason: "full", registration_closed: true, is_full: true, waitlist_open: true, spots_left: 0, seats_left: 0 }, en: /join waitlist/i, id: /daftar tunggu/i, disabled: false },
+            { name: "closed-manual", fields: { registration_state: "closed_manual", registration_open: false, reg_status: "closed", closed_reason: "closed", registration_closed: true, waitlist_open: false }, en: /registration closed/i, id: /pendaftaran ditutup/i, disabled: true },
+            { name: "closed-deadline", fields: { registration_state: "closed_deadline", event_status: "past", server_today: "2026-12-07", reg_status: "closed", closed_reason: "deadline", registration_closed: true, is_deadline_passed: true, waitlist_open: false }, en: /registration closed/i, id: /pendaftaran ditutup/i, disabled: true },
+            { name: "open-after-event", fields: { event_status: "past", server_today: "2026-12-06", reg_status: "past", closed_reason: "past", registration_closed: true }, en: /register now/i, id: /daftar sekarang/i, disabled: false },
+        ];
+        const errors: string[] = [];
+        page.on("pageerror", error => errors.push(error.message));
+        for (const scenario of cases) {
+            event = { ...baseEvent, ...scenario.fields };
+            await page.goto("activity/events/business-clock");
+            await expect(page.getByTestId("event-detail-page")).toBeVisible();
+            await expect(page.getByTestId("mobile-registration-bar")).toHaveCount(0);
+            const action = page.getByTestId("event-register-button-business-clock");
+            await expect(action).toBeVisible();
+            await expect(action).toHaveAccessibleName(scenario[locale]);
+            if (scenario.disabled) await expect(action).toBeDisabled();
+            else {
+                await expect(action).toHaveAttribute("href", "#form-section");
+                await action.focus();
+                await page.keyboard.press("Enter");
+                await expect(page.getByTestId("registration-form")).toBeVisible();
+                await expect(page.locator("#form-section")).toBeFocused();
+                await expect(page.getByRole("dialog")).toBeHidden();
+                await page.keyboard.press("Tab");
+                await expect(page.getByLabel(/Full name/)).toBeFocused();
+                if (scenario.name === "open") {
+                    await audit(page);
+                    await page.screenshot({ path: testInfo.outputPath("event-inline-registration.png"), fullPage: true });
+                }
+            }
+            if (scenario.disabled) await expect(page.getByTestId("registration-form")).toHaveCount(0);
+            if (scenario.name === "not-yet-open") {
+                await expect(page.getByText(locale === "id" ? /pendaftaran dibuka pada/i : /registration opens on/i).first()).toBeVisible();
+                await page.screenshot({ path: testInfo.outputPath("registration-not-yet-open.png") });
+            }
+        }
+        expect(errors).toEqual([]);
+    });
+
     test(`event popup follows latest publication (${locale})`, async ({ page }, testInfo) => {
         await page.addInitScript((value) => localStorage.setItem("tnl-locale", value), locale);
         const style = locale === "en" ? "modal" : "card";

@@ -5,10 +5,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from "@tanstack/react-query";
-import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Download, Link2, Plus, Search } from "lucide-react";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api/api";
+import { useMe } from "@/lib/api/hooks";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
 import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, AdminStatusBadge, adminError } from "@/pages/admin/AdminUI";
 import { ADMIN_ACTION_BUTTON_CLASS, AdminActionMenu } from "@/components/admin/AdminActions";
@@ -484,6 +485,8 @@ function ContentList({ resource }: { resource: string }) {
     const spec = RESOURCE_SPECS[resource];
     const t = useAdminT();
     const qc = useQueryClient();
+    const navigate = useNavigate();
+    const { data: me } = useMe();
     const [params] = useSearchParams();
     const [searchInput, setSearchInput] = useState("");
     const [search, setSearch] = useState("");
@@ -491,6 +494,11 @@ function ContentList({ resource }: { resource: string }) {
     const [selected, setSelected] = useState<string[]>([]);
     const [pendingIds, setPendingIds] = useState<string[]>([]);
     const pendingToggles = useRef<Set<string>>(new Set());
+    const pendingDuplicates = useRef<Set<string>>(new Set());
+    const [duplicatingIds, setDuplicatingIds] = useState<string[]>([]);
+    const canDuplicateEvents = me?.active !== false && (me?.role === "super_admin" || (
+        ["editor", "contributor"].includes(me?.role ?? "") && (!me?.divisions?.length || me.divisions.includes("event"))
+    ));
     const listKey = ["admin", "content", resource, "list"] as const;
 
     const relinkMutation = useMutation({
@@ -659,6 +667,27 @@ function ContentList({ resource }: { resource: string }) {
             for (const skip of res.skipped ?? []) toast.error(`${skip.title}: ${skip.reason}`);
         },
         onError: (err) => toast.error(adminError(err, "Could not complete that action.")),
+    });
+
+    const duplicateMutation = useMutation({
+        mutationFn: async (id: string) => {
+            const draft = await apiPost<Row>(`/admin/content/events/${encodeURIComponent(id)}/duplicate`);
+            if (typeof draft?.id !== "string" || !draft.id) throw new Error("Missing duplicate event ID.");
+            return draft;
+        },
+        retry: false,
+        onSuccess: (draft) => {
+            // Refresh on return to the list, without replacing in-flight optimistic status changes.
+            void qc.invalidateQueries({ queryKey: ["admin", "content", "events"], refetchType: "none" });
+            invalidateMeta();
+            toast.success(t("adminContentDuplicateSuccess"));
+            navigate(`/admin/content/events/${encodeURIComponent(draft.id)}`);
+        },
+        onError: (err) => toast.error(adminError(err, t("adminContentDuplicateError"))),
+        onSettled: (_draft, _err, id) => {
+            pendingDuplicates.current.delete(id);
+            setDuplicatingIds((previous) => previous.filter((pendingId) => pendingId !== id));
+        },
     });
 
     // Backwards compatibility: the dashboard still deep-links to
@@ -959,6 +988,25 @@ function ContentList({ resource }: { resource: string }) {
                                                     iconOnly
                                                     testId={`content-actions-${row.id}`}
                                                     items={[
+                                                        ...(resource === "events" && published ? [{
+                                                            id: "public-event",
+                                                            label: t("adminContentViewEventPage"),
+                                                            href: `/activity/events/${encodeURIComponent(String(row.has_draft ? row.id : row.slug || row.id))}`,
+                                                            testId: `content-public-event-${row.id}`,
+                                                        }] : []),
+                                                        ...(resource === "events" && canDuplicateEvents ? [{
+                                                            id: "duplicate",
+                                                            label: t(duplicatingIds.includes(row.id) ? "adminContentDuplicating" : "adminContentDuplicateAsDraft"),
+                                                            disabled: duplicatingIds.includes(row.id),
+                                                            busy: duplicatingIds.includes(row.id),
+                                                            onSelect: () => {
+                                                                if (!canDuplicateEvents || pendingDuplicates.current.has(row.id)) return;
+                                                                pendingDuplicates.current.add(row.id);
+                                                                setDuplicatingIds((previous) => [...previous, row.id]);
+                                                                duplicateMutation.mutate(row.id);
+                                                            },
+                                                            testId: `content-duplicate-${row.id}`,
+                                                        }] : []),
                                                         {
                                                             id: "status",
                                                             label: pendingIds.includes(row.id) ? t("adminSaving") : published ? t("adminContentHide") : t("adminPublish"),

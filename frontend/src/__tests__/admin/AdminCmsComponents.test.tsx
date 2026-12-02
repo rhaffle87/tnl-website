@@ -1,13 +1,15 @@
-import { describe, it, expect, vi } from "vitest";
-import { screen, fireEvent, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
+import { act, screen, fireEvent, waitFor } from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
 import { Routes, Route } from "react-router-dom";
+import { toast } from "sonner";
 import AdminLogin from "@/pages/admin/AdminLogin";
-import ContentManager from "@/pages/admin/ContentManager";
+import ContentManager, { type Row } from "@/pages/admin/ContentManager";
 import ContentEditor from "@/pages/admin/ContentEditor";
 import { RegistrarPage, ThemePage, publishedEventQuota } from "@/pages/admin/AdminScreens";
 import { renderWithProviders } from "./test-utils";
 import * as api from "@/lib/api/api";
-import type { LabEvent } from "@/lib/types/types";
+import type { AuthUser, LabEvent } from "@/lib/types/types";
 import { AdminLocaleProvider } from "@/lib/i18n/admin-i18n";
 import { LocaleContext, STRINGS } from "@/lib/i18n/i18n";
 
@@ -116,6 +118,206 @@ vi.mock("@/lib/api/api", async () => {
 });
 
 describe("Admin CMS Components", () => {
+  it("duplicates an event as a draft and opens its independent CMS editor", async () => {
+    vi.mocked(api.apiPost).mockResolvedValueOnce({ id: "event-copy", status: "draft", slug: "training-copy" });
+    renderWithProviders(<Routes>
+      <Route path="/admin/content/:resource" element={<ContentManager />} />
+      <Route path="/admin/content/events/event-copy" element={<div>Independent event draft editor</div>} />
+    </Routes>, { route: "/admin/content/events" });
+    await screen.findByTestId("content-row-ev-1");
+    fireEvent.click(screen.getByTestId("content-actions-ev-1"));
+    expect(screen.getByTestId("content-public-event-ev-1")).toHaveAttribute("href", "/activity/events/ev-1");
+    fireEvent.click(screen.getByTestId("content-duplicate-ev-1"));
+    expect(await screen.findByText("Independent event draft editor")).toBeInTheDocument();
+    expect(api.apiPost).toHaveBeenCalledWith("/admin/content/events/ev-1/duplicate");
+  });
+
+  describe("event contextual actions", () => {
+    const defaultGet = vi.mocked(api.apiGet).getMockImplementation()!;
+    const clients: QueryClient[] = [];
+
+    function mountActions({
+      locale = "en",
+      role = "super_admin",
+      divisions = [],
+      active = true,
+      row = { id: "ev-1", title: "Cisco Packet Tracer Training", status: "published" },
+      editor = false,
+    }: {
+      locale?: "en" | "id";
+      role?: AuthUser["role"];
+      divisions?: string[];
+      active?: boolean;
+      row?: Row;
+      editor?: boolean;
+    } = {}) {
+      const client = new QueryClient({ defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: 3, retryDelay: 0 },
+      } });
+      clients.push(client);
+      client.setQueryData(["auth", "me"], { id: "staff", role, divisions, active });
+      vi.mocked(api.apiGet).mockImplementation((url) => {
+        if (url === `/admin/content/events/${row.id}`) return Promise.resolve(row) as ReturnType<typeof api.apiGet>;
+        if (url.startsWith("/admin/content/events?")) return Promise.resolve({ items: [row], total: 1 }) as ReturnType<typeof api.apiGet>;
+        return defaultGet(url);
+      });
+      renderWithProviders(
+        <LocaleContext.Provider value={{ locale, setLocale: vi.fn(), t: (key) => STRINGS[locale][key] }}>
+          <AdminLocaleProvider>
+            <Routes>
+              <Route path="/admin/content/:resource" element={<ContentManager />} />
+              <Route path="/admin/content/events/event-copy" element={<div>Independent event draft editor</div>} />
+              <Route path="/admin/content/:resource/:id" element={<ContentEditor />} />
+            </Routes>
+          </AdminLocaleProvider>
+        </LocaleContext.Provider>,
+        { route: editor ? `/admin/content/events/${row.id}` : "/admin/content/events", queryClient: client },
+      );
+      return client;
+    }
+
+    beforeEach(() => {
+      vi.mocked(api.apiPost).mockReset().mockResolvedValue({ id: "event-copy", status: "draft" });
+      vi.spyOn(toast, "success").mockImplementation(() => "success");
+      vi.spyOn(toast, "error").mockImplementation(() => "error");
+    });
+
+    afterEach(() => {
+      vi.mocked(api.apiGet).mockImplementation(defaultGet);
+      vi.mocked(api.apiPost).mockReset().mockResolvedValue({ ok: true, synced: 1 });
+      vi.restoreAllMocks();
+      clients.splice(0).forEach((client) => client.clear());
+    });
+
+    it.each(["en", "id"] as const)("localizes the %s duplicate action and success, invalidating only related caches", async (locale) => {
+      const client = mountActions({ locale });
+      const cachedPages = { pages: [{ items: [{ id: "draft-1", status: "draft" }], total: 51 }, { items: [], total: 51 }], pageParams: [0, 50] };
+      const draftKey = ["admin", "content", "events", "list", "cached", "draft"];
+      const otherKey = ["admin", "content", "members", "list"];
+      client.setQueryData(draftKey, cachedPages);
+      client.setQueryData(otherKey, { items: [] });
+      client.setQueryData(["admin", "content", "events", "all"], []);
+      client.setQueryData(["admin", "dashboard"], {});
+      client.setQueryData(["admin", "review-queue"], {});
+      const invalidate = vi.spyOn(client, "invalidateQueries");
+      await screen.findByTestId("content-row-ev-1");
+      fireEvent.click(screen.getByTestId("content-actions-ev-1"));
+      expect(screen.getByTestId("content-duplicate-ev-1")).toHaveTextContent(locale === "id" ? "Duplikasi sebagai draft" : "Duplicate as draft");
+      fireEvent.click(screen.getByTestId("content-duplicate-ev-1"));
+      expect(await screen.findByText("Independent event draft editor")).toBeInTheDocument();
+      expect(api.apiPost).toHaveBeenCalledExactlyOnceWith("/admin/content/events/ev-1/duplicate");
+      expect(toast.success).toHaveBeenCalledWith(locale === "id" ? "Acara berhasil diduplikasi sebagai draft." : "Event duplicated as a draft.");
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ["admin", "content", "events"], refetchType: "none" });
+      expect(client.getQueryState(draftKey)?.isInvalidated).toBe(true);
+      expect(client.getQueryData(draftKey)).toEqual(cachedPages);
+      expect(client.getQueryState(otherKey)?.isInvalidated).toBe(false);
+      expect(client.getQueryState(["admin", "content", "events", "all"])?.isInvalidated).toBe(true);
+      expect(client.getQueryState(["admin", "dashboard"])?.isInvalidated).toBe(true);
+      expect(client.getQueryState(["admin", "review-queue"])?.isInvalidated).toBe(true);
+    });
+
+    it.each([
+      { role: "super_admin", divisions: ["research"], allowed: true },
+      { role: "editor", divisions: [], allowed: true },
+      { role: "editor", divisions: ["event"], allowed: true },
+      { role: "editor", divisions: ["media"], allowed: false },
+      { role: "contributor", divisions: [], allowed: true },
+      { role: "contributor", divisions: ["event", "media"], allowed: true },
+      { role: "contributor", divisions: ["research"], allowed: false },
+      { role: "registrar", divisions: ["event"], allowed: false },
+      { role: "viewer", divisions: [], allowed: false },
+    ] as const)("uses content:edit and division gates for $role with $divisions", async ({ role, divisions, allowed }) => {
+      mountActions({ role, divisions: [...divisions] });
+      await screen.findByTestId("content-row-ev-1");
+      fireEvent.click(screen.getByTestId("content-actions-ev-1"));
+      expect(Boolean(screen.queryByTestId("content-duplicate-ev-1"))).toBe(allowed);
+      expect(screen.getByTestId("content-public-event-ev-1").tagName).toBe("A");
+      expect(api.apiPost).not.toHaveBeenCalled();
+    });
+
+    it.each(["en", "id"] as const)("blocks repeat requests and permits an explicit retry after %s failure", async (locale) => {
+      let reject!: (error: Error) => void;
+      vi.mocked(api.apiPost).mockImplementationOnce(() => new Promise((_resolve, fail) => { reject = fail; }));
+      const client = mountActions({ locale });
+      await screen.findByTestId("content-row-ev-1");
+      fireEvent.click(screen.getByTestId("content-select-ev-1"));
+      fireEvent.click(screen.getByTestId("content-actions-ev-1"));
+      const duplicate = screen.getByTestId("content-duplicate-ev-1");
+      fireEvent.click(duplicate);
+      fireEvent.click(duplicate);
+      await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+      fireEvent.click(screen.getByTestId("content-actions-ev-1"));
+      const pending = screen.getByTestId("content-duplicate-ev-1");
+      expect(pending).toHaveAttribute("aria-disabled", "true");
+      expect(pending).toHaveAttribute("aria-busy", "true");
+      expect(pending).toHaveTextContent(locale === "id" ? "Menduplikasi..." : "Duplicating...");
+      fireEvent.click(pending);
+      expect(api.apiPost).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId("content-select-ev-1")).toBeChecked();
+      expect(client.getQueryData<{ pages: { items: Row[] }[] }>(["admin", "content", "events", "list", "", "all"])?.pages[0].items[0].status).toBe("published");
+      await act(async () => { reject(new Error("Request failed")); });
+      await waitFor(() => expect(screen.getByTestId("content-duplicate-ev-1")).not.toHaveAttribute("aria-disabled", "true"));
+      expect(api.apiPost).toHaveBeenCalledTimes(1);
+      expect(toast.error).toHaveBeenCalledExactlyOnceWith(locale === "id" ? "Acara belum berhasil diduplikasi. Coba lagi." : "Could not duplicate this event. Try again.");
+      expect(screen.queryByText("Independent event draft editor")).not.toBeInTheDocument();
+      expect(screen.getByTestId("content-select-ev-1")).toBeChecked();
+      fireEvent.click(screen.getByTestId("content-duplicate-ev-1"));
+      expect(await screen.findByText("Independent event draft editor")).toBeInTheDocument();
+      expect(api.apiPost).toHaveBeenCalledTimes(2);
+    });
+
+    it("stays on the list if the server response is missing the new event ID", async () => {
+      vi.mocked(api.apiPost).mockResolvedValueOnce({ status: "draft" });
+      mountActions();
+      await screen.findByTestId("content-row-ev-1");
+      fireEvent.click(screen.getByTestId("content-actions-ev-1"));
+      fireEvent.click(screen.getByTestId("content-duplicate-ev-1"));
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Could not duplicate this event. Try again."));
+      expect(screen.getByTestId("content-manager-events")).toBeInTheDocument();
+      expect(api.apiPost).toHaveBeenCalledTimes(1);
+      expect(toast.success).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { status: "published", slug: "training/packet tracer?one#two", href: "/activity/events/training%2Fpacket%20tracer%3Fone%23two" },
+      { status: "published", slug: "", href: "/activity/events/ev-1" },
+      { status: "draft", live_status: "published", has_draft: true, slug: "unpublished-slug", href: "/activity/events/ev-1" },
+      { status: "published", live_status: "draft", href: null },
+      { status: "draft", href: null },
+    ])("links only live event pages using saved slugs and live status: %j", async ({ href, ...fields }) => {
+      mountActions({ row: { id: "ev-1", title: "Training", ...fields } });
+      await screen.findByTestId("content-row-ev-1");
+      fireEvent.click(screen.getByTestId("content-actions-ev-1"));
+      const link = screen.queryByTestId("content-public-event-ev-1");
+      if (href) {
+        expect(link?.tagName).toBe("A");
+        expect(link).toHaveAttribute("href", href);
+        expect(link).toHaveTextContent("View event page");
+      } else expect(link).not.toBeInTheDocument();
+      expect(screen.getByTestId("content-duplicate-ev-1")).toBeInTheDocument();
+    });
+
+    it.each([
+      { status: "published", slug: "training/live", href: "/activity/events/training%2Flive", locale: "id" },
+      { status: "draft", live_status: "published", has_draft: true, slug: "unpublished-slug", href: "/activity/events/ev-1", locale: "en" },
+      { status: "draft", href: null, locale: "en" },
+    ] as const)("keeps the editor public link inside More actions for %j", async ({ href, locale, ...fields }) => {
+      mountActions({ editor: true, locale, row: { id: "ev-1", title: "Training", ...fields } });
+      await screen.findByTestId("content-editor-title");
+      fireEvent.change(screen.getByTestId("content-field-title"), { target: { value: "Unsaved event title" } });
+      fireEvent.click(screen.getByTestId("content-editor-more-actions"));
+      const link = screen.queryByTestId("content-editor-public-event");
+      if (href) {
+        expect(link?.tagName).toBe("A");
+        expect(link).toHaveAttribute("href", href);
+        expect(link).toHaveTextContent(locale === "id" ? "Lihat halaman acara" : "View event page");
+      } else expect(link).not.toBeInTheDocument();
+      expect(screen.getByTestId("content-dirty-badge")).toBeInTheDocument();
+      expect(api.apiPost).not.toHaveBeenCalled();
+    });
+  });
+
   it.each(["en", "id"] as const)("ContentEditor delegates the empty article placeholder to the %s editor locale", async (locale) => {
     renderWithProviders(
       <LocaleContext.Provider value={{ locale, setLocale: vi.fn(), t: (key) => STRINGS[locale][key] }}>

@@ -154,6 +154,31 @@ describe("chrome a11y and bilingual strings", () => {
     expect(screen.queryByTestId("mobile-registration-bar")).not.toBeInTheDocument();
   });
 
+  it.each(["en", "id"] as const)("labels an available waitlist accurately in the %s mobile bar", locale => {
+    setLocale(locale);
+    eventsData = [{ id: "waitlist", slug: "waitlist", title: "Workshop", status: "published", registration_state: "full", reg_status: "closed", registration_closed: true, waitlist_open: true }];
+    renderWithProviders(<MobileRegistrationBar />);
+    expect(screen.getByTestId("mobile-reg-cta-button")).toHaveTextContent(locale === "id" ? "Daftar Tunggu" : "Join Waitlist");
+  });
+
+  it("keeps a canonical open registration available after the event's schedule ended", () => {
+    eventsData = [{ id: "late", slug: "late", title: "Workshop", status: "published", event_status: "past", registration_state: "open", reg_status: "past", registration_closed: true }];
+    renderWithProviders(<MobileRegistrationBar />);
+    expect(screen.getByTestId("mobile-registration-bar")).toBeInTheDocument();
+  });
+
+  it("does not overlay a standalone event's inline form with a second registration bar", () => {
+    eventsData = [{ id: "inline", slug: "inline", title: "Workshop", status: "published", registration_state: "open" }];
+    renderWithProviders(<MobileRegistrationBar />, { route: "/activity/events/inline" });
+    expect(screen.queryByTestId("mobile-registration-bar")).not.toBeInTheDocument();
+  });
+
+  it("does not advertise registration before the canonical opening state", () => {
+    eventsData = [{ id: "soon", slug: "soon", title: "Workshop", status: "published", registration_state: "not_yet_open", reg_status: "open" }];
+    renderWithProviders(<MobileRegistrationBar />);
+    expect(screen.queryByTestId("mobile-registration-bar")).not.toBeInTheDocument();
+  });
+
   it("wires announcement state to the registration bar in the site shell", () => {
     setLocale("en");
     settingsData = settings({ enabled: true, title: "Open House", version: 21, style: "card" });

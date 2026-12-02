@@ -23,7 +23,7 @@ import { useFocusTrap } from "@/lib/a11y/useFocusTrap";
 import { useEvents, useSettings } from "@/lib/api/hooks";
 import { TnlLogo } from "@/components/site/TnlLogo";
 import { useSmoothScroll } from "@/components/site/SmoothScrollProvider";
-import { getRegistrationState } from "@/components/site/RegistrationForm";
+import { getRegistrationCopy, getRegistrationState } from "@/components/site/RegistrationForm";
 import { parseInstagram } from "@/lib/utils/instagram";
 import { SPRING_MICRO } from "@/lib/motion/presets";
 import type { LabEvent, SiteSettings } from "@/lib/types/types";
@@ -873,6 +873,7 @@ export function MobileRegistrationBar({ announcementOpen = false }: { announceme
         dismissed ||
         announcementOpen ||
         location.pathname === "/open-house" ||
+        location.pathname.startsWith("/activity/events/") ||
         location.pathname.startsWith("/admin")
     ) {
         return null;
@@ -908,7 +909,9 @@ export function MobileRegistrationBar({ announcementOpen = false }: { announceme
                 <div className="flex flex-col min-w-0 pr-1">
                     <span className="tnl-eyebrow text-xs text-[var(--tnl-inverse-muted)] flex items-center gap-1.5 font-bold">
                         <span className="h-2 w-2 rounded-full bg-[var(--gsm-emerald)] animate-pulse" aria-hidden="true" />
-                        {t("reg_open")}
+                        {getRegistrationState(activeEvent).waitlist
+                            ? (locale === "id" ? "Daftar tunggu terbuka" : "Waitlist open")
+                            : t("reg_open")}
                     </span>
                     <p className="truncate text-xs font-semibold text-[var(--tnl-inverse-foreground)] mt-0.5">
                         {eventTitle}
@@ -924,7 +927,7 @@ export function MobileRegistrationBar({ announcementOpen = false }: { announceme
                         }}
                         data-testid="mobile-reg-cta-button"
                     >
-                        {t("register_now")} →
+                        {getRegistrationCopy(activeEvent, locale).label} →
                     </Link>
                     <button
                         type="button"

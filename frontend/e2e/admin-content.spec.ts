@@ -2,6 +2,82 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 for (const locale of ["en", "id"] as const) {
+    test(`CMS event duplicate becomes an independent published page (${locale})`, async ({ context, page, baseURL }, testInfo) => {
+        await context.route(/^https?:\/\//, route =>
+            new URL(route.request().url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort(),
+        );
+        await page.addInitScript(value => localStorage.setItem("tnl-locale", value), locale);
+        await page.route("**/api/auth/me", route => route.fulfill({ json: {
+            id: "cms-fixture-editor", name: "CMS browser fixture", email: "cms@example.test", role: "editor", divisions: [],
+        } }));
+        const source = {
+            id: "source-event", slug: "unpublished-source-slug", has_draft: true, title: "CMS Workshop", status: "published", live_status: "published",
+            type: "training", description: "A CMS-managed workshop.", capacity: 10,
+            start_date: "2026-12-02", end_date: "2026-12-05", registration_deadline: "2026-12-06",
+            registration_state: "open", event_status: "ongoing", server_today: "2026-12-02", reg_status: "open",
+            form_fields: [{ label: "Full name", type: "text", required: true, options: [] }],
+        };
+        let duplicate: Record<string, unknown> | undefined;
+        let duplicateRequests = 0;
+        const saves: Record<string, unknown>[] = [];
+        await page.route("**/api/admin/content/events**", async route => {
+            const request = route.request();
+            const pathname = new URL(request.url()).pathname;
+            if (request.method() === "POST" && pathname.endsWith("/source-event/duplicate")) {
+                duplicateRequests++;
+                duplicate = { ...source, id: "copy-event", slug: "cms-workshop-copy", title: "CMS Workshop (copy)", status: "draft", live_status: "draft", has_draft: false };
+                return route.fulfill({ json: duplicate });
+            }
+            if (pathname.endsWith("/copy-event") && duplicate) {
+                if (request.method() === "PATCH") {
+                    const payload = request.postDataJSON();
+                    saves.push(payload);
+                    Object.assign(duplicate, payload, { status: payload.save_as_draft ? "draft" : payload.status, has_draft: false });
+                    duplicate.live_status = duplicate.status;
+                    delete duplicate.save_as_draft;
+                }
+                return route.fulfill({ json: duplicate });
+            }
+            return route.fulfill({ json: { items: duplicate ? [source, duplicate] : [source], total: duplicate ? 2 : 1 } });
+        });
+        await page.route("**/api/public/events", route => route.fulfill({ json: duplicate?.status === "published" ? [source, duplicate] : [source] }));
+        await page.route("**/api/public/events/cms-workshop-copy", route => route.fulfill({
+            status: duplicate?.status === "published" ? 200 : 404,
+            json: duplicate?.status === "published" ? duplicate : { detail: "Event not found." },
+        }));
+
+        await page.goto("admin/content/events");
+        await page.getByTestId("content-actions-source-event").click();
+        await expect(page.getByTestId("content-public-event-source-event")).toHaveAttribute("href", "/activity/events/source-event");
+        const action = page.getByTestId("content-duplicate-source-event");
+        await action.focus();
+        await page.keyboard.press("Enter");
+        await expect(page).toHaveURL(/\/admin\/content\/events\/copy-event$/);
+        await expect(page.getByTestId("content-editor-status")).toHaveText(locale === "id" ? "Draf" : "Draft");
+        await expect(page.getByTestId("content-field-title")).toHaveValue("CMS Workshop (copy)");
+        await page.getByTestId("content-field-title").fill("Independent CMS Workshop");
+        await page.getByTestId("content-save-button").click();
+        await expect(page.getByTestId("content-save-status")).toHaveText(locale === "id" ? "Konten saat ini tersimpan di server." : "Current content is saved on the server.");
+        await page.getByTestId("content-field-status").selectOption("published");
+        await page.getByTestId("content-save-button").click();
+        await expect(page.getByTestId("content-editor-status")).toHaveText(locale === "id" ? "Diterbitkan" : "Published");
+        expect(duplicateRequests).toBe(1);
+        expect(saves[0]).toMatchObject({ title: "Independent CMS Workshop", status: "draft" });
+        expect(saves[1]).toMatchObject({ title: "Independent CMS Workshop", status: "published" });
+        await page.getByTestId("content-editor-more-actions").click();
+        await expect(page.getByTestId("content-editor-public-event")).toHaveAttribute("href", "/activity/events/cms-workshop-copy");
+        expect(source.title).toBe("CMS Workshop");
+        await page.goto("activity/events/cms-workshop-copy");
+        await expect(page.getByRole("heading", { level: 1, name: "Independent CMS Workshop" })).toBeVisible();
+        await expect(page.getByTestId("registration-form")).toBeVisible();
+        await expect(page.getByLabel(/Full name/)).toBeVisible();
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+        await page.screenshot({ path: testInfo.outputPath("cms-duplicated-event-page.png"), fullPage: true });
+    });
+}
+
+for (const locale of ["en", "id"] as const) {
     test(`CMS content filters, saved drafts and pagination (${locale})`, async ({ context, page, baseURL, colorScheme }, testInfo) => {
         const copy = locale === "en"
             ? { all: "All", draft: "Draft", published: "Published", saved: "Draft saved", of: "of" }

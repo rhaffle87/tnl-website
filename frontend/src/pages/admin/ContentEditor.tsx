@@ -842,6 +842,12 @@ export default function ContentEditor() {
                             label={t("adminMoreActions")}
                             testId="content-editor-more-actions"
                             items={[
+                                ...(resource === "events" && publishedNow && row ? [{
+                                    id: "public-event",
+                                    label: t("adminContentViewEventPage"),
+                                    href: `/activity/events/${encodeURIComponent(String(row.has_draft ? row.id : row.slug || row.id))}`,
+                                    testId: "content-editor-public-event",
+                                }] : []),
                                 {
                                     id: "cancel",
                                     label: t("adminCancel"),

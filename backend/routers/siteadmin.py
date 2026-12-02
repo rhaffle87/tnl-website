@@ -502,11 +502,9 @@ async def dashboard():
     from lib.dates import today_iso
     today = today_iso()
     open_events = 0
-    from lib.registration_dates import registration_close_date
+    from lib.registration_dates import event_registration_availability
     for ev in await db.events.find({"status": "published"}).to_list(200):
-        close = registration_close_date(ev)
-        open_d = ev.get("reg_open_date")
-        if open_d and open_d <= today and (not close or close >= today):
+        if event_registration_availability(ev, today=today)["waitlist_open"]:
             open_events += 1
     needs_review = 0
     for coll in REVIEW_RESOURCES:

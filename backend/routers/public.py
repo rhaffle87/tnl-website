@@ -22,7 +22,7 @@ from lib.db import db
 from lib.dates import today_iso
 from lib.registration_forms import field_key, validate_registration_form
 from lib.registration_integrity import normalize_email, normalize_nim
-from lib.registration_dates import registration_close_date
+from lib.registration_dates import event_registration_availability
 from lib.registration_workflow import event_ledger, change_registration, queue_registration_notifications, OCCUPIED
 from lib.publishing import public_content_projection, public_page_projection
 from lib.privacy import registration_data_is_servable
@@ -48,63 +48,7 @@ async def check_maintenance(request: Request) -> None:
 
 
 def _compute_event_availability(ev: dict, registered_count: int, today: str | None = None) -> dict:
-    if today is None:
-        today = today_iso()
-
-    cap = int(ev.get("capacity") or 0)
-    is_full = bool(cap > 0 and registered_count >= cap)
-    spots_left = max(0, cap - registered_count) if cap > 0 else None
-
-    # Dates
-    open_d = (ev.get("reg_open_date") or "").strip()
-    close_d = registration_close_date(ev)
-    end_d = (ev.get("end_date") or ev.get("start_date") or "").strip()
-
-    is_past = bool(end_d and today > end_d)
-    is_deadline_passed = bool(close_d and today > close_d)
-    is_upcoming = bool(open_d and today < open_d)
-    manual_closed = ev.get("registration_open") is False
-
-    # Detailed reason
-    if manual_closed:
-        closed_reason = "closed"
-    elif is_past:
-        closed_reason = "past"
-    elif is_upcoming:
-        closed_reason = "upcoming"
-    elif is_full:
-        closed_reason = "full"
-    elif is_deadline_passed:
-        closed_reason = "deadline"
-    else:
-        closed_reason = None
-
-    registration_closed = bool(closed_reason in ("closed", "past", "upcoming", "full", "deadline"))
-
-    if is_past:
-        reg_status = "past"
-    elif manual_closed or is_deadline_passed:
-        reg_status = "closed"
-    elif is_upcoming:
-        reg_status = "upcoming"
-    elif is_full:
-        reg_status = "full"
-    elif open_d and today >= open_d:
-        reg_status = "open"
-    else:
-        reg_status = "open"
-
-    return {
-        "reg_status": reg_status,
-        "is_full": is_full,
-        "is_deadline_passed": is_deadline_passed,
-        "registration_closed": registration_closed,
-        "closed_reason": closed_reason,
-        "registered_count": registered_count,
-        "seats_left": spots_left,
-        "spots_left": spots_left,
-        "waitlist_open": not (manual_closed or is_past or is_upcoming or is_deadline_passed),
-    }
+    return event_registration_availability(ev, registered_count, today if today is not None else today_iso())
 
 
 def event_reg_status(ev: dict, today: str) -> dict:
@@ -123,6 +67,8 @@ async def with_seats(evs: list[dict], today: str) -> list[dict]:
 # ---------------------------------------------------------------- reads
 @router.get("/public/settings", dependencies=[Depends(check_maintenance)])
 async def public_settings(response: Response):
+    today = today_iso()
+
     async def _load():
         s = await get_settings()
         published_theme = (s.get("theme") or {}).get("published") or s.get("theme_tokens") or ThemeTokens().model_dump()
@@ -136,9 +82,9 @@ async def public_settings(response: Response):
         out = {key: s.get(key) for key in public_fields}
         out["theme_tokens"] = published_theme
         out["theme_published"] = True
-        out["server_today"] = today_iso()
+        out["server_today"] = today
         return jsonable(out)
-    data, hit = await cached_public_json("settings", {"route": "settings"}, _load)
+    data, hit = await cached_public_json("settings", {"route": "settings", "today": today}, _load)
     response.headers["X-Cache"] = "HIT" if hit else "MISS"
     return data
 
@@ -247,29 +193,32 @@ async def public_post(slug: str, response: Response):
 
 @router.get("/public/events", dependencies=[Depends(check_maintenance)])
 async def public_events(response: Response, type: str | None = None, include_past: bool = True):
+    today = today_iso()
+
     async def _load():
         q: dict = {"status": "published"}
         if type:
             q["type"] = type
         docs = await db.events.find(q, EVENT_PRIVATE_PROJECTION).sort([("start_date", 1)]).to_list(200)
-        today = today_iso()
         if not include_past:
-            docs = [d for d in docs if event_reg_status(d, today)["reg_status"] != "past"]
+            docs = [d for d in docs if event_reg_status(d, today)["event_status"] != "past"]
         return jsonable([public_content_projection(d) for d in await with_seats(docs, today)])
-    data, hit = await cached_public_json("events", {"route": "list", "type": type, "include_past": include_past}, _load, ttl_seconds=15)
+    data, hit = await cached_public_json("events", {"route": "list", "type": type, "include_past": include_past, "today": today}, _load, ttl_seconds=15)
     response.headers["X-Cache"] = "HIT" if hit else "MISS"
     return data
 
 
 @router.get("/public/events/{slug}", dependencies=[Depends(check_maintenance)])
 async def public_event(slug: str, response: Response):
+    today = today_iso()
+
     async def _load():
         ev = await db.events.find_one({"$or": [{"slug": slug}, {"id": slug}], "status": "published"},
                                       EVENT_PRIVATE_PROJECTION)
         if not ev:
             raise HTTPException(status_code=404, detail="Event not found.")
-        return jsonable(public_content_projection((await with_seats([ev], today_iso()))[0]))
-    data, hit = await cached_public_json("events", {"route": "detail", "slug": slug}, _load, ttl_seconds=15)
+        return jsonable(public_content_projection((await with_seats([ev], today))[0]))
+    data, hit = await cached_public_json("events", {"route": "detail", "slug": slug, "today": today}, _load, ttl_seconds=15)
     response.headers["X-Cache"] = "HIT" if hit else "MISS"
     return data
 
