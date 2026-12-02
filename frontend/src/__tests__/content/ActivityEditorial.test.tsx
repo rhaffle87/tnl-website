@@ -31,6 +31,11 @@ describe("Activity editorial collection", () => {
     expect(screen.getByTestId("event-register-button-cms-workshop")).toBeEnabled();
     expect(screen.getByTestId("event-register-button-event-without-slug")).toBeDisabled();
   });
+  it("offers an event portal for every CMS event, including closed events and records without slugs", () => {
+    renderWithProviders(<ActivityPage />, { route: "/activity?tab=events" });
+    expect(screen.getByRole("link", { name: /(?:Event portal|Portal acara).*CMS workshop/ })).toHaveAttribute("href", "/activity/events/cms-workshop");
+    expect(screen.getByRole("link", { name: /(?:Event portal|Portal acara).*CMS no slug/ })).toHaveAttribute("href", "/activity/events/event-without-slug");
+  });
   it("keeps the upper header links as the only activity navigation, with no orphan tab semantics", () => {
     renderWithProviders(<><SiteHeader /><ActivityPage /></>, { route: "/activity?tab=rd&source=header" });
     expect(screen.getByText("CMS notice")).toBeInTheDocument();

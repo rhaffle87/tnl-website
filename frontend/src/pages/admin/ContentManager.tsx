@@ -719,7 +719,7 @@ function ContentList({ resource }: { resource: string }) {
         <div data-testid={`content-manager-${resource}`}>
             <AdminPageHeader
                 title={spec.label}
-                description={spec.help}
+                description={resource === "events" ? t("adminEventPortalAutomatic") : spec.help}
                 actions={
                     <>
                         {resource === "publications" ? (

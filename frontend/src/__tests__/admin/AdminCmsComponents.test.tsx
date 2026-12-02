@@ -293,7 +293,7 @@ describe("Admin CMS Components", () => {
       if (href) {
         expect(link?.tagName).toBe("A");
         expect(link).toHaveAttribute("href", href);
-        expect(link).toHaveTextContent("View event page");
+        expect(link).toHaveTextContent("Event portal");
       } else expect(link).not.toBeInTheDocument();
       expect(screen.getByTestId("content-duplicate-ev-1")).toBeInTheDocument();
     });
@@ -302,16 +302,19 @@ describe("Admin CMS Components", () => {
       { status: "published", slug: "training/live", href: "/activity/events/training%2Flive", locale: "id" },
       { status: "draft", live_status: "published", has_draft: true, slug: "unpublished-slug", href: "/activity/events/ev-1", locale: "en" },
       { status: "draft", href: null, locale: "en" },
-    ] as const)("keeps the editor public link inside More actions for %j", async ({ href, locale, ...fields }) => {
+    ] as const)("keeps the published portal visible while editing and in More actions for %j", async ({ href, locale, ...fields }) => {
       mountActions({ editor: true, locale, row: { id: "ev-1", title: "Training", ...fields } });
       await screen.findByTestId("content-editor-title");
       fireEvent.change(screen.getByTestId("content-field-title"), { target: { value: "Unsaved event title" } });
+      const visiblePortal = screen.queryByTestId("content-event-portal-link");
+      if (href) expect(visiblePortal).toHaveAttribute("href", href);
+      else expect(visiblePortal).not.toBeInTheDocument();
       fireEvent.click(screen.getByTestId("content-editor-more-actions"));
       const link = screen.queryByTestId("content-editor-public-event");
       if (href) {
         expect(link?.tagName).toBe("A");
         expect(link).toHaveAttribute("href", href);
-        expect(link).toHaveTextContent(locale === "id" ? "Lihat halaman acara" : "View event page");
+        expect(link).toHaveTextContent(locale === "id" ? "Portal acara" : "Event portal");
       } else expect(link).not.toBeInTheDocument();
       expect(screen.getByTestId("content-dirty-badge")).toBeInTheDocument();
       expect(api.apiPost).not.toHaveBeenCalled();
@@ -520,6 +523,9 @@ describe("Admin CMS Components", () => {
     expect(screen.getByTestId("content-editor-status")).toHaveTextContent("Not saved");
     expect(screen.getByTestId("content-save-button").parentElement).toHaveClass("flex-wrap");
     expect(screen.getByTestId("content-save-button")).toHaveTextContent("Create as Draft");
+
+    expect(screen.getByTestId("content-event-portal")).toHaveTextContent("automatically");
+    expect(screen.queryByTestId("content-event-portal-link")).not.toBeInTheDocument();
 
     // Publishing the draft must update the action label, not keep a stale promise.
     fireEvent.change(screen.getByTestId("content-field-status"), { target: { value: "published" } });

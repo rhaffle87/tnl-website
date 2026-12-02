@@ -2,6 +2,53 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 for (const locale of ["en", "id"] as const) {
+    test(`CMS new event automatically has its own portal (${locale})`, async ({ context, page, baseURL }, testInfo) => {
+        await context.route(/^https?:\/\//, route => new URL(route.request().url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort());
+        await page.addInitScript(value => localStorage.setItem("tnl-locale", value), locale);
+        await page.route("**/api/auth/me", route => route.fulfill({ json: { id: "creator", role: "editor", divisions: [], active: true } }));
+        let created: Record<string, unknown> | undefined;
+        let createCount = 0;
+        let duplicateCount = 0;
+        await page.route("**/api/admin/content/events**", route => {
+            const request = route.request();
+            const pathname = new URL(request.url()).pathname;
+            if (pathname.endsWith("/duplicate")) { duplicateCount++; return route.fulfill({ status: 500 }); }
+            if (request.method() === "POST" && pathname.endsWith("/events")) {
+                createCount++;
+                created = { ...request.postDataJSON(), id: "new-pkm", slug: "tnl-pkm-2027", live_status: "published", has_draft: false, registration_state: "open", event_status: "upcoming" };
+                return route.fulfill({ status: 201, json: created });
+            }
+            if (pathname.endsWith("/new-pkm") && created) return route.fulfill({ json: created });
+            return route.fulfill({ json: { items: created ? [created] : [], total: created ? 1 : 0 } });
+        });
+        await page.route("**/api/public/events", route => route.fulfill({ json: created?.status === "published" ? [created] : [] }));
+        await page.route("**/api/public/events/tnl-pkm-2027", route => route.fulfill({ status: created?.status === "published" ? 200 : 404, json: created || {} }));
+        await page.goto("admin/content/events/new");
+        await expect(page.getByTestId("content-event-portal")).toBeVisible();
+        await expect(page.getByTestId("content-event-portal-link")).toHaveCount(0);
+        await page.getByTestId("content-field-title").fill("TNL PKM PROJECT 2027");
+        await page.getByTestId("content-field-status").selectOption("published");
+        await page.getByTestId("content-save-button").click();
+        await expect(page).toHaveURL(/\/admin\/content\/events\/new-pkm$/);
+        const portalLink = page.getByTestId("content-event-portal-link");
+        await expect(portalLink).toHaveAttribute("href", "/activity/events/tnl-pkm-2027");
+        await portalLink.click();
+        await expect(page.getByTestId("event-portal")).toBeVisible();
+        await expect(page.getByRole("heading", { level: 1, name: "TNL PKM PROJECT 2027" })).toBeVisible();
+        await expect(page.getByTestId("registration-form-unavailable")).toBeVisible();
+        await page.goto("activity?tab=events");
+        const publicPortal = page.getByTestId("event-portal-link-tnl-pkm-2027");
+        await expect(publicPortal).toHaveAttribute("href", "/activity/events/tnl-pkm-2027");
+        await publicPortal.click();
+        await expect(page.getByTestId("event-portal")).toBeVisible();
+        expect(createCount).toBe(1);
+        expect(duplicateCount).toBe(0);
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+        await page.screenshot({ path: testInfo.outputPath("new-event-automatic-portal.png"), fullPage: true });
+    });
+}
+
+for (const locale of ["en", "id"] as const) {
     test(`CMS event duplicate becomes an independent published page (${locale})`, async ({ context, page, baseURL }, testInfo) => {
         await context.route(/^https?:\/\//, route =>
             new URL(route.request().url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort(),

@@ -954,6 +954,17 @@ export default function ContentEditor() {
                 </div>
             ) : null}
 
+            {resource === "events" ? (
+                <aside className="mb-4 rounded-lg border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-4 text-sm" data-testid="content-event-portal">
+                    <p className="text-[var(--tnl-body)]">{t("adminEventPortalAutomatic")}</p>
+                    {publishedNow && row ? (
+                        <Link to={`/activity/events/${encodeURIComponent(String(row.has_draft ? row.id : row.slug || row.id))}`} className="mt-2 inline-flex min-h-11 items-center font-semibold text-[var(--tnl-link)] underline underline-offset-4" data-testid="content-event-portal-link">
+                            {t("adminContentViewEventPage")}
+                        </Link>
+                    ) : <p className="mt-2 text-[var(--tnl-body)]">{t("adminEventPortalDraft")}</p>}
+                </aside>
+            ) : null}
+
             <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-4 items-start">
                 {/* Left: grouped content cards */}
                 <div className="space-y-4">

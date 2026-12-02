@@ -67,7 +67,6 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
     const registration = getRegistrationState(event);
     const isClosed = registration.closed;
     const canRegister = !isClosed;
-    const isOpenHouse = !detail && event.slug === "open-house-tnl";
 
     const eventImages: CarouselImage[] = useMemo(() => {
         const list: CarouselImage[] = [];
@@ -191,12 +190,10 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
                     </dl>
 
                     <div className="event-actions">
-                        {!detail ? <Link to={`/activity/events/${encodeURIComponent(eventKey)}`} className="activity-detail-link" data-testid={`event-detail-link-${eventKey}`}>
-                            {locale === "id" ? "Detail acara" : "Event details"}<span className="sr-only">: {pick(locale, event.title, event.title_id)}</span><span aria-hidden="true">→</span>
-                        </Link> : null}
-                        {isOpenHouse ? (
-                            <Link to="/open-house" className="tnl-btn tnl-btn-tan inline-flex items-center gap-2" data-testid="open-house-portal-btn">
-                                <span>{locale === "id" ? "Portal Open House" : "Open House Portal"}</span>
+                        {!detail ? (
+                            <Link to={`/activity/events/${encodeURIComponent(eventKey)}`} className="tnl-btn tnl-btn-tan inline-flex min-h-11 items-center gap-2" data-testid={`event-portal-link-${eventKey}`}>
+                                <span>{locale === "id" ? "Portal acara" : "Event portal"}</span>
+                                <span className="sr-only">: {pick(locale, event.title, event.title_id)}</span>
                                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
                             </Link>
                         ) : null}
@@ -204,7 +201,7 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
                             <a href="#form-section" className="tnl-btn tnl-btn-primary w-full sm:w-auto" data-testid={`event-register-button-${eventKey}`}>
                                 {registerBtnLabel}
                             </a>
-                        ) : !isOpenHouse ? (
+                        ) : (
                             <button
                                 type="button"
                                 onClick={() => setRegisterOpen(true)}
@@ -214,7 +211,7 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
                             >
                                 {registerBtnLabel}
                             </button>
-                        ) : null}
+                        )}
                         {note && !canRegister ? <p className="event-registration-note" data-testid={`event-reg-note-${eventKey}`}>{note}</p> : null}
                     </div>
 
