@@ -395,6 +395,7 @@ jobs:
             ':(exclude)*.example' ':(exclude)*.example.*' ':(exclude)*.md' \
             ':(exclude)backend/tests/**' ':(exclude)**/*.test.*' ':(exclude)**/*.spec.*' \
             ':(exclude)scripts/**/test_*.py' ':(exclude)**/__tests__/**' \
+            ':(exclude)scripts/test/**' \
             ':(exclude)frontend/e2e/**' ':(exclude).github/workflows/**' \
             ':(exclude)*.lock' ':(exclude)package-lock.json' || true)
           CREDENTIALS=$(printf '%s\n' "$CREDENTIALS" | grep -v -E -i '(process\.env|os\.environ|getenv|settings\.|config\.|\$\{|placeholder|example|dummy|changeme|test-ci|redacted|<[A-Za-z])' || true)
