@@ -41,3 +41,25 @@ Backup: `tnl-backup-20261202-090546.archive`, 961.75 KB, SHA256
 `002415ab7fd679f1952ef220b995d3474ab5d1c323910ee1801cd79f4110d1fb`.
 Rollback snapshots: CT 103 `/opt/tnl/.deploy-rollback/20261202-090544`;
 CT 102 `/etc/nginx/.deploy-rollback/20261202-090544`. Earlier snapshots retained.
+
+## New event portal creation flow - 2 December 2026
+
+Application commit: `992bf7b2b87017ec12cd6e40e82e2b2690eac051`.
+Every published CMS event now exposes the same Event portal action in the event list and editor.
+Remove the Open House-only portal action and explain automatic portal availability in CMS Events.
+New events use the shared portal immediately after publication; duplication is optional.
+Published events with working drafts keep stable live links when the draft slug changes.
+
+Verification: 126 focused tests and all 32 isolated browser tests passed, including fresh event
+creation, publication and navigation from both CMS and the public list, with zero duplicate calls.
+The browser matrix covers desktop/mobile, light/dark and EN/ID. Lint, typecheck, production build
+and diff checks passed. This release did not rerun or claim a clean full frontend suite.
+All 51 public artifact hashes matched the release manifest. Production navigation to TNL PKM
+at `/activity/events/item` passed four browser profiles with its inline registration form,
+zero JavaScript errors and zero application data writes. Infrastructure health checks passed;
+backend error journal empty and production environment unchanged. Frontend-only deployment.
+
+Fresh backup: `tnl-backup-20261202-095949.archive`, 965.1 KB, SHA256
+`01d2832542ac11201c610755923edc5deba413b3d9f262509c679b39a673b35e`.
+Rollback snapshots: CT 103 `/opt/tnl/.deploy-rollback/20261202-095947`;
+CT 102 `/etc/nginx/.deploy-rollback/20261202-095947`. Earlier snapshots retained.
