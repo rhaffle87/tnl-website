@@ -1,0 +1,1774 @@
+{
+  "date": "2026-12-02",
+  "baseline_repository_commit": "a781105",
+  "baseline_production_application_commit": "fa9bdb1d0cca83632f5b96e834556ce170d5143c",
+  "scope_note": "630 tracked baseline files plus separately reviewed new audit/hardening files; no claim of manual review or fact verification of every line",
+  "inventory": {
+    "files": 630,
+    "categories": {
+      "documentation": 240,
+      "asset-or-config": 43,
+      "operations": 45,
+      "application": 179,
+      "dependency-lock": 7,
+      "test": 116
+    },
+    "bytes": 9175792,
+    "non_utf8_text": [
+      "docs/cms-admin-design-research.md"
+    ],
+    "parse_errors": [],
+    "duplicate_groups": [
+      [
+        ".agents/skills/modern-web-guidance/guides/built-in-ai/language-model.md",
+        ".agents/skills/modern-web-guidance/guides/built-in-ai/prompt-api.md"
+      ],
+      [
+        "assets-raw/tnl-logo-source.png",
+        "frontend/public/assets/brand/tnl-logo-white.png"
+      ],
+      [
+        "backend/assets/brand/tnl-logo-badge.png",
+        "frontend/public/assets/brand/tnl-logo-badge.png"
+      ],
+      [
+        "backend/lib/__init__.py",
+        "backend/models/__init__.py",
+        "backend/routers/__init__.py",
+        "backend/tests/__init__.py"
+      ],
+      [
+        "backend/media/placeholders/avatar.svg",
+        "frontend/public/icons.svg"
+      ],
+      [
+        "frontend/src/__tests__/admin/test-utils.tsx",
+        "frontend/src/__tests__/auth/test-utils.tsx",
+        "frontend/src/__tests__/components/test-utils.tsx",
+        "frontend/src/__tests__/content/test-utils.tsx",
+        "frontend/src/__tests__/e2e/test-utils.tsx",
+        "frontend/src/__tests__/pages/test-utils.tsx"
+      ]
+    ],
+    "largest_sources": [
+      {
+        "path": "backend/seed.py",
+        "lines": 1746
+      },
+      {
+        "path": "frontend/src/pages/admin/ContentEditor.tsx",
+        "lines": 1233
+      },
+      {
+        "path": "frontend/src/pages/LegalPages.tsx",
+        "lines": 1144
+      },
+      {
+        "path": "frontend/src/pages/ActivityPage.tsx",
+        "lines": 1034
+      },
+      {
+        "path": "frontend/src/pages/admin/ContentManager.tsx",
+        "lines": 983
+      },
+      {
+        "path": "frontend/src/components/admin/media/MediaPickerModal.tsx",
+        "lines": 952
+      },
+      {
+        "path": "frontend/src/components/site/Chrome.tsx",
+        "lines": 945
+      },
+      {
+        "path": "frontend/src/index.css",
+        "lines": 912
+      },
+      {
+        "path": "frontend/src/components/site/MemberSections.tsx",
+        "lines": 828
+      },
+      {
+        "path": "frontend/src/pages/ContactPage.tsx",
+        "lines": 817
+      },
+      {
+        "path": "backend/routers/content.py",
+        "lines": 763
+      },
+      {
+        "path": "frontend/src/components/site/signal-chrome.css",
+        "lines": 739
+      },
+      {
+        "path": "backend/routers/public.py",
+        "lines": 709
+      },
+      {
+        "path": "frontend/src/lib/types/types.ts",
+        "lines": 706
+      },
+      {
+        "path": "frontend/src/lib/i18n/admin-screens-strings.ts",
+        "lines": 634
+      },
+      {
+        "path": "frontend/src/pages/admin/screens/RegistrarPage.tsx",
+        "lines": 625
+      },
+      {
+        "path": "scripts/test/verify_mongo_workflows.py",
+        "lines": 623
+      },
+      {
+        "path": "frontend/src/components/admin/repeaters/FormFieldsBuilder.tsx",
+        "lines": 597
+      },
+      {
+        "path": "frontend/src/pages/admin/PagesList.tsx",
+        "lines": 588
+      },
+      {
+        "path": "frontend/src/pages/admin/AdminDashboard.tsx",
+        "lines": 569
+      }
+    ]
+  },
+  "github": {
+    "public": true,
+    "main_protected": false,
+    "rulesets": [],
+    "default_branch_sha": "b9c62dde0c1d3952c20f7a8317872508f5bd6abb",
+    "baseline_feature_check_runs": 0,
+    "dependabot_alerts_enabled": false,
+    "dependabot_security_updates_enabled": false,
+    "secret_scanning_enabled": true,
+    "secret_scanning_push_protection_enabled": true
+  },
+  "live_http_and_backup": {
+    "at": "2026-12-02T04:38:23.671679+00:00",
+    "http": [
+      {
+        "path": "/",
+        "status": 200,
+        "elapsed_ms": 2159,
+        "decoded_bytes": 6905,
+        "headers": {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "no-cache, no-store, must-revalidate",
+          "content-encoding": "br",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://static.cloudflareinsights.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://labtnl.site https://accounts.google.com https://cloudflareinsights.com https://challenges.cloudflare.com; frame-src 'self' https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';",
+          "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+          "x-frame-options": "SAMEORIGIN",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "permissions-policy": "geolocation=(), microphone=(), camera=()",
+          "vary": "Origin, accept-encoding"
+        }
+      },
+      {
+        "path": "/activity/events/item",
+        "status": 200,
+        "elapsed_ms": 238,
+        "decoded_bytes": 7723,
+        "headers": {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "no-cache, no-store, must-revalidate",
+          "content-encoding": "br",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://static.cloudflareinsights.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://labtnl.site https://accounts.google.com https://cloudflareinsights.com https://challenges.cloudflare.com; frame-src 'self' https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';",
+          "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+          "x-frame-options": "SAMEORIGIN",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "permissions-policy": "geolocation=(), microphone=(), camera=()",
+          "vary": "Origin, accept-encoding"
+        }
+      },
+      {
+        "path": "/privacy",
+        "status": 200,
+        "elapsed_ms": 98,
+        "decoded_bytes": 6864,
+        "headers": {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "no-cache, no-store, must-revalidate",
+          "content-encoding": "br",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://static.cloudflareinsights.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://labtnl.site https://accounts.google.com https://cloudflareinsights.com https://challenges.cloudflare.com; frame-src 'self' https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';",
+          "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+          "x-frame-options": "SAMEORIGIN",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "permissions-policy": "geolocation=(), microphone=(), camera=()",
+          "vary": "Origin, accept-encoding"
+        }
+      },
+      {
+        "path": "/admin/login",
+        "status": 200,
+        "elapsed_ms": 81,
+        "decoded_bytes": 6464,
+        "headers": {
+          "content-type": "text/html",
+          "cache-control": "no-cache, no-store, must-revalidate",
+          "content-encoding": "br",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://static.cloudflareinsights.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://labtnl.site https://accounts.google.com https://cloudflareinsights.com https://challenges.cloudflare.com; frame-src 'self' https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';",
+          "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+          "x-frame-options": "SAMEORIGIN",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "permissions-policy": "geolocation=(), microphone=(), camera=()",
+          "vary": "accept-encoding"
+        }
+      },
+      {
+        "path": "/robots.txt",
+        "status": 200,
+        "elapsed_ms": 129,
+        "decoded_bytes": 102,
+        "headers": {
+          "content-type": "text/plain; charset=utf-8",
+          "cache-control": "max-age=14400",
+          "content-encoding": "br",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://static.cloudflareinsights.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://labtnl.site https://accounts.google.com https://cloudflareinsights.com https://challenges.cloudflare.com; frame-src 'self' https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';",
+          "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+          "x-frame-options": "SAMEORIGIN",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "permissions-policy": "geolocation=(), microphone=(), camera=()",
+          "vary": "Origin"
+        }
+      },
+      {
+        "path": "/sitemap.xml",
+        "status": 200,
+        "elapsed_ms": 128,
+        "decoded_bytes": 928,
+        "headers": {
+          "content-type": "application/xml",
+          "cache-control": "public, max-age=600",
+          "content-encoding": "br",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://static.cloudflareinsights.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://labtnl.site https://accounts.google.com https://cloudflareinsights.com https://challenges.cloudflare.com; frame-src 'self' https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';",
+          "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+          "x-frame-options": "SAMEORIGIN",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "permissions-policy": "geolocation=(), microphone=(), camera=()",
+          "vary": "Origin"
+        }
+      },
+      {
+        "path": "/api/health",
+        "status": 200,
+        "elapsed_ms": 90,
+        "decoded_bytes": 65,
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "content-encoding": "br",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://static.cloudflareinsights.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://labtnl.site https://accounts.google.com https://cloudflareinsights.com https://challenges.cloudflare.com; frame-src 'self' https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';",
+          "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+          "x-frame-options": "SAMEORIGIN",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "permissions-policy": "geolocation=(), microphone=(), camera=()",
+          "vary": "Origin"
+        }
+      },
+      {
+        "path": "/api/public/settings",
+        "status": 200,
+        "elapsed_ms": 77,
+        "decoded_bytes": 2478,
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "content-encoding": "gzip",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://static.cloudflareinsights.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://labtnl.site https://accounts.google.com https://cloudflareinsights.com https://challenges.cloudflare.com; frame-src 'self' https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';",
+          "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+          "x-frame-options": "SAMEORIGIN",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "permissions-policy": "geolocation=(), microphone=(), camera=()",
+          "vary": "Accept-Encoding, Origin"
+        },
+        "private_keys_at_top_level": [],
+        "records": 1
+      },
+      {
+        "path": "/api/public/events",
+        "status": 200,
+        "elapsed_ms": 112,
+        "decoded_bytes": 7219,
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "content-encoding": "gzip",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://static.cloudflareinsights.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://labtnl.site https://accounts.google.com https://cloudflareinsights.com https://challenges.cloudflare.com; frame-src 'self' https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';",
+          "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+          "x-frame-options": "SAMEORIGIN",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "permissions-policy": "geolocation=(), microphone=(), camera=()",
+          "vary": "Accept-Encoding, Origin"
+        },
+        "private_keys_at_top_level": [],
+        "records": 2
+      },
+      {
+        "path": "/api/public/members",
+        "status": 200,
+        "elapsed_ms": 107,
+        "decoded_bytes": 40565,
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "content-encoding": "gzip",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://static.cloudflareinsights.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://labtnl.site https://accounts.google.com https://cloudflareinsights.com https://challenges.cloudflare.com; frame-src 'self' https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';",
+          "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+          "x-frame-options": "SAMEORIGIN",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "permissions-policy": "geolocation=(), microphone=(), camera=()",
+          "vary": "Accept-Encoding, Origin"
+        },
+        "private_keys_at_top_level": [],
+        "records": 39
+      },
+      {
+        "path": "/api/public/stats",
+        "status": 200,
+        "elapsed_ms": 113,
+        "decoded_bytes": 66,
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "content-encoding": "br",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://static.cloudflareinsights.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://labtnl.site https://accounts.google.com https://cloudflareinsights.com https://challenges.cloudflare.com; frame-src 'self' https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';",
+          "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+          "x-frame-options": "SAMEORIGIN",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "permissions-policy": "geolocation=(), microphone=(), camera=()",
+          "vary": "Origin"
+        },
+        "private_keys_at_top_level": [],
+        "records": 1
+      },
+      {
+        "path": "/api/admin/users",
+        "status": 401,
+        "elapsed_ms": 99,
+        "decoded_bytes": 30,
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://static.cloudflareinsights.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://labtnl.site https://accounts.google.com https://cloudflareinsights.com https://challenges.cloudflare.com; frame-src 'self' https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';",
+          "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+          "x-frame-options": "SAMEORIGIN",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "permissions-policy": "geolocation=(), microphone=(), camera=()",
+          "vary": "Origin"
+        }
+      },
+      {
+        "path": "/api/admin/settings",
+        "status": 401,
+        "elapsed_ms": 83,
+        "decoded_bytes": 30,
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://static.cloudflareinsights.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://labtnl.site https://accounts.google.com https://cloudflareinsights.com https://challenges.cloudflare.com; frame-src 'self' https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';",
+          "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+          "x-frame-options": "SAMEORIGIN",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "permissions-policy": "geolocation=(), microphone=(), camera=()",
+          "vary": "Origin"
+        }
+      },
+      {
+        "path": "/api/admin/registrations",
+        "status": 401,
+        "elapsed_ms": 75,
+        "decoded_bytes": 30,
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://static.cloudflareinsights.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://labtnl.site https://accounts.google.com https://cloudflareinsights.com https://challenges.cloudflare.com; frame-src 'self' https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';",
+          "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+          "x-frame-options": "SAMEORIGIN",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "permissions-policy": "geolocation=(), microphone=(), camera=()",
+          "vary": "Origin"
+        }
+      },
+      {
+        "path": "/api/auth/me",
+        "status": 401,
+        "elapsed_ms": 71,
+        "decoded_bytes": 27,
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://static.cloudflareinsights.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://labtnl.site https://accounts.google.com https://cloudflareinsights.com https://challenges.cloudflare.com; frame-src 'self' https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';",
+          "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+          "x-frame-options": "SAMEORIGIN",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "permissions-policy": "geolocation=(), microphone=(), camera=()",
+          "vary": "Origin"
+        }
+      },
+      {
+        "path": "/api/media-files/uploads/audit-nonexistent-file.pdf",
+        "status": 404,
+        "elapsed_ms": 122,
+        "decoded_bytes": 28,
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://static.cloudflareinsights.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://labtnl.site https://accounts.google.com https://cloudflareinsights.com https://challenges.cloudflare.com; frame-src 'self' https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';",
+          "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+          "x-frame-options": "SAMEORIGIN",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "permissions-policy": "geolocation=(), microphone=(), camera=()",
+          "vary": "Origin"
+        }
+      },
+      {
+        "path": "/.env",
+        "status": 200,
+        "elapsed_ms": 149,
+        "decoded_bytes": 6969,
+        "headers": {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "no-cache, no-store, must-revalidate",
+          "content-encoding": "br",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://static.cloudflareinsights.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://labtnl.site https://accounts.google.com https://cloudflareinsights.com https://challenges.cloudflare.com; frame-src 'self' https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';",
+          "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+          "x-frame-options": "SAMEORIGIN",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "permissions-policy": "geolocation=(), microphone=(), camera=()",
+          "vary": "Origin, accept-encoding"
+        }
+      },
+      {
+        "path": "/.git/config",
+        "status": 200,
+        "elapsed_ms": 89,
+        "decoded_bytes": 6983,
+        "headers": {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "no-cache, no-store, must-revalidate",
+          "content-encoding": "br",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://static.cloudflareinsights.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://labtnl.site https://accounts.google.com https://cloudflareinsights.com https://challenges.cloudflare.com; frame-src 'self' https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';",
+          "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+          "x-frame-options": "SAMEORIGIN",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "permissions-policy": "geolocation=(), microphone=(), camera=()",
+          "vary": "Origin, accept-encoding"
+        }
+      },
+      {
+        "path": "/assets/events/portal-network.svg",
+        "status": 200,
+        "elapsed_ms": 77,
+        "decoded_bytes": 2010,
+        "headers": {
+          "content-type": "image/svg+xml",
+          "cache-control": "public, max-age=31536000, immutable",
+          "content-encoding": "gzip",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://static.cloudflareinsights.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://labtnl.site https://accounts.google.com https://cloudflareinsights.com https://challenges.cloudflare.com; frame-src 'self' https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';",
+          "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+          "x-frame-options": "SAMEORIGIN",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "permissions-policy": "geolocation=(), microphone=(), camera=()",
+          "vary": "Accept-Encoding"
+        }
+      },
+      {
+        "path": "/sw.js",
+        "status": 200,
+        "elapsed_ms": 174,
+        "decoded_bytes": 16529,
+        "headers": {
+          "content-type": "application/javascript",
+          "cache-control": "no-cache, no-store, must-revalidate",
+          "content-encoding": "gzip",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://static.cloudflareinsights.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://labtnl.site https://accounts.google.com https://cloudflareinsights.com https://challenges.cloudflare.com; frame-src 'self' https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';",
+          "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+          "x-frame-options": "SAMEORIGIN",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "permissions-policy": "geolocation=(), microphone=(), camera=()",
+          "vary": "Accept-Encoding"
+        }
+      }
+    ],
+    "operations": {
+      "db": {
+        "backup_size": "116759",
+        "backup_mtime": "1795841215",
+        "service": "Result=exit-code\nExecMainStatus=1",
+        "timer": "active",
+        "log_signals": {
+          "authorization_failure": true,
+          "connection_failure": false,
+          "success_marker": true
+        }
+      },
+      "media": {
+        "backup_size": "69302278",
+        "backup_mtime": "1796153429",
+        "service": "Result=success\nExecMainStatus=0",
+        "timer": "active",
+        "log_signals": {
+          "authorization_failure": false,
+          "connection_failure": false,
+          "success_marker": true
+        }
+      }
+    }
+  },
+  "runtime_boolean_checks": {
+    "cookie_secure": true,
+    "smtp_configured": false,
+    "captcha_configured": false,
+    "workflow_worker_enabled": true,
+    "active_staff_count": 1,
+    "active_staff_with_totp": 0
+  },
+  "backup_alert": {
+    "name": "MongodbBackupStale",
+    "state": "firing",
+    "active_at": "2026-11-29T08:46:59.000821588Z",
+    "alert_delivery_status": "not-verified-endpoint-unavailable"
+  },
+  "browser_live_samples": {
+    "at": "2026-12-02T04:40:50.436Z",
+    "origin": "https://labtnl.site",
+    "results": [
+      {
+        "profile": "desktop-en-light",
+        "route": "/",
+        "status": 200,
+        "jsErrors": 0,
+        "titlePresent": true,
+        "h1Count": 1,
+        "canonicalCount": 1,
+        "overflowPx": 0,
+        "ttfbMs": 3012,
+        "domCompleteMs": 3997,
+        "lcpMs": 6008,
+        "sameOriginTransferBytes": 680784,
+        "jsResources": 13,
+        "imagesMissingAlt": 0,
+        "brokenImages": 0,
+        "violations": [],
+        "layoutShiftSum": 0.9862438271604939
+      },
+      {
+        "profile": "desktop-en-light",
+        "route": "/member",
+        "status": 200,
+        "jsErrors": 0,
+        "titlePresent": true,
+        "h1Count": 1,
+        "canonicalCount": 1,
+        "overflowPx": 0,
+        "ttfbMs": 90,
+        "domCompleteMs": 532,
+        "lcpMs": 1480,
+        "sameOriginTransferBytes": 1345384,
+        "jsResources": 14,
+        "imagesMissingAlt": 0,
+        "brokenImages": 0,
+        "violations": [],
+        "layoutShiftSum": 1.096543113275222
+      },
+      {
+        "profile": "desktop-en-light",
+        "route": "/activity",
+        "status": 200,
+        "jsErrors": 0,
+        "titlePresent": true,
+        "h1Count": 1,
+        "canonicalCount": 1,
+        "overflowPx": 0,
+        "ttfbMs": 114,
+        "domCompleteMs": 776,
+        "lcpMs": 1808,
+        "sameOriginTransferBytes": 1726878,
+        "jsResources": 14,
+        "imagesMissingAlt": 0,
+        "brokenImages": 0,
+        "violations": [],
+        "layoutShiftSum": 0.010383903195730454
+      },
+      {
+        "profile": "desktop-en-light",
+        "route": "/activity/events/item",
+        "status": 200,
+        "jsErrors": 0,
+        "titlePresent": true,
+        "h1Count": 1,
+        "canonicalCount": 1,
+        "overflowPx": 0,
+        "ttfbMs": 101,
+        "domCompleteMs": 945,
+        "lcpMs": 2824,
+        "sameOriginTransferBytes": 645575,
+        "jsResources": 14,
+        "imagesMissingAlt": 0,
+        "brokenImages": 0,
+        "violations": [],
+        "layoutShiftSum": 1.000932313100137
+      },
+      {
+        "profile": "desktop-en-light",
+        "route": "/news",
+        "status": 200,
+        "jsErrors": 0,
+        "titlePresent": true,
+        "h1Count": 1,
+        "canonicalCount": 1,
+        "overflowPx": 0,
+        "ttfbMs": 102,
+        "domCompleteMs": 661,
+        "lcpMs": 1932,
+        "sameOriginTransferBytes": 500393,
+        "jsResources": 14,
+        "imagesMissingAlt": 0,
+        "brokenImages": 0,
+        "violations": [],
+        "layoutShiftSum": 0.523291505212352
+      },
+      {
+        "profile": "desktop-en-light",
+        "route": "/publications",
+        "status": 200,
+        "jsErrors": 0,
+        "titlePresent": true,
+        "h1Count": 1,
+        "canonicalCount": 1,
+        "overflowPx": 0,
+        "ttfbMs": 103,
+        "domCompleteMs": 761,
+        "lcpMs": 2188,
+        "sameOriginTransferBytes": 505233,
+        "jsResources": 14,
+        "imagesMissingAlt": 0,
+        "brokenImages": 0,
+        "violations": [],
+        "layoutShiftSum": 0.9193545790935249
+      },
+      {
+        "profile": "desktop-en-light",
+        "route": "/contact",
+        "status": 200,
+        "jsErrors": 0,
+        "titlePresent": true,
+        "h1Count": 1,
+        "canonicalCount": 1,
+        "overflowPx": 0,
+        "ttfbMs": 97,
+        "domCompleteMs": 560,
+        "lcpMs": 1656,
+        "sameOriginTransferBytes": 505332,
+        "jsResources": 14,
+        "imagesMissingAlt": 0,
+        "brokenImages": 0,
+        "violations": [],
+        "layoutShiftSum": 0.023316519788786544
+      },
+      {
+        "profile": "desktop-en-light",
+        "route": "/open-house",
+        "status": 200,
+        "jsErrors": 0,
+        "titlePresent": true,
+        "h1Count": 1,
+        "canonicalCount": 1,
+        "overflowPx": 0,
+        "ttfbMs": 128,
+        "domCompleteMs": 849,
+        "lcpMs": 2632,
+        "sameOriginTransferBytes": 1719751,
+        "jsResources": 14,
+        "imagesMissingAlt": 0,
+        "brokenImages": 0,
+        "violations": [],
+        "layoutShiftSum": 0.10668205572266964
+      },
+      {
+        "profile": "desktop-en-light",
+        "route": "/privacy",
+        "status": 200,
+        "jsErrors": 0,
+        "titlePresent": true,
+        "h1Count": 1,
+        "canonicalCount": 1,
+        "overflowPx": 0,
+        "ttfbMs": 111,
+        "domCompleteMs": 826,
+        "lcpMs": 2292,
+        "sameOriginTransferBytes": 517881,
+        "jsResources": 14,
+        "imagesMissingAlt": 0,
+        "brokenImages": 0,
+        "violations": [],
+        "layoutShiftSum": 0.022090219262728805
+      },
+      {
+        "profile": "desktop-en-light",
+        "route": "/terms",
+        "status": 200,
+        "jsErrors": 0,
+        "titlePresent": true,
+        "h1Count": 1,
+        "canonicalCount": 1,
+        "overflowPx": 0,
+        "ttfbMs": 99,
+        "domCompleteMs": 1007,
+        "lcpMs": 3460,
+        "sameOriginTransferBytes": 517911,
+        "jsResources": 14,
+        "imagesMissingAlt": 0,
+        "brokenImages": 0,
+        "violations": [],
+        "layoutShiftSum": 0.020178237818755895
+      },
+      {
+        "profile": "desktop-en-light",
+        "route": "/admin/login",
+        "status": 200,
+        "jsErrors": 0,
+        "titlePresent": true,
+        "h1Count": 1,
+        "canonicalCount": 0,
+        "overflowPx": 0,
+        "ttfbMs": 79,
+        "domCompleteMs": 648,
+        "lcpMs": 1232,
+        "sameOriginTransferBytes": 500755,
+        "jsResources": 16,
+        "imagesMissingAlt": 0,
+        "brokenImages": 0,
+        "violations": [],
+        "layoutShiftSum": 5.0739806375385806e-05
+      },
+      {
+        "profile": "desktop-en-light",
+        "blockedWrites": 11,
+        "applicationWritesSent": 0
+      },
+      {
+        "profile": "mobile-id-dark",
+        "route": "/",
+        "status": 200,
+        "jsErrors": 0,
+        "titlePresent": true,
+        "h1Count": 1,
+        "canonicalCount": 1,
+        "overflowPx": 0,
+        "ttfbMs": 196,
+        "domCompleteMs": 880,
+        "lcpMs": 3184,
+        "sameOriginTransferBytes": 649678,
+        "jsResources": 13,
+        "imagesMissingAlt": 0,
+        "brokenImages": 0,
+        "violations": [],
+        "layoutShiftSum": 0.7412445560303894
+      },
+      {
+        "profile": "mobile-id-dark",
+        "route": "/member",
+        "status": 200,
+        "jsErrors": 0,
+        "titlePresent": true,
+        "h1Count": 1,
+        "canonicalCount": 1,
+        "overflowPx": 0,
+        "ttfbMs": 80,
+        "domCompleteMs": 660,
+        "lcpMs": 2012,
+        "sameOriginTransferBytes": 712415,
+        "jsResources": 14,
+        "imagesMissingAlt": 0,
+        "brokenImages": 0,
+        "violations": [],
+        "layoutShiftSum": 1.3661788327002216
+      },
+      {
+        "profile": "mobile-id-dark",
+        "route": "/activity",
+        "status": 200,
+        "jsErrors": 0,
+        "titlePresent": true,
+        "h1Count": 1,
+        "canonicalCount": 1,
+        "overflowPx": 0,
+        "ttfbMs": 74,
+        "domCompleteMs": 430,
+        "lcpMs": 1056,
+        "sameOriginTransferBytes": 1725520,
+        "jsResources": 14,
+        "imagesMissingAlt": 0,
+        "brokenImages": 0,
+        "violations": [],
+        "layoutShiftSum": 0.5977370286285217
+      },
+      {
+        "profile": "mobile-id-dark",
+        "route": "/activity/events/item",
+        "status": 200,
+        "jsErrors": 0,
+        "titlePresent": true,
+        "h1Count": 1,
+        "canonicalCount": 1,
+        "overflowPx": 0,
+        "ttfbMs": 95,
+        "domCompleteMs": 782,
+        "lcpMs": 1720,
+        "sameOriginTransferBytes": 644217,
+        "jsResources": 14,
+        "imagesMissingAlt": 0,
+        "brokenImages": 0,
+        "violations": [],
+        "layoutShiftSum": 1.0102591049382716
+      },
+      {
+        "profile": "mobile-id-dark",
+        "route": "/news",
+        "status": 200,
+        "jsErrors": 0,
+        "titlePresent": true,
+        "h1Count": 1,
+        "canonicalCount": 1,
+        "overflowPx": 0,
+        "ttfbMs": 75,
+        "domCompleteMs": 523,
+        "lcpMs": 1124,
+        "sameOriginTransferBytes": 499035,
+        "jsResources": 14,
+        "imagesMissingAlt": 0,
+        "brokenImages": 0,
+        "violations": [],
+        "layoutShiftSum": 0.7659621660335548
+      },
+      {
+        "profile": "mobile-id-dark",
+        "route": "/publications",
+        "status": 200,
+        "jsErrors": 0,
+        "titlePresent": true,
+        "h1Count": 1,
+        "canonicalCount": 1,
+        "overflowPx": 0,
+        "ttfbMs": 77,
+        "domCompleteMs": 434,
+        "lcpMs": 1224,
+        "sameOriginTransferBytes": 503875,
+        "jsResources": 14,
+        "imagesMissingAlt": 0,
+        "brokenImages": 0,
+        "violations": [],
+        "layoutShiftSum": 0.920959069325736
+      },
+      {
+        "profile": "mobile-id-dark",
+        "route": "/contact",
+        "status": 200,
+        "jsErrors": 0,
+        "titlePresent": true,
+        "h1Count": 1,
+        "canonicalCount": 1,
+        "overflowPx": 0,
+        "ttfbMs": 78,
+        "domCompleteMs": 496,
+        "lcpMs": 1340,
+        "sameOriginTransferBytes": 503974,
+        "jsResources": 14,
+        "imagesMissingAlt": 0,
+        "brokenImages": 0,
+        "violations": [],
+        "layoutShiftSum": 0.03987707898069009
+      },
+      {
+        "profile": "mobile-id-dark",
+        "route": "/open-house",
+        "status": 200,
+        "jsErrors": 0,
+        "titlePresent": true,
+        "h1Count": 1,
+        "canonicalCount": 1,
+        "overflowPx": 0,
+        "ttfbMs": 83,
+        "domCompleteMs": 562,
+        "lcpMs": 1312,
+        "sameOriginTransferBytes": 1718393,
+        "jsResources": 14,
+        "imagesMissingAlt": 0,
+        "brokenImages": 0,
+        "violations": [],
+        "layoutShiftSum": 0.12045934591642926
+      },
+      {
+        "profile": "mobile-id-dark",
+        "route": "/privacy",
+        "status": 200,
+        "jsErrors": 0,
+        "titlePresent": true,
+        "h1Count": 1,
+        "canonicalCount": 1,
+        "overflowPx": 0,
+        "ttfbMs": 84,
+        "domCompleteMs": 569,
+        "lcpMs": 1536,
+        "sameOriginTransferBytes": 517881,
+        "jsResources": 14,
+        "imagesMissingAlt": 0,
+        "brokenImages": 0,
+        "violations": [
+          {
+            "id": "scrollable-region-focusable",
+            "impact": "serious",
+            "count": 2,
+            "targets": [
+              [
+                "#sec-2 > .overflow-x-auto.p-0.border"
+              ],
+              [
+                "#sec-4 > .overflow-x-auto.p-0.border"
+              ]
+            ],
+            "help": "https://dequeuniversity.com/rules/axe/4.14/scrollable-region-focusable?application=playwright"
+          }
+        ],
+        "layoutShiftSum": 0.16436879570275403
+      },
+      {
+        "profile": "mobile-id-dark",
+        "route": "/terms",
+        "status": 200,
+        "jsErrors": 0,
+        "titlePresent": true,
+        "h1Count": 1,
+        "canonicalCount": 1,
+        "overflowPx": 0,
+        "ttfbMs": 75,
+        "domCompleteMs": 423,
+        "lcpMs": 1204,
+        "sameOriginTransferBytes": 517911,
+        "jsResources": 14,
+        "imagesMissingAlt": 0,
+        "brokenImages": 0,
+        "violations": [],
+        "layoutShiftSum": 0.14725419594808484
+      },
+      {
+        "profile": "mobile-id-dark",
+        "route": "/admin/login",
+        "status": 200,
+        "jsErrors": 0,
+        "titlePresent": true,
+        "h1Count": 1,
+        "canonicalCount": 0,
+        "overflowPx": 0,
+        "ttfbMs": 85,
+        "domCompleteMs": 636,
+        "lcpMs": 1132,
+        "sameOriginTransferBytes": 499397,
+        "jsResources": 16,
+        "imagesMissingAlt": 0,
+        "brokenImages": 0,
+        "violations": [],
+        "layoutShiftSum": 0
+      },
+      {
+        "profile": "mobile-id-dark",
+        "blockedWrites": 11,
+        "applicationWritesSent": 0
+      }
+    ]
+  },
+  "npm_audit_after": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "dependencies": {
+      "prod": 137,
+      "dev": 685,
+      "optional": 114,
+      "peer": 0,
+      "peerOptional": 0,
+      "total": 833
+    }
+  },
+  "python_audit": {
+    "mode": "pinned requirements --no-deps --disable-pip",
+    "packages": 49,
+    "known_vulnerabilities": 0,
+    "resolver_limitation": "Full Windows resolver rejected a platform-only colorama dependency absent from the Linux production lock"
+  },
+  "sast": {
+    "metrics": {
+      "CONFIDENCE.HIGH": 28,
+      "CONFIDENCE.LOW": 0,
+      "CONFIDENCE.MEDIUM": 28,
+      "CONFIDENCE.UNDEFINED": 0,
+      "SEVERITY.HIGH": 0,
+      "SEVERITY.LOW": 53,
+      "SEVERITY.MEDIUM": 3,
+      "SEVERITY.UNDEFINED": 0,
+      "loc": 10838,
+      "nosec": 0,
+      "skipped_tests": 0
+    },
+    "medium_findings": [
+      {
+        "filename": "backend\\seed.py",
+        "line_number": 1713,
+        "test_id": "B104",
+        "issue_severity": "MEDIUM",
+        "issue_text": "Possible binding to all interfaces."
+      },
+      {
+        "filename": "scripts\\ops\\download_illustrative.py",
+        "line_number": 34,
+        "test_id": "B310",
+        "issue_severity": "MEDIUM",
+        "issue_text": "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected."
+      },
+      {
+        "filename": "scripts\\ops\\migrate-media-to-webp.py",
+        "line_number": 235,
+        "test_id": "B108",
+        "issue_severity": "MEDIUM",
+        "issue_text": "Probable insecure usage of temp file/directory."
+      }
+    ]
+  },
+  "secret_scan": {
+    "scanner_reported_commits": 185,
+    "findings": [
+      {
+        "RuleID": "generic-api-key",
+        "File": ".agents/skills/modern-web-guidance/guides/security/client-side-encryption.md",
+        "StartLine": 187,
+        "Commit": "60e195bbb43551ccf82161504d446c0c5761d849",
+        "triage": "Documentation WebCrypto algorithm identifiers, not a credential; no secret value included"
+      },
+      {
+        "RuleID": "generic-api-key",
+        "File": ".agents/skills/modern-web-guidance/guides/security/client-side-encryption.md",
+        "StartLine": 201,
+        "Commit": "60e195bbb43551ccf82161504d446c0c5761d849",
+        "triage": "Documentation WebCrypto algorithm identifiers, not a credential; no secret value included"
+      }
+    ]
+  },
+  "publication_facts": [
+    {
+      "id": "6bf8f497-4ae5-4ff5-adcd-a7a6ec36c80c",
+      "doi": "",
+      "status": "not-verified",
+      "reason": "missing-or-invalid-doi"
+    },
+    {
+      "id": "a4cba386-0685-4ad0-8af3-577e6714a5fa",
+      "doi": "10.48084/etasr.18616",
+      "status": "metadata-match",
+      "source": "https://api.crossref.org/works/10.48084%2Fetasr.18616",
+      "http_status": 200,
+      "title_similarity": 1.0,
+      "year_matches_source": true,
+      "doi_matches_source": true
+    },
+    {
+      "id": "1fd43608-5bc0-45d5-a0ba-919fdc0e8b40",
+      "doi": "10.1109/isitia71267.2026.11642259",
+      "status": "metadata-match",
+      "source": "https://api.crossref.org/works/10.1109%2Fisitia71267.2026.11642259",
+      "http_status": 200,
+      "title_similarity": 1.0,
+      "year_matches_source": true,
+      "doi_matches_source": true
+    },
+    {
+      "id": "818b9346-93c5-4e0f-9bae-e8c6914827be",
+      "doi": "",
+      "status": "not-verified",
+      "reason": "missing-or-invalid-doi"
+    },
+    {
+      "id": "5a05811c-d725-4b59-814a-b1e89d473193",
+      "doi": "",
+      "status": "not-verified",
+      "reason": "missing-or-invalid-doi"
+    },
+    {
+      "id": "14d42a62-c200-404a-a4dc-f22a9a9f4bcb",
+      "doi": "10.1109/access.2025.3529362",
+      "status": "not-verified",
+      "source": "https://api.crossref.org/works/10.1109%2Faccess.2025.3529362",
+      "http_status": 404,
+      "reason": "primary-source-unavailable",
+      "doi_resolver_followup_status": 404
+    },
+    {
+      "id": "07c6ce07-c3d8-4d88-8ee1-b391a07e9e76",
+      "doi": "",
+      "status": "not-verified",
+      "reason": "missing-or-invalid-doi"
+    },
+    {
+      "id": "f0fba8fd-6dfc-41e6-a1f2-bcc4dcab9c85",
+      "doi": "10.12962/j26139960.v9i2.2416",
+      "status": "review-mismatch",
+      "source": "https://api.crossref.org/works/10.12962%2Fj26139960.v9i2.2416",
+      "http_status": 200,
+      "title_similarity": 0.841,
+      "year_matches_source": true,
+      "doi_matches_source": true,
+      "manual_review": "CMS title shortens the location suffix; same DOI and year; no unrelated-work mismatch found"
+    },
+    {
+      "id": "48271487-f659-42ff-b6ad-fb0357926c78",
+      "doi": "10.1109/isitia66279.2025.11137541",
+      "status": "metadata-match",
+      "source": "https://api.crossref.org/works/10.1109%2Fisitia66279.2025.11137541",
+      "http_status": 200,
+      "title_similarity": 1.0,
+      "year_matches_source": true,
+      "doi_matches_source": true
+    },
+    {
+      "id": "606afdaa-4b82-4ba8-82e9-5bad54c42e59",
+      "doi": "",
+      "status": "not-verified",
+      "reason": "missing-or-invalid-doi"
+    },
+    {
+      "id": "ae76fd7f-84ea-41a2-b30e-fd9025f37cef",
+      "doi": "10.2528/pierc23102602",
+      "status": "not-verified",
+      "source": "https://api.crossref.org/works/10.2528%2Fpierc23102602",
+      "http_status": 404,
+      "reason": "primary-source-unavailable",
+      "doi_resolver_followup_status": 404
+    },
+    {
+      "id": "f7260e9c-288f-4a89-b2ca-62ea7ed137f2",
+      "doi": "10.1109/icares64249.2024.10768058",
+      "status": "metadata-match",
+      "source": "https://api.crossref.org/works/10.1109%2Ficares64249.2024.10768058",
+      "http_status": 200,
+      "title_similarity": 1.0,
+      "year_matches_source": true,
+      "doi_matches_source": true
+    },
+    {
+      "id": "32309271-262c-4c8e-a31a-fa5d6c5e6695",
+      "doi": "10.1109/access.2024.3359168",
+      "status": "metadata-match",
+      "source": "https://api.crossref.org/works/10.1109%2Faccess.2024.3359168",
+      "http_status": 200,
+      "title_similarity": 1.0,
+      "year_matches_source": true,
+      "doi_matches_source": true
+    },
+    {
+      "id": "054bdd53-f278-4b2a-94ac-875cacce98af",
+      "doi": "10.29207/resti.v8i5.5928",
+      "status": "metadata-match",
+      "source": "https://api.crossref.org/works/10.29207%2Fresti.v8i5.5928",
+      "http_status": 200,
+      "title_similarity": 1.0,
+      "year_matches_source": true,
+      "doi_matches_source": true
+    },
+    {
+      "id": "0fdf41ba-ee6a-4529-9407-64df13ad2954",
+      "doi": "",
+      "status": "not-verified",
+      "reason": "missing-or-invalid-doi"
+    },
+    {
+      "id": "63d73923-4538-44a3-8538-e0df40267088",
+      "doi": "",
+      "status": "not-verified",
+      "reason": "missing-or-invalid-doi"
+    },
+    {
+      "id": "72069287-3a86-4e35-a41f-7a41d79c5b57",
+      "doi": "10.1109/isitia59021.2023.10221040",
+      "status": "metadata-match",
+      "source": "https://api.crossref.org/works/10.1109%2Fisitia59021.2023.10221040",
+      "http_status": 200,
+      "title_similarity": 1.0,
+      "year_matches_source": true,
+      "doi_matches_source": true
+    },
+    {
+      "id": "e77b546f-3f0a-435d-8847-b3a088c12c11",
+      "doi": "10.1109/comnetsat59769.2023.10420775",
+      "status": "metadata-match",
+      "source": "https://api.crossref.org/works/10.1109%2Fcomnetsat59769.2023.10420775",
+      "http_status": 200,
+      "title_similarity": 1.0,
+      "year_matches_source": true,
+      "doi_matches_source": true
+    },
+    {
+      "id": "1d393c1e-17e2-41a4-989c-24eaf89d0f88",
+      "doi": "10.1109/access.2022.3185999",
+      "status": "not-verified",
+      "source": "https://api.crossref.org/works/10.1109%2Faccess.2022.3185999",
+      "http_status": 429,
+      "reason": "primary-source-unavailable"
+    },
+    {
+      "id": "35c49898-69e6-4b49-98c8-2b2b66829c75",
+      "doi": "10.1109/isriti56927.2022.10053024",
+      "status": "metadata-match",
+      "source": "https://api.crossref.org/works/10.1109%2Fisriti56927.2022.10053024",
+      "http_status": 200,
+      "title_similarity": 1.0,
+      "year_matches_source": true,
+      "doi_matches_source": true
+    },
+    {
+      "id": "8be72235-9b38-4418-b5d7-5acb04e38da4",
+      "doi": "10.12962/j25796216.v2.i1.41",
+      "status": "not-verified",
+      "source": "https://api.crossref.org/works/10.12962%2Fj25796216.v2.i1.41",
+      "http_status": 404,
+      "reason": "primary-source-unavailable",
+      "doi_resolver_followup_status": 404
+    }
+  ],
+  "validation": {
+    "backend_and_backup_helper_passed": 429,
+    "cache_policy_tests_passed_separate": 12,
+    "candidate_browser_passed": 32,
+    "pwa_passed": 3,
+    "frontend_targeted_passed": 23,
+    "frontend_recovery_passed": 109,
+    "full_frontend_final": {
+      "success": true,
+      "passed": 949,
+      "failed": 0,
+      "pending": 0,
+      "files_passed": 67,
+      "workers": 2,
+      "duration_seconds": 484.25,
+      "exit_code": 0,
+      "timeout_policy": "unchanged 5000ms",
+      "source_note": "memoized ContentTableRow with stable callbacks; includes two new render-isolation regressions"
+    },
+    "docker_build": "not-run-daemon-unavailable",
+    "nginx_syntax_candidates_passed": 3,
+    "frontend_lint": {
+      "exit_code": 0,
+      "warnings": 40
+    },
+    "typescript": "passed",
+    "production_bundle_build": "passed",
+    "release_gate": "application tests previously passed; scoped migration and backup source hardened locally; real protected configs, authenticated fresh backup, isolated restore and operational adoption still required before release",
+    "admin_browser_after_lazy_dialog": {
+      "passed": 24,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "duration_ms": 305759.124,
+      "profiles": [
+        "desktop-light",
+        "mobile-light",
+        "desktop-dark",
+        "mobile-dark"
+      ],
+      "locales": [
+        "en",
+        "id"
+      ],
+      "target": "local built dist with isolated admin fixtures",
+      "production_writes": false
+    },
+    "full_frontend_previous_serial": {
+      "passed": 946,
+      "failed": 1,
+      "test_files_passed": 65,
+      "test_files_failed": 1,
+      "total_tests": 947,
+      "workers": 1,
+      "duration_seconds": 1053.61,
+      "exit_code": 1,
+      "failure": "AdminAuditUx retains the last reported server total when later pages omit it: timeout 5000ms",
+      "isolated_reproduction": "same test timed out at 5000ms, exit 1; 30 nonselected tests skipped",
+      "release_gate": "not-passed",
+      "worker_configuration_note": "Serial diagnostic profile used temporarily; worker default restored because serial did not resolve failure."
+    },
+    "cms_browser_after_row_memo": {
+      "passed": 16,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "duration_ms": 160354.371,
+      "profiles": [
+        "desktop-light",
+        "mobile-light",
+        "desktop-dark",
+        "mobile-dark"
+      ],
+      "locales": [
+        "en",
+        "id"
+      ],
+      "cases": [
+        "filters/saved drafts/pagination",
+        "duplicate event to independent published portal"
+      ],
+      "target": "final local built dist with isolated API fixtures",
+      "production_writes": false
+    },
+    "audit_helpers_latest": {
+      "passed": 116,
+      "failed": 0,
+      "skipped": 0,
+      "duration_seconds": 77.41,
+      "stage": "before native file-mode async wrapper fix",
+      "artifact": "E:/Temp/kilo/tnl-migration-scoped-release-tests.log"
+    },
+    "backup_candidate_native_validators": {
+      "bash_syntax_exit": 0,
+      "promtool_exit": 0,
+      "promtool_rules": 22
+    },
+    "migration_final_affected_tests": {
+      "passed": 60,
+      "failed": 0,
+      "skipped": 0,
+      "rewrite": {
+        "passed": 25,
+        "duration_seconds": 3.41,
+        "record": "tool output after native async wrapper fix"
+      },
+      "pipeline_and_publication": {
+        "passed": 35,
+        "duration_seconds": 21.28,
+        "artifact": "E:/Temp/kilo/tnl-migration-final-pipeline-publication.log"
+      },
+      "included_in_full_helper_total": true,
+      "not_additional_tests": true
+    }
+  },
+  "production_mutation_note": "No CMS, participant, credential, GitHub setting, service or deployed proxy configuration mutation performed",
+  "publication_retry": {
+    "id": "1d393c1e-17e2-41a4-989c-24eaf89d0f88",
+    "doi": "10.1109/access.2022.3185999",
+    "status": "metadata-match",
+    "source": "https://api.crossref.org/works/10.1109%2Faccess.2022.3185999",
+    "http_status": 200,
+    "title_similarity": 1.0,
+    "year_matches_source": true,
+    "doi_matches_source": true
+  },
+  "publication_final_counts": {
+    "metadata_match": 10,
+    "supported_abbreviated_title": 1,
+    "without_doi_unverified": 7,
+    "doi_not_found_crossref_and_resolver": 3
+  },
+  "performance_harness_note": "Playwright routing blocks writes and disables HTTP cache; not a normal warm-cache or field Core Web Vitals measurement",
+  "tls_probe": {
+    "certificate_validated": true,
+    "negotiated": "TLSv1.3",
+    "expires": "2027-02-16T15:35:59Z",
+    "minimum_tls_version_not_verified": true
+  },
+  "public_member_field_checks": {
+    "records": 39,
+    "private_phone_present": 0,
+    "nim_without_publication_flag": 0,
+    "personal_email_without_publication_flag": 0
+  },
+  "follow_up_render_and_staging": {
+    "date": "2026-12-02",
+    "render_regressions_before": {
+      "failed": 2,
+      "unchanged_first_row_on_append_renders": [
+        1,
+        3
+      ],
+      "unrelated_row_on_selection_renders": [
+        1,
+        2
+      ]
+    },
+    "render_and_admin_targeted_after": {
+      "passed": 33,
+      "files": 2
+    },
+    "helper_tests_after": {
+      "passed": 25,
+      "new_staging_cases": 6,
+      "network": "all SSH/SCP mocked; no production writes"
+    },
+    "staging_regressions_before": {
+      "failed": 2,
+      "locations": [
+        "predictable local temp-root file",
+        "fixed remote /tmp filename"
+      ]
+    },
+    "ruff": "passed",
+    "typecheck": "passed",
+    "lint_exit_code": 0,
+    "build": "passed",
+    "bandit": {
+      "scope": "backend and scripts excluding backend/tests; includes audit test fixtures",
+      "severity_counts": {
+        "LOW": 68,
+        "MEDIUM": 5
+      },
+      "medium_triage": {
+        "operational_reviewed": 2,
+        "literal_paths_in_isolated_tests": 3
+      },
+      "new_tempfile_allowlist_suppression": "B108 on regex validation only; actual staging is private mktemp/TemporaryDirectory"
+    },
+    "production_writes": false,
+    "full_frontend": {
+      "success": true,
+      "passed": 949,
+      "failed": 0,
+      "pending": 0,
+      "files_passed": 67,
+      "workers": 2,
+      "duration_seconds": 484.25,
+      "exit_code": 0,
+      "timeout_policy": "unchanged 5000ms",
+      "source_note": "memoized ContentTableRow with stable callbacks; includes two new render-isolation regressions"
+    },
+    "cms_browser_after_row_memo": {
+      "passed": 16,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "duration_ms": 160354.371,
+      "profiles": [
+        "desktop-light",
+        "mobile-light",
+        "desktop-dark",
+        "mobile-dark"
+      ],
+      "locales": [
+        "en",
+        "id"
+      ],
+      "cases": [
+        "filters/saved drafts/pagination",
+        "duplicate event to independent published portal"
+      ],
+      "target": "final local built dist with isolated API fixtures",
+      "production_writes": false
+    }
+  },
+  "operational_backup_follow_up": {
+    "recorded_at": "2026-12-02T06:33:14.727760+00:00",
+    "regressions_before": {
+      "scheduled_job_failed": 3,
+      "manual_wrapper_failed": 3,
+      "restore_after_filter_fix": {
+        "failed": 1,
+        "passed": 1
+      },
+      "initial_restore_python_warning_failures": 2
+    },
+    "final_tests": {
+      "passed": 49,
+      "failed": 0,
+      "skipped": 0,
+      "duration_seconds": 40.09,
+      "prior_helpers_included": 25,
+      "new_scheduled_cases": 9,
+      "new_manual_cases": 9,
+      "new_restore_cases": 6,
+      "platform": "Windows with Git Bash/PowerShell"
+    },
+    "intermediate_harness_failure": {
+      "passed": 46,
+      "failed": 3,
+      "cause": "network isolation assertion was misplaced in pre-container rejection cases; moved to successful container case without removing it"
+    },
+    "native_read_only_validation": {
+      "database_host_bash_syntax": {
+        "exit_code": 0,
+        "stderr": ""
+      },
+      "database_tools": {
+        "exit_code": 0,
+        "mongodump_version": "100.20.1",
+        "config_option_minimum": "100.3.0"
+      },
+      "monitoring_host_validation_transport_exit": 0,
+      "promtool_rules": {
+        "exit_code": 0,
+        "stdout": "Checking /proc/self/fd/3\n  SUCCESS: 22 rules found\n\n",
+        "stderr": ""
+      }
+    },
+    "credential_contract": {
+      "file": "/etc/tnl/mongodump.yml",
+      "mode": [
+        "0400",
+        "0600"
+      ],
+      "owner": "root/service user",
+      "legacy_workstation_env_fallback_removed": true,
+      "credentials_provisioned": false
+    },
+    "safety": {
+      "actual_mongodump_for_backup": false,
+      "actual_database_restore": false,
+      "docker_replaced_with_fixture": true,
+      "ssh_scp_replaced_in_tests": true,
+      "production_configuration_changed": false,
+      "production_service_reloaded": false,
+      "existing_backups_or_snapshots_modified": false
+    },
+    "limitations": [
+      "real Linux locking/symlink integration not run; Git Bash models differ",
+      "no real Docker restore drill",
+      "config account/authSource/permissions not provisioned or authenticated",
+      "alert rule not loaded and notification delivery not tested",
+      "legacy container and migration backup paths still need review before use"
+    ],
+    "source_sha256": {
+      "scripts/ops/tnl-backup-db.sh": "f15a1e75388178aafb0ac5cdf03c4e234888860472d3d7a2355c11e757a2eba7",
+      "scripts/ops/tnl-backup-db.service": "687043cd927f81f1333a9120773b7704241e53d1e1756ea3aa1449c1c8eaabba",
+      "scripts/deploy/backup-db.ps1": "972517edb9a4471461c964ee2fd451297ce0f7724d8ac34d49246191cf2d0ca3",
+      "scripts/ops/restore-drill.ps1": "9189a081b6a3f69b2bd2eba6aa3b48ba46c75e1dee87adc928dbba496ad99b23",
+      "scripts/monitoring/alert_rules.yml": "5640dabc78d289b8297fdde421afabafceccdfc79b563dd84ad27f26c7af3221",
+      "scripts/audit/test_database_backup_job.py": "426cc6b8bfcbeb4700c32dc5b35e7d716880a8722a91d5e0da2a947e7da46051",
+      "scripts/audit/test_manual_backup_wrapper.py": "38924171dea7032785210d601b6dcb39083dc3cf0dc2b706858bc77a84b951b9",
+      "scripts/audit/test_restore_drill_metadata.py": "7915040d68eecfc0c76f02dbbee4c2ec3959597b9e67d9b181ec36c3cd31286e",
+      "docs/ops/BACKUP-AND-CI-RUNBOOK.md": "618e7bfa5537b7e75acdc0816a43f8c2dcab4ee69e864f99440d528b83ee9dcd"
+    },
+    "ruff": "passed",
+    "diff_check": "passed",
+    "snapshot_note": "Historical section 11 result; current legacy/container/migration source hashes and latest helper run are recorded in legacy_backup_follow_up."
+  },
+  "legacy_backup_follow_up": {
+    "recorded_at": "2026-12-02T06:56:58.286233+00:00",
+    "tests": {
+      "passed": 74,
+      "failed": 0,
+      "skipped": 0,
+      "duration_seconds": 65.57,
+      "prior_helpers_included": 49,
+      "new_container_cases": 13,
+      "additional_migration_cases": 12,
+      "platform": "Windows with Git Bash/PowerShell",
+      "raw_log": "E:/Temp/kilo/tnl-audit-legacy-backup-final.log"
+    },
+    "regression_before": {
+      "migration_failed": 4,
+      "migration_passed": 6
+    },
+    "intermediate_tests": {
+      "failed": 2,
+      "passed": 68,
+      "cause": "unquoted fixture-remapped paths containing spaces; quoting corrected; final entire suite rerun"
+    },
+    "native_syntax": {
+      "legacy_container_backup": {
+        "exit_code": 0,
+        "stderr": "",
+        "mode": "syntax only, raw LF bytes over stdin; no backup commands executed"
+      },
+      "pre_migration_backup_payload": {
+        "exit_code": 0,
+        "stderr": "",
+        "mode": "syntax only, raw LF bytes over stdin; no backup commands executed"
+      }
+    },
+    "native_syntax_initial_failure": {
+      "artifact": "E:/Temp/kilo/tnl-legacy-backup-native-syntax-transport-crlf.json",
+      "cause": "Windows text-mode stdin translated LF into CRLF; retried as raw LF bytes"
+    },
+    "source_sha256": {
+      "scripts/ops/backup.sh": "255a7074dbd2f6895596c7d1443f9559f0fc969d1237d30b02612ac059a68893",
+      "scripts/ops/migrate-media-to-webp.py": "10734a58cc2a32b9f7d8f2889598d72f7fa6727cdd815ac6d193c84f86d7d7cd",
+      "scripts/audit/test_legacy_backup_job.py": "dbda2494bbe320c8f43a962bedb1ace3a69d629372eb1147d970a2614b3aa079",
+      "scripts/audit/test_media_migration_temp.py": "3df7a75e870adf36618c618dd424a1f2ae9d3c86b1daa25afb90ea4bd331803d",
+      "scripts/audit/README.md": "af73da855363c04d338dca1a33d28905d099759957b4f11c74796cafdcedc3f4",
+      "docs/ops/BACKUP-AND-CI-RUNBOOK.md": "030ab44bd3b70a27b59c4d64ad7728c530eb47781438ae2509e115305a18762a",
+      "docs/audit/whole-site-audit-2026-12-02.md": "f1fe437305317a95ef1efaca61e300aa98f42ac13fa0d2860ef9279adffadafc"
+    },
+    "production_writes": false,
+    "actual_backup_or_restore": false,
+    "config_provisioned": false,
+    "commit_push_deploy": false,
+    "limitations": [
+      "runtime owner/mode and flock simulated in fixture",
+      "real Linux runtime locking/permissions and Docker integration not proven",
+      "migration global URL rewrite and mongosh authentication still require separate fixes",
+      "actual authenticated backup, restore and alert delivery remain unverified"
+    ],
+    "ruff": "passed",
+    "bandit_changed_migration": {
+      "high": 0,
+      "medium": 0,
+      "low": 7,
+      "artifact": "E:/Temp/kilo/tnl-legacy-migration-bandit.json"
+    },
+    "inventory": {
+      "tracked_baseline_files": 630,
+      "python_json_parse_errors": [],
+      "new_untracked_test_files": "separately executed by pytest; excluded from baseline tracked count"
+    }
+  },
+  "scoped_media_migration_follow_up": {
+    "recorded_at": "2026-12-02T07:23:53.796664+00:00",
+    "changes": [
+      "allowlist only checksum-verified uploads",
+      "exclude private collections and external origins",
+      "protected root-owned JSON connection config; no URI in argv; fixed errors",
+      "optimistic leaf updates; await cursor/write results",
+      "private upload staging; source/transfer SHA-256 checks; refuse different existing WebP",
+      "retain PNG originals by default; explicit guarded archival"
+    ],
+    "regression_before": {
+      "scoped_api_cases_failed": 16,
+      "artifact": "E:/Temp/kilo/tnl-media-rewrite-red.log",
+      "async_result_case_failed": 1,
+      "async_artifact": "E:/Temp/kilo/tnl-migration-async-write-red.log"
+    },
+    "last_full_helpers_run": {
+      "passed": 116,
+      "failed": 0,
+      "skipped": 0,
+      "duration_seconds": 77.41,
+      "stage": "before native file-mode async wrapper fix",
+      "artifact": "E:/Temp/kilo/tnl-migration-scoped-release-tests.log"
+    },
+    "final_affected_tests": {
+      "passed": 60,
+      "failed": 0,
+      "skipped": 0,
+      "rewrite": {
+        "passed": 25,
+        "duration_seconds": 3.41,
+        "record": "tool output after native async wrapper fix"
+      },
+      "pipeline_and_publication": {
+        "passed": 35,
+        "duration_seconds": 21.28,
+        "artifact": "E:/Temp/kilo/tnl-migration-final-pipeline-publication.log"
+      },
+      "included_in_full_helper_total": true,
+      "not_additional_tests": true
+    },
+    "unchanged_helpers": {
+      "passed_in_last_full_run": 56,
+      "not_rerun_after_wrapper_fix": true
+    },
+    "native_runtime": {
+      "exit_code": 0,
+      "stdout": "{\"fixture_only\":true,\"real_database_connections\":0,\"real_updates\":0,\"in_memory_updates\":1,\"result\":[\"TOTAL_REWRITTEN=1\"]}",
+      "stderr": "",
+      "mode": "mongosh 2.14.3 file mode with raw UTF-8 stdin and lexical fake Mongo/fs; no real connections/credentials/updates"
+    },
+    "native_runtime_artifact": "E:/Temp/kilo/tnl-migration-native-async-compatible.json",
+    "native_initial_failures": {
+      "mode": "native mongosh file mode rejected top-level await; fixed by async function wrapper",
+      "language_diagnostics": "E:/Temp/kilo/tnl-mongosh-language-diagnostics.json",
+      "prior_failed_fixture": "E:/Temp/kilo/tnl-scoped-migration-native-final.json"
+    },
+    "native_shell_syntax": {
+      "shell_payload_0": {
+        "exit_code": 0,
+        "stderr": "",
+        "syntax_only": true
+      },
+      "shell_payload_1": {
+        "exit_code": 0,
+        "stderr": "",
+        "syntax_only": true
+      },
+      "shell_payload_2": {
+        "exit_code": 0,
+        "stderr": "",
+        "syntax_only": true
+      },
+      "shell_payload_3": {
+        "exit_code": 0,
+        "stderr": "",
+        "syntax_only": true
+      }
+    },
+    "credential_contract": {
+      "backup": "/etc/tnl/mongodump.yml",
+      "mongosh": "/etc/tnl/mongosh-migration.json",
+      "owner": "root",
+      "mode": [
+        "0400",
+        "0600"
+      ],
+      "provisioned": false,
+      "uri_in_argv": false
+    },
+    "source_sha256": {
+      "scripts/ops/migrate-media-to-webp.py": "feae767967f38084bca21d8923558a174e8f75ce8799437839822e70fd97a1ad",
+      "scripts/audit/test_media_migration_temp.py": "7d9ba12466a16cd560453a670d65dcb583f58248391695a67b48d081ec02cd1f",
+      "scripts/audit/test_media_migration_rewrite.py": "5eaf703dc42940daceb59f70a753d741f7df552541e7a5036fae1531bbaec0d1",
+      "scripts/audit/test_media_migration_publication.py": "9d6697004c2cdaa7440291c1efe9f23c860783de36aa9369f8c5c0c66b349134",
+      "scripts/audit/README.md": "db942eca2d28bd83a6925a1370ceeefaf0bfe436b139b16c9d52e8aae1f03a99",
+      "docs/ops/BACKUP-AND-CI-RUNBOOK.md": "5d0d4bb746ef20e7fb5e2c3873d47ee1d597976a02b302790240a7301dd3782f",
+      "docs/audit/whole-site-audit-2026-12-02.md": "c7b47be554274d57c220c48acb217cb7fe1b58cd70ac00cfad58e974755a9bce"
+    },
+    "ruff": "passed",
+    "diff_check": "passed",
+    "bandit_changed_migration": {
+      "high": 0,
+      "medium": 0,
+      "low": 7,
+      "artifact": "E:/Temp/kilo/tnl-scoped-migration-bandit-final.json"
+    },
+    "inventory": {
+      "tracked_baseline_files": 630,
+      "parse_errors": [],
+      "new_test_files": "executed separately; excluded from tracked baseline count"
+    },
+    "safety": {
+      "real_database_connections_for_migration": 0,
+      "real_database_updates": 0,
+      "real_backup_or_restore": false,
+      "credential_read_from_production": false,
+      "production_configuration_changed": false,
+      "production_files_transferred": false,
+      "commit_push_deploy": false
+    },
+    "limitations": [
+      "no actual authenticated migration or restore",
+      "Linux runtime permissions/atomic hard links not proven by Git Bash fixtures",
+      "no cross-document transaction; prior successful changes persist on later failure",
+      "unsupported URL formats/collections require operator review before opting into archival",
+      "operational backup, restore, alert delivery and GitHub release gates remain open"
+    ]
+  }
+}

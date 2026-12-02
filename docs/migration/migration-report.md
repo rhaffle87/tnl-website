@@ -4,6 +4,11 @@
 **Author:** Infrastructure & DevOps Team  
 **Status:** Completed & Fully Operational  
 
+> **Historical report:** The status and migration counts below describe the
+> 18 November 2026 cutover only. They are not a current production health check;
+> see the [root README](../../README.md) and dated operational notes for the
+> present deployment state.
+
 ---
 
 ## 1. Executive Summary

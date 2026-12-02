@@ -1,5 +1,11 @@
-# TNL Website — Infrastructure Audit (Current State)
+# TNL Website — Infrastructure Audit (Historical Snapshot: 2026-11-18)
 *Generated: 2026-11-18*
+
+> **Historical snapshot:** This file records the workstation state on 18 November
+> 2026 before the production migration. It is not a current inventory. The production
+> topology is now running across CT 102/103/116/117; use the root README for the
+> current architecture and the [2 December upload incident note](../ops/registration-upload-incident-2026-12-02.md)
+> for the latest edge-upload remediation.
 
 ## 1. Executive Summary
 The Telecommunication Network Laboratory (TNL) website is currently running on **Windows 11 (Development Workstation)** using **Docker Desktop**. This audit maps the active services, dependencies, volumes, and network requirements to prepare for a clean migration to **Proxmox VE (node2) LXC containers via Tailscale private networking**.

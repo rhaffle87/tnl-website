@@ -1,5 +1,10 @@
 # Migration Plan: Windows Docker Desktop -> Proxmox LXC
 
+> **Historical execution plan:** This plan was used for the 18 November 2026
+> migration, which is now complete. Treat its phase steps as a record of the
+> migration procedure, not as pending tasks or a live inventory. See the
+> [migration report](migration-report.md) and [current production overview](../../README.md).
+
 ## 1. Overview & Phased Migration Strategy
 
 This migration follows a strict zero-downtime, non-destructive approach:

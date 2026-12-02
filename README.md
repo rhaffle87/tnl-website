@@ -4,9 +4,10 @@ Public website **and** custom CMS for the Telecommunication Network Laboratory,
 Department of Electrical Engineering, Institut Teknologi Sepuluh Nopember — Room **B-301**,
 Building B, Surabaya.
 
-Built to be maintained by student lab assistants with no coding skill, who rotate every
-one or two years: everything on the public site is editable from `/admin` in plain
-language, with guardrails that refuse to publish broken or placeholder content.
+Built to be maintained by student lab assistants who rotate every one or two years.
+CMS content, event portals, forms and supported appearance settings are managed from
+`/admin`, with publishing guardrails. Shared templates, application behavior and the
+fallback legal text remain in source code.
 
 ---
 
@@ -62,6 +63,11 @@ cd backend  && python seed.py --reset
 
 MongoDB must be reachable at `MONGO_URL`. The frontend dev server proxies `/api/*` to
 the backend, so frontend code only ever calls **relative** `/api` paths.
+
+The Vite development server binds to loopback and does not allow cross-origin reads by
+default. For an intentional development tunnel, set `TNL_DEV_HOST=0.0.0.0` and list the
+exact tunnel hostnames in `TNL_DEV_ALLOWED_HOSTS` (comma-separated). Do not expose Vite as
+the production server; serve the built bundle through the reverse proxy.
 
 ---
 
@@ -133,12 +139,11 @@ files you can upload anywhere:
 cd frontend && NEXT_PUBLIC_BASE_PATH=/lab-tnl npm run build   # → frontend/dist
 ```
 
-Upload `dist/` to the static host. The **admin runs elsewhere** (a small server or an
-internal machine) against the same database; after content changes, re-run the build and
-re-upload — that is the "trigger a rebuild" step. Note the trade-off: without a backend
-behind it, the static copy shows the shell, navigation and static copy, and the
-data-driven regions show their "Coming soon" empty state rather than an error. Point the
-static host's `/api` at the admin server if you want live data.
+Upload `dist/` to the static host and proxy its `/api` to the backend. CMS content is read
+at runtime, so publishing a new event automatically makes its portal available without
+rebuilding the frontend. Rebuild for code, dependency or build-time flag changes.
+The static files do not contain a snapshot of CMS data: without a working API, content
+requests show a retryable error. A static host alone is not a complete deployment.
 
 ---
 
@@ -188,7 +193,7 @@ a signup never blocks on an external service. The rulebook constants live in `li
 Door check-in and certificate issuing are hidden from the Registrar UI while the CMS is being
 tidied. Restore them without touching code by setting `VITE_FEATURE_DOOR_CHECKIN=true` and
 `VITE_FEATURE_CERTIFICATES=true` in the frontend build environment (or flip the defaults in
-`frontend/src/lib/features.ts`). Backend routes stay live and tested, so no registration or
+`frontend/src/lib/utils/features.ts`). Backend routes stay live and tested, so no registration or
 certificate data is lost while the desks are hidden.
 
 #### Sunset note
@@ -325,10 +330,26 @@ cd frontend && npm run typecheck && npm run lint && npm test
 ## Production Deployment & Architecture (Proxmox LXC Cluster)
 
 In production at `https://labtnl.site`, the application runs across an isolated Proxmox LXC cluster networked over Tailscale:
-- **CT 102 (`labtnl-web` / `100.102.105.77`)**: Public entry point via Cloudflare Tunnel (`cloudflared`). Nginx terminates traffic, applies security headers, restores client IP via `CF-Connecting-IP`, and reverse proxies to CT 103.
+- **CT 102 (`labtnl-web` / `100.102.105.77`)**: Public entry via Cloudflare Tunnel (`cloudflared`). Cloudflare terminates public HTTPS; the tunnel forwards origin HTTP to Nginx on CT 102. Nginx applies security headers, restores the client IP from `CF-Connecting-IP`, and reverse proxies to CT 103.
 - **CT 103 (`labtnl-app` / `100.65.129.8`)**: FastAPI backend uvicorn on port 8001 (configured with `--proxy-headers --forwarded-allow-ips "100.102.105.77,127.0.0.1"`), Nginx serving frontend dist on port 3000 with `@seo_shell` server-rendering, and loopback-only Redis for shared rate limits. Redis uses AOF with `appendfsync everysec`.
-- **CT 116 (`labtnl-db` / `100.111.32.102`)**: MongoDB database service; scheduled backup units and Prometheus node-exporter textfile metrics are defined in the repository and must be checked on-host before relying on them.
-- **CT 117 (`labtnl-monitor` / `100.114.215.48`)**: Prometheus & Grafana (Grafana API on port 3000). The repository now defines local Alertmanager/blackbox exporters and Redis-aware backend health probes, but those additions require the guarded monitoring installer before they are active on the guest.
+- **CT 116 (`labtnl-db` / `100.111.32.102`)**: MongoDB database service. The read-only health check at 15:08 WIB on 2 December 2026 found MongoDB reachable but the latest database archive 99.4 hours old, beyond the 28-hour freshness limit. See the [backup runbook](docs/ops/BACKUP-AND-CI-RUNBOOK.md); do not treat the database backup as current until a fresh archive and restore verification are recorded.
+- **CT 117 (`labtnl-monitor` / `100.114.215.48`)**: Prometheus & Grafana (Grafana API on port 3000), with Alertmanager, blackbox exporter, and Redis-aware backend health probes. The ops runbook records the monitoring stack active and 12/12 targets healthy at the 28 November 2026 verification; recheck the live targets before relying on them.
+
+### Registration file uploads
+
+The public `/api/registrations/{event_id}` request is proxied by CT 102 directly to
+FastAPI on CT 103. CT 102 buffers multipart request bodies under
+`/var/lib/nginx/body` before proxying them. Its Nginx worker runs as `www-data`; the
+checked-in [`tnl-nginx-body-tmpfiles.conf`](scripts/deploy/tnl-nginx-body-tmpfiles.conf)
+keeps that directory at `www-data:www-data`, mode `0700`. `deploy.ps1` installs and
+applies this systemd-tmpfiles rule, and `health-check.ps1` verifies the rule and
+write access. The edge request limit is 50 MiB; the registration backend allows at
+most 5 MiB per file and 20 MiB across attachments.
+
+The 2 December 2026 production upload failure and its verification are recorded in
+the [registration upload incident note](docs/ops/registration-upload-incident-2026-12-02.md).
+Historical migration and audit documents retain their dated findings; use this
+section and that note for the current upload path and remediation status.
 
 The monitoring deployment hook is plan-only unless explicitly invoked with `-Execute`;
 optional Nginx exporter setup on CT 102 additionally requires `-InstallNginxExporter`.

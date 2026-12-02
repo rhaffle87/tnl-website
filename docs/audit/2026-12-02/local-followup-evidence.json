@@ -1,0 +1,101 @@
+{
+  "at": "2026-12-02T15:50:45.289992+00:00",
+  "initial_files_preserved_except_authorized_edits": true,
+  "authorized_preexisting_files_edited": [
+    "frontend/src/__tests__/auth/RegistrationDialogA11y.test.tsx",
+    "frontend/src/components/site/RegistrationDialog.tsx"
+  ],
+  "new_source_files_changed": [
+    "frontend/src/components/site/RegistrationForm.tsx",
+    "frontend/e2e/frontend-ux-followup.spec.ts"
+  ],
+  "no_remote_operations_this_followup": true,
+  "full_unit_run_started_before_focus_patch": true,
+  "results": {
+    "frontend-tests.json": {
+      "numTotalTests": 952,
+      "numPassedTests": 952,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "success": true
+    },
+    "frontend-focus-tests.json": {
+      "numTotalTests": 65,
+      "numPassedTests": 65,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "success": true
+    },
+    "backend-tests.xml": {
+      "tests": 422,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "operations-tests.xml": {
+      "tests": 116,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dependency-audit": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    }
+  },
+  "completed_at": "2026-12-02T16:00:05.598443+00:00",
+  "status": "local-followup-verified-not-deployed",
+  "preview_ports_listening": [],
+  "initial_work_preserved_except_authorized_edits": [
+    "docs/audit/README.md",
+    "docs/audit/whole-site-audit-2026-12-02.md",
+    "frontend/src/__tests__/auth/RegistrationDialogA11y.test.tsx",
+    "frontend/src/components/site/RegistrationDialog.tsx"
+  ],
+  "browser": {
+    "initial": {
+      "startTime": "2026-12-02T15:46:57.974Z",
+      "duration": 402859.674,
+      "expected": 66,
+      "skipped": 2,
+      "unexpected": 8,
+      "flaky": 0
+    },
+    "confirmed": {
+      "startTime": "2026-12-02T15:56:33.626Z",
+      "duration": 5429.08,
+      "expected": 1,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "remaining": {
+      "startTime": "2026-12-02T15:57:27.021Z",
+      "duration": 29074.208000000002,
+      "expected": 7,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "unique_passed_after_targeted_recheck": 74,
+    "planned_skipped": 2,
+    "unresolved_failures": 0,
+    "same_failed_test_identities_rechecked": true
+  },
+  "final_dialog_unit": {
+    "numTotalTests": 17,
+    "numPassedTests": 17,
+    "numFailedTests": 0,
+    "success": true
+  },
+  "final_source_sha256": {
+    "frontend/src/components/site/RegistrationForm.tsx": "d0b3a85b3d7bbeb7b2140da1bcfae26bca1f19d784995be01eaa2b9debab2f38",
+    "frontend/src/components/site/RegistrationDialog.tsx": "3fdb49873255fff8fe84c5f5a877396529251c44dce840eb6c8728e716c7e44b",
+    "frontend/src/__tests__/auth/RegistrationDialogA11y.test.tsx": "f8aa18ba0328357d03cc9e64856647e72839ef8050f7eace3979ab4ad2f2583f",
+    "frontend/e2e/frontend-ux-followup.spec.ts": "bb07bc9f752962dcb4e8a891dcd17dc3874da7f095b60bafc5d1a32cb6280de2"
+  }
+}

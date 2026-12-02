@@ -2,15 +2,20 @@
 
 ## Status
 
-Accepted. Records checked-in deployment tooling as of 2026-11-27, without
-asserting that a deployment has been performed or verified.
+Accepted. Deployment remains an explicit operator action: `deploy.ps1` is dry-run
+by default and only changes remote hosts with `-Execute`. The checked-in tooling
+now also installs the CT 102 multipart-body temp-directory rule and verifies it
+in the post-deploy health check. The production fix and live validation are dated
+in the [registration upload incident note](../ops/registration-upload-incident-2026-12-02.md).
 
 ## Context
 
 The repository has two arrangements: Docker Compose for a local service stack,
 and PowerShell tooling for copying a frontend bundle and backend source to the
-Tailscale-connected application host. Nginx templates describe an edge proxy
-and application server; systemd runs the Python backend on the app host.
+Tailscale-connected application host. Nginx templates describe the edge proxy
+and application server; systemd runs the Python backend on the app host. The
+edge Nginx buffers multipart request bodies before proxying them, so its body-temp
+directory must be writable by the `www-data` worker.
 
 ## Decision
 
@@ -52,6 +57,7 @@ belong to the deployment operation and its evidence.
 
 - [Local Compose stack](../../docker-compose.yml)
 - [Deployment script](../../scripts/deploy/deploy.ps1)
+- [CT 102 multipart temp-directory rule](../../scripts/deploy/tnl-nginx-body-tmpfiles.conf)
 - [Health-check script](../../scripts/deploy/health-check.ps1)
 - [Backend service](../../scripts/deploy/tnl-backend.service)
 - [CI workflow](../../.github/workflows/ci.yml)
