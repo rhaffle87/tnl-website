@@ -6,6 +6,25 @@ async function audit(page: Page) {
     expect(result.violations, JSON.stringify(result.violations, null, 2)).toEqual([]);
 }
 
+for (const locale of ["en", "id"] as const) {
+    test(`privacy tables remain keyboard accessible (${locale})`, async ({ page }) => {
+        await page.addInitScript(value => localStorage.setItem("tnl-locale", value), locale);
+        await page.goto("privacy");
+        await expect(page.getByTestId("privacy-page")).toBeVisible();
+        const regions = [
+            page.getByRole("region", { name: locale === "id" ? "Kategori data pribadi" : "Personal data categories", exact: true }),
+            page.getByRole("region", { name: locale === "id" ? "Penyimpanan browser dan cookie" : "Browser storage and cookies", exact: true }),
+        ];
+        for (const region of regions) {
+            await region.focus();
+            await expect(region).toBeFocused();
+            await expect(region).toHaveAttribute("tabindex", "0");
+            await expect(region.getByRole("table")).toBeVisible();
+        }
+        await audit(page);
+    });
+}
+
 test.beforeEach(async ({ context, page, baseURL }) => {
     await context.route(/^https?:\/\//, (route) =>
         new URL(route.request().url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort(),

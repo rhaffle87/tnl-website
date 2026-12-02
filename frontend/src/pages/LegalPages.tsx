@@ -195,7 +195,7 @@ export function PrivacyPage() {
                                 </li>
                                 <li className="flex items-start gap-2">
                                     <CheckCircle2 className="h-4 w-4 text-[var(--tnl-body)] shrink-0 mt-0.5" />
-                                    <span>{isId ? "Cadangan terenkripsi dengan rotasi 14 hari: arsip cadangan otomatis server diputar dan dibersihkan berkala." : "Encrypted backups on 14-day safe rotation: server automated archives rotate and expire securely."}</span>
+                                    <span>{isId ? "Cadangan terkompresi dengan akses terbatas: target rotasi 14 hari, dengan minimal tiga arsip tetap disimpan untuk pemulihan." : "Access-restricted compressed backups: a 14-day rotation target retains at least three archives for recovery."}</span>
                                 </li>
                                 <li className="flex items-start gap-2">
                                     <CheckCircle2 className="h-4 w-4 text-[var(--tnl-body)] shrink-0 mt-0.5" />
@@ -273,7 +273,7 @@ export function PrivacyPage() {
                                     : "We apply strict purpose limitation and data minimisation principles. We only collect data directly relevant to your interactions with the laboratory:"}
                             </p>
 
-                            <div className="overflow-x-auto legal-note p-0 border border-[var(--tnl-border)]">
+                            <div className="overflow-x-auto legal-note p-0 border border-[var(--tnl-border)]" tabIndex={0} role="region" aria-label={isId ? "Kategori data pribadi" : "Personal data categories"}>
                                 <table className="w-full text-left text-xs border-collapse">
                                     <thead className="border-b border-[var(--tnl-border)] bg-[var(--tnl-surface)]">
                                         <tr>
@@ -310,7 +310,7 @@ export function PrivacyPage() {
                                         </tr>
                                         <tr>
                                             <td className="py-3 px-4 font-semibold text-[var(--tnl-heading)]">{isId ? "Akses Administrator CMS (/admin)" : "Admin CMS Access"}</td>
-                                            <td className="py-3 px-4">{isId ? (<>Alamat email akun dosen/asisten terdaftar, hash kata sandi terenkripsi, sesi cookie <code>tnl_session</code>, dan catatan riwayat tindakan <code>audit_log</code>.</>) : (<>Registered lecturer/assistant account email, encrypted password hash, <code>tnl_session</code> session cookie, and <code>audit_log</code> action history.</>)}</td>
+                                            <td className="py-3 px-4">{isId ? (<>Alamat email akun dosen/asisten terdaftar, hash kata sandi bcrypt, sesi cookie <code>tnl_session</code>, dan catatan riwayat tindakan <code>audit_log</code>.</>) : (<>Registered lecturer/assistant account email, bcrypt password hash, <code>tnl_session</code> session cookie, and <code>audit_log</code> action history.</>)}</td>
                                             <td className="py-3 px-4 text-[var(--tnl-body)] font-medium">{isId ? "Terkunci Ketat (RBAC)" : "Strict Role-Based"}</td>
                                         </tr>
                                     </tbody>
@@ -372,7 +372,7 @@ export function PrivacyPage() {
                                     : "This website is built with Privacy by Design. We do not deploy third-party advertising cookies. All local browser storage is strictly utilitarian:"}
                             </p>
 
-                            <div className="overflow-x-auto legal-note p-0 border border-[var(--tnl-border)]">
+                            <div className="overflow-x-auto legal-note p-0 border border-[var(--tnl-border)]" tabIndex={0} role="region" aria-label={isId ? "Penyimpanan browser dan cookie" : "Browser storage and cookies"}>
                                 <table className="w-full text-left text-xs border-collapse">
                                     <thead className="border-b border-[var(--tnl-border)] bg-[var(--tnl-surface)]">
                                         <tr>
@@ -514,13 +514,13 @@ export function PrivacyPage() {
                             </p>
                             <ul className="list-disc pl-5 space-y-2 text-justify">
                                 <li>
-                                    <strong>Enkripsi Transit Penuh:</strong> Protokol TLS 1.3 / HTTPS wajib dengan header keamanan modern (HSTS <code>max-age=31536000</code>, Content-Security-Policy ketat, X-Content-Type-Options: nosniff, dan Referrer-Policy).
+                                    {isId ? (<><strong>HTTPS & Header Keamanan:</strong> Akses publik menggunakan HTTPS dengan HSTS <code>max-age=31536000</code>, Content-Security-Policy, X-Content-Type-Options: nosniff, dan Referrer-Policy.</>) : (<><strong>HTTPS & Security Headers:</strong> Public access uses HTTPS with HSTS <code>max-age=31536000</code>, Content-Security-Policy, X-Content-Type-Options: nosniff, and Referrer-Policy.</>)}
                                 </li>
                                 <li>
                                     {isId ? (<><strong>Validasi & Sanitasi Berkas:</strong> Seluruh berkas unggahan bukti persyaratan diverifikasi tipe MIME aslinya melalui inspeksi <em>magic bytes</em>, sanitasi nama berkas acak, dan pembatasan ekstensi ketat.</>) : (<><strong>File Validation & Sanitization:</strong> All uploaded requirement proof files are verified for their true MIME type via <em>magic bytes</em> inspection, randomized filenames, and strict extension allowlists.</>)}
                                 </li>
                                 <li>
-                                    {isId ? (<><strong>Pemisahan Data Publik Bebas PII:</strong> Endpoint API publik (seperti <code>/api/members</code>, <code>/api/verify</code>, dan <code>/api/public/stats</code>) secara ketat memotong field sensitif sebelum respon dikirimkan ke peramban.</>) : (<><strong>PII-Free Public Data Separation:</strong> Public API endpoints (such as <code>/api/members</code>, <code>/api/verify</code>, and <code>/api/public/stats</code>) strictly strip sensitive fields before responses reach the browser.</>)}
+                                    {isId ? (<><strong>Pembatasan Field Publik:</strong> Endpoint seperti <code>/api/public/members</code>, <code>/api/verify/{"{code}"}</code>, dan <code>/api/public/stats</code> membatasi field yang ditampilkan. Profil yang dipublikasikan dan verifikasi sertifikat dapat menampilkan nama sesuai fungsi layanan; data pendaftaran dan kontak privat dibatasi aksesnya.</>) : (<><strong>Public Field Minimisation:</strong> Endpoints such as <code>/api/public/members</code>, <code>/api/verify/{"{code}"}</code>, and <code>/api/public/stats</code> limit displayed fields. Published profiles and certificate verification may show names as part of their service; registration records and private contact information require access controls.</>)}
                                 </li>
                                 <li>
                                     {isId ? (<><strong>Kontrol Akses Berbasis Peran (RBAC) & Audit Log:</strong> Setiap tindakan administratif pada CMS dicatat secara persisten ke dalam koleksi <code>audit_log</code> mencakup identitas aktor, stempel waktu, dan detail perubahan.</>) : (<><strong>Role-Based Access Control (RBAC) & Audit Log:</strong> Every administrative action in the CMS is persistently recorded in the <code>audit_log</code> collection with actor identity, timestamp, and change details.</>)}
@@ -562,7 +562,7 @@ export function PrivacyPage() {
                                 </div>
                                 <div className="legal-note p-4 space-y-1">
                                     <h3 className="font-bold text-[var(--tnl-heading)]">{isId ? "Rotasi Cadangan Server (14 Hari)" : "Server Backups (14-Day Safe Rotation)"}</h3>
-                                    <p>{isId ? "Cadangan otomatis terkompresi harian pada server Proxmox LXC (CT 116 & CT 103) mengalami rotasi otomatis 14 hari sebelum dihapus permanen." : "Daily compressed automated archives on internal Proxmox LXC undergo 14-day safe rotation before secure removal."}</p>
+                                    <p>{isId ? "Arsip cadangan terkompresi dijadwalkan setiap hari dan dibatasi aksesnya. Rotasi menargetkan arsip berusia lebih dari 14 hari, dengan minimal tiga arsip dipertahankan. Jika backup gagal, arsip lama dapat disimpan lebih lama untuk pemulihan. Kompresi tidak berarti enkripsi; pemulihan dan penghapusan salinan cadangan memerlukan prosedur administrator." : "Compressed archives are scheduled daily with restricted access. Rotation targets archives older than 14 days while retaining at least three archives. Backup failures may require older copies to remain available for recovery. Compression is not encryption; restoring and removing backup copies requires administrator procedures."}</p>
                                 </div>
                             </div>
                         </section>
