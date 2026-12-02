@@ -64,18 +64,23 @@ describe("CMS event detail route", () => {
     expect(screen.getByRole("navigation", { name: "Event navigation" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "About the event" })).toHaveAttribute("href", "#event-overview");
   });
-  it("renders each CMS image once without carousel controls or unrelated fallback art", () => {
+  it("uses CMS art as a decorative hero while preserving one intact accessible poster", () => {
     Object.assign(state.data!, { cover_image: "/uploads/poster.jpg", poster_urls: ["/uploads/poster.jpg", "/uploads/second.jpg"], gallery_images: ["/uploads/second.jpg"] });
     const { container } = renderDetail();
-    expect(container.querySelectorAll('img[src="/uploads/poster.jpg"]')).toHaveLength(1);
+    expect(container.querySelectorAll('img[src="/uploads/poster.jpg"]')).toHaveLength(2);
     expect(container.querySelectorAll('img[src="/uploads/second.jpg"]')).toHaveLength(1);
-    expect(container.querySelector(".portal-poster img")).toHaveAttribute("fetchpriority", "high");
+    const backdrop = screen.getByTestId("event-hero-backdrop");
+    expect(backdrop).toHaveAttribute("aria-hidden", "true");
+    expect(backdrop.querySelector("img")).toHaveAttribute("alt", "");
+    expect(backdrop.querySelector("img")).toHaveAttribute("fetchpriority", "high");
+    expect(container.querySelectorAll('.portal-poster img[src="/uploads/poster.jpg"]')).toHaveLength(1);
     expect(screen.queryByTestId("carousel-counter")).not.toBeInTheDocument();
   });
   it("adapts the editorial layout when optional event content is absent", () => {
     Object.assign(state.data!, { description: "", description_id: "", cover_image: "", poster_urls: [], gallery_images: [], modules: [], contacts: [], documentation: [] });
     const { container } = renderDetail();
     expect(container.querySelector(".portal-hero")).toHaveAttribute("data-has-media", "false");
+    expect(screen.queryByTestId("event-hero-backdrop")).not.toBeInTheDocument();
     const navigation = screen.getByRole("navigation", { name: "Event navigation" });
     expect(navigation.querySelectorAll("a")).toHaveLength(1);
     expect(navigation.querySelector("a")).toHaveAttribute("href", "#form-section");

@@ -98,6 +98,18 @@ for (const locale of ["en", "id"] as const) {
         await page.goto("activity/events/editorial");
         const hero = page.locator(".portal-hero");
         await expect(hero).toBeVisible();
+        await expect(page.getByTestId("event-hero-backdrop")).toHaveAttribute("aria-hidden", "true");
+        await expect(page.locator(".portal-backdrop img")).toHaveCSS("object-fit", "cover");
+        expect(await page.locator(".portal-backdrop").evaluate(el => getComputedStyle(el, "::after").backgroundImage)).toContain("linear-gradient");
+        await expect(page.locator(".portal-title")).toHaveCSS("animation-name", "none");
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        await expect(page.locator(".portal-title")).toHaveCSS("animation-name", "portal-arrive");
+        await expect(page.locator(".portal-title")).toHaveCSS("opacity", "1");
+        const animationsAreFinite = await page.locator(".portal-masthead").evaluate(el => el.getAnimations({ subtree: true }).every(animation => animation.effect?.getTiming().iterations === 1));
+        expect(animationsAreFinite).toBe(true);
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await expect(page.locator(".portal-title")).toHaveCSS("animation-name", "none");
+        await expect(page.locator(".portal-title")).toHaveCSS("opacity", "1");
         await expect(page.locator(".portal-title")).toHaveCSS("font-family", /Lora/);
         await expect(page.locator(".portal-poster img")).toHaveCount(1);
         await expect(page.locator(".portal-poster img")).toHaveCSS("object-fit", "contain");

@@ -31,6 +31,9 @@ export function EventPortal({ event }: { event: LabEvent }) {
     return (
         <article className="utility-editorial event-portal" data-testid="event-portal">
             <header className="utility-masthead portal-masthead">
+                {images.length ? <div className="portal-backdrop" aria-hidden="true" data-testid="event-hero-backdrop">
+                    <img src={images[0]} alt="" fetchPriority="high" width={1600} height={900} />
+                </div> : null}
                 <div className="tnl-container">
                     <div className="portal-topline">
                         <Link to="/activity?tab=events" className="portal-back" data-testid="event-detail-back">
@@ -45,17 +48,13 @@ export function EventPortal({ event }: { event: LabEvent }) {
                                 {event.event_status ? <span className="portal-status" data-testid={`event-status-badge-${key}`}>{scheduleLabel}</span> : null}
                             </div>
                             <h1 className="utility-title portal-title" data-testid={`event-title-${key}`}>{title}</h1>
-                            <div className="portal-host"><TnlLogo variant="auto" className="size-9 shrink-0" /><p>Laboratorium Jaringan Telekomunikasi<span>Institut Teknologi Sepuluh Nopember</span></p></div>
+                            <div className="portal-host"><TnlLogo variant="white" className="size-9 shrink-0" /><p>Laboratorium Jaringan Telekomunikasi<span>Institut Teknologi Sepuluh Nopember</span></p></div>
                             <div className="portal-hero-action">
                                 {closed ? <button type="button" disabled className="utility-button" data-testid={`event-register-button-${key}`}>{copy.label}</button>
                                     : <a href="#form-section" className="utility-button utility-button-primary" data-testid={`event-register-button-${key}`}>{copy.label}<ArrowRight aria-hidden="true" className="size-4" /></a>}
                                 {copy.note ? <p className="portal-note" data-testid={`event-reg-note-${key}`}>{copy.note}</p> : null}
                             </div>
                         </div>
-                        {images.length ? <figure className="open-house-figure portal-poster">
-                            <img src={images[0]} alt={title} fetchPriority="high" width={800} height={1000} />
-                            <figcaption><span>{locale === "id" ? "Acara TNL" : "A TNL event"}</span><span>{type}</span></figcaption>
-                        </figure> : null}
                     </div>
                     <dl className="portal-facts" aria-label={locale === "id" ? "Informasi acara" : "Event information"}>
                         <div><dt><Calendar aria-hidden="true" className="size-4" />{t("date")}</dt><dd data-testid={`event-date-${key}`}>
@@ -73,9 +72,14 @@ export function EventPortal({ event }: { event: LabEvent }) {
                 <a href="#form-section">{registrationLabel}</a>
                 {event.contacts?.length ? <a href="#event-contact-title">{contactsLabel}</a> : null}
             </nav></div>
-            {description ? <section className="portal-section" aria-labelledby="event-overview">
+            {description || images.length ? <section className="portal-section" aria-labelledby="event-overview">
                 <div className="tnl-container portal-section-grid">
-                    <div className="portal-section-heading"><p className="portal-label">{locale === "id" ? "Kenali programnya" : "The experience"}</p><h2 id="event-overview" tabIndex={-1}>{overviewLabel}</h2></div>
+                    <div className="portal-section-heading"><p className="portal-label">{locale === "id" ? "Kenali programnya" : "The experience"}</p><h2 id="event-overview" tabIndex={-1}>{overviewLabel}</h2>
+                        {images.length ? <figure className="open-house-figure portal-poster">
+                            <img src={images[0]} alt={title} loading="lazy" width={800} height={1000} />
+                            <figcaption><span>{locale === "id" ? "Acara TNL" : "A TNL event"}</span><span>{type}</span></figcaption>
+                        </figure> : null}
+                    </div>
                     <div className="portal-description"><p>{description}</p></div>
                 </div>
             </section> : null}
