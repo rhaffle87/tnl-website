@@ -2,7 +2,7 @@
 // upload, honeypot, opt-in UU PDP consent), posts multipart, and handles the
 // accepted / waitlisted / closed states. Used by RegistrationDialog and /open-house.
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { CheckCircle2 } from "lucide-react";
 import { useLocale } from "@/lib/i18n/i18n";
@@ -112,6 +112,14 @@ export function RegistrationForm({
     const [result, setResult] = useState<SubmitResult | null>(null);
     const [values, setValues] = useState<Record<string, string>>({});
     const [errors, setErrors] = useState<string[]>([]);
+    const formRef = useRef<HTMLFormElement>(null);
+
+    useEffect(() => {
+        if (!errors.length) return;
+        const target = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+            ?? formRef.current?.querySelector<HTMLElement>('[data-testid="registration-errors"]');
+        target?.focus();
+    }, [errors]);
 
     const fields = useMemo(() => Array.isArray(event.form_fields) ? event.form_fields : [], [event.form_fields]);
 
@@ -343,7 +351,7 @@ export function RegistrationForm({
     const fieldGroups = allGroups.map(group => ({ ...group, fields: group.fields.filter(field => visible.includes(field)) })).filter(group => group.fields.length);
 
     return (
-        <form onSubmit={onSubmit} className="space-y-4 px-7 py-6" noValidate data-testid="registration-form">
+        <form ref={formRef} onSubmit={onSubmit} className="space-y-4 px-7 py-6" noValidate data-testid="registration-form">
             {/* Honeypot */}
             <div className="hidden" aria-hidden="true">
                 <input name="company_website" type="text" tabIndex={-1} autoComplete="off" />
@@ -354,6 +362,7 @@ export function RegistrationForm({
                     className="rounded-[6px] border px-4 py-3 text-sm"
                     style={{ borderColor: "var(--tnl-danger)", color: "var(--tnl-danger)" }}
                     role="alert"
+                    tabIndex={-1}
                     data-testid="registration-errors"
                 >
                     <ul className="list-disc pl-4">

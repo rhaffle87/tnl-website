@@ -34,6 +34,21 @@ afterEach(() => {
 });
 
 describe("RegistrationDialog accessibility", () => {
+  it("restores the opener when React unmounts the dialog", () => {
+    const trigger = document.createElement("button");
+    trigger.textContent = "Open registration";
+    document.body.append(trigger);
+    trigger.focus();
+    try {
+      const { unmount } = renderWithProviders(<RegistrationDialog event={event} onClose={vi.fn()} />);
+      expect(screen.getByRole("heading", { name: "Open House", level: 1 })).toHaveFocus();
+      unmount();
+      expect(trigger).toHaveFocus();
+    } finally {
+      trigger.remove();
+    }
+  });
+
   it.each([
     ["open", false, { full: false, closed: false, waitlist: false }],
     ["full", true, { full: true, closed: false, waitlist: true }],
@@ -72,6 +87,7 @@ describe("RegistrationDialog accessibility", () => {
     await waitFor(() => expect(screen.getByTestId("registration-errors")).toBeInTheDocument());
     const name = screen.getByTestId("registration-field-f_nama-lengkap");
     expect(name).toHaveAttribute("aria-invalid", "true");
+    expect(name).toHaveFocus();
     expect(name).toHaveAttribute("aria-describedby", "reg-f_nama-lengkap-error");
     const fieldError = document.getElementById("reg-f_nama-lengkap-error");
     expect(fieldError).toHaveAttribute("role", "alert");
@@ -92,6 +108,7 @@ describe("RegistrationDialog accessibility", () => {
     fireEvent.click(screen.getByTestId("registration-submit-button"));
     await waitFor(() => expect(screen.getByTestId("registration-errors")).toBeInTheDocument());
     expect(container.innerHTML).not.toContain("#b91c1c");
+    expect(screen.getByTestId("registration-errors")).toHaveFocus();
   });
 
   it("does not show an unrelated fallback form when an event has no configured fields", () => {
@@ -150,15 +167,16 @@ describe("RegistrationDialog accessibility", () => {
     const opener = document.createElement("button");
     document.body.appendChild(opener);
     opener.focus();
-    const { container, unmount } = render(<RegistrationDialog event={event} onClose={onClose} />);
+    const { unmount } = render(<RegistrationDialog event={event} onClose={onClose} />);
 
     const dialog = screen.getByTestId("registration-dialog");
     expect(dialog.tagName).toBe("DIALOG");
     expect(dialog).toHaveAttribute("open");
     expect(dialog).not.toHaveAttribute("role");
     expect(dialog).not.toHaveAttribute("aria-modal");
-    expect(document.body.style.overflow).toBe("hidden");
-    expect(container.innerHTML).toContain("--gsm-obsidian");
+    expect(document.body.style.overflow).toBe("");
+    expect(dialog).toHaveAttribute("data-lenis-prevent");
+    expect(screen.getByTestId("registration-dialog-scroll")).toHaveAttribute("data-lenis-prevent");
 
     fireEvent(dialog, new Event("cancel", { cancelable: true }));
     expect(onClose).toHaveBeenCalled();
