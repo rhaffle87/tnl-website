@@ -5,6 +5,8 @@ Wants=mongod.service
 
 [Service]
 Type=oneshot
+UMask=0077
+NoNewPrivileges=true
 ExecStart=/usr/local/bin/tnl-backup-db.sh
 StandardOutput=journal
 StandardError=journal

@@ -46,6 +46,15 @@ groups:
           summary: "High CPU usage on {{ $labels.instance }}"
           description: "CPU usage sustained above 85% for 10 minutes (current: {{ $value | printf \"%.1f\" }}%)."
 
+      - alert: MongodbBackupFailed
+        expr: tnl_backup_success{type="mongodb"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "MongoDB backup attempt failed on CT 116"
+          description: "The latest attempted backup failed; the previous verified archive is retained."
+
       - alert: MongodbBackupStale
         expr: (time() - tnl_backup_last_timestamp_seconds{type="mongodb"}) > 100800
         labels:

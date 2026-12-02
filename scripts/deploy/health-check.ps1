@@ -6,6 +6,7 @@ param (
     [string]$MonitorIp = "100.114.215.48"
 )
 
+. (Join-Path $PSScriptRoot 'backup-health.ps1')
 Write-Host "==========================================================" -ForegroundColor Cyan
 Write-Host "   TNL Studio Infrastructure Health Audit (Tailscale)     " -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
@@ -70,6 +71,14 @@ $results.Add((Test-NodeEndpoint -Name "CT 102 (Web Edge)" -HostTarget $WebIp -Po
 $results.Add((Test-NodeEndpoint -Name "CT 102 (Web Edge)" -HostTarget $WebIp -Type "HTTP" -Url "http://$WebIp/"))
 $results.Add((Test-NodeEndpoint -Name "CT 102 (API Proxy)" -HostTarget $WebIp -Type "JSON" -Url "http://$WebIp/api/health"))
 $results.Add((Test-NodeEndpoint -Name "CT 102 (Public Stats)" -HostTarget $WebIp -Type "JSON" -Url "http://$WebIp/api/public/stats"))
+$bodyTempInfo = @(ssh -o BatchMode=yes -o ConnectTimeout=3 "root@$WebIp" "test -f /etc/tmpfiles.d/tnl-nginx-body.conf && stat -c %U:%G:%a /var/lib/nginx/body && runuser -u www-data -- test -w /var/lib/nginx/body" 2>$null)
+$bodyTempExit = $LASTEXITCODE
+$bodyTempReady = $bodyTempExit -eq 0 -and $bodyTempInfo -contains "www-data:www-data:700"
+$results.Add([PSCustomObject]@{
+    Node = "CT 102 (Upload Temp)"; Target = $WebIp; Test = "/var/lib/nginx/body owner/mode/write"
+    Status = if ($bodyTempReady) { "OK" } else { "FAIL" }
+    Detail = if ($bodyTempReady) { "www-data can write; tmpfiles rule installed" } else { "Expected www-data:www-data:700 and a writable directory" }
+})
 
 # 2. CT 103 (labtnl-app)
 $results.Add((Test-NodeEndpoint -Name "CT 103 (Backend App)" -HostTarget $AppIp -Port 8001 -Type "TCP"))
@@ -85,17 +94,18 @@ $results.Add((Test-NodeEndpoint -Name "CT 117 (Grafana)" -HostTarget $MonitorIp 
 
 # 5. Backup Status (CT 116 DB & CT 103 Media)
 try {
-    $dbStat = ssh -o ConnectTimeout=3 root@$DbIp "if [ -f /var/backups/tnl/db/latest.archive.gz ]; then ls -lh /var/backups/tnl/db/latest.archive.gz | awk '{print `$5, `$6, `$7, `$8}'; fi" 2>$null
-    if ($dbStat) {
-        $results.Add([PSCustomObject]@{ Node = "CT 116 (Backup DB)"; Target = "$DbIp"; Test = "latest.archive.gz"; Status = "OK"; Detail = "$($dbStat.Trim())" })
-    } else {
-        $results.Add([PSCustomObject]@{ Node = "CT 116 (Backup DB)"; Target = "$DbIp"; Test = "latest.archive.gz"; Status = "FAIL"; Detail = "backup tidak ditemukan" })
-    }
-    $mediaStat = ssh -o ConnectTimeout=3 root@$AppIp "if [ -f /var/backups/tnl/media/latest.tar.gz ]; then ls -lh /var/backups/tnl/media/latest.tar.gz | awk '{print `$5, `$6, `$7, `$8}'; fi" 2>$null
-    if ($mediaStat) {
-        $results.Add([PSCustomObject]@{ Node = "CT 103 (Backup Media)"; Target = "$AppIp"; Test = "latest.tar.gz"; Status = "OK"; Detail = "$($mediaStat.Trim())" })
-    } else {
-        $results.Add([PSCustomObject]@{ Node = "CT 103 (Backup Media)"; Target = "$AppIp"; Test = "latest.tar.gz"; Status = "FAIL"; Detail = "backup tidak ditemukan" })
+    foreach ($backup in @(
+        @{ Node = 'CT 116 (Backup DB)'; HostTarget = $DbIp; Path = '/var/backups/tnl/db/latest.archive.gz'; Service = 'tnl-backup-db.service' },
+        @{ Node = 'CT 103 (Backup Media)'; HostTarget = $AppIp; Path = '/var/backups/tnl/media/latest.tar.gz'; Service = 'tnl-backup-media.service' }
+    )) {
+        # -L follows latest's symlink; ls -l reports the symlink itself, not the archive.
+        $metadata = @(ssh -o BatchMode=yes -o ConnectTimeout=3 "root@$($backup.HostTarget)" "stat -Lc %s,%Y $($backup.Path)" 2>$null)
+        $serviceState = @(ssh -o BatchMode=yes -o ConnectTimeout=3 "root@$($backup.HostTarget)" "systemctl show $($backup.Service) -p Result -p ExecMainStatus" 2>$null)
+        $health = Get-BackupHealth -Metadata ($metadata -join '') -ServiceState ($serviceState -join "`n")
+        $results.Add([PSCustomObject]@{
+            Node = $backup.Node; Target = $backup.HostTarget; Test = [IO.Path]::GetFileName($backup.Path)
+            Status = $health.Status; Detail = $health.Detail
+        })
     }
 } catch {
     $results.Add([PSCustomObject]@{ Node = "Backup check"; Target = "-"; Test = "ssh backup status"; Status = "FAIL"; Detail = $_.Exception.Message })

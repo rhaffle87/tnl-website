@@ -71,7 +71,7 @@ with tarfile.open(sys.argv[1], 'r:gz') as archive:
             raise SystemExit(3)
         if not (member.isdir() or member.isfile()):
             raise SystemExit(4)
-    archive.extractall(root, members=members)
+    archive.extractall(root, members=members, filter='data')
 print(len(members))
 '@
     $extractResult = & python.exe -c $extractCheck $mediaPath $mediaOutput 2>$null
@@ -105,7 +105,9 @@ print(len(members))
     }
 
     $verifyScript = "const d=db.getSiblingDB('$restoreDb'); const names=d.getCollectionNames().filter(n=>!n.startsWith('system.')); let count=0; for (const n of names) count += d.getCollection(n).countDocuments({}); print(names.length + ' ' + count); if(names.length===0) quit(2);"
-    $summary = & docker.exe exec $containerName mongosh --quiet --eval $verifyScript 2>$null
+    # PowerShell unwraps a one-line native result to a string. Keep an array so
+    # [-1] selects its final line rather than the final character of that string.
+    $summary = @(& docker.exe exec $containerName mongosh --quiet --eval $verifyScript 2>$null)
     if ($LASTEXITCODE -ne 0) {
         throw "The restored database did not pass the isolated collection check."
     }
@@ -122,6 +124,12 @@ finally {
         & docker.exe stop $containerName 2>$null | Out-Null
     }
     if (Test-Path -LiteralPath $tempRoot -PathType Container) {
+        $resolvedTempRoot = [System.IO.Path]::GetFullPath($tempRoot)
+        $allowedParent = [System.IO.Path]::GetFullPath([System.IO.Path]::GetTempPath()).TrimEnd([char[]]@('\', '/')) + [System.IO.Path]::DirectorySeparatorChar
+        if (-not $resolvedTempRoot.StartsWith($allowedParent, [System.StringComparison]::OrdinalIgnoreCase) -or
+            [System.IO.Path]::GetFileName($resolvedTempRoot) -notmatch '^tnl-restore-drill-[0-9a-f]{32}$') {
+            throw "Refusing cleanup outside the generated restore-drill directory."
+        }
         Remove-Item -LiteralPath $tempRoot -Recurse -Force
     }
 }
