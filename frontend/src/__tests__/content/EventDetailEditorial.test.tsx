@@ -16,6 +16,17 @@ function renderDetail(route = "/activity/events/cms-event") {
 
 describe("CMS event detail route", () => {
   beforeEach(() => { localStorage.setItem("tnl-locale", "en"); state.isLoading = false; state.isError = false; state.data = { ...state.data, id: "public-id", slug: "cms-event", title: "CMS Event Detail", reg_status: "open", registration_state: undefined, event_status: undefined, reg_open_date: undefined, is_full: undefined, closed_reason: undefined, registration_closed: undefined, waitlist_open: undefined, form_fields: [{ label: "Full name", type: "text", required: true, options: [] }] }; });
+  it("automatically renders the Open House portal layout for any CMS event", () => {
+    state.data!.type = "workshop";
+    state.data!.gallery_images = ["/uploads/independent-workshop.jpg"];
+    const { container } = renderDetail();
+    expect(screen.getByTestId("event-portal")).toBeInTheDocument();
+    expect(container.querySelector(".utility-masthead .utility-title")).toHaveTextContent("CMS Event Detail");
+    expect(container.querySelector(".open-house-figure")).toBeInTheDocument();
+    expect(container.querySelector(".open-house-registration .open-house-form")).toBeInTheDocument();
+    expect(screen.queryByText("OPEN HOUSE / TNL - ITS")).not.toBeInTheDocument();
+    expect(screen.queryByText("Open to new & current students")).not.toBeInTheDocument();
+  });
   it("loads the existing public event hook by route slug and preserves CMS content", () => {
     renderDetail();
     expect(useEvent).toHaveBeenCalledWith("cms-event");

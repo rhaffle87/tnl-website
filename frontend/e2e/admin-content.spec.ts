@@ -69,6 +69,9 @@ for (const locale of ["en", "id"] as const) {
         expect(source.title).toBe("CMS Workshop");
         await page.goto("activity/events/cms-workshop-copy");
         await expect(page.getByRole("heading", { level: 1, name: "Independent CMS Workshop" })).toBeVisible();
+        await expect(page.getByTestId("event-portal")).toBeVisible();
+        await expect(page.locator(".utility-masthead .utility-title")).toBeVisible();
+        await expect(page.locator(".open-house-registration .open-house-form")).toBeVisible();
         await expect(page.getByTestId("registration-form")).toBeVisible();
         await expect(page.getByLabel(/Full name/)).toBeVisible();
         await expect(page.getByRole("dialog")).toHaveCount(0);
