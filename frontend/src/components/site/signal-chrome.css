@@ -628,7 +628,7 @@
     line-height: .96;
     letter-spacing: -.04em;
     text-transform: uppercase;
-    animation: footerWordmarkSheen 9s ease-in-out infinite;
+    animation: none;
     transition: -webkit-text-stroke-color 300ms ease;
 }
 .signal-footer-wordmark:hover .signal-footer-wordmark-text {
@@ -655,7 +655,7 @@
     border-radius: 9999px;
     background: var(--gsm-emerald);
     flex: 0 0 auto;
-    animation: footerStatusPulse 2.6s ease-out infinite;
+    animation: none;
 }
 
 @media (min-width: 768px) {

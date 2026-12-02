@@ -23,6 +23,8 @@ import { useAdminT } from "@/lib/i18n/admin-i18n";
 import { RichTextField } from "@/components/admin/editor";
 import { TagChipsField, KeyValueMapEditor, ObjectListRepeater, FormFieldsBuilder } from "@/components/admin/repeaters";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { EventPortalPreview, eventForPreview, type PreviewDevice } from "@/components/admin/EventPortalPreview";
+import { useLocale } from "@/lib/i18n/i18n";
 import {
     RESOURCE_SPECS,
     emptyDraft,
@@ -514,8 +516,9 @@ export default function ContentEditor() {
 
     // Live preview states
     const [previewOpen, setPreviewOpen] = useState(false);
-    const [previewDevice, setPreviewDevice] = useState<"desktop" | "mobile">("desktop");
+    const [previewDevice, setPreviewDevice] = useState<PreviewDevice>(() => typeof window !== "undefined" && window.innerWidth < 640 ? "mobile" : typeof window !== "undefined" && window.innerWidth < 1100 ? "tablet" : "desktop");
     const [previewLang, setPreviewLang] = useState<"en" | "id">("en");
+    const { locale: interfaceLocale } = useLocale();
     const [revisionsOpen, setRevisionsOpen] = useState(false);
 
     const { data: revisionsData, isLoading: revisionsLoading, error: revisionsError } = useQuery({
@@ -772,10 +775,10 @@ export default function ContentEditor() {
     const title = isNew ? `New ${SINGULARS[resource] ?? spec.label}` : String(form[spec.titleField] ?? "") || "Untitled";
 
     return (
-        <div data-testid={`content-editor-${resource}`}>
+        <div className="cms-content-editor" data-testid={`content-editor-${resource}`}>
             {/* Sticky action bar — Save is always reachable without scrolling. */}
             <div
-                className="sticky top-0 z-20 -mx-4 -mt-4 mb-4 border-b px-4 py-3 lg:-mx-6 lg:-mt-6 lg:px-6"
+                className="cms-editor-bar sticky top-0 z-20 -mx-4 -mt-4 mb-4 border-b px-4 py-3 lg:-mx-6 lg:-mt-6 lg:px-6"
                 style={{
                     borderColor: "var(--tnl-border)",
                     background: "var(--card)",
@@ -883,7 +886,7 @@ export default function ContentEditor() {
                 </div>
             </div>
 
-            <div className="mb-4 space-y-2 text-sm text-[var(--tnl-body)]">
+            <div className="cms-editor-state mb-4 space-y-2 text-sm text-[var(--tnl-body)]">
                 <p role="status" aria-atomic="true" aria-busy={saveMutation.isPending || restoreRevision.isPending} data-testid="content-save-status">
                     {saveError ? t("adminEditorSaveFailed") : dirty ? t("adminEditorUnsavedServer") : isNew ? t("adminEditorNotSavedServer") : saveResult === "publish" && publishedNow ? t("adminEditorPublishedResult") : saveResult === "unpublish" && !publishedNow ? t("adminEditorUnpublishedResult") : t("adminEditorSavedServer")}
                 </p>
@@ -972,7 +975,7 @@ export default function ContentEditor() {
                 </aside>
             ) : null}
 
-            <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-4 items-start">
+            <div className="cms-editor-columns grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-4 items-start">
                 {/* Left: grouped content cards */}
                 <div className="space-y-4">
                     {buckets.basic.length ? (
@@ -1130,19 +1133,20 @@ export default function ContentEditor() {
 
             {/* Modal: Preview as Visitor */}
             <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-                <DialogContent size="xl" className="max-h-[90vh] overflow-hidden flex flex-col p-0 gap-0" data-testid="content-preview-modal">
+                <DialogContent size="xl" className="cms-preview-modal max-h-[90vh] overflow-hidden flex flex-col p-0 gap-0" data-testid="content-preview-modal">
                     <div className="flex flex-wrap items-center justify-between border-b px-6 py-4 bg-[var(--tnl-surface)]" style={{ borderColor: "var(--tnl-border)" }}>
                         <div className="flex items-center gap-3">
-                            <DialogTitle className="text-base font-semibold text-[var(--tnl-heading)]">Preview as Visitor</DialogTitle>
+                            <DialogTitle className="text-base font-semibold text-[var(--tnl-heading)]">{interfaceLocale === "id" ? "Pratinjau halaman" : "Page preview"}</DialogTitle>
                             <span className="rounded bg-[var(--muted)] px-2 py-0.5 text-xs text-[var(--tnl-body)] font-mono">
-                                /{resource}/{String(form.slug || routeId || "preview")}
+                                /{resource === "events" ? "activity/events" : resource}/{String(form.slug || routeId || "preview")}
                             </span>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="cms-preview-controls flex items-center gap-2">
                             <div className="inline-flex items-center rounded-lg border p-1" style={{ borderColor: "var(--tnl-border)" }}>
                                 <button
                                     type="button"
                                     onClick={() => setPreviewDevice("desktop")}
+                                    aria-pressed={previewDevice === "desktop"}
                                     className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                                         previewDevice === "desktop" ? "bg-[var(--tnl-green)] text-white" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
                                     }`}
@@ -1150,21 +1154,26 @@ export default function ContentEditor() {
                                 >
                                     <Monitor className="h-3.5 w-3.5" /> Desktop
                                 </button>
+                                <button type="button" onClick={() => setPreviewDevice("tablet")} aria-pressed={previewDevice === "tablet"}
+                                    className={`inline-flex items-center rounded-md px-2.5 py-1 text-xs font-medium ${previewDevice === "tablet" ? "bg-[var(--tnl-green)] text-white" : "text-[var(--tnl-body)]"}`}
+                                    data-testid="content-preview-device-tablet">Tablet</button>
                                 <button
                                     type="button"
                                     onClick={() => setPreviewDevice("mobile")}
+                                    aria-pressed={previewDevice === "mobile"}
                                     className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                                         previewDevice === "mobile" ? "bg-[var(--tnl-green)] text-white" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
                                     }`}
                                     data-testid="content-preview-device-mobile"
                                 >
-                                    <Smartphone className="h-3.5 w-3.5" /> Mobile (390px)
+                                    <Smartphone className="h-3.5 w-3.5" /> Mobile
                                 </button>
                             </div>
                             <div className="inline-flex items-center rounded-lg border p-1" style={{ borderColor: "var(--tnl-border)" }}>
                                 <button
                                     type="button"
                                     onClick={() => setPreviewLang("en")}
+                                    aria-pressed={previewLang === "en"}
                                     className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                                         previewLang === "en" ? "bg-[var(--tnl-green)] text-white" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
                                     }`}
@@ -1175,6 +1184,7 @@ export default function ContentEditor() {
                                 <button
                                     type="button"
                                     onClick={() => setPreviewLang("id")}
+                                    aria-pressed={previewLang === "id"}
                                     className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                                         previewLang === "id" ? "bg-[var(--tnl-green)] text-white" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
                                     }`}
@@ -1186,7 +1196,10 @@ export default function ContentEditor() {
                         </div>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto p-6 bg-black/[0.02] dark:bg-white/[0.02]" data-testid="content-preview-body">
+                    {resource === "events" ? <div className="cms-event-preview-body" data-testid="content-preview-body">
+                        <p className="cms-preview-notice">{interfaceLocale === "id" ? "Pratinjau tata letak. Formulir dinonaktifkan; ketersediaan tanggal dan kuota tetap dihitung server." : "Layout preview. Forms are disabled; date and capacity availability are calculated by the server."}</p>
+                        <EventPortalPreview event={eventForPreview(toPayload(form, spec))} device={previewDevice} locale={previewLang} onClose={() => setPreviewOpen(false)} />
+                    </div> : <div className="flex-1 overflow-y-auto p-6 bg-black/[0.02] dark:bg-white/[0.02]" data-testid="content-preview-body">
                         <div className={previewDevice === "mobile" ? "w-[390px] mx-auto rounded-2xl border shadow-xl bg-[var(--card)] p-5 overflow-hidden transition-all" : "max-w-3xl mx-auto bg-[var(--card)] rounded-xl border p-8 shadow-sm"}>
                             {resource === "posts" ? (
                                 <article className="space-y-4">
@@ -1200,21 +1213,6 @@ export default function ContentEditor() {
                                     ) : null}
                                     <iframe title="Article body preview" sandbox="" referrerPolicy="no-referrer" className="min-h-80 w-full border-0" srcDoc={previewSrcDoc} />
                                 </article>
-                            ) : resource === "events" ? (
-                                <div className="space-y-4">
-                                    <div className="text-xs uppercase font-mono tracking-wider text-[var(--tnl-muted)]">Event Preview</div>
-                                    <h1 className="tnl-h2 text-2xl font-bold">
-                                        {String(previewLang === "id" && form.title_id ? form.title_id : form.title || "Untitled Event")}
-                                    </h1>
-                                    {(form.cover_url || form.cover_image) ? (
-                                        <div className="aspect-video w-full rounded-xl overflow-hidden border">
-                                            <img src={String(form.cover_url || form.cover_image)} alt={t("adminEventCoverAlt")} className="h-full w-full object-cover" />
-                                        </div>
-                                    ) : null}
-                                    <p className="text-sm leading-relaxed text-[var(--tnl-body)]">
-                                        {String(previewLang === "id" && form.description_id ? form.description_id : form.description || "")}
-                                    </p>
-                                </div>
                             ) : (
                                 <div className="space-y-4">
                                     <div className="text-xs uppercase font-mono tracking-wider text-[var(--tnl-muted)]">{spec.label} Preview</div>
@@ -1225,7 +1223,7 @@ export default function ContentEditor() {
                                 </div>
                             )}
                         </div>
-                    </div>
+                    </div>}
                 </DialogContent>
             </Dialog>
         </div>

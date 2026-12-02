@@ -152,6 +152,8 @@ describe("A8 — editor cover alt text comes from the dictionary", () => {
         expect(source).not.toContain('alt="Cover"');
         expect(source).not.toContain('alt="Event Cover"');
         expect(source).toContain('t("adminCoverAlt")');
-        expect(source).toContain('t("adminEventCoverAlt")');
+        // Event previews now share the public renderer; its meaningful poster alt
+        // is the localized event title, covered in EventPortalPreview.test.tsx.
+        expect(source).toContain("<EventPortalPreview event={eventForPreview(toPayload(form, spec))}");
     });
 });

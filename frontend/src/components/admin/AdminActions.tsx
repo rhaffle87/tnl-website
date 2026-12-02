@@ -38,6 +38,9 @@ export function AdminActionMenu({ label, items, testId, primary = false, iconOnl
     const triggerRef = useRef<HTMLButtonElement>(null);
     const cancelRef = useRef<HTMLButtonElement>(null);
     const pendingRef = useRef(false);
+    // Lists may contain hundreds of menus. Avoid initializing a closed dialog's
+    // context/effects for every row; once used, keep it mounted for focus return.
+    const [confirmationReady, setConfirmationReady] = useState(false);
     const [confirmation, setConfirmation] = useState<AdminAction | null>(null);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState("");
@@ -115,7 +118,10 @@ export function AdminActionMenu({ label, items, testId, primary = false, iconOnl
                                                 data-testid={item.testId}
                                                 onClick={async () => {
                                                     setError("");
-                                                    if (item.confirm) setConfirmation(item);
+                                                    if (item.confirm) {
+                                                        setConfirmationReady(true);
+                                                        setConfirmation(item);
+                                                    }
                                                     else {
                                                         try {
                                                             await item.onSelect?.();
@@ -133,7 +139,7 @@ export function AdminActionMenu({ label, items, testId, primary = false, iconOnl
                     </Menu.Positioner>
                 </Menu.Portal>
             </Menu.Root>
-            <Dialog open={Boolean(confirmation)} disablePointerDismissal onOpenChange={(open) => {
+            {confirmationReady ? <Dialog open={Boolean(confirmation)} disablePointerDismissal onOpenChange={(open) => {
                 if (!open && !pendingRef.current) setConfirmation(null);
             }}>
                 <DialogContent size="md" showCloseButton={false} initialFocus={cancelRef} finalFocus={triggerRef}>
@@ -151,7 +157,7 @@ export function AdminActionMenu({ label, items, testId, primary = false, iconOnl
                         </button>
                     </DialogFooter>
                 </DialogContent>
-            </Dialog>
+            </Dialog> : null}
         </>
     );
 }

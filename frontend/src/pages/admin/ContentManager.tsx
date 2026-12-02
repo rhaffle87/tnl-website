@@ -11,8 +11,9 @@ import { Download, Link2, Plus, Search } from "lucide-react";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api/api";
 import { useMe } from "@/lib/api/hooks";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, AdminStatusBadge, adminError } from "@/pages/admin/AdminUI";
+import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, adminError } from "@/pages/admin/AdminUI";
 import { ADMIN_ACTION_BUTTON_CLASS, AdminActionMenu } from "@/components/admin/AdminActions";
+import { ContentTableRow } from "@/components/admin/ContentTableRow";
 import { Spinner } from "@/components/site/Primitives";
 import { MEMBER_SOCIAL_PRESETS, POST_SEO_PRESETS, type RepeaterFieldSpec, type PresetKeyConfig } from "@/components/admin/repeaters";
 import { CollectionsManager } from "@/components/admin/CollectionsManager";
@@ -698,6 +699,26 @@ function ContentList({ resource }: { resource: string }) {
     // Backwards compatibility: the dashboard still deep-links to
     // /admin/content/:resource?edit=<id>. Forward it to the editor route.
     const legacyEditId = params.get("edit");
+    const { mutate: publishItem } = togglePublishMutation;
+    const { mutate: duplicateItem } = duplicateMutation;
+    const { mutateAsync: deleteItem } = deleteMutation;
+    const selectRow = useCallback((id: string, checked: boolean) => {
+        setSelected((previous) => checked ? [...previous, id] : previous.filter((value) => value !== id));
+    }, []);
+    const toggleRow = useCallback((id: string, willPublish: boolean) => {
+        if (pendingToggles.current.has(id)) return;
+        pendingToggles.current.add(id);
+        setPendingIds((previous) => [...previous, id]);
+        publishItem({ id, willPublish });
+    }, [publishItem]);
+    const duplicateRow = useCallback((id: string) => {
+        if (!canDuplicateEvents || pendingDuplicates.current.has(id)) return;
+        pendingDuplicates.current.add(id);
+        setDuplicatingIds((previous) => [...previous, id]);
+        duplicateItem(id);
+    }, [canDuplicateEvents, duplicateItem]);
+    const deleteRow = useCallback((id: string) => deleteItem(id), [deleteItem]);
+
     if (spec && legacyEditId) {
         return <Navigate to={`/admin/content/${resource}/${legacyEditId}`} replace />;
     }
@@ -888,8 +909,8 @@ function ContentList({ resource }: { resource: string }) {
                 </AdminCard> : null
             ) : (
                 <AdminCard>
-                    <div className="overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-link)]" role="region" aria-label={spec.label} tabIndex={0}>
-                    <table className="w-full min-w-[40rem] text-sm" data-testid="content-table" aria-busy={isFetching}>
+                    <div className="cms-content-table-region overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-link)]" role="region" aria-label={spec.label} tabIndex={0}>
+                    <table className="cms-content-table w-full min-w-[40rem] text-sm" data-testid="content-table" aria-busy={isFetching}>
                         <thead>
                             <tr className="text-left text-[var(--tnl-muted)]">
                                 <th className="w-px pb-2 pr-3 font-medium">
@@ -910,137 +931,33 @@ function ContentList({ resource }: { resource: string }) {
                                         />
                                     </label>
                                 </th>
-                                {photoKey ? <th className="w-20 pb-2 pr-4 font-medium">Preview</th> : null}
+                                {photoKey ? <th scope="col" className="cms-media-column w-20 pb-2 pr-4 font-medium">Preview</th> : null}
                                 <th className="pb-2 pr-4 font-medium">Title</th>
                                 <th className="w-36 pb-2 pr-4 font-medium">Status</th>
                                 <th className="w-px whitespace-nowrap pb-2 text-right font-medium">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {rows.map((row) => {
-                                const published = isPublished(row);
-                                const title = String(row[spec.titleField] ?? "(untitled)");
-                                const meta = metaFor(row);
-                                const thumb = photoKey ? String(row[photoKey] ?? "") : "";
-                                return (
-                                    <tr key={row.id} className="border-t align-middle" style={{ borderColor: "var(--tnl-border)" }} data-testid={`content-row-${row.id}`}>
-                                        <td className="py-1 pr-3">
-                                            <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
-                                                <input
-                                                    type="checkbox"
-                                                    aria-label={`Select ${title}`}
-                                                    checked={selectedIds.has(row.id)}
-                                                    onChange={(e) =>
-                                                        setSelected((s) => (e.target.checked ? [...s, row.id] : s.filter((x) => x !== row.id)))
-                                                    }
-                                                    data-testid={`content-select-${row.id}`}
-                                                />
-                                            </label>
-                                        </td>
-                                        {photoKey ? (
-                                            <td className="py-1 pr-4">
-                                                <Link
-                                                    to={`/admin/content/${resource}/${row.id}`}
-                                                    className="block h-11 w-11 shrink-0 overflow-hidden rounded-lg border"
-                                                    aria-label={`${t("adminEdit")} ${title}`}
-                                                    style={{ borderColor: "var(--tnl-border)", background: "var(--tnl-surface)" }}
-                                                    data-testid={`content-thumb-${row.id}`}
-                                                >
-                                                    {thumb ? (
-                                                        <img src={thumb} alt="" className="h-full w-full object-cover" loading="lazy" />
-                                                    ) : (
-                                                        <span className="flex h-full w-full items-center justify-center text-[10px] text-[var(--tnl-body)]">—</span>
-                                                    )}
-                                                </Link>
-                                            </td>
-                                        ) : null}
-                                        <td className="py-1 pr-4">
-                                            <Link
-                                                to={`/admin/content/${resource}/${row.id}`}
-                                                className="inline-flex min-h-11 items-center font-medium text-[var(--tnl-heading)] underline-offset-2 hover:underline"
-                                                data-testid={`content-open-${row.id}`}
-                                            >
-                                                {title}
-                                            </Link>
-                                            {row.needs_review ? (
-                                                <span
-                                                    className="ml-2 rounded-full px-2 py-0.5 text-[11px] font-bold"
-                                                    style={{
-                                                        background: "color-mix(in srgb, var(--gsm-accent) 22%, transparent)",
-                                                        color: "var(--tnl-tan-text)",
-                                                    }}
-                                                >
-                                                    Needs review
-                                                </span>
-                                            ) : null}
-                                            {meta ? <p className="mt-0.5 text-xs text-[var(--tnl-body)]">{meta}</p> : null}
-                                        </td>
-                                        <td className="py-1 pr-4">
-                                            <AdminStatusBadge variant={published ? "published" : "draft"} testId={`content-status-${row.id}`} />
-                                            {published && row.has_draft ? <AdminStatusBadge variant="neutral" className="ml-1" testId={`content-draft-${row.id}`}>{t("adminContentSavedDraft")}</AdminStatusBadge> : null}
-                                        </td>
-                                        <td className="py-1">
-                                            <div className="flex items-center justify-end gap-2">
-                                                <Link
-                                                    to={`/admin/content/${resource}/${row.id}`}
-                                                    className={ADMIN_ACTION_BUTTON_CLASS}
-                                                    data-testid={`content-edit-${row.id}`}
-                                                >
-                                                    {t("adminEdit")}
-                                                </Link>
-                                                <AdminActionMenu
-                                                    label={t("adminRowActions").replace("{name}", title)}
-                                                    iconOnly
-                                                    testId={`content-actions-${row.id}`}
-                                                    items={[
-                                                        ...(resource === "events" && published ? [{
-                                                            id: "public-event",
-                                                            label: t("adminContentViewEventPage"),
-                                                            href: `/activity/events/${encodeURIComponent(String(row.has_draft ? row.id : row.slug || row.id))}`,
-                                                            testId: `content-public-event-${row.id}`,
-                                                        }] : []),
-                                                        ...(resource === "events" && canDuplicateEvents ? [{
-                                                            id: "duplicate",
-                                                            label: t(duplicatingIds.includes(row.id) ? "adminContentDuplicating" : "adminContentDuplicateAsDraft"),
-                                                            disabled: duplicatingIds.includes(row.id),
-                                                            busy: duplicatingIds.includes(row.id),
-                                                            onSelect: () => {
-                                                                if (!canDuplicateEvents || pendingDuplicates.current.has(row.id)) return;
-                                                                pendingDuplicates.current.add(row.id);
-                                                                setDuplicatingIds((previous) => [...previous, row.id]);
-                                                                duplicateMutation.mutate(row.id);
-                                                            },
-                                                            testId: `content-duplicate-${row.id}`,
-                                                        }] : []),
-                                                        {
-                                                            id: "status",
-                                                            label: pendingIds.includes(row.id) ? t("adminSaving") : published ? t("adminContentHide") : t("adminPublish"),
-                                                            disabled: pendingIds.includes(row.id),
-                                                            busy: pendingIds.includes(row.id),
-                                                            onSelect: () => {
-                                                                if (pendingToggles.current.has(row.id)) return;
-                                                                pendingToggles.current.add(row.id);
-                                                                setPendingIds((prev) => [...prev, row.id]);
-                                                                togglePublishMutation.mutate({ id: row.id, willPublish: !published });
-                                                            },
-                                                            testId: `content-toggle-publish-${row.id}`,
-                                                        },
-                                                        {
-                                                            id: "delete",
-                                                            label: t("adminDelete"),
-                                                            danger: true,
-                                                            separatorBefore: true,
-                                                            confirm: { confirmLabel: t("adminDeleteItems"), question: t("adminDeleteNamedQuestion").replace("{name}", title) },
-                                                            onSelect: () => deleteMutation.mutateAsync(row.id),
-                                                            testId: `content-delete-${row.id}`,
-                                                        },
-                                                    ]}
-                                                />
-                                            </div>
-                                        </td>
-                                    </tr>
-                                );
-                            })}
+                            {rows.map((row) => (
+                                <ContentTableRow
+                                    key={row.id}
+                                    row={row}
+                                    resource={resource}
+                                    title={String(row[spec.titleField] ?? "(untitled)")}
+                                    meta={metaFor(row)}
+                                    photoKey={photoKey}
+                                    thumb={photoKey ? String(row[photoKey] ?? "") : ""}
+                                    published={isPublished(row)}
+                                    selected={selectedIds.has(row.id)}
+                                    pending={pendingIds.includes(row.id)}
+                                    duplicating={duplicatingIds.includes(row.id)}
+                                    canDuplicateEvents={canDuplicateEvents}
+                                    onSelect={selectRow}
+                                    onToggle={toggleRow}
+                                    onDuplicate={duplicateRow}
+                                    onDelete={deleteRow}
+                                />
+                            ))}
                         </tbody>
                     </table>
                     </div>

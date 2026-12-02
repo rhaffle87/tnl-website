@@ -97,10 +97,12 @@ export function RegistrationForm({
     testIdPrefix = "registration-wa-group",
     submitRegistration,
     grouped = false,
+    preview = false,
 }: {
     event: LabEvent;
     onClose?: () => void;
     grouped?: boolean;
+    preview?: boolean;
     testIdPrefix?: string;
     submitRegistration?: { mutateAsync: (data: FormData) => Promise<unknown> };
 }) {
@@ -130,6 +132,7 @@ export function RegistrationForm({
 
     const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        if (preview) return;
         setErrors([]);
         const form = e.currentTarget;
         const data = new FormData(form);

@@ -11,9 +11,21 @@ import "./activity-editorial.css";
 import "./event-portal.css";
 
 /** One editorial portal for every event, populated entirely by its CMS record. */
-export function EventPortal({ event }: { event: LabEvent }) {
-    const { locale, t } = useLocale();
+export function EventPortal({ event, preview = false }: { event: LabEvent; preview?: boolean }) {
+    return preview ? <EventPortalContent event={event} preview /> : <LiveEventPortal event={event} />;
+}
+
+function LiveEventPortal({ event }: { event: LabEvent }) {
     const submitRegistration = useSubmitRegistration(event.id);
+    return <EventPortalContent event={event} submitRegistration={submitRegistration} />;
+}
+
+function EventPortalContent({ event, preview = false, submitRegistration }: {
+    event: LabEvent;
+    preview?: boolean;
+    submitRegistration?: { mutateAsync: (data: FormData) => Promise<unknown> };
+}) {
+    const { locale, t } = useLocale();
     const key = event.slug || event.id;
     const title = pick(locale, event.title, event.title_id);
     const description = pick(locale, event.description, event.description_id);
@@ -30,7 +42,19 @@ export function EventPortal({ event }: { event: LabEvent }) {
     const contactsLabel = locale === "id" ? "Kontak panitia" : "Event contacts";
 
     return (
-        <article className="utility-editorial event-portal" data-testid="event-portal" data-hero-artwork={event.hero_image ? "custom" : "automatic"} data-hero-position={event.hero_position || "center"} data-portal-accent={event.portal_accent || "sand"}>
+        <article className="utility-editorial event-portal" data-testid="event-portal" data-preview={preview || undefined} data-hero-artwork={event.hero_image ? "custom" : "automatic"} data-hero-position={event.hero_position || "center"} data-portal-accent={event.portal_accent || "sand"}
+            onClickCapture={preview ? (e) => {
+                const anchor = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
+                if (!anchor) return;
+                e.preventDefault();
+                e.stopPropagation();
+                const href = anchor.getAttribute("href") || "";
+                if (href.startsWith("#")) {
+                    const target = anchor.ownerDocument.getElementById(href.slice(1));
+                    target?.scrollIntoView({ block: "start" });
+                    target?.focus();
+                }
+            } : undefined}>
             <header className="utility-masthead portal-masthead">
                 <div className="portal-backdrop" aria-hidden="true" data-testid="event-hero-backdrop">
                     <img src={heroImage} alt="" fetchPriority="high" width={1600} height={900} />
@@ -102,7 +126,9 @@ export function EventPortal({ event }: { event: LabEvent }) {
                     </div>
                     <div className="open-house-form portal-form">
                         <div className="portal-form-heading"><h2 id="form-section" tabIndex={-1}>{locale === "id" ? "Formulir Pendaftaran" : "Registration Form"}</h2>{waitlist ? <p className="portal-note">{copy.note}</p> : null}</div>
-                        <RegistrationForm event={event} submitRegistration={submitRegistration} grouped />
+                        <fieldset className="portal-form-fields" disabled={preview} aria-label={preview ? (locale === "id" ? "Formulir pratinjau, pengiriman dinonaktifkan" : "Preview form, submissions disabled") : undefined}>
+                            <RegistrationForm event={event} submitRegistration={submitRegistration} grouped preview={preview} />
+                        </fieldset>
                     </div>
                 </div>
             </section>

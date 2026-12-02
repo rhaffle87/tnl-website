@@ -175,11 +175,11 @@
 @keyframes signal-orbit-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @keyframes signal-halo-pulse { 0%, 100% { transform: scale(1); opacity: .32; } 50% { transform: scale(1.18); opacity: .62; } }
 @media (prefers-reduced-motion: no-preference) {
-  .signal-kicker > span { animation: signal-kicker-pulse 2.6s ease-in-out infinite; }
+  .signal-kicker > span { animation: signal-enter .45s ease-out both; }
   .signal-network-links { transform-box: fill-box; transform-origin: center; animation: signal-network-links-in 620ms cubic-bezier(.22,.8,.25,1) both; }
   .signal-network-node { transform-box: fill-box; transform-origin: center; animation: signal-network-node-in 340ms cubic-bezier(.22,.8,.25,1) both; }
-  .signal-network-orbit { transform-box: fill-box; transform-origin: center; animation: signal-orbit-spin 64s linear infinite; }
-  .signal-network-halo { transform-box: fill-box; transform-origin: center; animation: signal-halo-pulse 3.6s ease-in-out infinite; }
+  .signal-network-orbit { transform-box: fill-box; transform-origin: center; animation: signal-network-links-in .65s ease-out both; }
+  .signal-network-halo { transform-box: fill-box; transform-origin: center; animation: signal-network-node-in .5s ease-out both; }
   .signal-hero-copy > * { animation: signal-enter .52s cubic-bezier(0.16, 1, 0.3, 1) both; }
   .signal-hero-copy > :nth-child(2) { animation-delay: 85ms; }
   .signal-hero-copy > :nth-child(3) { animation-delay: 165ms; }
@@ -209,4 +209,17 @@
   .signal-research-row h3,
   .signal-research-more,
   .signal-research-more svg { transition: none; }
+}
+
+/* Spacious public reading; the tablet composition is distinct from both extremes. */
+.signal-hero-layout { gap: clamp(2rem,5vw,5.5rem); padding-block: clamp(3.5rem,7vw,7rem); }
+.signal-hero-intro { font-size: clamp(1.0625rem,1rem + .25vw,1.1875rem); max-inline-size: 50ch; }
+@media (min-width: 48rem) and (max-width: 68rem) {
+  .signal-hero-layout { grid-template-columns: minmax(0,1.25fr) minmax(0,.85fr); gap: 2rem; }
+  .signal-network { padding: 1rem; }
+  .signal-network-top, .signal-network-bottom { flex-wrap: wrap; }
+}
+@media (max-width: 47.99rem) {
+  .signal-hero-layout { padding-block: 3rem; }
+  .signal-hero-actions { gap: .75rem; }
 }
