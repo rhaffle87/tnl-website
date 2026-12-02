@@ -63,3 +63,30 @@ Fresh backup: `tnl-backup-20261202-095949.archive`, 965.1 KB, SHA256
 `01d2832542ac11201c610755923edc5deba413b3d9f262509c679b39a673b35e`.
 Rollback snapshots: CT 103 `/opt/tnl/.deploy-rollback/20261202-095947`;
 CT 102 `/etc/nginx/.deploy-rollback/20261202-095947`. Earlier snapshots retained.
+
+## Editorial event portal redesign - 2 December 2026
+
+Application commit: `86c7829038a4fec8bd6ed4435acddd69c35c9812`.
+Redesign the shared CMS event portal with a serif editorial masthead, framed intact poster,
+scannable facts, in-page navigation, a separate reading section, numbered programme,
+and a two-column registration desk that stacks on mobile. Optional media and sections
+adapt to each CMS record; no per-event page setup is required. Gallery images are deduplicated.
+Styles are scoped to `.event-portal`; the dedicated legacy Open House page remains intact.
+Use existing GSM theme tokens and the already-bundled Lora font. No new dependencies.
+
+Verification: 129 focused unit/component tests passed. All 40 browser regressions passed,
+covering fresh creation, duplication, publication, canonical WIB registration and popup flows.
+After visual refinements, all eight editorial layout cases passed again on the final build,
+including EN/ID, desktop/mobile, light/dark, 320px reflow, keyboard focus and Axe WCAG A/AA.
+Lint, typecheck, production build and diff checks passed. Existing Vite configuration and
+inlineDynamicImports deprecation warnings remain; no full frontend suite pass is claimed.
+Read-only TNL PKM metadata was also previewed with the candidate and visually inspected.
+
+Production: 52/52 artifact hashes matched. Four read-only browser profiles passed navigation
+from Events to `/activity/events/item`, serif font, form header layout, inline registration,
+viewport fit and canonical business date, with zero page errors and zero application writes.
+All infrastructure health checks passed. Backend error journal empty; environment unchanged.
+Fresh backup: `tnl-backup-20261202-102455.archive`, 965.72 KB, SHA256
+`412a6d9eafaa6e6a85ee3d6d0cdcb02fe7e08ff1dce9e5df21e1ed966bea4c35`.
+Rollback snapshots: CT 103 `/opt/tnl/.deploy-rollback/20261202-102453`;
+CT 102 `/etc/nginx/.deploy-rollback/20261202-102453`. Earlier snapshots retained.
