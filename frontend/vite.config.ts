@@ -50,13 +50,13 @@ export default defineConfig(() => {
     ],
     resolve: {
       alias: [
-        { find: "@", replacement: path.resolve(__dirname, "./src") },
+        { find: "@", replacement: path.resolve(import.meta.dirname, "./src") },
         // lucide 1.x dropped brand logos; src/lib/adapters/lucide-react.tsx restores them on top of the real package.
-        { find: /^lucide-react$/, replacement: path.resolve(__dirname, "./src/lib/adapters/lucide-react.tsx") },
-        { find: "lucide-react-upstream", replacement: path.resolve(__dirname, "./node_modules/lucide-react") },
+        { find: /^lucide-react$/, replacement: path.resolve(import.meta.dirname, "./src/lib/adapters/lucide-react.tsx") },
+        { find: "lucide-react-upstream", replacement: path.resolve(import.meta.dirname, "./node_modules/lucide-react") },
         // recharts 3's Tooltip callback types reject the annotations agents write; src/lib/adapters/recharts.tsx adapts them.
-        { find: /^recharts$/, replacement: path.resolve(__dirname, "./src/lib/adapters/recharts.tsx") },
-        { find: "recharts-upstream", replacement: path.resolve(__dirname, "./node_modules/recharts") },
+        { find: /^recharts$/, replacement: path.resolve(import.meta.dirname, "./src/lib/adapters/recharts.tsx") },
+        { find: "recharts-upstream", replacement: path.resolve(import.meta.dirname, "./node_modules/recharts") },
       ],
     },
     // Every shipped dep, pre-bundled up front. Vite discovers deps lazily, so the first
@@ -77,7 +77,8 @@ export default defineConfig(() => {
         "class-variance-authority",
         "clsx",
         "date-fns",
-        "@icons-pack/react-simple-icons",
+        ...["SiCodesandbox", "SiDribbble", "SiFacebook", "SiFigma", "SiFramer", "SiGithub", "SiGitlab", "SiGooglechrome", "SiInstagram", "SiTrello", "SiTwitch", "SiX", "SiYoutube"]
+          .map(name => `@icons-pack/react-simple-icons/icons/${name}`),
         "lucide-react-upstream",
         "motion/react",
         "next-themes",
@@ -119,10 +120,10 @@ export default defineConfig(() => {
       chunkSizeWarningLimit: 600,
     },
     server: {
-      host: true,
+      host: process.env.TNL_DEV_HOST || "127.0.0.1",
       port: 3000,
-      allowedHosts: true,
-      cors: true,
+      allowedHosts: (process.env.TNL_DEV_ALLOWED_HOSTS || "").split(",").map(host => host.trim()).filter(Boolean),
+      cors: false,
       hmr: hotReloadDisabled ? false : true,
       watch: hotReloadDisabled ? null : { usePolling: true, interval: 300 },
       proxy: {
