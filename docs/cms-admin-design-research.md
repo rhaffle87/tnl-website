@@ -90,3 +90,32 @@ Fresh backup: `tnl-backup-20261202-102455.archive`, 965.72 KB, SHA256
 `412a6d9eafaa6e6a85ee3d6d0cdcb02fe7e08ff1dce9e5df21e1ed966bea4c35`.
 Rollback snapshots: CT 103 `/opt/tnl/.deploy-rollback/20261202-102453`;
 CT 102 `/etc/nginx/.deploy-rollback/20261202-102453`. Earlier snapshots retained.
+
+## Cinematic hero and finite motion - 2 December 2026
+
+Application commit: `bb0d1dc44ab32e7d1bb1fc3413e4097d75f6d1b7`.
+Use the first available CMS cover/poster/gallery asset as a full-width decorative hero backdrop.
+Add a vertical transparent Obsidian gradient with an Oklab interpolation enhancement and
+fallback syntax, large serif title, inverse hero text and an accent CTA. Preserve the full,
+accessible poster below the hero in the overview. Events without imagery use a solid hero.
+Stagger the eyebrow, title, host, CTA and facts once with opacity/transform animations.
+Enable motion only for no-preference; reduced motion keeps all content visible and static.
+Keyboard focus cancels hero entrances, and CTA arrow feedback stays under 200ms.
+No looping animation, JavaScript scroll listener, new dependency or backend change.
+
+Verification: 129 focused tests passed. The 40-case browser run passed 36 cases and exposed
+one contrast defect in the back link in four light-theme registration cases. Fix the link
+foreground, then rebuild and pass all eight targeted desktop/mobile light cases covering
+those failures plus gradient, motion, reduced-motion, keyboard, 320px reflow and Axe checks.
+Do not interpret this as a clean single full-suite run. Dark-theme, create, duplicate and popup
+cases passed in the initial run. Lint, typecheck, build and diff checks passed; existing build
+configuration deprecation warnings remain. Candidate imagery was visually inspected.
+
+Production: 52/52 artifact checksums matched. Four read-only browser profiles passed the live
+TNL PKM portal, CMS backdrop selection, entrance animation, reduced-motion visibility,
+inline form, business date and viewport fit with zero page errors and zero application writes.
+All infrastructure nodes healthy; backend error journal empty; environment unchanged.
+Fresh backup: `tnl-backup-20261202-105716.archive`, 988899 bytes, SHA256
+`66f5f8e2e866ce028d5501b47a48ac77bd30a1a7501b37319387af35d35670b7`.
+Rollback snapshots: CT 103 `/opt/tnl/.deploy-rollback/20261202-105714`;
+CT 102 `/etc/nginx/.deploy-rollback/20261202-105714`. Earlier snapshots retained.
