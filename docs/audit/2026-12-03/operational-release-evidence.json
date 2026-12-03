@@ -227,7 +227,11 @@
     "all_recorded_samples_healthy": true,
     "backend_error_lines_since_install": 0,
     "prometheus_active_alerts": [],
-    "log_scope": "tnl-backend journal"
+    "log_scope": "tnl-backend journal",
+    "sampled_through": "2026-12-03T16:19:01.087908+00:00",
+    "final_checks_completed_at": "2026-12-03T16:19:04.157303+00:00",
+    "duration_basis": "installation to last health sample; excludes final runtime and alert checks",
+    "final_verification_elapsed_seconds": 923.951
   },
   "policy_hash_verified": true,
   "strict_script_csp_verified": true,

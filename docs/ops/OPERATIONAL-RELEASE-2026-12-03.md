@@ -29,11 +29,15 @@ All eight enlarged-hero EN/ID/theme cases passed on the final merged source tree
 this validates the b031 geometry sampling fix independently of the earlier failed
 CI run. These CI counts are separate from production smoke checks below.
 
-Post-install artifact/runtime and browser checks passed. Observation completed
-at **23:19:04 WIB / 16:19:04 UTC**, with 920.9 seconds between installation and
-the final health sample. All six recorded samples were healthy across the four
-nodes. Prometheus reported no active alerts; the final backend journal scan found
-zero new ERROR/CRITICAL/traceback lines since installation.
+Post-install artifact/runtime and browser checks passed. The final health sample
+was recorded at **23:19:01.087908 WIB / 16:19:01.087908 UTC**, 920.881232 seconds
+after installation (reported as 920.9 seconds). Subsequent runtime and alert
+checks completed at **23:19:04.157303 WIB / 16:19:04.157303 UTC**, 923.950627
+seconds after installation. The health observation duration excludes those final
+checks. All six recorded samples were healthy across the four nodes. Prometheus
+reported no active alerts; the final backend journal scan found zero new
+ERROR/CRITICAL/traceback lines since installation. The public evidence records
+both timestamps and the duration basis so the intervals can be reconciled.
 
 ## Installed scope and behavioral contract
 
