@@ -8,6 +8,21 @@ commit, not a later documentation or infrastructure-only change.
 
 ## Unreleased
 
+### Main integration
+
+- Reconcile the CMS/event release branch with the reviewed dependency updates
+  already merged into `main`: Node 26 builder/CI, Motion 14, Node 26 types,
+  paired Vitest/V8 coverage 5.1.2 and bcrypt 5.
+- Retain the newer dependency hardening overrides, serialized frontend tests,
+  request/media security checks and Telegram configuration regressions.
+- Preserve legacy bcrypt verification and UTF-8 password-limit tests alongside
+  the newer authentication tests. Regenerate the npm lock from the merged manifest.
+- Use an up-to-date `main` as the development baseline after protected PR #17
+  merges. Historical application tags continue to identify deployed versions;
+  this repository integration is not a production deployment.
+
+See the [branch integration record](docs/ops/MAIN-INTEGRATION-2026-12-03.md).
+
 ### Operations and repository maintenance
 
 - Add Telegram routing with a separate bot-token file, validated numeric chat ID,

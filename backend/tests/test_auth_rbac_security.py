@@ -5,8 +5,26 @@ from uuid import uuid4
 
 import pytest
 import os
+from lib.auth import hash_password, verify_password
 
 SEED_PASSWORD = os.environ["SEED_ADMIN_PASSWORD"]
+
+
+@pytest.mark.parametrize("prefix", ["2a", "2b"])
+def test_password_verification_accepts_legacy_bcrypt_hash(prefix):
+    # Generated with bcrypt 4.0.1 before upgrading the stored-hash verifier.
+    legacy_hash = f"${prefix}$04$QzQMAz7GjZxV0awhJJL3auWwHIX7Xqr2gUa0YayFyjPg8nUtZy4xi"
+    assert verify_password("LegacyPassword2026!", legacy_hash)
+    assert not verify_password("WrongPassword999!", legacy_hash)
+
+
+@pytest.mark.parametrize("password", ["a" * 72, "\u00e9" * 36])
+def test_password_utf8_byte_limit(password):
+    password_hash = hash_password(password)
+    assert verify_password(password, password_hash)
+    assert not verify_password(password + "a", password_hash)
+    with pytest.raises(ValueError, match="72 UTF-8 bytes"):
+        hash_password(password + "a")
 
 
 @pytest.mark.asyncio
