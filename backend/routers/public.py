@@ -451,11 +451,10 @@ async def submit_registration(event_id: str, request: Request):
 
     data, uploads = await validate_registration_form(ev.get("form_fields") or [], form, _upload_header_ok)
     supplied_revision = str(form.get("consent_policy_revision") or "")
-    policy = await current_policy() if supplied_revision else None
-    if policy:
-        if supplied_revision != policy["revision"]:
-            raise HTTPException(409, {"code": "consent_policy_changed", "message": "The privacy policy has changed. Reload and review it before agreeing again."})
-        await archive_policy(policy)
+    policy = await current_policy()
+    if supplied_revision != policy["revision"] or form.get("consent_locale") not in ("en", "id"):
+        raise HTTPException(409, {"code": "consent_policy_changed", "message": "Reload and review the current privacy policy before agreeing again."})
+    await archive_policy(policy)
     email = next((v for k, v in data.items() if isinstance(v, str) and EMAIL_OK.match(v)), "")
     nim = next((data.get(field_key(f.get("label", "")), "") for f in ev.get("form_fields") or []
                 if f.get("type") == "nim" or "nim" in field_key(f.get("label", ""))
@@ -472,10 +471,10 @@ async def submit_registration(event_id: str, request: Request):
         "id": str(uuid.uuid4()), "event_id": actual_event_id, "event_title": ev.get("title", ""),
         "data": data, "email": email, "nim": nim, "status": "processing",
         "email_normalized": email, "nim_normalized": nim,
-        "consent": True, "consent_timestamp": now_utc.isoformat(), "consent_policy_version": policy["payload"]["fallback"]["policy_version"] if policy else None,
-        "consent_policy_revision": policy["revision"] if policy else None,
-        "consent_revision_verified": bool(supplied_revision),
-        "consent_locale": ("id" if form.get("consent_locale") == "id" else "en") if policy else None,
+        "consent": True, "consent_timestamp": now_utc.isoformat(), "consent_policy_version": policy["payload"]["fallback"]["policy_version"],
+        "consent_policy_revision": policy["revision"],
+        "consent_revision_verified": True,
+        "consent_locale": form.get("consent_locale"),
         "notes": "",  # certificate_code/certificate_issued_at are added on check-in + issue only
         "created_at": now_utc,
     }
@@ -488,11 +487,11 @@ async def submit_registration(event_id: str, request: Request):
         base = (os.environ.get("PUBLIC_SITE_URL") or "https://labtnl.site").rstrip("/")
         data[key] = {"url": rel, "absolute_url": base + rel, "name": filename}
     reg["uploads_ready"] = not uploads
-    if policy:
-        latest_policy = await current_policy()
-        if supplied_revision != latest_policy["revision"]:
-            raise HTTPException(409, {"code": "consent_policy_changed", "message": "The privacy policy has changed. Reload and review it before agreeing again."})
-        reg["consent_timestamp"] = datetime.now(timezone.utc).isoformat()
+    # Revalidate after all preparation, with no application await before insert.
+    latest_policy = await current_policy()
+    if supplied_revision != latest_policy["revision"]:
+        raise HTTPException(409, {"code": "consent_policy_changed", "message": "The privacy policy has changed. Reload and review it before agreeing again."})
+    reg["consent_timestamp"] = datetime.now(timezone.utc).isoformat()
     try:
         await db.registrations.insert_one(reg)
     except DuplicateKeyError:

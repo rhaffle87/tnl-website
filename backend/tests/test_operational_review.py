@@ -22,15 +22,12 @@ async def policy_event(db):
     return event
 
 
-async def test_legacy_submission_does_not_invent_a_policy_revision(async_client, mock_db):
+async def test_submission_without_policy_revision_requires_reload(async_client, mock_db):
     event = await policy_event(mock_db)
     response = await async_client.post("/registrations/" + event["id"], data={"f_full-name": "Legacy fixture", "consent": "1"})
-    assert response.status_code == 200
-    record = await mock_db.registrations.find_one({"event_id": event["id"]})
-    assert record["consent_revision_verified"] is False
-    assert record["consent_policy_revision"] is None
-    assert record["consent_policy_version"] is None
-    assert record["consent_locale"] is None
+    assert response.status_code == 409
+    assert response.json()["detail"]["code"] == "consent_policy_changed"
+    assert await mock_db.registrations.count_documents({"event_id": event["id"]}) == 0
 
 
 async def test_policy_edit_during_archive_rejects_before_registration_insert(async_client, mock_db, monkeypatch):
@@ -44,7 +41,7 @@ async def test_policy_edit_during_archive_rejects_before_registration_insert(asy
 
     monkeypatch.setattr(public, "archive_policy", publish_during_archive)
     response = await async_client.post("/registrations/" + event["id"], data={
-        "f_full-name": "Concurrent fixture", "consent": "1", "consent_policy_revision": original["revision"]})
+        "f_full-name": "Concurrent fixture", "consent": "1", "consent_policy_revision": original["revision"], "consent_locale": "en"})
     assert response.status_code == 409
     assert await mock_db.registrations.count_documents({"event_id": event["id"]}) == 0
 
@@ -110,3 +107,16 @@ async def test_both_registration_exports_include_consent_evidence(async_client, 
     rows = list(workbook.active.values)
     assert list(rows[0][-4:]) == expected_headers
     assert list(rows[1][-4:]) == expected
+
+
+@pytest.mark.parametrize("revision,locale", [("", "en"), ("bad-revision", "en"), ("current", None), ("current", "other")])
+async def test_registration_requires_revision_and_known_locale(async_client, mock_db, revision, locale):
+    event = await policy_event(mock_db)
+    policy = await current_policy()
+    data = {"f_full-name": "Contract fixture", "consent": "1", "consent_policy_revision": policy["revision"] if revision == "current" else revision}
+    if locale is not None:
+        data["consent_locale"] = locale
+    response = await async_client.post("/registrations/" + event["id"], data=data)
+    assert response.status_code == 409
+    assert response.json()["detail"]["code"] == "consent_policy_changed"
+    assert await mock_db.registrations.count_documents({"event_id": event["id"]}) == 0

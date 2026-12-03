@@ -7,7 +7,7 @@ import pytest
 
 
 @pytest.mark.asyncio
-async def test_registration_validation_rules(async_client, mock_db):
+async def test_registration_validation_rules(async_client, mock_db, policy_fields):
     event = await mock_db.events.find_one({"slug": "cisco-packet-tracer-training"})
     if not event:
         event = await mock_db.events.find_one()
@@ -26,7 +26,7 @@ async def test_registration_validation_rules(async_client, mock_db):
     }
 
     # 1. Successful Registration (Auto-accepted)
-    res = await async_client.post(f"/registrations/{ev_id}", data=base_form)
+    res = await async_client.post(f"/registrations/{ev_id}", data={**policy_fields, **(base_form)})
     assert res.status_code == 200, res.text
     data = res.json()
     assert data.get("ok") is True
@@ -35,14 +35,14 @@ async def test_registration_validation_rules(async_client, mock_db):
     # 2. Duplicate registration rejection (same email + same event)
     dup_email_form = dict(base_form)
     dup_email_form["f_nrp-nim"] = "5024211098"  # different NIM, same email
-    dup_res = await async_client.post(f"/registrations/{ev_id}", data=dup_email_form)
+    dup_res = await async_client.post(f"/registrations/{ev_id}", data={**policy_fields, **(dup_email_form)})
     assert dup_res.status_code == 409
     assert "already registered" in dup_res.json().get("detail", "").lower()
 
     # 3. Duplicate NIM rejection
     dup_nim_form = dict(base_form)
     dup_nim_form["f_email"] = "different.email.unique@its.ac.id"
-    dup_nim_res = await async_client.post(f"/registrations/{ev_id}", data=dup_nim_form)
+    dup_nim_res = await async_client.post(f"/registrations/{ev_id}", data={**policy_fields, **(dup_nim_form)})
     assert dup_nim_res.status_code == 409
 
     # 4. Consent PDP required
@@ -50,7 +50,7 @@ async def test_registration_validation_rules(async_client, mock_db):
     no_consent_form["f_email"] = "noconsent@its.ac.id"
     no_consent_form["f_nrp-nim"] = "5024211999"
     no_consent_form["consent"] = "0"
-    no_consent_res = await async_client.post(f"/registrations/{ev_id}", data=no_consent_form)
+    no_consent_res = await async_client.post(f"/registrations/{ev_id}", data={**policy_fields, **(no_consent_form)})
     assert no_consent_res.status_code == 422
 
     # 5. Honeypot blocks bots
@@ -58,7 +58,7 @@ async def test_registration_validation_rules(async_client, mock_db):
     bot_form["f_email"] = "bot@spambot.com"
     bot_form["f_nrp-nim"] = "5024211888"
     bot_form["company_website"] = "http://spam-link.ru"
-    bot_res = await async_client.post(f"/registrations/{ev_id}", data=bot_form)
+    bot_res = await async_client.post(f"/registrations/{ev_id}", data={**policy_fields, **(bot_form)})
     assert bot_res.status_code == 400
 
 
@@ -158,7 +158,7 @@ async def test_delete_registration_and_audit(async_client, mock_db, admin_cookie
 
 
 @pytest.mark.asyncio
-async def test_event_draft_isolation_and_delete_constraint(async_client, mock_db, admin_cookies):
+async def test_event_draft_isolation_and_delete_constraint(async_client, mock_db, admin_cookies, policy_fields):
     # 1. Insert draft event
     event_id = str(uuid4())
     draft_slug = f"draft-event-{event_id[:8]}"
@@ -184,7 +184,7 @@ async def test_event_draft_isolation_and_delete_constraint(async_client, mock_db
     assert detail_res.status_code == 404
 
     # Public registration submission should return 404
-    reg_res = await async_client.post(f"/registrations/{event_id}", data={"consent": "1", "f_full-name": "Test"})
+    reg_res = await async_client.post(f"/registrations/{event_id}", data={**policy_fields, "consent": "1", "f_full-name": "Test"})
     assert reg_res.status_code == 404
 
     # 2. Add registration to test delete constraint

@@ -208,3 +208,10 @@ def temp_media_dir(tmp_path, monkeypatch):
 
 
 
+
+
+@pytest_asyncio.fixture
+async def policy_fields(mock_db):
+    """Explicit current-form fields; callers still supply their own consent/answers."""
+    from lib.consent import current_policy
+    return {"consent_policy_revision": (await current_policy())["revision"], "consent_locale": "en"}

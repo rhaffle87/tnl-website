@@ -10,6 +10,9 @@ commit, not a later documentation or infrastructure-only change.
 
 ### Operational follow-up candidate
 
+- Require the displayed policy revision and EN/ID locale for every new event
+  registration; return a reload-required 409 for old or incomplete forms.
+
 - Store session bearer values as non-replayable digests, upgrading legacy sessions
   without extending expiry; preserve recent-auth and session revocation behavior.
 - Bind new registration forms to a content-addressed policy revision, retain the

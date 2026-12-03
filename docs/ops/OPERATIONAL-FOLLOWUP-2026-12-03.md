@@ -44,11 +44,14 @@ content and fail closed if it has been altered. The archive contains public poli
 content, not participant records. Reading an uncaptured current revision performs
 no database write; a superseded revision with no registrations may therefore be absent.
 
-Older clients without a revision remain temporarily compatible and are marked
-`consent_revision_verified: false`. Their record is not proof that a particular
-revision was shown. Existing registrations are not backfilled or reclassified.
-This evidence supports auditing; the owner must still approve retention, legal basis,
-notice wording, exports, deletion practices and any legacy-client sunset decision.
+Every new submission requires the current displayed policy revision and a known
+EN/ID locale. Missing, malformed or stale revisions and missing/unknown locales
+receive 409 with consent_policy_changed before any registration or attachment write.
+Older open forms must reload the registration page and review the current policy.
+Historical registrations are not backfilled or reclassified: a missing revision
+is not evidence that a specific policy was shown. This evidence supports auditing;
+the owner must still approve retention, legal basis, notice wording, exports and
+deletion practices.
 
 ## Optional aggregate Web Vitals
 
@@ -169,11 +172,13 @@ render archived CMS hero/title/description using the same helper as current lega
 pages, and append timestamp/revision/verification/locale columns to CSV and XLSX.
 Existing export columns retain their positions; new text cells remain formula-safe.
 
-Clients without a revision remain supported during the compatibility window. Their
-records explicitly have null revision, policy version and locale, and a false
-verification flag. Such records are not evidence that any particular policy was
-shown. Deciding when to reject legacy clients requires an explicit migration/sunset
-policy; this release does not claim universal revision-bound acceptance.
+The initial review patch retained an unverified compatibility path. Further triage
+confirmed it still allowed a caller to bypass the revision check by clearing the
+field. That path was removed before merge: all new submissions now require a matching
+revision and known locale. Only historical records can lack captured policy evidence;
+they remain unchanged. This is an intentional registration API contract change.
+The missing-revision regression reproduced a successful 200 response before the fix
+and now requires 409 with no inserted row.
 
 Revision-aware submissions revalidate the current policy immediately before the
 registration insert, after archival and attachment-intent preparation. A changed
@@ -211,3 +216,11 @@ lint warnings remain). Evidence hashes are in review-followup-evidence.json. Bot
 CI runs for bc67d4f passed, including disposable Mongo/Compose and image checks;
 those results do not validate the later review changes. Exact updated-head CI remains
 required before merge or release.
+
+
+Final consent contract follow-up: the complete local backend suite passed 451 tests
+after the required-revision change. Existing integration tests now explicitly submit
+current policy fields through a fixture; missing/stale contract tests send their raw
+payload unchanged. The HTTP client is not patched to add evidence automatically.
+The separate evidence file required-revision-followup.json supersedes the legacy
+compatibility limitation captured in review-followup-evidence.json.
