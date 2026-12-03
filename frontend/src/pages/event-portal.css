@@ -19,6 +19,7 @@
   overflow: clip;
   isolation: isolate;
 }
+.event-portal .portal-masthead > .tnl-container { display: flex; flex: 1 0 auto; flex-direction: column; min-inline-size: 0; inline-size: 100%; }
 .event-portal .portal-backdrop { position: absolute; inset: 0; pointer-events: none; }
 .event-portal .portal-backdrop img { inline-size: 100%; block-size: 100%; object-fit: cover; object-position: center; opacity: .62; }
 .event-portal[data-hero-position=top] .portal-backdrop img { object-position: center top; }
@@ -55,10 +56,10 @@
 .event-portal .portal-poster figcaption { display: flex; justify-content: space-between; gap: 1rem; padding-block: .875rem .125rem; }
 .event-portal .portal-facts { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); border-top: 1px solid var(--tnl-border); padding-block: 1.75rem; gap: 1.75rem 2.5rem; }
 .event-portal .portal-hero-facts { grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); width: 100%; border-top: 1px solid var(--tnl-inverse-border); padding-block: 1.25rem 2rem; }
-.event-portal .portal-hero-facts dd { font-size: clamp(1.125rem,1rem + .8vw,1.65rem); }
 .event-portal .portal-hero-facts > div:last-child dd > span { color: var(--portal-accent); font-weight: 600; }
 .event-portal .portal-facts dt { display: flex; align-items: center; gap: .625rem; font-size: .75rem; margin-block-end: .625rem; color: var(--tnl-tan-text); }
 .event-portal .portal-facts dd { font-size: 1rem; font-weight: 500; line-height: 1.6; color: var(--tnl-heading); font-variant-numeric: tabular-nums; }
+.event-portal .portal-hero-facts dd { font-size: clamp(1.125rem,1rem + .8vw,1.65rem); }
 .event-portal .portal-facts dd > span { display: block; font-size: .8125rem; font-weight: 400; color: var(--tnl-body); }
 .event-portal .portal-nav-shell { border-bottom: 1px solid var(--tnl-border); background: var(--tnl-surface); }
 .event-portal .portal-nav { display: flex; flex-wrap: wrap; gap: .25rem 2rem; padding-block: .5rem; }

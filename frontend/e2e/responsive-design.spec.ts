@@ -13,6 +13,39 @@ const event = {
 };
 
 for (const locale of ["en", "id"] as const) {
+    test(`portal hero fills tall screens and grows with enlarged text (${locale})`, async ({ context, page, baseURL }, info) => {
+        await context.route(/^https?:\/\//, route => new URL(route.request().url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort());
+        await page.addInitScript(value => localStorage.setItem("tnl-locale", value), locale);
+        await page.route("**/api/public/events/design", route => route.fulfill({ json: event }));
+        await page.setViewportSize({ width: page.viewportSize()!.width, height: 1400 });
+        await page.goto("activity/events/design");
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(locale === "id" ? event.title_id : event.title);
+        await page.evaluate(() => document.fonts.ready);
+        const masthead = page.locator(".portal-masthead");
+        const facts = page.getByRole("definition").locator("..").first();
+        await expect.poll(async () => masthead.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(1400);
+        const gap = await page.locator(".portal-hero-facts").evaluate(node => node.closest(".portal-masthead")!.getBoundingClientRect().bottom - node.getBoundingClientRect().bottom);
+        expect(gap, "Event facts should finish the masthead without an empty lower panel").toBeLessThanOrEqual(2);
+        expect(gap).toBeGreaterThanOrEqual(0);
+        await expect(facts).toBeVisible();
+        await page.screenshot({ path: info.outputPath("portal-tall-hero.png"), fullPage: true });
+        await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+        if (info.project.name.startsWith("desktop")) {
+            const lastLink = page.locator(".signal-main-nav a").last();
+            await lastLink.focus();
+            await expect(lastLink).toBeFocused();
+            const link = await lastLink.boundingBox();
+            expect(link!.x).toBeGreaterThanOrEqual(0);
+            expect(link!.x + link!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+        }
+        const title = await page.getByRole("heading", { level: 1 }).boundingBox();
+        const frame = await masthead.boundingBox();
+        const details = await page.locator(".portal-hero-facts").boundingBox();
+        expect(title!.y + title!.height).toBeLessThanOrEqual(details!.y);
+        expect(details!.y + details!.height).toBeLessThanOrEqual(frame!.y + frame!.height);
+    });
+
     test(`public editorial layout across form factors (${locale})`, async ({ context, page, baseURL }, info) => {
         await context.route(/^https?:\/\//, route => new URL(route.request().url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort());
         await page.addInitScript(value => localStorage.setItem("tnl-locale", value), locale);

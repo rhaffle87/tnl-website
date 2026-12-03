@@ -270,7 +270,9 @@
         display: flex;
         align-items: center;
         gap: clamp(.7rem, 1.35vw, 1.5rem);
-        flex-shrink: 0;
+        flex-shrink: 1;
+        min-inline-size: 0;
+        overflow-x: auto;
     }
     .signal-main-nav { position: relative; margin-inline-end: auto; padding-inline: 1rem; }
     .signal-main-nav::before,
