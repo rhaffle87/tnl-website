@@ -387,9 +387,7 @@ export function toForm(row: Row, spec: ResourceSpec): Record<string, unknown> {
         if (field.key === "registration_open") value = row.registration_open !== false;
         if (field.key === "gallery_images" && (spec === RESOURCE_SPECS.events || spec === RESOURCE_SPECS.activities)) value = mergedGallery(row);
         if (field.key === "whatsapp_group_url" && !Object.hasOwn(row, field.key)) continue;
-        if (field.type === "tags") {
-            out[field.key] = Array.isArray(value) ? value : (typeof value === "string" ? value.split(",").map((s) => s.trim()).filter(Boolean) : []);
-        } else if (field.type === "media_list") {
+        if (field.type === "tags" || field.type === "media_list") {
             out[field.key] = Array.isArray(value) ? value : (typeof value === "string" ? value.split(",").map((s) => s.trim()).filter(Boolean) : []);
         } else if (field.type === "media") {
             out[field.key] = String(value ?? "");
