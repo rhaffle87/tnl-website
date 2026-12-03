@@ -9,6 +9,14 @@ CMS content, event portals, forms and supported appearance settings are managed 
 `/admin`, with publishing guardrails. Shared templates, application behavior and the
 fallback legal text remain in source code.
 
+## Releases and maintenance
+
+See the [changelog](CHANGELOG.md), [GitHub releases](https://github.com/rhaffle87/tnl-website/releases),
+[repository maintenance policy](docs/ops/REPOSITORY-MAINTENANCE.md), and
+[latest operational closeout](docs/ops/OPERATIONAL-CLOSEOUT-2026-12-03.md).
+Release tags identify verified application commits; later documentation and
+runtime-only changes are recorded separately.
+
 ---
 
 ## Quick start (clean clone)

@@ -1,5 +1,7 @@
 # Hardening release - 3 December 2026
 
+> Follow-up, 3 December 2026: CDN purge is complete and backup now uses a dedicated read-only account. See the [operational closeout](OPERATIONAL-CLOSEOUT-2026-12-03.md). Historical measurements below are preserved.
+
 Subsequent frontend-only update: [event portal hero release](EVENT-PORTAL-RELEASE-2026-12-03.md).
 This report retains the original hardening application SHA and evidence.
 

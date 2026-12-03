@@ -1,5 +1,7 @@
 # Triage berbasis bukti - tindak lanjut lokal 2 Desember 2026
 
+> Current follow-up, 3 December 2026: CDN purge and backup-account separation are complete; Telegram awaits private bot/chat configuration. See the [operational closeout](../../ops/OPERATIONAL-CLOSEOUT-2026-12-03.md).
+
 > Production follow-up, 3 December 2026: see the [verified hardening release](../../ops/HARDENING-RELEASE-2026-12-03.md). Earlier status below is retained as historical evidence; legacy CDN purge remains permission-blocked.
 
 ## Batas dan status

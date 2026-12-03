@@ -1,5 +1,7 @@
 # Backup, Restore-Drill, CI, and Monitoring Runbook
 
+> Current follow-up, 3 December 2026: [CDN purge and read-only backup-account closeout](OPERATIONAL-CLOSEOUT-2026-12-03.md); [Telegram setup and delivery test](TELEGRAM-ALERTING.md). Earlier statuses below are historical.
+
 > Production follow-up, 3 December 2026: see the [verified hardening release](HARDENING-RELEASE-2026-12-03.md). Earlier status below is retained as historical evidence; legacy CDN purge remains permission-blocked.
 
 Scope: the TNL application guests CT 102, CT 103, CT 116, and CT 117. This runbook

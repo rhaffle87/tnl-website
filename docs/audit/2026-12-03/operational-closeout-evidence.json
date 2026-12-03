@@ -1,0 +1,425 @@
+{
+  "recorded_at": "2026-12-03T06:32:21.949928+00:00",
+  "application_commit_unchanged": "aacd54f9adc87f3d80fb240bf2b6c2ce433ea31c",
+  "monitoring_source_commit": "ce27af4",
+  "cloudflare": {
+    "purge": {
+      "mcp_enabled": true,
+      "connected": true,
+      "tool": "purge_cache",
+      "zone": "labtnl.site",
+      "url_count": 12,
+      "purge_everything": false,
+      "preview_returned": true,
+      "is_error": false,
+      "result": "{\n  \"id\": \"4438b366271b7a851e33a31e49c3bcb3\"\n}"
+    },
+    "public_verification": {
+      "checked_at": "2026-12-03T06:11:51.840373+00:00",
+      "url_count": 12,
+      "passed": 12,
+      "checks": [
+        {
+          "url": "https://labtnl.site/assets/events/portal-network.svg",
+          "samples": [
+            {
+              "status": 200,
+              "cache_control": "public, max-age=3600, must-revalidate",
+              "cf_cache_status": "MISS",
+              "age": null,
+              "sha256": "18e111e0cc8c540c533a4ea4f8dd0d4536bff4833b7673f4b9c431a9397686d5"
+            },
+            {
+              "status": 200,
+              "cache_control": "public, max-age=3600, must-revalidate",
+              "cf_cache_status": "HIT",
+              "age": "0",
+              "sha256": "18e111e0cc8c540c533a4ea4f8dd0d4536bff4833b7673f4b9c431a9397686d5"
+            }
+          ],
+          "passed": true
+        },
+        {
+          "url": "https://labtnl.site/assets/partners/huawei.svg",
+          "samples": [
+            {
+              "status": 200,
+              "cache_control": "public, max-age=3600, must-revalidate",
+              "cf_cache_status": "MISS",
+              "age": null,
+              "sha256": "553bdd5a9a78c88cb0991d5ed70f5198c47311b22fa06dfb628fccef5d73fb7c"
+            },
+            {
+              "status": 200,
+              "cache_control": "public, max-age=3600, must-revalidate",
+              "cf_cache_status": "HIT",
+              "age": "0",
+              "sha256": "553bdd5a9a78c88cb0991d5ed70f5198c47311b22fa06dfb628fccef5d73fb7c"
+            }
+          ],
+          "passed": true
+        },
+        {
+          "url": "https://labtnl.site/assets/partners/indosat.svg",
+          "samples": [
+            {
+              "status": 200,
+              "cache_control": "public, max-age=3600, must-revalidate",
+              "cf_cache_status": "MISS",
+              "age": null,
+              "sha256": "7878e729e212da375e6a55d9e99c1dfd1081631a19b41a499a43a33ce468b292"
+            },
+            {
+              "status": 200,
+              "cache_control": "public, max-age=3600, must-revalidate",
+              "cf_cache_status": "MISS",
+              "age": null,
+              "sha256": "7878e729e212da375e6a55d9e99c1dfd1081631a19b41a499a43a33ce468b292"
+            }
+          ],
+          "passed": true
+        },
+        {
+          "url": "https://labtnl.site/assets/partners/its.svg",
+          "samples": [
+            {
+              "status": 200,
+              "cache_control": "public, max-age=3600, must-revalidate",
+              "cf_cache_status": "MISS",
+              "age": null,
+              "sha256": "a07baa1ad5de756aff98e05fc396a2b5242d938972a471251ebecba35c8679fc"
+            },
+            {
+              "status": 200,
+              "cache_control": "public, max-age=3600, must-revalidate",
+              "cf_cache_status": "HIT",
+              "age": "0",
+              "sha256": "a07baa1ad5de756aff98e05fc396a2b5242d938972a471251ebecba35c8679fc"
+            }
+          ],
+          "passed": true
+        },
+        {
+          "url": "https://labtnl.site/assets/partners/telkom.svg",
+          "samples": [
+            {
+              "status": 200,
+              "cache_control": "public, max-age=3600, must-revalidate",
+              "cf_cache_status": "MISS",
+              "age": null,
+              "sha256": "8a3099f0e14ef2bdb66e7bb7851c1a4d147f8a501a120dfb9968837c0c9997fa"
+            },
+            {
+              "status": 200,
+              "cache_control": "public, max-age=3600, must-revalidate",
+              "cf_cache_status": "HIT",
+              "age": "0",
+              "sha256": "8a3099f0e14ef2bdb66e7bb7851c1a4d147f8a501a120dfb9968837c0c9997fa"
+            }
+          ],
+          "passed": true
+        },
+        {
+          "url": "https://labtnl.site/assets/partners/zte.svg",
+          "samples": [
+            {
+              "status": 200,
+              "cache_control": "public, max-age=3600, must-revalidate",
+              "cf_cache_status": "MISS",
+              "age": null,
+              "sha256": "085e39623384fb8fba7cc59809e12ff932e4a81af3c6675b3f0e510db43b56b2"
+            },
+            {
+              "status": 200,
+              "cache_control": "public, max-age=3600, must-revalidate",
+              "cf_cache_status": "HIT",
+              "age": "0",
+              "sha256": "085e39623384fb8fba7cc59809e12ff932e4a81af3c6675b3f0e510db43b56b2"
+            }
+          ],
+          "passed": true
+        },
+        {
+          "url": "https://labtnl.site/assets/events/portal-network.svg?release=ccc60efaf10321855bd0a4381604cf0e1f193a86",
+          "samples": [
+            {
+              "status": 200,
+              "cache_control": "public, max-age=3600, must-revalidate",
+              "cf_cache_status": "MISS",
+              "age": null,
+              "sha256": "18e111e0cc8c540c533a4ea4f8dd0d4536bff4833b7673f4b9c431a9397686d5"
+            },
+            {
+              "status": 200,
+              "cache_control": "public, max-age=3600, must-revalidate",
+              "cf_cache_status": "HIT",
+              "age": "0",
+              "sha256": "18e111e0cc8c540c533a4ea4f8dd0d4536bff4833b7673f4b9c431a9397686d5"
+            }
+          ],
+          "passed": true
+        },
+        {
+          "url": "https://labtnl.site/assets/partners/huawei.svg?release=ccc60efaf10321855bd0a4381604cf0e1f193a86",
+          "samples": [
+            {
+              "status": 200,
+              "cache_control": "public, max-age=3600, must-revalidate",
+              "cf_cache_status": "MISS",
+              "age": null,
+              "sha256": "553bdd5a9a78c88cb0991d5ed70f5198c47311b22fa06dfb628fccef5d73fb7c"
+            },
+            {
+              "status": 200,
+              "cache_control": "public, max-age=3600, must-revalidate",
+              "cf_cache_status": "HIT",
+              "age": "0",
+              "sha256": "553bdd5a9a78c88cb0991d5ed70f5198c47311b22fa06dfb628fccef5d73fb7c"
+            }
+          ],
+          "passed": true
+        },
+        {
+          "url": "https://labtnl.site/assets/partners/indosat.svg?release=ccc60efaf10321855bd0a4381604cf0e1f193a86",
+          "samples": [
+            {
+              "status": 200,
+              "cache_control": "public, max-age=3600, must-revalidate",
+              "cf_cache_status": "MISS",
+              "age": null,
+              "sha256": "7878e729e212da375e6a55d9e99c1dfd1081631a19b41a499a43a33ce468b292"
+            },
+            {
+              "status": 200,
+              "cache_control": "public, max-age=3600, must-revalidate",
+              "cf_cache_status": "HIT",
+              "age": "0",
+              "sha256": "7878e729e212da375e6a55d9e99c1dfd1081631a19b41a499a43a33ce468b292"
+            }
+          ],
+          "passed": true
+        },
+        {
+          "url": "https://labtnl.site/assets/partners/its.svg?release=ccc60efaf10321855bd0a4381604cf0e1f193a86",
+          "samples": [
+            {
+              "status": 200,
+              "cache_control": "public, max-age=3600, must-revalidate",
+              "cf_cache_status": "MISS",
+              "age": null,
+              "sha256": "a07baa1ad5de756aff98e05fc396a2b5242d938972a471251ebecba35c8679fc"
+            },
+            {
+              "status": 200,
+              "cache_control": "public, max-age=3600, must-revalidate",
+              "cf_cache_status": "HIT",
+              "age": "0",
+              "sha256": "a07baa1ad5de756aff98e05fc396a2b5242d938972a471251ebecba35c8679fc"
+            }
+          ],
+          "passed": true
+        },
+        {
+          "url": "https://labtnl.site/assets/partners/telkom.svg?release=ccc60efaf10321855bd0a4381604cf0e1f193a86",
+          "samples": [
+            {
+              "status": 200,
+              "cache_control": "public, max-age=3600, must-revalidate",
+              "cf_cache_status": "MISS",
+              "age": null,
+              "sha256": "8a3099f0e14ef2bdb66e7bb7851c1a4d147f8a501a120dfb9968837c0c9997fa"
+            },
+            {
+              "status": 200,
+              "cache_control": "public, max-age=3600, must-revalidate",
+              "cf_cache_status": "HIT",
+              "age": "0",
+              "sha256": "8a3099f0e14ef2bdb66e7bb7851c1a4d147f8a501a120dfb9968837c0c9997fa"
+            }
+          ],
+          "passed": true
+        },
+        {
+          "url": "https://labtnl.site/assets/partners/zte.svg?release=ccc60efaf10321855bd0a4381604cf0e1f193a86",
+          "samples": [
+            {
+              "status": 200,
+              "cache_control": "public, max-age=3600, must-revalidate",
+              "cf_cache_status": "MISS",
+              "age": null,
+              "sha256": "085e39623384fb8fba7cc59809e12ff932e4a81af3c6675b3f0e510db43b56b2"
+            },
+            {
+              "status": 200,
+              "cache_control": "public, max-age=3600, must-revalidate",
+              "cf_cache_status": "HIT",
+              "age": "0",
+              "sha256": "085e39623384fb8fba7cc59809e12ff932e4a81af3c6675b3f0e510db43b56b2"
+            }
+          ],
+          "passed": true
+        }
+      ]
+    }
+  },
+  "backup_reader": {
+    "status": "verified",
+    "checked_at": "2026-12-03T06:23:20.707022+00:00",
+    "account": "tnl_backup_dump",
+    "auth_database": "admin",
+    "roles": [
+      {
+        "role": "read",
+        "db": "tnl"
+      }
+    ],
+    "write_privileges_absent": true,
+    "source_collection_count": 25,
+    "archive": "/var/backups/tnl/db/tnl-db-20261203-132320-GpUHnXMo.archive.gz",
+    "bytes": 160565,
+    "sha256": "ff239a0b1aa3133885b015ac327ede473b8415719fd3677672e7dd6376046739",
+    "snapshot": "/var/backups/tnl/.deploy-rollback/backup-reader-20261203T062317Z",
+    "service_success": true,
+    "timer_active": true,
+    "config_owner": 0,
+    "config_mode": "0o600",
+    "application_account_unchanged": true,
+    "existing_backup_monitor_account_unchanged": true,
+    "local_transfer_checksum_verified": true,
+    "local_copy_outside_repository": true
+  },
+  "database_restore": {
+    "collections": 25,
+    "documents": 1190,
+    "all_collections_valid": true,
+    "isolated_port": 27018,
+    "authentication_enabled": true,
+    "production_database_untouched": true,
+    "temporary_instance_removed": true,
+    "archive_sha256": "ff239a0b1aa3133885b015ac327ede473b8415719fd3677672e7dd6376046739"
+  },
+  "telegram": {
+    "checked_at": "2026-12-03T06:25:37.364332+00:00",
+    "native_amtool_validation_passed": true,
+    "source_sha256": "ffc8143d6e33a52d7ceb14b6258ad675536e531cd01971bfde3777651391b1e3",
+    "used_only_local_dummy_credentials": true,
+    "external_notifications_sent": false,
+    "existing_config_unchanged": true,
+    "telegram_token_file_exists": false,
+    "delivery_env_exists": false,
+    "status": "awaiting-operator-bot-and-chat-configuration",
+    "source_test_count": 21,
+    "audit_helper_suite_passed": 140,
+    "renderer_deployed": false,
+    "real_delivery_test_completed": false
+  },
+  "github_metadata": {
+    "verified_at": "2026-12-03T06:28:51.452603+00:00",
+    "repository": "rhaffle87/tnl-website",
+    "metadata": {
+      "defaultBranchRef": {
+        "name": "main"
+      },
+      "description": "TNL Studio: bilingual laboratory website and CMS for Telecommunication Network Laboratory, ITS, with automatic event portals, registration, and publishing workflows.",
+      "homepageUrl": "https://labtnl.site",
+      "repositoryTopics": [
+        {
+          "name": "accessibility"
+        },
+        {
+          "name": "bilingual"
+        },
+        {
+          "name": "cms"
+        },
+        {
+          "name": "event-management"
+        },
+        {
+          "name": "fastapi"
+        },
+        {
+          "name": "its-surabaya"
+        },
+        {
+          "name": "laboratory"
+        },
+        {
+          "name": "mongodb"
+        },
+        {
+          "name": "react"
+        },
+        {
+          "name": "redis"
+        },
+        {
+          "name": "telecommunication"
+        },
+        {
+          "name": "typescript"
+        },
+        {
+          "name": "vite"
+        }
+      ]
+    },
+    "managed_labels_verified": [
+      "area:frontend",
+      "area:backend",
+      "area:cms",
+      "area:operations",
+      "area:security",
+      "area:content",
+      "type:release",
+      "status:needs-operator",
+      "priority:p1",
+      "priority:p2",
+      "priority:p3"
+    ],
+    "existing_labels_preserved": true,
+    "total_labels": 26,
+    "default_branch_unchanged": true
+  },
+  "github_releases": {
+    "verified_at": "2026-12-03T06:29:50.042399+00:00",
+    "retrospective_recording_date": "2026-12-03",
+    "releases": [
+      {
+        "tag": "v2026.12.01",
+        "application_commit": "7e395d0c9dffeaef9202c8770cb82a01aa23e246",
+        "url": "https://github.com/rhaffle87/tnl-website/releases/tag/v2026.12.01",
+        "published_at": "2026-12-03T06:29:43Z",
+        "is_draft": false,
+        "is_prerelease": false
+      },
+      {
+        "tag": "v2026.12.02",
+        "application_commit": "414baffafb080abf83839a9ae50c8a3cfb2cb483",
+        "url": "https://github.com/rhaffle87/tnl-website/releases/tag/v2026.12.02",
+        "published_at": "2026-12-03T06:29:46Z",
+        "is_draft": false,
+        "is_prerelease": false
+      },
+      {
+        "tag": "v2026.12.03",
+        "application_commit": "aacd54f9adc87f3d80fb240bf2b6c2ce433ea31c",
+        "url": "https://github.com/rhaffle87/tnl-website/releases/tag/v2026.12.03",
+        "published_at": "2026-12-03T06:29:48Z",
+        "is_draft": false,
+        "is_prerelease": false
+      }
+    ],
+    "latest": "v2026.12.03",
+    "annotated_remote_tags_verified": true,
+    "historical_application_commits_not_rewritten": true,
+    "private_assets_attached": false
+  },
+  "scope": {
+    "application_redeployment": false,
+    "backend_restart": false,
+    "production_cms_or_registration_writes": false,
+    "private_credentials_published": false,
+    "database_auth_user_created": true
+  }
+}

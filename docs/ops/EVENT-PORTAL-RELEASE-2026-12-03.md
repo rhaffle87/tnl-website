@@ -1,5 +1,7 @@
 # Event portal hero release - 3 December 2026
 
+> Follow-up, 3 December 2026: the legacy CDN purge is now complete. See the [operational closeout](OPERATIONAL-CLOSEOUT-2026-12-03.md). Measurements and permission failures below retain their historical as-of status.
+
 Application commit: `aacd54f9adc87f3d80fb240bf2b6c2ce433ea31c`.
 The preceding local hero commit ef0c49a is included without rewriting its history.
 

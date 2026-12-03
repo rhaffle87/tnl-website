@@ -1,0 +1,19 @@
+{
+  "repository": "rhaffle87/tnl-website",
+  "description": "TNL Studio: bilingual laboratory website and CMS for Telecommunication Network Laboratory, ITS, with automatic event portals, registration, and publishing workflows.",
+  "homepage": "https://labtnl.site",
+  "topics": ["telecommunication", "laboratory", "its-surabaya", "cms", "event-management", "react", "typescript", "vite", "fastapi", "mongodb", "redis", "accessibility", "bilingual"],
+  "managed_labels": [
+    {"name": "area:frontend", "color": "1D76DB", "description": "Public UI, responsive layouts, browser behaviour and client performance"},
+    {"name": "area:backend", "color": "0052CC", "description": "API, domain workflows, database access and server-side validation"},
+    {"name": "area:cms", "color": "5319E7", "description": "Admin content editing, drafts, publishing and event configuration"},
+    {"name": "area:operations", "color": "006B75", "description": "Deployment, backups, monitoring and infrastructure configuration"},
+    {"name": "area:security", "color": "B60205", "description": "Security boundaries, credentials and vulnerability remediation"},
+    {"name": "area:content", "color": "D4C5F9", "description": "Editorial content, translations, metadata and fact verification"},
+    {"name": "type:release", "color": "0E8A16", "description": "Release preparation, verification, notes and evidence"},
+    {"name": "status:needs-operator", "color": "FBCA04", "description": "Requires an operator-owned destination, credential or policy decision"},
+    {"name": "priority:p1", "color": "B60205", "description": "High-impact work requiring prompt attention"},
+    {"name": "priority:p2", "color": "D93F0B", "description": "Important follow-up scheduled after release blockers"},
+    {"name": "priority:p3", "color": "FBCA04", "description": "Planned improvement or lower-impact maintenance"}
+  ]
+}
