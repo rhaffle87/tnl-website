@@ -1,8 +1,12 @@
-# Operational follow-up candidate ? 3 December 2026
+# Operational follow-up implementation record - 3 December 2026
 
-Status: source candidate, not a production release. The deployed application baseline
-remains `9e57a7f1a4450395840242652a24b15480c085f6`; verify the installed release before
-any new deployment. Work is isolated from the shared `main` documentation checkout.
+This is the historical implementation and candidate-validation record. The work
+merged through PR #19 as `8c8dfbf19c7908700c0fec82080500dda0f35503` and was
+installed on 3 December 2026 at 23:03:40 WIB / 16:03:40 UTC. Post-install checks
+and the final 15-minute observation passed. See the
+[release report](OPERATIONAL-RELEASE-2026-12-03.md) for rollout
+scope and closure status. Earlier candidate failures and review outcomes below
+remain historical evidence, not claims about the final release.
 
 ## Scope and explicit exclusions
 
