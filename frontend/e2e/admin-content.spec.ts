@@ -236,7 +236,17 @@ for (const locale of ["en", "id"] as const) {
         await expect(page.getByTestId("content-draft-staged")).toHaveText(copy.saved);
         await expect(page.getByTestId("content-count")).toHaveAttribute("role", "status");
         await expect(page.getByTestId("content-export-button")).toHaveAttribute("href", "/api/admin/content/posts/export/csv");
-        for (const id of ["content-tab-draft", "content-edit-staged", "content-actions-staged", "content-thumb-staged"]) {
+        const compactTable = await page.locator(".cms-content-table-region").evaluate((element) =>
+            element.clientWidth <= 42 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
+        );
+        const optionalTargets = ["content-edit-staged", "content-thumb-staged"];
+        for (const id of optionalTargets) {
+            if (compactTable) await expect(page.getByTestId(id)).toBeHidden();
+            else await expect(page.getByTestId(id)).toBeVisible();
+        }
+        // The title and action menu remain available when redundant controls hide.
+        await expect(page.getByTestId("content-open-staged")).toHaveAttribute("href", "/admin/content/posts/staged");
+        for (const id of ["content-tab-draft", "content-open-staged", "content-actions-staged", ...(compactTable ? [] : optionalTargets)]) {
             const box = await page.getByTestId(id).boundingBox();
             expect(box, id).not.toBeNull();
             expect(box!.height, id).toBeGreaterThanOrEqual(44);

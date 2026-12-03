@@ -176,7 +176,7 @@
 .cms-content-table-region { max-inline-size: 100%; container: cms-list / inline-size; }
 .cms-content-table { border-collapse: separate; border-spacing: 0; }
 .cms-content-table th { padding-block: .875rem; font-size: .75rem; }
-.cms-content-table td { padding-block: .75rem; }
+.cms-content-table td { padding-block: .25rem; }
 .cms-content-table tbody tr:focus-within { background: var(--tnl-surface-2); }
 .cms-content-table :is(th,td):last-child { position: sticky; inset-inline-end: 0; background: var(--card); }
 .cms-preview-modal { inline-size: calc(100vw - 2rem); max-inline-size: 90rem !important; max-block-size: 92dvh; }
