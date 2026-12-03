@@ -8,21 +8,6 @@ commit, not a later documentation or infrastructure-only change.
 
 ## Unreleased
 
-### Main integration
-
-- Reconcile the CMS/event release branch with the reviewed dependency updates
-  already merged into `main`: Node 26 builder/CI, Motion 14, Node 26 types,
-  paired Vitest/V8 coverage 5.1.2 and bcrypt 5.
-- Retain the newer dependency hardening overrides, serialized frontend tests,
-  request/media security checks and Telegram configuration regressions.
-- Preserve legacy bcrypt verification and UTF-8 password-limit tests alongside
-  the newer authentication tests. Regenerate the npm lock from the merged manifest.
-- Use an up-to-date `main` as the development baseline after protected PR #17
-  merges. Historical application tags continue to identify deployed versions;
-  this repository integration is not a production deployment.
-
-See the [branch integration record](docs/ops/MAIN-INTEGRATION-2026-12-03.md).
-
 ### Operations and repository maintenance
 
 - Add Telegram routing with a separate bot-token file, validated numeric chat ID,
@@ -38,6 +23,38 @@ See the [branch integration record](docs/ops/MAIN-INTEGRATION-2026-12-03.md).
 
 These follow-ups do not change the installed frontend/backend application SHA.
 See [operational closeout](docs/ops/OPERATIONAL-CLOSEOUT-2026-12-03.md).
+
+## [2026.12.03.1] - 2026-12-03
+
+Application: `9e57a7f1a4450395840242652a24b15480c085f6`.
+
+### Main integration and dependencies
+
+- Deploy the protected PR #17 integration from `main`, retaining CMS/event
+  features, dependency overrides, serialized tests and security regressions.
+- Install the exact-SHA CI frontend artifact built with Node 26 and Motion
+  14.14.0; retain paired Vitest/V8 coverage 5.1.2 and Node 26 types.
+- Align backend requirement metadata with bcrypt 5.0.0. All 47 locked runtime
+  versions and 41 Python source files already matched (normalizing line endings
+  for source comparison); no installation, backend restart or migration was needed.
+
+### Release verification
+
+- Pass all ten post-merge CI jobs, twelve candidate/twelve production portal
+  profiles and two candidate/two production login profiles. Authenticated CMS
+  flows use isolated CI fixtures, not production content writes.
+- Verify 95 installed artifact hashes and all 93 public frontend hashes.
+- Create a fresh backup and application/venv/config snapshot. Rehearse filesystem
+  rollback in isolation and restore the new archive into authenticated temporary
+  MongoDB: 25 valid collections, 1,190 documents.
+- Preserve 45 source/config baselines and 88 installed distributions. All recorded
+  monitoring samples across more than an hour were healthy, with no active alerts
+  or new backend error lines. The initial workstation watcher stopped on two TCP
+  timeouts; the release report preserves that failed check separately.
+
+See the [release report](docs/ops/MAIN-RELEASE-2026-12-03.md) and
+[public evidence](docs/audit/2026-12-03/main-release-evidence.json).
+Telegram delivery remains awaiting private bot/chat configuration.
 
 ## [2026.12.03] - 2026-12-03
 
@@ -127,6 +144,7 @@ resources, infrastructure tooling, caching, access controls and design refinemen
 They remain available in Git history. No earlier deployment certification or
 artificial historical release tag is inferred from a commit title alone.
 
+[2026.12.03.1]: https://github.com/rhaffle87/tnl-website/releases/tag/v2026.12.03.1
 [2026.12.03]: https://github.com/rhaffle87/tnl-website/releases/tag/v2026.12.03
 [2026.12.02]: https://github.com/rhaffle87/tnl-website/releases/tag/v2026.12.02
 [2026.12.01]: https://github.com/rhaffle87/tnl-website/releases/tag/v2026.12.01
