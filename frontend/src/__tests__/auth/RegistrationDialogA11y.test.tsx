@@ -87,7 +87,8 @@ describe("RegistrationDialog accessibility", () => {
     await waitFor(() => expect(screen.getByTestId("registration-errors")).toBeInTheDocument());
     const name = screen.getByTestId("registration-field-f_nama-lengkap");
     expect(name).toHaveAttribute("aria-invalid", "true");
-    expect(name).toHaveFocus();
+    // Error rendering and the passive focus effect are separate React phases.
+    await waitFor(() => expect(name).toHaveFocus());
     expect(name).toHaveAttribute("aria-describedby", "reg-f_nama-lengkap-error");
     const fieldError = document.getElementById("reg-f_nama-lengkap-error");
     expect(fieldError).toHaveAttribute("role", "alert");
@@ -108,7 +109,7 @@ describe("RegistrationDialog accessibility", () => {
     fireEvent.click(screen.getByTestId("registration-submit-button"));
     await waitFor(() => expect(screen.getByTestId("registration-errors")).toBeInTheDocument());
     expect(container.innerHTML).not.toContain("#b91c1c");
-    expect(screen.getByTestId("registration-errors")).toHaveFocus();
+    await waitFor(() => expect(screen.getByTestId("registration-errors")).toHaveFocus());
   });
 
   it("does not show an unrelated fallback form when an event has no configured fields", () => {
