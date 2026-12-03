@@ -8,6 +8,23 @@ commit, not a later documentation or infrastructure-only change.
 
 ## Unreleased
 
+### Operational follow-up candidate
+
+- Store session bearer values as non-replayable digests, upgrading legacy sessions
+  without extending expiry; preserve recent-auth and session revocation behavior.
+- Bind new registration forms to a content-addressed policy revision, retain the
+  original EN/ID policy text, and reject stale acceptance with localized feedback.
+- Add optional first-party aggregate Web Vitals with browser privacy preferences,
+  payload minimization, bounded storage and a default-off bilingual CMS setting.
+- Extract early theme initialization to an external script and prepare stricter
+  script CSP templates; add non-root Compose checks and narrower ledger reads.
+- Add Chromium/Firefox/WebKit consent/CSP checks and bilingual event field help.
+- Correct seven seed publication identifiers/creator lists from primary metadata;
+  retain separate proposals for CMS review. Production content is not rewritten.
+
+These changes are a source candidate, not a deployed release. Telegram still awaits
+private configuration. See `docs/ops/OPERATIONAL-FOLLOWUP-2026-12-03.md`.
+
 ### Operations and repository maintenance
 
 - Add Telegram routing with a separate bot-token file, validated numeric chat ID,

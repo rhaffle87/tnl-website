@@ -1,0 +1,53 @@
+{
+  "recorded_at": "2026-12-03T12:49:43.844355+00:00",
+  "baseline": "78089949a91ded1ab6baacafef0b8d6ddd398ec9",
+  "branch": "rhaffle87/feat/operational-followup-hardening",
+  "status": "locally_verified_candidate_ci_pending",
+  "deployed": false,
+  "telegram_delivery_enabled": false,
+  "staff_2fa_smtp_turnstile_configuration": "explicitly_skipped",
+  "checks": {
+    "frontend_full": {
+      "files": 69,
+      "passed": 960
+    },
+    "backend_full": {
+      "passed": 440,
+      "note": "Before final policy-version and seven-calendar-date adjustments; nine final-contract tests pass afterward. Exact commit CI required."
+    },
+    "final_contracts": {
+      "passed": 9
+    },
+    "browser": {
+      "passed": 21,
+      "profiles": [
+        "Chromium desktop",
+        "Firefox tablet viewport",
+        "WebKit mobile emulation"
+      ],
+      "physical_devices": false
+    },
+    "audit_helpers": {
+      "passed": 17
+    },
+    "docker_runtime": "unavailable_locally_ci_required",
+    "typecheck": "passed",
+    "ruff": "passed",
+    "mypy_ci_scope": "passed",
+    "build": "passed",
+    "lint": "passed_with_existing_warnings"
+  },
+  "log_sha256": {
+    "frontend_full": "801ea1663ab603f8fef6d6797494ff66e0ef8d812d7ecbf02a9a0abc15d7c459",
+    "backend_full": "f84e54979c24092c4590ddbacc38f7f01ae8ca8ee843f70036d130a82a418634",
+    "final_contracts": "d7fd838f36c4bd3b0a586576574042aa04e5eab3c11034a73315a65cacf1d512",
+    "browser": "1e49cb981cbcac454057f48a03f5f3bd6221fe0be10bd089c44ae09b09aa4259",
+    "lint": "3bdd0cb66ff2dd72d176d5cf890408b647ef2c9ce8fbd4ae7bc04dd2fef662e0",
+    "build": "565c07059bf5f806cd450eda606508060e2944dab9ae11fd7eb222c5728cf74c"
+  },
+  "telegram_readiness": {
+    "environment_exists": false,
+    "token_exists": false
+  },
+  "publications_production_writes": 0
+}
