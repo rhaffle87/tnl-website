@@ -45,7 +45,8 @@ async function submitRegistrationDirect(eventId: string, data: FormData): Promis
     throw new Error("Registration failed.");
 }
 
-export function getRegistrationState(event: Pick<LabEvent, "registration_state" | "is_full" | "reg_status" | "closed_reason" | "waitlist_open" | "is_deadline_passed" | "registration_closed">) {
+export function getRegistrationState(event: Pick<LabEvent, "registration_unavailable" | "registration_state" | "is_full" | "reg_status" | "closed_reason" | "waitlist_open" | "is_deadline_passed" | "registration_closed">) {
+    if (event.registration_unavailable) return { full: false, closed: true, waitlist: false };
     if (event.registration_state) {
         const full = event.registration_state === "full";
         const waitlist = full && event.waitlist_open === true;
@@ -63,6 +64,10 @@ export function getRegistrationState(event: Pick<LabEvent, "registration_state" 
 }
 
 export function getRegistrationCopy(event: LabEvent, locale: "en" | "id") {
+    if (event.registration_unavailable) return {
+        label: locale === "id" ? "Pendaftaran Sementara Tidak Tersedia" : "Registration Temporarily Unavailable",
+        note: locale === "id" ? "Silakan coba lagi beberapa saat lagi." : "Please try again shortly.",
+    };
     const { full, closed, waitlist } = getRegistrationState(event);
     const legacyClosure = !event.registration_state && Boolean(event.is_deadline_passed ||
         ["closed", "past"].includes(event.reg_status ?? "") ||
@@ -397,6 +402,7 @@ export function RegistrationForm({
                         className="mt-2 h-5 w-5 shrink-0"
                         aria-invalid={Boolean(consentError)}
                         aria-describedby={consentError ? "reg-consent-error" : undefined}
+                        key={`${event.registration_policy?.revision ?? "legacy"}:${locale}`}
                         data-testid="registration-consent-checkbox"
                     />
                     <span className="py-1">

@@ -16,33 +16,12 @@ import {
 import { useLocale } from "@/lib/i18n/i18n";
 import { usePage } from "@/lib/api/hooks";
 import { BlockRenderer } from "@/components/site/Blocks";
-import type { Block, PageDoc } from "@/lib/types/types";
+import { legalCmsContent } from "@/lib/content/legal-policy";
 import { useSmoothScroll } from "@/components/site/SmoothScrollProvider";
 
 export const POLICY_VERSION = "2026.1";
 export const EFFECTIVE_DATE = "20 November 2026";
 export const EFFECTIVE_DATE_EN = "November 20, 2026";
-
-function legalCmsContent(page: PageDoc | undefined, locale: "en" | "id") {
-    const blocks = page?.blocks ?? [];
-    const hero = blocks.find((block) => !block.hidden && block.type === "inner_hero");
-    const title = locale === "id"
-        ? hero?.props.title_id ?? hero?.props.title ?? page?.title_id ?? page?.title
-        : hero?.props.title ?? hero?.props.title_id ?? page?.title ?? page?.title_id;
-    const description = locale === "id"
-        ? hero?.props.description_id ?? hero?.props.description
-        : hero?.props.description ?? hero?.props.description_id;
-    const authoredBlocks: Block[] = blocks.filter((block) =>
-        !block.hidden &&
-        (block.type === "rich_text" || block.type === "html") &&
-        (typeof block.props.html === "string" || typeof block.props.html_id === "string")
-    );
-    return {
-        title: typeof title === "string" ? title.trim() : "",
-        description: typeof description === "string" ? description.trim() : "",
-        blocks: authoredBlocks,
-    };
-}
 
 export function PrivacyPage() {
     const [params] = useSearchParams();

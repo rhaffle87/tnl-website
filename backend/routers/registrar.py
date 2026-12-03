@@ -152,6 +152,22 @@ async def _load_export_registrations(event_id: str | None, status: str | None) -
     return regs, keys
 
 
+CONSENT_EXPORT_HEADERS = ["consent_timestamp", "consent_policy_revision",
+                          "consent_revision_verified", "consent_locale"]
+
+
+def _export_consent_cells(reg: dict) -> list:
+    cells = []
+    for field in CONSENT_EXPORT_HEADERS:
+        value = reg.get(field)
+        if isinstance(value, bool):
+            value = "true" if value else "false"
+        elif hasattr(value, "isoformat"):
+            value = value.isoformat()
+        cells.append(_formula_safe(value if value is not None else ""))
+    return cells
+
+
 def _export_data_cells(reg: dict, keys: list[str]) -> list:
     cells = []
     data = reg.get("data") or {}
@@ -170,13 +186,14 @@ async def export_registrations(event_id: str | None = None, status: str | None =
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(["registered_at", "event", "status", "email", "nim", "certificate_code"] +
-               [k.replace("f_", "").replace("-", " ") for k in keys])
+               [k.replace("f_", "").replace("-", " ") for k in keys] + CONSENT_EXPORT_HEADERS)
     for r in regs:
         when = r.get("created_at")
         row = [_formula_safe(when.isoformat() if hasattr(when, "isoformat") else when),
                _formula_safe(r.get("event_title", "")), r.get("status", ""), _formula_safe(r.get("email", "")),
                _formula_safe(r.get("nim", "")), _formula_safe(r.get("certificate_code") or "")]
         row.extend(_export_data_cells(r, keys))
+        row.extend(_export_consent_cells(r))
         w.writerow(row)
     return Response(content=buf.getvalue(), media_type="text/csv",
                     headers={"Content-Disposition": 'attachment; filename="tnl-registrations.csv"'})
@@ -200,7 +217,7 @@ async def export_registrations_excel(event_id: str | None = None, status: str | 
     header_align = Alignment(horizontal="center", vertical="center", wrap_text=True)
 
     headers = ["No", "Waktu Daftar", "Event", "Status", "Email", "NRP / NIM", "Certificate Code"] + \
-              [k.replace("f_", "").replace("-", " ").title() for k in keys]
+              [k.replace("f_", "").replace("-", " ").title() for k in keys] + CONSENT_EXPORT_HEADERS
     ws.append(headers)
 
     for cell in ws[1]:
@@ -215,6 +232,7 @@ async def export_registrations_excel(event_id: str | None = None, status: str | 
                _formula_safe(r.get("email", "")), _formula_safe(r.get("nim", "")),
                _formula_safe(r.get("certificate_code") or "")]
         row.extend(_export_data_cells(r, keys))
+        row.extend(_export_consent_cells(r))
         ws.append(row)
 
     for col in ws.columns:

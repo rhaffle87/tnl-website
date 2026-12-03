@@ -343,6 +343,11 @@ jobs:
       - name: Start isolated Compose stack
         run: docker compose -p "$COMPOSE_PROJECT_NAME" -f docker-compose.yml up --build --detach --wait --wait-timeout 180
 
+      - name: Verify standalone image default media directory
+        run: |
+          image_id="$(docker compose -p "$COMPOSE_PROJECT_NAME" images -q backend)"
+          docker run --rm --network none --entrypoint python "$image_id" -c 'import os; from pathlib import Path; assert os.getuid() == 10001; assert os.environ["MEDIA_DIR"] == "/data/media"; p = Path(os.environ["MEDIA_DIR"]) / ".standalone-ci-probe"; p.write_text("disposable"); assert p.read_text() == "disposable"; p.unlink(); print("Standalone image media access passed.")'
+
       - name: Verify backend runs without root and can write disposable media
         run: |
           docker compose -p "$COMPOSE_PROJECT_NAME" exec -T backend python - <<'PY'

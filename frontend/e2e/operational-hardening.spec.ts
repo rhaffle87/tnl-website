@@ -39,11 +39,15 @@ for (const locale of ["en", "id"] as const) {
     test(`archived notice and original policy remain readable (${locale})`, async ({ page }) => {
         await page.addInitScript(l => localStorage.setItem("tnl-locale", l), locale);
         await page.route(`**/api/public/consent-policies/${revision}`, route => route.fulfill({ json: {
-            revision, payload: { fallback, notice, cms_supplements: {} },
+            revision, payload: { fallback, notice, cms_supplements: { privacy: { title: "CMS page title", title_id: "Judul laman CMS", blocks: [
+                { id: "hero", type: "inner_hero", props: { title: "Archived CMS hero", title_id: "Hero CMS yang diarsipkan", description: "Original CMS scope", description_id: "Cakupan CMS asli" } },
+            ] } } },
         } }));
         await page.goto(`privacy?revision=${revision}`);
         const archive = page.getByTestId("archived-consent-policy");
         await expect(archive.getByText(notice[locale].label, { exact: true })).toBeVisible();
+        await expect(archive.getByRole("heading", { name: locale === "id" ? "Hero CMS yang diarsipkan" : "Archived CMS hero", exact: true })).toBeVisible();
+        await expect(archive.getByText(locale === "id" ? "Cakupan CMS asli" : "Original CMS scope", { exact: true })).toBeVisible();
         await expect(archive.getByRole("heading", { name: fallback.documents.terms[locale].title, exact: true })).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
         expect(await page.evaluate(() => (window as typeof window & { cspViolations: string[] }).cspViolations)).toEqual([]);

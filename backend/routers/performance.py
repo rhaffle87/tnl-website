@@ -11,6 +11,7 @@ from lib import db as database
 from lib.auth import client_ip, require
 from lib.rate_limit import rate_limit_async
 from lib.settings import get_settings
+from lib.performance import require_performance_retention
 
 router = APIRouter(tags=["performance"])
 MILLISECOND_BOUNDS = [50, 100, 150, 200, 250, 500, 750, 1000, 1500, 2000, 2500,
@@ -54,6 +55,7 @@ async def collect_performance(request: Request):
         m.name == "CLS" and m.value > 100 for m in sample.metrics
     ):
         raise HTTPException(422, "Invalid metric values.")
+    await require_performance_retention()
     now = datetime.now(timezone.utc)
     day = now.date().isoformat()
     for metric in sample.metrics:

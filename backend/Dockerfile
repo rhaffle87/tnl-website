@@ -15,6 +15,7 @@ RUN groupadd --system --gid 10001 tnl \
     && useradd --system --uid 10001 --gid tnl --no-create-home tnl \
     && install -d -o tnl -g tnl -m 0750 /data/media
 ENV PYTHONDONTWRITEBYTECODE=1
+ENV MEDIA_DIR=/data/media
 USER 10001:10001
 EXPOSE 8001
 

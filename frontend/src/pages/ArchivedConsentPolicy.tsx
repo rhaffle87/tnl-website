@@ -2,14 +2,15 @@ import { useQuery } from "@tanstack/react-query";
 import { BlockRenderer } from "@/components/site/Blocks";
 import { apiGet } from "@/lib/api/api";
 import { useLocale } from "@/lib/i18n/i18n";
-import type { Block } from "@/lib/types/types";
+import type { PageDoc } from "@/lib/types/types";
+import { legalCmsContent } from "@/lib/content/legal-policy";
 
 interface PolicyArchive {
     revision: string;
     payload: {
         notice: Record<"en" | "id", { label: string; detail: string }>;
         fallback: { documents: Record<string, Record<"en" | "id", { title: string; sections: { id: string; text: string }[] }>> };
-        cms_supplements: Record<string, { blocks?: Block[] }>;
+        cms_supplements: Record<string, Partial<Pick<PageDoc, "title" | "title_id" | "blocks">>>;
     };
 }
 
@@ -38,11 +39,12 @@ export function ArchivedConsentPolicy({ revision }: { revision: string }) {
             </aside> : null}
             {query.data ? ["privacy", "terms"].map(slug => {
                 const document = query.data.payload.fallback.documents[slug]?.[locale];
-                const blocks = (query.data.payload.cms_supplements[slug]?.blocks ?? []).filter(b => b.type === "rich_text" || b.type === "html");
+                const cms = legalCmsContent(query.data.payload.cms_supplements[slug], locale);
                 return document ? <section key={slug} className="max-w-3xl space-y-6">
-                    <h2 className="tnl-h3">{document.title}</h2>
+                    <h2 className="tnl-h3">{cms.title || document.title}</h2>
+                    {cms.description ? <p>{cms.description}</p> : null}
                     {document.sections.map(section => <p key={section.id} className="whitespace-pre-line text-sm leading-relaxed">{section.text}</p>)}
-                    {blocks.length ? <BlockRenderer blocks={blocks} /> : null}
+                    {cms.blocks.length ? <BlockRenderer blocks={cms.blocks} /> : null}
                 </section> : null;
             }) : null}
         </div>

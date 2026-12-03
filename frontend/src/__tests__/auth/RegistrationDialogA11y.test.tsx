@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { useLocale } from "@/lib/i18n/i18n";
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { RegistrationDialog } from "@/components/site/RegistrationDialog";
@@ -33,7 +35,39 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+function ConsentChangeHarness() {
+  const [revision, setRevision] = useState("a".repeat(64));
+  const { setLocale } = useLocale();
+  const policy = { revision, notice: {
+    en: { label: "English notice", detail: "English scope" },
+    id: { label: "Persetujuan Indonesia", detail: "Cakupan Indonesia" },
+  } };
+  return <><button onClick={() => setRevision("b".repeat(64))}>Change revision</button><button onClick={() => setLocale("en")}>Change consent language</button><RegistrationDialog event={{ ...event, registration_policy: policy }} onClose={vi.fn()} /></>;
+}
+
 describe("RegistrationDialog accessibility", () => {
+  it("temporarily disables registration when the current policy cannot be loaded", () => {
+    const unavailable = { ...event, registration_state: "open", registration_unavailable: true };
+    expect(getRegistrationState(unavailable)).toEqual({ full: false, closed: true, waitlist: false });
+    localStorage.setItem("tnl-locale", "en");
+    renderWithProviders(<RegistrationDialog event={unavailable} onClose={vi.fn()} />);
+    expect(screen.getByText("Please try again shortly.")).toBeInTheDocument();
+    expect(screen.queryByTestId("registration-consent-checkbox")).not.toBeInTheDocument();
+  });
+
+  it("withdraws the checked agreement when its revision or language changes", () => {
+    localStorage.setItem("tnl-locale", "id");
+    renderWithProviders(<ConsentChangeHarness />);
+    fireEvent.click(screen.getByTestId("registration-consent-checkbox"));
+    expect(screen.getByTestId("registration-consent-checkbox")).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Change revision" }));
+    expect(screen.getByTestId("registration-consent-checkbox")).not.toBeChecked();
+    fireEvent.click(screen.getByTestId("registration-consent-checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Change consent language" }));
+    expect(screen.getByTestId("registration-consent-checkbox")).not.toBeChecked();
+  });
+
+
   it("displays and submits the same policy revision and locale", async () => {
     localStorage.setItem("tnl-locale", "id");
     const fetchMock = vi.fn(async (_input: unknown, _init?: RequestInit) => ({ ok: true, json: async () => ({ ok: true, status: "accepted", id: "consent-bound" }) }));

@@ -163,6 +163,7 @@ export interface LabEvent {
   created_at: string;
   updated_at: string;
   // Computed server-side:
+  registration_unavailable?: boolean;
   registration_state?: "open" | "not_yet_open" | "closed_manual" | "closed_deadline" | "closed_event" | "full";
   event_status?: "upcoming" | "ongoing" | "past";
   server_today?: string;

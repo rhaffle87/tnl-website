@@ -159,3 +159,55 @@ Playwright Chromium desktop, Firefox tablet viewport and WebKit mobile emulation
 it is not a claim of testing physical devices or the installed Safari application.
 Any production release requires fresh scope checks, backup, rollback snapshot,
 checksums, health/login/portal verification and observation of logs.
+
+
+## PR 19 review follow-up
+
+All nine automated comments were triaged against reproducible behavior. Candidate
+changes reset the native required consent checkbox on revision or locale changes,
+render archived CMS hero/title/description using the same helper as current legal
+pages, and append timestamp/revision/verification/locale columns to CSV and XLSX.
+Existing export columns retain their positions; new text cells remain formula-safe.
+
+Clients without a revision remain supported during the compatibility window. Their
+records explicitly have null revision, policy version and locale, and a false
+verification flag. Such records are not evidence that any particular policy was
+shown. Deciding when to reject legacy clients requires an explicit migration/sunset
+policy; this release does not claim universal revision-bound acceptance.
+
+Revision-aware submissions revalidate the current policy immediately before the
+registration insert, after archival and attachment-intent preparation. A changed
+revision rejects without inserting a registration or writing attachment bytes. The
+recorded timestamp is the server's validation time, not proof of a user's reading.
+This boundary check does not serialize independent policy publication and registration
+across collections: the current standalone database has no cross-collection transaction
+for that purpose. Do not describe this as an atomic global publication lock.
+
+Fresh policy lookup failures from MongoDB leave cached event content readable with
+registration explicitly unavailable. No stale policy is reused to accept a submission.
+Cache misses still require the database. Metrics activation and every collection
+request require an unfiltered expires_at TTL index with expireAfterSeconds zero;
+otherwise they fail with 503 before storage. This guards missing/misconfigured indexes,
+not asynchronous deletion delays or privileged concurrent removal after the check.
+
+The standalone image now defaults MEDIA_DIR to the owned /data/media directory.
+CI probes its UID/default environment and write/read/delete with network disabled,
+in addition to the existing disposable Compose volume probe.
+
+Session rollout must not overlap old raw-token code with digest-migrating code.
+Drain requests and stop **all** old backend instances before installing and starting
+the candidate. Verify that every running instance uses the same frozen SHA. A rolling
+mixed-version deployment is unsupported. Rollback to pre-digest code requires users
+to authenticate again; do not restore raw bearer credentials into the database.
+
+Review validation is recorded separately from the initial 960/440-test baseline.
+The initial review regressions reproduced six backend failures and one frontend
+failure before the fixes. Production remains unchanged during this follow-up.
+
+
+Post-review local checks: 17 targeted backend tests, 22 registration frontend tests
+and 21 cross-browser checks passed; TypeScript, build, Ruff and lint passed (existing
+lint warnings remain). Evidence hashes are in review-followup-evidence.json. Both
+CI runs for bc67d4f passed, including disposable Mongo/Compose and image checks;
+those results do not validate the later review changes. Exact updated-head CI remains
+required before merge or release.
