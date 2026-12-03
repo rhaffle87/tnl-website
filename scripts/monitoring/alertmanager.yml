@@ -11,5 +11,5 @@ route:
 receivers:
   - name: no_delivery_configured
 
-# The installer renders a webhook receiver only when TNL_ALERTMANAGER_WEBHOOK_URL
-# is supplied from /etc/tnl/alertmanager.env. No recipient or endpoint is invented.
+# The installer can render Telegram (token file + chat ID) or a webhook receiver
+# from /etc/tnl/alertmanager.env. No recipient or endpoint is invented.

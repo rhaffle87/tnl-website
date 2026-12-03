@@ -228,11 +228,28 @@ jobs:
             prom/alertmanager:v0.28.1@sha256:27c475db5fb156cab31d5c18a4251ac7ed567746a2483ff264516437a39b15ba \
             check-config /etc/alertmanager/alertmanager.yml
           env -u TNL_ALERTMANAGER_WEBHOOK_URL -u TNL_ALERTMANAGER_BEARER_TOKEN_FILE \
+            -u TNL_ALERTMANAGER_TELEGRAM_BOT_TOKEN_FILE -u TNL_ALERTMANAGER_TELEGRAM_CHAT_ID \
             python scripts/monitoring/render-alertmanager-config.py \
             --output "$RUNNER_TEMP/alertmanager-no-delivery.yml"
           chmod 644 "$RUNNER_TEMP/alertmanager-no-delivery.yml"
           docker run --rm --network none \
             -v "$RUNNER_TEMP/alertmanager-no-delivery.yml:/tmp/alertmanager.yml:ro" \
+            --entrypoint /bin/amtool \
+            prom/alertmanager:v0.28.1@sha256:27c475db5fb156cab31d5c18a4251ac7ed567746a2483ff264516437a39b15ba \
+            check-config /tmp/alertmanager.yml
+
+      - name: Check Telegram routing without sending a notification
+        run: |
+          printf '%s' 'validation-only' > "$RUNNER_TEMP/telegram-token"
+          env -u TNL_ALERTMANAGER_WEBHOOK_URL -u TNL_ALERTMANAGER_BEARER_TOKEN_FILE \
+            TNL_ALERTMANAGER_TELEGRAM_BOT_TOKEN_FILE=/tmp/telegram-token \
+            TNL_ALERTMANAGER_TELEGRAM_CHAT_ID=-1001234567890 \
+            python scripts/monitoring/render-alertmanager-config.py \
+            --output "$RUNNER_TEMP/alertmanager-telegram.yml"
+          chmod 644 "$RUNNER_TEMP/alertmanager-telegram.yml" "$RUNNER_TEMP/telegram-token"
+          docker run --rm --network none \
+            -v "$RUNNER_TEMP/alertmanager-telegram.yml:/tmp/alertmanager.yml:ro" \
+            -v "$RUNNER_TEMP/telegram-token:/tmp/telegram-token:ro" \
             --entrypoint /bin/amtool \
             prom/alertmanager:v0.28.1@sha256:27c475db5fb156cab31d5c18a4251ac7ed567746a2483ff264516437a39b15ba \
             check-config /tmp/alertmanager.yml

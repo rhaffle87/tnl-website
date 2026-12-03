@@ -209,7 +209,7 @@ systemctl enable --now tnl-blackbox-exporter.service tnl-alertmanager.service
 
 printf '%s\n' "Prometheus config, blackbox exporter and Alertmanager are installed."
 if [[ "$enable_alert_delivery" -eq 1 ]]; then
-  printf '%s\n' "Optional webhook routing is enabled from the private root-only environment file."
+  printf '%s\n' "Optional alert routing is enabled from the private root-only environment file."
 else
   printf '%s\n' "No delivery endpoint was configured; alerts are evaluated but not sent externally."
 fi

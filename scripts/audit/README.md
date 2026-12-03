@@ -28,6 +28,10 @@ python -m pytest scripts/audit/test_backup_health.py -q
   unavailable or missing DOI records remain unverified.
 - `test_backup_health.py` executes the pure PowerShell metadata evaluator with fixtures.
   It never runs SSH or a backup. Windows PowerShell or pwsh must be installed.
+- `test_alertmanager_renderer.py` checks explicit Telegram/webhook routing,
+  token-file references, numeric chat IDs and rejection of incomplete configuration.
+  It never contacts Telegram or sends a notification; native config validation
+  and receiver-confirmed delivery remain separate checks.
 - `test_media_migration_temp.py` replaces every SSH/SCP call with fixtures. It checks
   private staging directories, cleanup after upload/rewrite failures, rejection of an
   unexpected remote path, and conversion drift before uploading. It never executes

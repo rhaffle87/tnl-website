@@ -4,6 +4,7 @@
 import argparse
 import json
 import os
+import re
 import tempfile
 from pathlib import Path
 from urllib.parse import urlparse
@@ -12,9 +13,41 @@ from urllib.parse import urlparse
 def render_config() -> str:
     url = os.environ.get("TNL_ALERTMANAGER_WEBHOOK_URL", "").strip()
     token_file = os.environ.get("TNL_ALERTMANAGER_BEARER_TOKEN_FILE", "").strip()
+    telegram_token_file = os.environ.get("TNL_ALERTMANAGER_TELEGRAM_BOT_TOKEN_FILE", "").strip()
+    telegram_chat_id = os.environ.get("TNL_ALERTMANAGER_TELEGRAM_CHAT_ID", "").strip()
 
     receiver = "  - name: no_delivery_configured\n"
     route_receiver = "no_delivery_configured"
+
+    if (telegram_token_file or telegram_chat_id) and (url or token_file):
+        raise ValueError("Configure either Telegram or a webhook, not both.")
+    if telegram_token_file or telegram_chat_id:
+        if not telegram_token_file or not telegram_chat_id:
+            raise ValueError("Telegram requires both a bot token file and a chat ID.")
+        if (
+            not Path(telegram_token_file).is_absolute()
+            or any(char in telegram_token_file for char in "\r\n\0")
+        ):
+            raise ValueError("Telegram bot token file path must be absolute and single-line.")
+        if not re.fullmatch(r"-?[1-9][0-9]*", telegram_chat_id):
+            raise ValueError("Telegram chat ID must be a nonzero signed 64-bit integer.")
+        chat_id = int(telegram_chat_id)
+        if not -(2**63) <= chat_id < 2**63:
+            raise ValueError("Telegram chat ID must be a nonzero signed 64-bit integer.")
+        route_receiver = "operator_telegram"
+        receiver = (
+            "  - name: operator_telegram\n"
+            "    telegram_configs:\n"
+            f"      - bot_token_file: {json.dumps(telegram_token_file)}\n"
+            f"        chat_id: {chat_id}\n"
+            "        send_resolved: true\n"
+            "        parse_mode: ''\n"
+            "        message: |-\n"
+            "          TNL {{ .Status | toUpper }}\n"
+            "          {{ range .Alerts }}{{ .Labels.alertname }} ({{ .Labels.severity }})\n"
+            "          {{ .Annotations.summary }}\n"
+            "          {{ end }}\n"
+        )
     if token_file and not url:
         raise ValueError("A bearer token file requires a configured webhook URL.")
     if url:
@@ -75,7 +108,15 @@ def main() -> int:
         if os.path.exists(temporary):
             os.unlink(temporary)
 
-    print("Alertmanager route rendered; webhook delivery is configured." if os.environ.get("TNL_ALERTMANAGER_WEBHOOK_URL") else "Alertmanager route rendered with no delivery configured.")
+    configured = any(
+        os.environ.get(key, "").strip()
+        for key in ("TNL_ALERTMANAGER_WEBHOOK_URL", "TNL_ALERTMANAGER_TELEGRAM_BOT_TOKEN_FILE")
+    )
+    print(
+        "Alertmanager route rendered; delivery is configured."
+        if configured
+        else "Alertmanager route rendered with no delivery configured."
+    )
     return 0
 
 
