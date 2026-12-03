@@ -78,6 +78,29 @@ def aware(dt: datetime) -> datetime:
 
 
 # ---------------------------------------------------------------- sessions
+def session_query(token: str | None) -> dict:
+    """Indexed lookup for digest storage and legacy cookies; reject digest replay."""
+    if not token or token.startswith("sha256:"):
+        return {"token": {"$in": []}}
+    return {"token": {"$in": ["sha256:" + hashlib.sha256(token.encode()).hexdigest(), token]}}
+
+
+async def session_for_token(token: str | None) -> dict | None:
+    query = session_query(token)
+    keys = query["token"]["$in"]
+    if not keys:
+        return None
+    digest, legacy = keys
+    session = await db.sessions.find_one({"token": digest})
+    if session:
+        return session
+    # Compare-and-swap upgrades a live legacy cookie without rotating it or its TTL.
+    session = await db.sessions.find_one_and_update(
+        {"token": legacy}, {"$set": {"token": digest}}, return_document=ReturnDocument.AFTER,
+    )
+    return session or await db.sessions.find_one({"token": digest})
+
+
 async def create_session(user_id: str, *, auth_version: int | None = None) -> str:
     user = await db.users.find_one({"id": user_id, "active": True})
     if not user or (auth_version is not None and user.get("auth_version", 0) != auth_version):
@@ -85,7 +108,7 @@ async def create_session(user_id: str, *, auth_version: int | None = None) -> st
     token = secrets.token_urlsafe(32)
     now = datetime.now(timezone.utc)
     await db.sessions.insert_one({
-        "token": token,
+        "token": session_query(token)["token"]["$in"][0],
         "user_id": user_id,
         "auth_version": user.get("auth_version", 0),
         "created_at": now,
@@ -95,14 +118,14 @@ async def create_session(user_id: str, *, auth_version: int | None = None) -> st
 
 
 async def destroy_session(token: str) -> None:
-    await db.sessions.delete_one({"token": token})
+    await db.sessions.delete_many(session_query(token))
 
 
 async def user_for_request(request: Request) -> dict | None:
     token = request.cookies.get(SESSION_COOKIE)
     if not token:
         return None
-    sess = await db.sessions.find_one({"token": token})
+    sess = await session_for_token(token)
     if not sess:
         return None
     if aware(sess["expires_at"]) < datetime.now(timezone.utc):

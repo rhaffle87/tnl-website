@@ -231,7 +231,7 @@ async def test_lab_photo_accepts_gif_supported_by_media_library(async_client, ad
 
 # ---------------------------------------------------------------- 7. certificates
 @pytest.mark.asyncio
-async def test_certificate_is_issued_only_after_attendance_and_verification_is_gated(async_client, mock_db):
+async def test_certificate_is_issued_only_after_attendance_and_verification_is_gated(async_client, mock_db, policy_fields):
     ev_id = "cert-hardening-" + uuid4().hex[:6]
     await mock_db.events.insert_one({"id": ev_id, "slug": ev_id, "title": "Security Workshop", "status": "published",
                                     "start_date": "2027-05-10", "reg_open_date": "2026-01-01",
@@ -240,7 +240,7 @@ async def test_certificate_is_issued_only_after_attendance_and_verification_is_g
                                         {"label": "Full name", "type": "text", "required": True},
                                         {"label": "Email", "type": "email", "required": True}]})
     email = "cert.hardening@example.org"
-    reg = await async_client.post(f"/registrations/{ev_id}", data={
+    reg = await async_client.post(f"/registrations/{ev_id}", data={**policy_fields,
         "consent": "1", "f_full-name": "Attendee Satu", "f_email": email})
     assert reg.status_code == 200, reg.text
     stored = await mock_db.registrations.find_one({"email": email})

@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { useLocale } from "@/lib/i18n/i18n";
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { RegistrationDialog } from "@/components/site/RegistrationDialog";
@@ -33,7 +35,67 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+function ConsentChangeHarness() {
+  const [revision, setRevision] = useState("a".repeat(64));
+  const { setLocale } = useLocale();
+  const policy = { revision, notice: {
+    en: { label: "English notice", detail: "English scope" },
+    id: { label: "Persetujuan Indonesia", detail: "Cakupan Indonesia" },
+  } };
+  return <><button onClick={() => setRevision("b".repeat(64))}>Change revision</button><button onClick={() => setLocale("en")}>Change consent language</button><RegistrationDialog event={{ ...event, registration_policy: policy }} onClose={vi.fn()} /></>;
+}
+
 describe("RegistrationDialog accessibility", () => {
+  it("temporarily disables registration when the current policy cannot be loaded", () => {
+    const unavailable = { ...event, registration_state: "open", registration_unavailable: true };
+    expect(getRegistrationState(unavailable)).toEqual({ full: false, closed: true, waitlist: false });
+    localStorage.setItem("tnl-locale", "en");
+    renderWithProviders(<RegistrationDialog event={unavailable} onClose={vi.fn()} />);
+    expect(screen.getByText("Please try again shortly.")).toBeInTheDocument();
+    expect(screen.queryByTestId("registration-consent-checkbox")).not.toBeInTheDocument();
+  });
+
+  it("withdraws the checked agreement when its revision or language changes", () => {
+    localStorage.setItem("tnl-locale", "id");
+    renderWithProviders(<ConsentChangeHarness />);
+    fireEvent.click(screen.getByTestId("registration-consent-checkbox"));
+    expect(screen.getByTestId("registration-consent-checkbox")).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Change revision" }));
+    expect(screen.getByTestId("registration-consent-checkbox")).not.toBeChecked();
+    fireEvent.click(screen.getByTestId("registration-consent-checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Change consent language" }));
+    expect(screen.getByTestId("registration-consent-checkbox")).not.toBeChecked();
+  });
+
+
+  it("displays and submits the same policy revision and locale", async () => {
+    localStorage.setItem("tnl-locale", "id");
+    const fetchMock = vi.fn(async (_input: unknown, _init?: RequestInit) => ({ ok: true, json: async () => ({ ok: true, status: "accepted", id: "consent-bound" }) }));
+    vi.stubGlobal("fetch", fetchMock);
+    const policy = { revision: "a".repeat(64), notice: {
+      en: { label: "Reviewed English consent", detail: "English scope" },
+      id: { label: "Persetujuan revisi tertentu", detail: "Cakupan revisi tertentu" },
+    } };
+    renderWithProviders(<RegistrationDialog event={{ ...event, registration_policy: policy }} onClose={vi.fn()} />);
+    expect(screen.getByText(policy.notice.id.label)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Baca revisi kebijakan yang disetujui" })).toHaveAttribute("href", `/privacy?revision=${policy.revision}`);
+    fireEvent.submit(screen.getByTestId("registration-form"));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const body = fetchMock.mock.calls.find(call => call[0] === "/api/registrations/ev-1")?.[1]?.body as FormData;
+    expect(body.get("consent_policy_revision")).toBe(policy.revision);
+    expect(body.get("consent_locale")).toBe("id");
+  });
+
+  it.each(["en", "id"] as const)("localizes a changed-policy rejection in %s", async locale => {
+    localStorage.setItem("tnl-locale", locale);
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 409, json: async () => ({ detail: { code: "consent_policy_changed", message: "Server fallback" } }) })));
+    renderWithProviders(<RegistrationDialog event={event} onClose={vi.fn()} />);
+    fireEvent.submit(screen.getByTestId("registration-form"));
+    const errors = await screen.findByTestId("registration-errors");
+    expect(errors).toHaveTextContent(locale === "id" ? "Muat ulang dan tinjau kembali" : "Reload and review");
+    expect(errors).not.toHaveTextContent("Server fallback");
+  });
+
   it("restores the opener when React unmounts the dialog", () => {
     const trigger = document.createElement("button");
     trigger.textContent = "Open registration";

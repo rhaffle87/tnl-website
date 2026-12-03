@@ -5,6 +5,8 @@ from uuid import uuid4
 
 import pytest
 
+from lib.auth import session_query
+
 
 @pytest.mark.asyncio
 async def test_cross_origin_cookie_logout_cannot_destroy_session(async_client, mock_db, admin_cookies):
@@ -12,7 +14,7 @@ async def test_cross_origin_cookie_logout_cannot_destroy_session(async_client, m
     response = await async_client.post("/auth/logout", cookies=admin_cookies,
                                        headers={"Origin": "https://untrusted.invalid"})
     assert response.status_code == 403
-    assert await mock_db.sessions.find_one({"token": token})
+    assert await mock_db.sessions.find_one(session_query(token))
 
 
 @pytest.mark.asyncio
@@ -47,7 +49,7 @@ async def test_private_responses_are_not_cacheable_without_edge_proxy(async_clie
 
 
 @pytest.mark.asyncio
-async def test_registration_rate_limit_runs_before_multipart_parse(async_client, mock_db, monkeypatch):
+async def test_registration_rate_limit_runs_before_multipart_parse(async_client, mock_db, monkeypatch, policy_fields):
     from fastapi import HTTPException
     from starlette.requests import Request
     import routers.public
@@ -63,7 +65,7 @@ async def test_registration_rate_limit_runs_before_multipart_parse(async_client,
     monkeypatch.setattr(routers.public, "rate_limit_async", limit)
     monkeypatch.setattr(Request, "form", parse)
     try:
-        response = await async_client.post(f"/registrations/{event_id}", data={"consent": "true"})
+        response = await async_client.post(f"/registrations/{event_id}", data={**policy_fields, "consent": "true"})
         assert response.status_code == 429
         parse.assert_not_called()
         assert limit.await_args.args[0] == "registration_try"

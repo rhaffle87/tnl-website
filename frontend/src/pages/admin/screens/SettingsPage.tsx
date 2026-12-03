@@ -115,6 +115,7 @@ export function SettingsPage() {
                 focus_areas: current.focus_areas,
                 language_default: current.language_default,
                 analytics_snippet: current.analytics_snippet,
+                web_vitals_enabled: Boolean(current.web_vitals_enabled),
                 maintenance_mode: current.maintenance_mode,
                 announcement: current.announcement,
                 retention_days: current.retention_days,
@@ -307,6 +308,13 @@ export function SettingsPage() {
                             <label className="mb-1.5 block text-sm font-medium">{t("adminSettingsAnalytics")}</label>
                             <textarea className="tnl-field font-mono text-xs" rows={4} value={current.analytics_snippet ?? ""} onChange={(e) => set({ analytics_snippet: e.target.value })} data-testid="settings-analytics" />
                         </div>
+                        <AdminSwitch
+                            label={t("adminSettingsWebVitals")}
+                            checked={Boolean(current.web_vitals_enabled)}
+                            onCheckedChange={(next) => set({ web_vitals_enabled: next })}
+                            testId="settings-web-vitals"
+                        />
+                        <p className="text-xs text-muted-foreground">{t("adminSettingsWebVitalsHelp")}</p>
                         <AdminSwitch
                             label={t("adminSettingsMaintenance")}
                             checked={Boolean(current.maintenance_mode)}

@@ -1,0 +1,1200 @@
+{
+  "checked_at": "2026-12-03T12:34:30.603774+00:00",
+  "production_mutations": 0,
+  "scope": "Public DOI/title/year metadata and proposed corrections; no affiliation or research-result verification.",
+  "crossref_records": [
+    {
+      "id": "6bf8f497-4ae5-4ff5-adcd-a7a6ec36c80c",
+      "title": "Single-Feed Dual-Aperture Vivaldi Antenna for GPR Detection of Arbitrarily-Oriented Objects",
+      "year": 2026,
+      "doi": "",
+      "source": "https://api.crossref.org/works?query.title=Single-Feed+Dual-Aperture+Vivaldi+Antenna+for+GPR+Detection+of+Arbitrarily-Oriented+Objects&rows=3",
+      "candidates": [
+        {
+          "doi": "10.1109/lawp.2026.3681979",
+          "title": "Single-Feed Dual-Aperture Vivaldi Antenna for GPR Detection of Arbitrarily Oriented Objects",
+          "years": [
+            2026
+          ],
+          "similarity": 1.0,
+          "authors": [
+            {
+              "given": "Kurnia P. K.",
+              "family": "Riyanti"
+            },
+            {
+              "given": "Eko",
+              "family": "Setijadi"
+            },
+            {
+              "given": "Gamantyo",
+              "family": "Hendrantoro"
+            },
+            {
+              "given": "Nurhayati",
+              "family": "Nurhayati"
+            }
+          ]
+        },
+        {
+          "doi": "10.1109/antem.2018.8572907",
+          "title": "Single-feed Dual-band Aperture-coupled Antenna for 5G applications",
+          "years": [
+            2018
+          ],
+          "similarity": 0.6176,
+          "authors": [
+            {
+              "given": "Hussam",
+              "family": "Al-Saedi"
+            },
+            {
+              "given": "Jawad Al",
+              "family": "Attari"
+            },
+            {
+              "given": "Wael M. Abdel",
+              "family": "Wahab"
+            },
+            {
+              "given": "Raj",
+              "family": "Mittra"
+            },
+            {
+              "given": "Safieddin",
+              "family": "Safavi-Naeini"
+            }
+          ]
+        },
+        {
+          "doi": "10.3390/s26030810",
+          "title": "A Compact Aperture-Slot Antipodal Vivaldi Antenna for GPR Systems",
+          "years": [
+            2026
+          ],
+          "similarity": 0.4741,
+          "authors": [
+            {
+              "given": "Feng",
+              "family": "Shen"
+            },
+            {
+              "given": "Ninghe",
+              "family": "Yang"
+            },
+            {
+              "given": "Chao",
+              "family": "Xia"
+            },
+            {
+              "given": "Tong",
+              "family": "Wan"
+            },
+            {
+              "given": "Jiaheng",
+              "family": "Kang"
+            }
+          ]
+        }
+      ],
+      "status": "candidate-needs-author-review"
+    },
+    {
+      "id": "a4cba386-0685-4ad0-8af3-577e6714a5fa",
+      "title": "A Robust Surrogate-Assisted Framework for Simultaneous Multi-Parameter Optimization in Microstrip Antenna Design",
+      "year": 2026,
+      "doi": "10.48084/etasr.18616",
+      "source": "https://api.crossref.org/works/10.48084%2Fetasr.18616",
+      "candidates": [
+        {
+          "doi": "10.48084/etasr.18616",
+          "title": "A Robust Surrogate-Assisted Framework for Simultaneous Multi-Parameter Optimization in Microstrip Antenna Design",
+          "years": [
+            2026
+          ],
+          "similarity": 1.0,
+          "authors": [
+            {
+              "given": null,
+              "family": "Agusriandi"
+            },
+            {
+              "given": "Achmad",
+              "family": "Affandi"
+            },
+            {
+              "given": "Eko",
+              "family": "Setijadi"
+            }
+          ]
+        }
+      ],
+      "status": "title-year-match"
+    },
+    {
+      "id": "1fd43608-5bc0-45d5-a0ba-919fdc0e8b40",
+      "title": "Multi Criteria Prioritization of Advanced Metering Infrastructure Ecosystem in Urban Areas Based on Fuzzy Analytical Hierarchy Process",
+      "year": 2026,
+      "doi": "10.1109/ISITIA71267.2026.11642259",
+      "source": "https://api.crossref.org/works/10.1109%2FISITIA71267.2026.11642259",
+      "candidates": [
+        {
+          "doi": "10.1109/isitia71267.2026.11642259",
+          "title": "Multi Criteria Prioritization of Advanced Metering Infrastructure Ecosystem in Urban Areas Based on Fuzzy Analytical Hierarchy Process",
+          "years": [
+            2026
+          ],
+          "similarity": 1.0,
+          "authors": [
+            {
+              "given": "Lutfi Nur",
+              "family": "Rachmad"
+            },
+            {
+              "given": "Heri",
+              "family": "Suryoatmojo"
+            },
+            {
+              "given": "Achmad",
+              "family": "Affandi"
+            }
+          ]
+        }
+      ],
+      "status": "title-year-match"
+    },
+    {
+      "id": "818b9346-93c5-4e0f-9bae-e8c6914827be",
+      "title": "A Comparative Study on the Impact of Antenna Height in Okumura-Hata Propagation Model for VHF/UHF in Mataram City",
+      "year": 2026,
+      "doi": "",
+      "source": "https://api.crossref.org/works?query.title=A+Comparative+Study+on+the+Impact+of+Antenna+Height+in+Okumura-Hata+Propagation+Model+for+VHF%2FUHF+in+Mataram+City&rows=3",
+      "status": "candidate-needs-author-review",
+      "http_status": 200,
+      "candidates": [
+        {
+          "doi": "10.1109/isitia71267.2026.11642240",
+          "title": "A Comparative Study on the Impact of Antenna Height in Okumura-Hata Propagation Model for VHF/UHF in Mataram City",
+          "years": [
+            2026
+          ],
+          "similarity": 1.0,
+          "authors": [
+            {
+              "given": "Prasetiyono Hari",
+              "family": "Mukti"
+            },
+            {
+              "given": "Muhammad Ali",
+              "family": "Akbar"
+            },
+            {
+              "given": "Mohammad Rifqi",
+              "family": "Firmansyah"
+            },
+            {
+              "given": "Achmad",
+              "family": "Affandi"
+            },
+            {
+              "given": "Puji",
+              "family": "Handayani"
+            }
+          ]
+        },
+        {
+          "doi": "10.1109/conit51480.2021.9498395",
+          "title": "The Effect of Antenna Height on the Performance of the Okumura/Hata Model Under Different Environments Propagation",
+          "years": [
+            2021
+          ],
+          "similarity": 0.4479,
+          "authors": [
+            {
+              "given": "Tahreer",
+              "family": "Mahmood"
+            },
+            {
+              "given": "Hayder Khaleel",
+              "family": "AL-Qaysi"
+            },
+            {
+              "given": "Abbas Salman",
+              "family": "Hameed"
+            }
+          ]
+        },
+        {
+          "doi": "10.1007/978-3-030-14680-1_87",
+          "title": "An Improved Propagation Prediction Model Based on Okumura-Hata Model",
+          "years": [
+            2019,
+            2020
+          ],
+          "similarity": 0.4314,
+          "authors": [
+            {
+              "given": "Rui",
+              "family": "Gao"
+            },
+            {
+              "given": "Yanan",
+              "family": "Zhao"
+            },
+            {
+              "given": "Yixuan",
+              "family": "Wang"
+            },
+            {
+              "given": "Tianfeng",
+              "family": "Yan"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a05811c-d725-4b59-814a-b1e89d473193",
+      "title": "IEC104-IDS-2025: Labeled Network Traffic Dataset for Intrusion Detection in IEC 60870-5-104 SCADA Communication",
+      "year": 2026,
+      "doi": "",
+      "source": "https://api.crossref.org/works?query.title=IEC104-IDS-2025%3A+Labeled+Network+Traffic+Dataset+for+Intrusion+Detection+in+IEC+60870-5-104+SCADA+Communication&rows=3",
+      "status": "unresolved-no-doi",
+      "http_status": 200,
+      "candidates": [
+        {
+          "doi": "10.1109/pesgm.2014.6939218",
+          "title": "Stateful intrusion detection for IEC 60870-5-104 SCADA security",
+          "years": [
+            2014
+          ],
+          "similarity": 0.6081,
+          "authors": [
+            {
+              "given": "Y.",
+              "family": "Yang"
+            },
+            {
+              "given": "K.",
+              "family": "McLaughlin"
+            },
+            {
+              "given": "S.",
+              "family": "Sezer"
+            },
+            {
+              "given": "Y.B.",
+              "family": "Yuan"
+            },
+            {
+              "given": "W.",
+              "family": "Huang"
+            }
+          ]
+        },
+        {
+          "doi": "10.1109/pesmg.2013.6672100",
+          "title": "Intrusion Detection System for IEC 60870-5-104 based SCADA networks",
+          "years": [
+            2013
+          ],
+          "similarity": 0.4768,
+          "authors": [
+            {
+              "given": "Y.",
+              "family": "Yang"
+            },
+            {
+              "given": "K.",
+              "family": "McLaughlin"
+            },
+            {
+              "given": "T.",
+              "family": "Littler"
+            },
+            {
+              "given": "S.",
+              "family": "Sezer"
+            },
+            {
+              "given": "B.",
+              "family": "Pranggono"
+            },
+            {
+              "given": "H. F.",
+              "family": "Wang"
+            }
+          ]
+        },
+        {
+          "doi": "10.1145/3198458.3198460",
+          "title": "Understanding IEC-60870-5-104 Traffic Patterns in SCADA Networks",
+          "years": [
+            2018
+          ],
+          "similarity": 0.349,
+          "authors": [
+            {
+              "given": "Chih-Yuan",
+              "family": "Lin"
+            },
+            {
+              "given": "Simin",
+              "family": "Nadjm-Tehrani"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "14d42a62-c200-404a-a4dc-f22a9a9f4bcb",
+      "title": "Receiver Processing of the Multibeam Azimuth Scanning CC-OFDM-MIMO Radar",
+      "year": 2025,
+      "doi": "10.1109/ACCESS.2025.3529362",
+      "source": "https://api.crossref.org/works/10.1109%2FACCESS.2025.3529362",
+      "status": "source-http-error",
+      "http_status": 404
+    },
+    {
+      "id": "07c6ce07-c3d8-4d88-8ee1-b391a07e9e76",
+      "title": "Decision Support System for Personnel Transfer Recommendation",
+      "year": 2025,
+      "doi": "",
+      "source": "https://api.crossref.org/works?query.title=Decision+Support+System+for+Personnel+Transfer+Recommendation&rows=3",
+      "candidates": [
+        {
+          "doi": "10.1109/isitia66279.2025.11137444",
+          "title": "Decision Support System for Personnel Transfer Recommendation",
+          "years": [
+            2025
+          ],
+          "similarity": 1.0,
+          "authors": [
+            {
+              "given": "Dhenika",
+              "family": "Wulansari"
+            },
+            {
+              "given": "Achmad",
+              "family": "Affandi"
+            },
+            {
+              "given": "Reza Fuad",
+              "family": "Rachmadi"
+            }
+          ]
+        },
+        {
+          "doi": "10.1016/0167-9236(93)90059-c",
+          "title": "The Army's personnel decision support system",
+          "years": [
+            1993
+          ],
+          "similarity": 0.4516,
+          "authors": [
+            {
+              "given": "Henry S.",
+              "family": "Weigel"
+            },
+            {
+              "given": "Steven P.",
+              "family": "Wilcox"
+            }
+          ]
+        },
+        {
+          "doi": "10.1177/154193129503901472",
+          "title": "Manpower, Personnel, and Training Decision Support System",
+          "years": [
+            1995
+          ],
+          "similarity": 0.4038,
+          "authors": [
+            {
+              "given": "Lawrence H.",
+              "family": "O'Brien"
+            }
+          ]
+        }
+      ],
+      "status": "candidate-needs-author-review"
+    },
+    {
+      "id": "f0fba8fd-6dfc-41e6-a1f2-bcc4dcab9c85",
+      "title": "Implementasi Jaringan Internet Desa untuk Mendukung Transformasi Digital di Kantor Desa Sedaeng",
+      "year": 2025,
+      "doi": "10.12962/j26139960.v9i2.2416",
+      "source": "https://api.crossref.org/works/10.12962%2Fj26139960.v9i2.2416",
+      "candidates": [
+        {
+          "doi": "10.12962/j26139960.v9i2.2416",
+          "title": "Implementasi Jaringan Internet Desa untuk Mendukung Transformasi Digital di Kantor Desa Sedaeng, Kecamatan Tosari, Kabupaten Pasuruan",
+          "years": [
+            2025
+          ],
+          "similarity": 0.84,
+          "authors": [
+            {
+              "given": "Prasetiyono Hari",
+              "family": "Mukti"
+            },
+            {
+              "given": "Achmad",
+              "family": "Affandi"
+            },
+            {
+              "given": "Eko",
+              "family": "Setijadi"
+            },
+            {
+              "given": "Gatot",
+              "family": "Kusrahardjo"
+            },
+            {
+              "given": "Hany",
+              "family": "Boedinoegroho"
+            },
+            {
+              "given": "Sri",
+              "family": "Rahayu"
+            },
+            {
+              "given": "Wirawan",
+              "family": "Wirawan"
+            },
+            {
+              "given": "Gamantyo",
+              "family": "Hendrantoro"
+            },
+            {
+              "given": "Endroyono",
+              "family": "Endroyono"
+            },
+            {
+              "given": "Endang",
+              "family": "Widjiati"
+            },
+            {
+              "given": "Mohammad Rifqi",
+              "family": "Firmansyah"
+            }
+          ]
+        }
+      ],
+      "status": "metadata-discrepancy"
+    },
+    {
+      "id": "48271487-f659-42ff-b6ad-fb0357926c78",
+      "title": "Software Defined Modem for Interconnection of Terrestrial and Underwater Acoustics Network",
+      "year": 2025,
+      "doi": "10.1109/ISITIA66279.2025.11137541",
+      "source": "https://api.crossref.org/works/10.1109%2FISITIA66279.2025.11137541",
+      "status": "title-year-match",
+      "http_status": 200,
+      "candidates": [
+        {
+          "doi": "10.1109/isitia66279.2025.11137541",
+          "title": "Software Defined Modem for Interconnection of Terrestrial and Underwater Acoustics Network",
+          "years": [
+            2025
+          ],
+          "similarity": 1.0,
+          "authors": [
+            {
+              "given": "Maulidya",
+              "family": "Nurrafifah"
+            },
+            {
+              "given": null,
+              "family": "Wirawan"
+            },
+            {
+              "given": "Endang",
+              "family": "Widjiati"
+            },
+            {
+              "given": "Chi-Hung",
+              "family": "Chi"
+            },
+            {
+              "given": "Puji",
+              "family": "Handayani"
+            },
+            {
+              "given": "Achmad",
+              "family": "Affandi"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "606afdaa-4b82-4ba8-82e9-5bad54c42e59",
+      "title": "Impact Analysis of Electronic-Based Government System Implementation by the Local Government Through Public Wi-Fi Services",
+      "year": 2025,
+      "doi": "",
+      "source": "https://api.crossref.org/works?query.title=Impact+Analysis+of+Electronic-Based+Government+System+Implementation+by+the+Local+Government+Through+Public+Wi-Fi+Services&rows=3",
+      "status": "candidate-needs-author-review",
+      "http_status": 200,
+      "candidates": [
+        {
+          "doi": "10.1109/isitia66279.2025.11137480",
+          "title": "Impact Analysis of Electronic-Based Government System Implementation by the Local Government Through Public Wi-Fi Services",
+          "years": [
+            2025
+          ],
+          "similarity": 1.0,
+          "authors": [
+            {
+              "given": "Petrus Pedro",
+              "family": "Baga"
+            },
+            {
+              "given": "Achmad",
+              "family": "Affandi"
+            },
+            {
+              "given": "Reza Fuad",
+              "family": "Rachmadi"
+            }
+          ]
+        },
+        {
+          "doi": "10.5220/0011565300003460",
+          "title": "Implementation of E-Government Based Public Services in Medan City Government",
+          "years": [
+            2022
+          ],
+          "similarity": 0.4509,
+          "authors": [
+            {
+              "given": "Julia",
+              "family": "Ivanna"
+            },
+            {
+              "given": ".",
+              "family": "Subhilhar"
+            },
+            {
+              "given": ".",
+              "family": "Humaizi"
+            },
+            {
+              "given": "Heri",
+              "family": "Kusmanto"
+            }
+          ]
+        },
+        {
+          "doi": "10.1111/1467-8500.12397",
+          "title": "Public Wi‐Fi provision by Australian local government authorities",
+          "years": [
+            2019
+          ],
+          "similarity": 0.3926,
+          "authors": [
+            {
+              "given": "Ian",
+              "family": "McShane"
+            },
+            {
+              "given": "Viktor",
+              "family": "Grechyn"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ae76fd7f-84ea-41a2-b30e-fd9025f37cef",
+      "title": "Gain Enhanced 26 GHz Antenna for 5G Communication Technology",
+      "year": 2024,
+      "doi": "10.2528/PIERC23102602",
+      "source": "https://api.crossref.org/works/10.2528%2FPIERC23102602",
+      "status": "source-http-error",
+      "http_status": 404
+    },
+    {
+      "id": "f7260e9c-288f-4a89-b2ca-62ea7ed137f2",
+      "title": "Enhancing Array Antenna Radiation Patterns Using Hadamard Difference Sets and Windowing Functions",
+      "year": 2024,
+      "doi": "10.1109/ICARES64249.2024.10768058",
+      "source": "https://api.crossref.org/works/10.1109%2FICARES64249.2024.10768058",
+      "candidates": [
+        {
+          "doi": "10.1109/icares64249.2024.10768058",
+          "title": "Enhancing Array Antenna Radiation Patterns Using Hadamard Difference Sets and Windowing Functions",
+          "years": [
+            2024
+          ],
+          "similarity": 1.0,
+          "authors": [
+            {
+              "given": "Nayla",
+              "family": "Najati"
+            },
+            {
+              "given": "Gamantyo",
+              "family": "Hendrantoro"
+            },
+            {
+              "given": "Wahyudi",
+              "family": "Hasbi"
+            },
+            {
+              "given": "Prasetiyono Hari",
+              "family": "Mukti"
+            }
+          ]
+        }
+      ],
+      "status": "title-year-match"
+    },
+    {
+      "id": "32309271-262c-4c8e-a31a-fa5d6c5e6695",
+      "title": "Bandwidth, Gain Improvement, and Notched-Band Frequency of SWB Wave Coplanar Vivaldi Antenna Using CSRR",
+      "year": 2024,
+      "doi": "10.1109/ACCESS.2024.3359168",
+      "source": "https://api.crossref.org/works/10.1109%2FACCESS.2024.3359168",
+      "candidates": [
+        {
+          "doi": "10.1109/access.2024.3359168",
+          "title": "Bandwidth, Gain Improvement, and Notched-Band Frequency of SWB Wave Coplanar Vivaldi Antenna Using CSRR",
+          "years": [
+            2024
+          ],
+          "similarity": 1.0,
+          "authors": [
+            {
+              "given": "Nurhayati",
+              "family": "Nurhayati"
+            },
+            {
+              "given": "Fitri Yuli",
+              "family": "Zulkifli"
+            },
+            {
+              "given": "Eko",
+              "family": "Setijadi"
+            },
+            {
+              "given": "Bagus Edy",
+              "family": "Sukoco"
+            },
+            {
+              "given": "Mohd Najib Mohd",
+              "family": "Yasin"
+            },
+            {
+              "given": "Alexandre Manicoba",
+              "family": "De Oliveira"
+            }
+          ]
+        }
+      ],
+      "status": "title-year-match"
+    },
+    {
+      "id": "054bdd53-f278-4b2a-94ac-875cacce98af",
+      "title": "Cloud Node Auto-Scaling System Automation Based on Computing Workload Prediction",
+      "year": 2024,
+      "doi": "10.29207/resti.v8i5.5928",
+      "source": "https://api.crossref.org/works/10.29207%2Fresti.v8i5.5928",
+      "candidates": [
+        {
+          "doi": "10.29207/resti.v8i5.5928",
+          "title": "Cloud Node Auto-Scaling System Automation Based on Computing Workload Prediction",
+          "years": [
+            2024
+          ],
+          "similarity": 1.0,
+          "authors": [
+            {
+              "given": null,
+              "family": "Tri Fidrian Arya"
+            },
+            {
+              "given": null,
+              "family": "Reza Fuad Rachmad"
+            },
+            {
+              "given": null,
+              "family": "Achmad Affandi"
+            }
+          ]
+        }
+      ],
+      "status": "title-year-match"
+    },
+    {
+      "id": "0fdf41ba-ee6a-4529-9407-64df13ad2954",
+      "title": "Assessment of IT Governance in Supporting XYZ University KPIs Using COBIT 2019",
+      "year": 2024,
+      "doi": "",
+      "source": "https://api.crossref.org/works?query.title=Assessment+of+IT+Governance+in+Supporting+XYZ+University+KPIs+Using+COBIT+2019&rows=3",
+      "candidates": [
+        {
+          "doi": "10.1109/isitia63062.2024.10668310",
+          "title": "Assessment of IT Governance in Supporting XYZ University KPIs Using COBIT 2019",
+          "years": [
+            2024
+          ],
+          "similarity": 1.0,
+          "authors": [
+            {
+              "given": null,
+              "family": "Solekhan"
+            },
+            {
+              "given": "Achmad",
+              "family": "Affandi"
+            },
+            {
+              "given": null,
+              "family": "Endroyono"
+            }
+          ]
+        },
+        {
+          "doi": "10.31937/si.v14i2.3223",
+          "title": "Information Technology Governance Capability at PT XYZ using COBIT 2019",
+          "years": [
+            2023
+          ],
+          "similarity": 0.5271,
+          "authors": [
+            {
+              "given": "Jesslyn",
+              "family": "Kurniawan"
+            },
+            {
+              "given": "Wella",
+              "family": "Wella"
+            }
+          ]
+        },
+        {
+          "doi": "10.19184/bst.v10i2.30325",
+          "title": "Information Technology Governance Audit at XYZ College Using COBIT Framework 2019",
+          "years": [
+            2022
+          ],
+          "similarity": 0.4928,
+          "authors": [
+            {
+              "given": "Samsinar",
+              "family": "Samsinar"
+            },
+            {
+              "given": "Rudolf",
+              "family": "Sinaga"
+            }
+          ]
+        }
+      ],
+      "status": "candidate-needs-author-review"
+    },
+    {
+      "id": "63d73923-4538-44a3-8538-e0df40267088",
+      "title": "The Implementation of ISO 37301:2021 on Compliance Management System",
+      "year": 2024,
+      "doi": "",
+      "source": "https://api.crossref.org/works?query.title=The+Implementation+of+ISO+37301%3A2021+on+Compliance+Management+System&rows=3",
+      "candidates": [
+        {
+          "doi": "10.1109/isct62336.2024.10791112",
+          "title": "The Implementation of ISO 37301:2021 on Compliance Management System (CMS) to Improve Product Quality for Customer Satisfaction",
+          "years": [
+            2024
+          ],
+          "similarity": 0.7066,
+          "authors": [
+            {
+              "given": "Rochmad Agung",
+              "family": "Widodo"
+            },
+            {
+              "given": "Mokh",
+              "family": "Suef"
+            },
+            {
+              "given": "Achmad",
+              "family": "Affandi"
+            }
+          ]
+        },
+        {
+          "doi": "10.31030/3293452",
+          "title": "DIN ISO 37301:2021-11, Compliance-Managementsysteme_- Anforderungen mit Leitlinien zur Anwendung (ISO_37301:2021)",
+          "years": [
+            null
+          ],
+          "similarity": 0.5229,
+          "authors": []
+        },
+        {
+          "doi": "10.5771/9783410309086",
+          "title": "Compliance-Managementsystem nach DIN ISO 37301:2021",
+          "years": [
+            2022
+          ],
+          "similarity": 0.5,
+          "authors": []
+        }
+      ],
+      "status": "unresolved-no-doi"
+    },
+    {
+      "id": "72069287-3a86-4e35-a41f-7a41d79c5b57",
+      "title": "Design a Microstrip Log-Periodic Dipole Antenna for Partial Discharge Detection in the VHF and UHF Frequency Bands",
+      "year": 2023,
+      "doi": "10.1109/ISITIA59021.2023.10221040",
+      "source": "https://api.crossref.org/works/10.1109%2FISITIA59021.2023.10221040",
+      "status": "title-year-match",
+      "http_status": 200,
+      "candidates": [
+        {
+          "doi": "10.1109/isitia59021.2023.10221040",
+          "title": "Design a Microstrip Log-Periodic Dipole Antenna for Partial Discharge Detection in the VHF and UHF Frequency Bands",
+          "years": [
+            2023
+          ],
+          "similarity": 1.0,
+          "authors": [
+            {
+              "given": "Ahwan",
+              "family": "Muru"
+            },
+            {
+              "given": "Eko",
+              "family": "Setijadi"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e77b546f-3f0a-435d-8847-b3a088c12c11",
+      "title": "Experimental Study of 500 MHz Low-Power Radiative WPT for Low-Power Home Electronic Appliances",
+      "year": 2023,
+      "doi": "10.1109/COMNETSAT59769.2023.10420775",
+      "source": "https://api.crossref.org/works/10.1109%2FCOMNETSAT59769.2023.10420775",
+      "candidates": [
+        {
+          "doi": "10.1109/comnetsat59769.2023.10420775",
+          "title": "Experimental Study of 500 MHz Low-Power Radiative WPT for Low-Power Home Electronic Appliances",
+          "years": [
+            2023
+          ],
+          "similarity": 1.0,
+          "authors": [
+            {
+              "given": "Dwi Edi",
+              "family": "Setyawan"
+            },
+            {
+              "given": null,
+              "family": "Wirawan"
+            },
+            {
+              "given": "Eko",
+              "family": "Setijadi"
+            }
+          ]
+        }
+      ],
+      "status": "title-year-match"
+    },
+    {
+      "id": "1d393c1e-17e2-41a4-989c-24eaf89d0f88",
+      "title": "The Effect of Parasitic Patches Addition on Bandwidth Enhancement and Mutual Coupling in 2×2 Sub-Arrays",
+      "year": 2022,
+      "doi": "10.1109/ACCESS.2022.3185999",
+      "source": "https://api.crossref.org/works/10.1109%2FACCESS.2022.3185999",
+      "candidates": [
+        {
+          "doi": "10.1109/access.2022.3185999",
+          "title": "The Effect of Parasitic Patches Addition on Bandwidth Enhancement and Mutual Coupling in 2 × 2 Sub-Arrays",
+          "years": [
+            2022
+          ],
+          "similarity": 1.0,
+          "authors": [
+            {
+              "given": "Fitri",
+              "family": "Amillia"
+            },
+            {
+              "given": "Eko",
+              "family": "Setijadi"
+            },
+            {
+              "given": "Gamantyo",
+              "family": "Hendrantoro"
+            }
+          ]
+        }
+      ],
+      "status": "title-year-match"
+    },
+    {
+      "id": "35c49898-69e6-4b49-98c8-2b2b66829c75",
+      "title": "Effect of Signal Shape Modulation on Received Power Efficiency in Wireless Power Transfer Systems Using Radio Frequency",
+      "year": 2022,
+      "doi": "10.1109/ISRITI56927.2022.10053024",
+      "source": "https://api.crossref.org/works/10.1109%2FISRITI56927.2022.10053024",
+      "candidates": [
+        {
+          "doi": "10.1109/isriti56927.2022.10053024",
+          "title": "Effect of Signal Shape Modulation on Received Power Efficiency in Wireless Power Transfer Systems Using Radio Frequency",
+          "years": [
+            2022
+          ],
+          "similarity": 1.0,
+          "authors": [
+            {
+              "given": "Eko",
+              "family": "Setijadi"
+            },
+            {
+              "given": "Hadiawan W.",
+              "family": "Aditama"
+            },
+            {
+              "given": "Achmad",
+              "family": "Mauludiyanto"
+            },
+            {
+              "given": "Achmad",
+              "family": "Affandi"
+            },
+            {
+              "given": null,
+              "family": "Endroyono"
+            },
+            {
+              "given": "Gatot",
+              "family": "Kusrahardjo"
+            },
+            {
+              "given": "Sri",
+              "family": "Rahayu"
+            }
+          ]
+        }
+      ],
+      "status": "title-year-match"
+    },
+    {
+      "id": "8be72235-9b38-4418-b5d7-5acb04e38da4",
+      "title": "Planning of Arrayed Waveguide Grating (AWG) for 16×16 Channels Transmission System of Dense Wavelength Division Multiplexing (DWDM)",
+      "year": 2018,
+      "doi": "10.12962/j25796216.v2.i1.41",
+      "source": "https://api.crossref.org/works/10.12962%2Fj25796216.v2.i1.41",
+      "status": "source-http-error",
+      "http_status": 404
+    }
+  ],
+  "proposed_cms_corrections": [
+    {
+      "title": "Single-Feed Dual-Aperture Vivaldi Antenna for GPR Detection of Arbitrarily-Oriented Objects",
+      "current_doi": null,
+      "proposed_doi": "10.1109/lawp.2026.3681979",
+      "source": "https://api.crossref.org/works?query.title=Single-Feed+Dual-Aperture+Vivaldi+Antenna+for+GPR+Detection+of+Arbitrarily-Oriented+Objects&rows=3",
+      "evidence": "Registry title and year match; named laboratory author appears in the creator list. Full author order should replace the abbreviated CMS display.",
+      "authors": [
+        {
+          "given": "Kurnia P. K.",
+          "family": "Riyanti"
+        },
+        {
+          "given": "Eko",
+          "family": "Setijadi"
+        },
+        {
+          "given": "Gamantyo",
+          "family": "Hendrantoro"
+        },
+        {
+          "given": "Nurhayati",
+          "family": "Nurhayati"
+        }
+      ]
+    },
+    {
+      "title": "A Comparative Study on the Impact of Antenna Height in Okumura-Hata Propagation Model for VHF/UHF in Mataram City",
+      "current_doi": null,
+      "proposed_doi": "10.1109/isitia71267.2026.11642240",
+      "source": "https://api.crossref.org/works?query.title=A+Comparative+Study+on+the+Impact+of+Antenna+Height+in+Okumura-Hata+Propagation+Model+for+VHF%2FUHF+in+Mataram+City&rows=3",
+      "evidence": "Registry title and year match; named laboratory author appears in the creator list. Full author order should replace the abbreviated CMS display.",
+      "authors": [
+        {
+          "given": "Prasetiyono Hari",
+          "family": "Mukti"
+        },
+        {
+          "given": "Muhammad Ali",
+          "family": "Akbar"
+        },
+        {
+          "given": "Mohammad Rifqi",
+          "family": "Firmansyah"
+        },
+        {
+          "given": "Achmad",
+          "family": "Affandi"
+        },
+        {
+          "given": "Puji",
+          "family": "Handayani"
+        }
+      ]
+    },
+    {
+      "title": "Decision Support System for Personnel Transfer Recommendation",
+      "current_doi": null,
+      "proposed_doi": "10.1109/isitia66279.2025.11137444",
+      "source": "https://api.crossref.org/works?query.title=Decision+Support+System+for+Personnel+Transfer+Recommendation&rows=3",
+      "evidence": "Registry title and year match; named laboratory author appears in the creator list. Full author order should replace the abbreviated CMS display.",
+      "authors": [
+        {
+          "given": "Dhenika",
+          "family": "Wulansari"
+        },
+        {
+          "given": "Achmad",
+          "family": "Affandi"
+        },
+        {
+          "given": "Reza Fuad",
+          "family": "Rachmadi"
+        }
+      ]
+    },
+    {
+      "title": "Impact Analysis of Electronic-Based Government System Implementation by the Local Government Through Public Wi-Fi Services",
+      "current_doi": null,
+      "proposed_doi": "10.1109/isitia66279.2025.11137480",
+      "source": "https://api.crossref.org/works?query.title=Impact+Analysis+of+Electronic-Based+Government+System+Implementation+by+the+Local+Government+Through+Public+Wi-Fi+Services&rows=3",
+      "evidence": "Registry title and year match; named laboratory author appears in the creator list. Full author order should replace the abbreviated CMS display.",
+      "authors": [
+        {
+          "given": "Petrus Pedro",
+          "family": "Baga"
+        },
+        {
+          "given": "Achmad",
+          "family": "Affandi"
+        },
+        {
+          "given": "Reza Fuad",
+          "family": "Rachmadi"
+        }
+      ]
+    },
+    {
+      "title": "Assessment of IT Governance in Supporting XYZ University KPIs Using COBIT 2019",
+      "current_doi": null,
+      "proposed_doi": "10.1109/isitia63062.2024.10668310",
+      "source": "https://api.crossref.org/works?query.title=Assessment+of+IT+Governance+in+Supporting+XYZ+University+KPIs+Using+COBIT+2019&rows=3",
+      "evidence": "Registry title and year match; named laboratory author appears in the creator list. Full author order should replace the abbreviated CMS display.",
+      "authors": [
+        {
+          "given": null,
+          "family": "Solekhan"
+        },
+        {
+          "given": "Achmad",
+          "family": "Affandi"
+        },
+        {
+          "given": null,
+          "family": "Endroyono"
+        }
+      ]
+    },
+    {
+      "title": "Receiver Processing of the Multibeam Azimuth Scanning CC-OFDM-MIMO Radar",
+      "current_doi": "10.1109/ACCESS.2025.3529362",
+      "proposed_doi": "10.1109/access.2025.3581842",
+      "source": "https://api.crossref.org/works/10.1109%2FACCESS.2025.3581842",
+      "evidence": "Exact title, year and named creators confirmed in the primary registry; radar also confirmed by institutional repository.",
+      "authors": [
+        {
+          "given": "Devy",
+          "family": "Kuswidiastuti"
+        },
+        {
+          "given": "L. P.",
+          "family": "Ligthart"
+        },
+        {
+          "given": "Gamantyo",
+          "family": "Hendrantoro"
+        },
+        {
+          "given": "Titiek",
+          "family": "Suryani"
+        },
+        {
+          "given": "Prasetiyono",
+          "family": "Hari Mukti"
+        },
+        {
+          "given": "Yuyu",
+          "family": "Wahyu"
+        }
+      ]
+    },
+    {
+      "title": "IEC104-IDS-2025: Labeled Network Traffic Dataset for Intrusion Detection in IEC 60870-5-104 SCADA Communication",
+      "current_doi": null,
+      "proposed_doi": "10.5281/zenodo.19705348",
+      "source": "https://api.datacite.org/dois/10.5281/zenodo.19705348",
+      "evidence": "Exact title, year and named creators confirmed in the primary registry; radar also confirmed by institutional repository.",
+      "authors": [
+        {
+          "given": "Sofyan",
+          "family": "Asyzauri"
+        },
+        {
+          "given": "Prasetiyono Hari",
+          "family": "Mukti"
+        },
+        {
+          "given": "Achmad",
+          "family": "Affandi"
+        },
+        {
+          "given": "Ahmad",
+          "family": "Murdani"
+        },
+        {
+          "given": "Fransiska Sisilia",
+          "family": "Mukti"
+        },
+        {
+          "given": "Abdul",
+          "family": "Hamid"
+        }
+      ]
+    }
+  ],
+  "publisher_confirmations": [
+    {
+      "doi": "10.2528/PIERC23102602",
+      "source": "https://www.jpier.org/issues/volume.html?paper=23102602",
+      "note": "Publisher names this DOI and 2024 volume; Crossref returned 404. Do not remove a publisher-confirmed DOI based on Crossref alone."
+    },
+    {
+      "doi": "10.12962/j25796216.v2.i1.41",
+      "source": "https://jaree.its.ac.id/jaree/article/view/41",
+      "note": "Publisher confirms title, two authors and 2018 date. Crossref returned 404."
+    }
+  ],
+  "remaining_editorial_review": [
+    "Sewagati title is abbreviated relative to registry; DOI/year supported.",
+    "ISO 37301 record has a longer candidate title and different conference metadata; review before changing."
+  ],
+  "seed_changes": "Seven registry-supported identifier/creator corrections only; seed was not run against production."
+}

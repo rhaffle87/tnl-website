@@ -291,6 +291,9 @@ async def admin_settings():
 @router.put("/settings", dependencies=[Depends(require("settings:write"))])
 async def update_settings(payload: SettingsUpdate, request: Request):
     patch = payload.model_dump(exclude_unset=True)
+    if patch.get("web_vitals_enabled") is True:
+        from lib.performance import require_performance_retention
+        await require_performance_retention()
     if "theme_tokens" in patch:
         if patch["theme_tokens"] is None:
             raise HTTPException(status_code=422, detail="Theme tokens cannot be null.")

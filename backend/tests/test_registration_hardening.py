@@ -79,11 +79,11 @@ async def test_registration_score_and_sheet_sync_endpoints_are_removed(async_cli
 
 
 @pytest.mark.asyncio
-async def test_registration_rejects_event_without_configured_form(async_client, mock_db):
+async def test_registration_rejects_event_without_configured_form(async_client, mock_db, policy_fields):
     ev = _event("missing-form-" + uuid4().hex[:6], [])
     await mock_db.events.insert_one(ev)
 
-    res = await async_client.post(f"/registrations/{ev['id']}", data={"consent": "1"})
+    res = await async_client.post(f"/registrations/{ev['id']}", data={**policy_fields, "consent": "1"})
 
     assert res.status_code == 503, res.text
     assert await mock_db.registrations.count_documents({"event_id": ev["id"]}) == 0
@@ -91,14 +91,14 @@ async def test_registration_rejects_event_without_configured_form(async_client, 
 
 @pytest.mark.asyncio
 async def test_registration_rejects_upload_whose_content_does_not_match_type(
-        async_client, mock_db, monkeypatch, tmp_path):
+        async_client, mock_db, monkeypatch, tmp_path, policy_fields):
     monkeypatch.setenv("MEDIA_DIR", str(tmp_path))
     ev = _event("fake-upload-" + uuid4().hex[:6], [NAME_FIELD, PROOF_FIELD])
     await mock_db.events.insert_one(ev)
 
     res = await async_client.post(
         f"/registrations/{ev['id']}",
-        data={"consent": "1", "f_full-name": "Fake Upload"},
+        data={**policy_fields, "consent": "1", "f_full-name": "Fake Upload"},
         files={"f_proof": ("proof.png", b"<html>not a png</html>", "image/png")},
     )
     assert res.status_code == 422, res.text
@@ -107,7 +107,7 @@ async def test_registration_rejects_upload_whose_content_does_not_match_type(
 
 @pytest.mark.asyncio
 async def test_rejected_registration_removes_the_file_it_already_stored(
-        async_client, mock_db, monkeypatch, tmp_path):
+        async_client, mock_db, monkeypatch, tmp_path, policy_fields):
     monkeypatch.setenv("MEDIA_DIR", str(tmp_path))
     ev = _event("orphan-upload-" + uuid4().hex[:6], [NAME_FIELD, PROOF_FIELD])
     await mock_db.events.insert_one(ev)
@@ -116,7 +116,7 @@ async def test_rejected_registration_removes_the_file_it_already_stored(
     # upload was written. Nothing may be left on disk.
     res = await async_client.post(
         f"/registrations/{ev['id']}",
-        data={"consent": "1"},
+        data={**policy_fields, "consent": "1"},
         files={"f_proof": ("proof.png", PNG, "image/png")},
     )
     assert res.status_code == 422, res.text
@@ -124,14 +124,14 @@ async def test_rejected_registration_removes_the_file_it_already_stored(
 
 
 @pytest.mark.asyncio
-async def test_valid_upload_is_still_stored(async_client, mock_db, monkeypatch, tmp_path):
+async def test_valid_upload_is_still_stored(async_client, mock_db, monkeypatch, tmp_path, policy_fields):
     monkeypatch.setenv("MEDIA_DIR", str(tmp_path))
     ev = _event("valid-upload-" + uuid4().hex[:6], [NAME_FIELD, PROOF_FIELD])
     await mock_db.events.insert_one(ev)
 
     res = await async_client.post(
         f"/registrations/{ev['id']}",
-        data={"consent": "1", "f_full-name": "Valid Upload"},
+        data={**policy_fields, "consent": "1", "f_full-name": "Valid Upload"},
         files={"f_proof": ("proof.png", PNG, "image/png")},
     )
     assert res.status_code == 200, res.text
@@ -285,7 +285,7 @@ async def test_public_and_v1_events_never_expose_whatsapp_group_url(async_client
 
 
 @pytest.mark.asyncio
-async def test_registration_lifecycle_whatsapp_group_invite(async_client, mock_db):
+async def test_registration_lifecycle_whatsapp_group_invite(async_client, mock_db, policy_fields):
     slug = "wa-reg-lifecycle-" + uuid4().hex[:6]
     ev = _event(slug, [NAME_FIELD, EMAIL_FIELD], whatsapp_group_url=DUMMY_WA_GROUP)
     await mock_db.events.insert_one(ev)
@@ -293,7 +293,7 @@ async def test_registration_lifecycle_whatsapp_group_invite(async_client, mock_d
     # 1. Rejected registration (missing consent and name) does NOT leak WA url
     rejected = await async_client.post(
         f"/registrations/{ev['id']}",
-        data={"f_full-name": ""},
+        data={**policy_fields, "f_full-name": ""},
     )
     assert rejected.status_code in (400, 422)
     assert DUMMY_WA_GROUP not in rejected.text
@@ -301,7 +301,7 @@ async def test_registration_lifecycle_whatsapp_group_invite(async_client, mock_d
     # 2. Valid registration returns the whatsapp_group_url
     success = await async_client.post(
         f"/registrations/{ev['id']}",
-        data={"consent": "1", "f_full-name": "Budi Participant", "f_email": "budi.part@example.com"},
+        data={**policy_fields, "consent": "1", "f_full-name": "Budi Participant", "f_email": "budi.part@example.com"},
     )
     assert success.status_code == 200, success.text
     body = success.json()
@@ -311,14 +311,14 @@ async def test_registration_lifecycle_whatsapp_group_invite(async_client, mock_d
     # 3. Duplicate registration is rejected and does NOT leak WA url
     dup = await async_client.post(
         f"/registrations/{ev['id']}",
-        data={"consent": "1", "f_full-name": "Budi Participant", "f_email": "budi.part@example.com"},
+        data={**policy_fields, "consent": "1", "f_full-name": "Budi Participant", "f_email": "budi.part@example.com"},
     )
     assert dup.status_code == 409
     assert DUMMY_WA_GROUP not in dup.text
 
 
 @pytest.mark.asyncio
-async def test_registration_quota_cutoff_and_wa_protection(async_client, mock_db):
+async def test_registration_quota_cutoff_and_wa_protection(async_client, mock_db, policy_fields):
     slug = "quota-cutoff-" + uuid4().hex[:6]
     ev = _event(slug, [NAME_FIELD, EMAIL_FIELD], whatsapp_group_url=DUMMY_WA_GROUP)
     ev["capacity"] = 2
@@ -327,7 +327,7 @@ async def test_registration_quota_cutoff_and_wa_protection(async_client, mock_db
     # Participant 1 -> 200, accepted, returns WA URL
     p1 = await async_client.post(
         f"/registrations/{ev['id']}",
-        data={"consent": "1", "f_full-name": "Peserta Satu", "f_email": "satu@example.com"},
+        data={**policy_fields, "consent": "1", "f_full-name": "Peserta Satu", "f_email": "satu@example.com"},
     )
     assert p1.status_code == 200
     assert p1.json().get("status") == "accepted"
@@ -336,7 +336,7 @@ async def test_registration_quota_cutoff_and_wa_protection(async_client, mock_db
     # Participant 2 -> 200, accepted, returns WA URL (capacity reached 2/2)
     p2 = await async_client.post(
         f"/registrations/{ev['id']}",
-        data={"consent": "1", "f_full-name": "Peserta Dua", "f_email": "dua@example.com"},
+        data={**policy_fields, "consent": "1", "f_full-name": "Peserta Dua", "f_email": "dua@example.com"},
     )
     assert p2.status_code == 200
     assert p2.json().get("status") == "accepted"
@@ -344,7 +344,7 @@ async def test_registration_quota_cutoff_and_wa_protection(async_client, mock_db
     # Participant 3 joins the durable waitlist without receiving the accepted-only group URL.
     p3 = await async_client.post(
         f"/registrations/{ev['id']}",
-        data={"consent": "1", "f_full-name": "Peserta Tiga", "f_email": "tiga@example.com"},
+        data={**policy_fields, "consent": "1", "f_full-name": "Peserta Tiga", "f_email": "tiga@example.com"},
     )
     assert p3.status_code == 200
     assert p3.json()["status"] == "waitlisted"
@@ -367,7 +367,7 @@ async def test_registration_quota_cutoff_and_wa_protection(async_client, mock_db
 ])
 @pytest.mark.asyncio
 async def test_wib_window_matches_public_state_and_submission(
-        async_client, mock_db, monkeypatch, instant, today, event_status, state, http_status):
+        async_client, mock_db, monkeypatch, instant, today, event_status, state, http_status, policy_fields):
     from lib import dates
 
     frozen = datetime.fromisoformat(instant)
@@ -395,7 +395,7 @@ async def test_wib_window_matches_public_state_and_submission(
         assert settings.json()["server_today"] == today
 
         response = await async_client.post(f"/registrations/{ev['id']}",
-                                          data={"consent": "1", "f_full-name": "WIB boundary test"})
+                                          data={**policy_fields, "consent": "1", "f_full-name": "WIB boundary test"})
         assert response.status_code == http_status, response.text
         assert await mock_db.registrations.count_documents({"event_id": ev["id"]}) == int(http_status == 200)
     finally:

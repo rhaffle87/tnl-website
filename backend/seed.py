@@ -133,14 +133,17 @@ LECTURER_PROJECTS = {
     ],
 }
 
-# Published scholarly output involving laboratory staff. Every entry below is a real,
-# citable record; anything the laboratory still needs to confirm is seeded as a draft instead.
+# Scholarly-output fixtures involving laboratory staff. Identifier/creator checks:
+# docs/audit/2026-12-03/publication-followup.json. Review remaining editorial issues
+# there; seed fixtures do not establish the accuracy of every live CMS field.
 PUBLICATIONS = [
     {
         "title": "Single-Feed Dual-Aperture Vivaldi Antenna for GPR Detection of Arbitrarily-Oriented Objects",
-        "authors": "K. P. K. Riyanti, E. Setijadi, G. Hendrantoro, N. Nurhayati",
+        "authors": "Kurnia P. K. Riyanti, Eko Setijadi, Gamantyo Hendrantoro, Nurhayati Nurhayati",
         "venue": "IEEE Antennas and Wireless Propagation Letters",
         "year": 2026, "ptype": "journal",
+        "doi": "10.1109/lawp.2026.3681979",
+        "url": "https://doi.org/10.1109/lawp.2026.3681979",
         "tags": ["Vivaldi antenna", "ground penetrating radar", "dual-aperture"],
         "abstract": ("Design of a single-feed dual-aperture Vivaldi antenna tailored for ground-penetrating radar "
                      "detection of arbitrarily oriented subsurface targets."),
@@ -174,9 +177,11 @@ PUBLICATIONS = [
     {
         "title": ("A Comparative Study on the Impact of Antenna Height in Okumura-Hata Propagation "
                   "Model for VHF/UHF in Mataram City"),
-        "authors": "A. Affandi et al.",
+        "authors": "Prasetiyono Hari Mukti, Muhammad Ali Akbar, Mohammad Rifqi Firmansyah, Achmad Affandi, Puji Handayani",
         "venue": "2026 International Seminar on Intelligent Technology and Its Applications (ISITIA)",
         "year": 2026, "ptype": "conference",
+        "doi": "10.1109/isitia71267.2026.11642240",
+        "url": "https://doi.org/10.1109/isitia71267.2026.11642240",
         "tags": ["propagation", "VHF/UHF", "Okumura-Hata"],
         "abstract": ("A comparative study of how antenna height affects path-loss prediction with the "
                      "Okumura-Hata model for VHF/UHF bands, evaluated for Mataram City."),
@@ -185,9 +190,11 @@ PUBLICATIONS = [
     {
         "title": ("IEC104-IDS-2025: Labeled Network Traffic Dataset for Intrusion Detection in "
                   "IEC 60870-5-104 SCADA Communication"),
-        "authors": "A. Affandi et al.",
+        "authors": "Sofyan Asyzauri, Prasetiyono Hari Mukti, Achmad Affandi, Ahmad Murdani, Fransiska Sisilia Mukti, Abdul Hamid",
         "venue": "Zenodo (open dataset)",
         "year": 2026, "ptype": "other",
+        "doi": "10.5281/zenodo.19705348",
+        "url": "https://doi.org/10.5281/zenodo.19705348",
         "tags": ["network security", "intrusion detection", "SCADA", "dataset"],
         "abstract": ("A labelled network traffic dataset for intrusion detection research on "
                      "IEC 60870-5-104 SCADA communication."),
@@ -195,11 +202,11 @@ PUBLICATIONS = [
     },
     {
         "title": "Receiver Processing of the Multibeam Azimuth Scanning CC-OFDM-MIMO Radar",
-        "authors": "Devy Kuswidiastuti, L. P. Ligthart, Gamantyo Hendrantoro, T. Suryani, Prasetiyono Hari Mukti, et al.",
+        "authors": "Devy Kuswidiastuti, L. P. Ligthart, Gamantyo Hendrantoro, Titiek Suryani, Prasetiyono Hari Mukti, Yuyu Wahyu",
         "venue": "IEEE Access, vol. 13, pp. 109894–109906",
         "year": 2025, "ptype": "journal",
-        "doi": "10.1109/ACCESS.2025.3529362",
-        "url": "https://doi.org/10.1109/ACCESS.2025.3529362",
+        "doi": "10.1109/access.2025.3581842",
+        "url": "https://doi.org/10.1109/access.2025.3581842",
         "tags": ["MIMO radar", "OFDM", "array signal processing"],
         "abstract": ("Receiver signal processing architecture for multibeam azimuth-scanning CC-OFDM-MIMO radar "
                      "systems operating across wide angular sectors."),
@@ -220,9 +227,11 @@ PUBLICATIONS = [
     {
         "title": ("Impact Analysis of Electronic-Based Government System Implementation by the Local "
                   "Government Through Public Wi-Fi Services"),
-        "authors": "A. Affandi et al.",
+        "authors": "Petrus Pedro Baga, Achmad Affandi, Reza Fuad Rachmadi",
         "venue": "2025 International Seminar on Intelligent Technology and Its Applications (ISITIA)",
         "year": 2025, "ptype": "conference",
+        "doi": "10.1109/isitia66279.2025.11137480",
+        "url": "https://doi.org/10.1109/isitia66279.2025.11137480",
         "tags": ["public Wi-Fi", "e-government", "digital services"],
         "abstract": ("An impact analysis of electronic-based government services delivered to citizens "
                      "through local-government public Wi-Fi."),
@@ -230,9 +239,11 @@ PUBLICATIONS = [
     },
     {
         "title": "Decision Support System for Personnel Transfer Recommendation",
-        "authors": "A. Affandi et al.",
+        "authors": "Dhenika Wulansari, Achmad Affandi, Reza Fuad Rachmadi",
         "venue": "2025 International Seminar on Intelligent Technology and Its Applications (ISITIA)",
         "year": 2025, "ptype": "conference",
+        "doi": "10.1109/isitia66279.2025.11137444",
+        "url": "https://doi.org/10.1109/isitia66279.2025.11137444",
         "tags": ["decision support", "information systems"],
         "abstract": "A decision support system that produces personnel transfer recommendations.",
         "author_match": ["Achmad Affandi"],
@@ -301,9 +312,11 @@ PUBLICATIONS = [
     },
     {
         "title": "Assessment of IT Governance in Supporting XYZ University KPIs Using COBIT 2019",
-        "authors": "Solekhan, Achmad Affandi, E. Endroyono",
+        "authors": "Solekhan, Achmad Affandi, Endroyono",
         "venue": "2024 International Seminar on Intelligent Technology and Its Applications (ISITIA)",
         "year": 2024, "ptype": "conference",
+        "doi": "10.1109/isitia63062.2024.10668310",
+        "url": "https://doi.org/10.1109/isitia63062.2024.10668310",
         "tags": ["IT governance", "COBIT 2019"],
         "abstract": ("An assessment of IT governance maturity and its support for university key performance "
                      "indicators using the COBIT 2019 framework."),

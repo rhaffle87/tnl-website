@@ -5,7 +5,7 @@ from uuid import uuid4
 
 import pytest
 import os
-from lib.auth import hash_password, verify_password
+from lib.auth import hash_password, verify_password, session_query
 
 SEED_PASSWORD = os.environ["SEED_ADMIN_PASSWORD"]
 
@@ -65,7 +65,7 @@ async def test_logout_clears_cookie_and_destroys_session(async_client, mock_db):
             break
     assert token is not None
 
-    sess_in_db = await mock_db.sessions.find_one({"token": token})
+    sess_in_db = await mock_db.sessions.find_one(session_query(token))
     assert sess_in_db is not None
 
     # Call logout with cookie
@@ -73,7 +73,7 @@ async def test_logout_clears_cookie_and_destroys_session(async_client, mock_db):
     assert logout_res.status_code == 200
 
     # Session deleted from DB
-    sess_after = await mock_db.sessions.find_one({"token": token})
+    sess_after = await mock_db.sessions.find_one(session_query(token))
     assert sess_after is None
 
 

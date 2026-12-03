@@ -390,6 +390,9 @@ function renderControl(field: FieldSpec, form: Record<string, unknown>, setField
 function FieldBlock({ field, form, setField, ctx }: { field: FieldSpec; form: Record<string, unknown>; setField: SetField; ctx: Ctx }) {
     const t = useAdminT();
     if (ctx.resource === "events") {
+        if (field.key === "whatsapp_group_url") field = { ...field, label: t("adminEventWhatsApp"), help: t("adminEventWhatsAppHelp") };
+        if (field.key === "registration_deadline") field = { ...field, help: t("adminEventDeadlineHelp") };
+        if (field.key === "capacity") field = { ...field, help: t("adminEventCapacityHelp") };
         if (field.key === "cover_image") field = { ...field, label: t("adminEventPoster"), help: t("adminEventPosterHelp") };
         if (field.key === "hero_image") field = { ...field, label: t("adminEventHero"), help: t("adminEventHeroHelp") };
         if (field.key === "hero_position") field = { ...field, label: t("adminEventFocus") };

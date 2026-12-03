@@ -1,0 +1,47 @@
+{
+  "recorded_at": "2026-12-03T14:13:36.433767+00:00",
+  "pr": 19,
+  "reviewed_base_commit": "bc67d4f1f2bf4daa0804d2e3dca09e61e5ef754f",
+  "deployed": false,
+  "review_items": 9,
+  "regressions_before_fixes": {
+    "backend_failed": 6,
+    "frontend_failed": 1
+  },
+  "checks_after_fixes": {
+    "backend_targeted_passed": 17,
+    "frontend_targeted_passed": 22,
+    "browser_passed": 21,
+    "typecheck": "passed",
+    "production_build": "passed",
+    "ruff": "passed",
+    "lint": "passed_with_existing_warnings"
+  },
+  "base_commit_ci": {
+    "runs": [
+      47109672866,
+      47109687816
+    ],
+    "all_required_checks": "passed",
+    "includes_disposable_compose": true
+  },
+  "new_commit_ci": "pending",
+  "log_sha256": {
+    "review-red.log": "ed99bd4461bc3d2f81be602d0e68507727a02b77561c6a35efe4eda881d43193",
+    "consent-reset-red.log": "f07b02f0ce1e27c8dc53203d308d6fd97084101c5e30cdc4a0eef63b1bd2154d",
+    "review-final-backend.log": "10001dadef61427a19b37620f1beb69dc557a87068bb1fd65b2258925581a7b4",
+    "review-final-frontend.log": "e03281acf3d49ae7a506740823c55901748a53457ba0dc06e42f89e6ba0ed4bb",
+    "review-browser.log": "af8b13d4f2a0131a24db29904b807658c65cec5a7604bcaedd15b42ca089ddf2",
+    "review-typecheck.log": "9bee65d2beec2e7daae034b0bdf7bc8a1867463c298bc1448fbfd6204e6edc93",
+    "review-build.log": "77506dbfff64c2a01858808fa4497942558d0b102873482e912f7daea10f35df",
+    "review-lint.log": "332d67079e4268d2a8944fd8763b96d69b8aae72f2c56e6c7044e3ce7bb37af0",
+    "review-ruff.log": "af352a86840ad0af3d37ea0d9197f868363a6dac6b1c2ef5d2722f6b41d2d9af"
+  },
+  "limitations": [
+    "Legacy clients remain supported with unknown policy revision and locale, explicitly unverified.",
+    "Policy revalidation before insert is not a cross-collection transaction.",
+    "Session rollout requires draining all old backend instances; no mixed-version rolling deploy.",
+    "TTL index verification does not promise immediate asynchronous deletion.",
+    "No production mutation or Telegram message was performed."
+  ]
+}

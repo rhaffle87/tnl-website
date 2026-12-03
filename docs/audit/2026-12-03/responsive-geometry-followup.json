@@ -1,0 +1,29 @@
+{
+  "recorded_at": "2026-12-03T14:52:54.668426+00:00",
+  "failed_ci_run": 47128122320,
+  "ci_failed_cases": 2,
+  "ci_failure": "Hero facts measured below a separately sampled masthead after 200-percent root text enlargement.",
+  "old_test_local_repeat_passed": 12,
+  "updated_test_local_repeat_passed": 40,
+  "projects": [
+    "desktop-light",
+    "desktop-dark",
+    "mobile-light",
+    "mobile-dark"
+  ],
+  "local_runner_state": {
+    "status": "passed",
+    "failedTests": []
+  },
+  "change": "Sample title, facts and frame in one DOM evaluation; poll unchanged containment and ordering bounds, also assert post-zoom viewport fill and width fit.",
+  "css_changed": false,
+  "timeouts_increased": false,
+  "retries_added": false,
+  "capture_note": "PowerShell reported NativeCommandError for WebServer stderr warnings despite Playwright reporting 40 passed and runner status passed. Future subprocess capture uses Python to preserve native exit status.",
+  "log_sha256": {
+    "required-revision-ci-failure.log": "82b3b10ad0d6363ccfe0b232ff4f90538c8e521cff68fa00f0d3d663a5cb8b89",
+    "layout-repro.log": "00490df7533306f87d0d77541146aefdc0375cc67691e0a2a1cd22de2ee0f290",
+    "layout-stable-snapshot.log": "5e86b3959a136c514c9af4e2b826e6adc36ca8eee65b3ecc1b5ae7c357b881cc"
+  },
+  "deployed": false
+}

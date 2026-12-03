@@ -34,7 +34,8 @@ async function submitRegistrationDirect(eventId: string, data: FormData): Promis
     const detail = body && typeof body === "object" && "detail" in body ? body.detail : undefined;
     if (typeof detail === "string") throw new Error(detail);
     if (detail && typeof detail === "object") {
-        const value = detail as { message?: string; missing?: string[]; errors?: string[] };
+        const value = detail as { code?: string; message?: string; missing?: string[]; errors?: string[] };
+        if (value.code === "consent_policy_changed") throw Object.assign(new Error(value.message || "Policy changed."), { code: value.code });
         const list = [
             ...(value.missing ?? []).map((field) => `${field}: This field is required`),
             ...(value.errors ?? []),
@@ -44,7 +45,8 @@ async function submitRegistrationDirect(eventId: string, data: FormData): Promis
     throw new Error("Registration failed.");
 }
 
-export function getRegistrationState(event: Pick<LabEvent, "registration_state" | "is_full" | "reg_status" | "closed_reason" | "waitlist_open" | "is_deadline_passed" | "registration_closed">) {
+export function getRegistrationState(event: Pick<LabEvent, "registration_unavailable" | "registration_state" | "is_full" | "reg_status" | "closed_reason" | "waitlist_open" | "is_deadline_passed" | "registration_closed">) {
+    if (event.registration_unavailable) return { full: false, closed: true, waitlist: false };
     if (event.registration_state) {
         const full = event.registration_state === "full";
         const waitlist = full && event.waitlist_open === true;
@@ -62,6 +64,10 @@ export function getRegistrationState(event: Pick<LabEvent, "registration_state" 
 }
 
 export function getRegistrationCopy(event: LabEvent, locale: "en" | "id") {
+    if (event.registration_unavailable) return {
+        label: locale === "id" ? "Pendaftaran Sementara Tidak Tersedia" : "Registration Temporarily Unavailable",
+        note: locale === "id" ? "Silakan coba lagi beberapa saat lagi." : "Please try again shortly.",
+    };
     const { full, closed, waitlist } = getRegistrationState(event);
     const legacyClosure = !event.registration_state && Boolean(event.is_deadline_passed ||
         ["closed", "past"].includes(event.reg_status ?? "") ||
@@ -144,6 +150,8 @@ export function RegistrationForm({
         setErrors([]);
         const form = e.currentTarget;
         const data = new FormData(form);
+        data.set("consent_locale", locale);
+        if (event.registration_policy) data.set("consent_policy_revision", event.registration_policy.revision);
         if (!data.get("company_website")) data.delete("company_website");
         // Drop hidden conditional fields and normalize text / NIM inputs so backend receives clean values.
         for (const f of fields) {
@@ -179,7 +187,10 @@ export function RegistrationForm({
             setResult(body);
             toast.success(body.message);
         } catch (error) {
-            const message = error instanceof Error ? error.message : t("no_backend_note");
+            const policyChanged = error instanceof Error && "code" in error && error.code === "consent_policy_changed";
+            const message = policyChanged
+                ? locale === "id" ? "Kebijakan privasi telah berubah. Muat ulang dan tinjau kembali sebelum menyetujui." : "The privacy policy has changed. Reload and review it before agreeing again."
+                : error instanceof Error ? error.message : t("no_backend_note");
             setErrors([message]);
             toast.error(message);
         } finally {
@@ -391,15 +402,21 @@ export function RegistrationForm({
                         className="mt-2 h-5 w-5 shrink-0"
                         aria-invalid={Boolean(consentError)}
                         aria-describedby={consentError ? "reg-consent-error" : undefined}
+                        key={`${event.registration_policy?.revision ?? "legacy"}:${locale}`}
                         data-testid="registration-consent-checkbox"
                     />
                     <span className="py-1">
-                        <span className="font-medium">{t("consent_label")}</span>
+                        <span className="font-medium">{event.registration_policy?.notice[locale].label ?? t("consent_label")}</span>
                         <span className="mt-1 block text-xs" style={{ color: "var(--tnl-body)" }}>
-                            {t("consent_detail")}
+                            {event.registration_policy?.notice[locale].detail ?? t("consent_detail")}
                         </span>
                     </span>
                 </label>
+                {event.registration_policy ? <a
+                    className="tnl-link inline-flex min-h-[44px] items-center text-xs"
+                    href={`${import.meta.env.BASE_URL}privacy?revision=${encodeURIComponent(event.registration_policy.revision)}`}
+                    target="_blank" rel="noopener noreferrer"
+                >{locale === "id" ? "Baca revisi kebijakan yang disetujui" : "Read the policy revision you are agreeing to"}</a> : null}
                 {consentError ? (
                     <p id="reg-consent-error" role="alert" className="mt-1 text-xs" style={{ color: "var(--tnl-danger)" }}>
                         {consentError}

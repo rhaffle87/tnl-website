@@ -1,5 +1,5 @@
 # Clean-clone bring-up:  docker compose up --build
-# Then seed:             docker compose exec backend python seed.py --reset
+# Then seed:             docker compose exec backend python seed.py (clean local database only)
 # Admin sign-in:         http://localhost:3000/admin/login  (see README)
 services:
   mongodb:
@@ -47,7 +47,6 @@ services:
       MEDIA_DIR: /data/media
       REDIS_URL: redis://redis:6379
     volumes:
-      - ./backend:/app
       - media-data:/data/media
     ports:
       - "127.0.0.1:8001:8001"

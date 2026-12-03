@@ -1,0 +1,14 @@
+{
+  "recorded_at": "2026-12-03T14:33:51.357945+00:00",
+  "supersedes": "review-followup-evidence.json legacy-client compatibility limitation",
+  "new_submission_contract": "current policy revision and known en/id locale required",
+  "historical_records": "unchanged, not backfilled",
+  "red_regression": "missing revision accepted with 200; expected 409",
+  "full_backend_passed": 451,
+  "frontend_source_changes_since_765958d": false,
+  "deployed": false,
+  "logs": {
+    "required-revision-red.log": "f4b428bd739b130f407a81ed28bfd34bda89bcffff42cc9b1e30125cfed68595",
+    "required-revision-backend-full.log": "a2919a6fa0b28ed450165935de96dfdea6113c04a9aaa3a3bd708f1346cd6f2b"
+  }
+}

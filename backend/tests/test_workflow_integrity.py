@@ -61,34 +61,34 @@ async def test_last_seat_cas_and_stale_projection_cannot_demote_both(mock_db, mo
     assert next(r for r in rows if r["id"] == accepted["id"])["status"] == "rejected"
 
 
-async def test_simultaneous_normalized_duplicate_email_and_nim(async_client, mock_db, monkeypatch):
+async def test_simultaneous_normalized_duplicate_email_and_nim(async_client, mock_db, monkeypatch, policy_fields):
     monkeypatch.setattr(public, "rate_limit_async", AsyncMock())
     ev = await event(mock_db, capacity=0, fields=[{"type": "email", "label": "Email"},
                                                 {"type": "nim", "label": "NIM"}])
     results = await asyncio.gather(*(
-        async_client.post(f"/registrations/{ev['id']}", data={"consent": "1", "f_email": email, "f_nim": nim})
+        async_client.post(f"/registrations/{ev['id']}", data={**policy_fields, "consent": "1", "f_email": email, "f_nim": nim})
         for email, nim in [(" SAME@Example.org ", "5024-211-099"), ("same@example.org", "5024211098")]))
     assert sorted(r.status_code for r in results) == [200, 409]
     results = await asyncio.gather(*(
-        async_client.post(f"/registrations/{ev['id']}", data={"consent": "1", "f_email": email, "f_nim": nim})
+        async_client.post(f"/registrations/{ev['id']}", data={**policy_fields, "consent": "1", "f_email": email, "f_nim": nim})
         for email, nim in [("first@example.org", "5024-211-088"), ("second@example.org", "5024211088")]))
     assert sorted(r.status_code for r in results) == [200, 409]
 
 
-async def test_empty_identity_keys_are_not_unique_and_other_forms_are_independent(async_client, mock_db, monkeypatch):
+async def test_empty_identity_keys_are_not_unique_and_other_forms_are_independent(async_client, mock_db, monkeypatch, policy_fields):
     monkeypatch.setattr(public, "rate_limit_async", AsyncMock())
     ev = await event(mock_db, capacity=0, fields=[{"type": "text", "label": "Name"}])
     results = await asyncio.gather(*(async_client.post(f"/registrations/{ev['id']}",
-        data={"consent": "1", "f_name": "Participant"}) for _ in range(3)))
+        data={**policy_fields, "consent": "1", "f_name": "Participant"}) for _ in range(3)))
     assert all(r.status_code == 200 for r in results)
     other = await event(mock_db, capacity=0)
     assert (await async_client.post(f"/registrations/{other['id']}",
-            data={"consent": "1", "f_email": "same@example.org"})).status_code == 200
+            data={**policy_fields, "consent": "1", "f_email": "same@example.org"})).status_code == 200
 
 
-async def test_full_event_waitlists_and_delete_promotes(async_client, mock_db, admin_cookies):
+async def test_full_event_waitlists_and_delete_promotes(async_client, mock_db, admin_cookies, policy_fields):
     ev = await event(mock_db)
-    responses = [await async_client.post(f"/registrations/{ev['id']}", data={
+    responses = [await async_client.post(f"/registrations/{ev['id']}", data={**policy_fields,
         "consent": "1", "f_email": f"seat-{i}@example.org"}) for i in range(3)]
     assert [r.json()["status"] for r in responses] == ["accepted", "waitlisted", "waitlisted"]
     assert "whatsapp_group_url" not in responses[1].json()
@@ -124,23 +124,23 @@ async def test_manual_status_cannot_overbook_and_checkin_requires_eligibility(as
     {"f_track": "Student", "f_agree": "on", "f_nim": "   "},
     {"f_track": "Staff", "f_agree": "on", "f_name": "x" * 2001},
 ])
-async def test_form_options_checkbox_whitespace_and_bounds(async_client, mock_db, data):
+async def test_form_options_checkbox_whitespace_and_bounds(async_client, mock_db, data, policy_fields):
     fields = [{"type": "nim", "label": "NIM", "required": True,
                "show_if_field": "Track", "show_if_value": "Student"},
               {"type": "select", "label": "Track", "required": True, "options": ["Student", "Staff"]},
               {"type": "checkbox", "label": "Agree", "required": True}, {"type": "text", "label": "Name"}]
     ev = await event(mock_db, fields=fields)
-    response = await async_client.post(f"/registrations/{ev['id']}", data={"consent": "1", **data})
+    response = await async_client.post(f"/registrations/{ev['id']}", data={**policy_fields, "consent": "1", **data})
     assert response.status_code == 422
     assert await mock_db.registrations.count_documents({"event_id": ev["id"]}) == 0
 
 
-async def test_condition_is_independent_of_schema_order_and_ignores_hidden_data(async_client, mock_db):
+async def test_condition_is_independent_of_schema_order_and_ignores_hidden_data(async_client, mock_db, policy_fields):
     ev = await event(mock_db, fields=[{"type": "nim", "label": "NIM", "required": True,
         "show_if_field": "Track", "show_if_value": "Student"},
         {"type": "select", "label": "Track", "options": ["Student", "Staff"]}])
     response = await async_client.post(f"/registrations/{ev['id']}",
-        data={"consent": "1", "f_track": "Staff", "f_nim": "private hidden value"})
+        data={**policy_fields, "consent": "1", "f_track": "Staff", "f_nim": "private hidden value"})
     assert response.status_code == 200
     stored = await mock_db.registrations.find_one({"id": response.json()["id"]})
     assert "f_nim" not in stored["data"]
@@ -319,3 +319,23 @@ async def test_expired_certificate_is_private_even_before_retention_worker_runs(
     assert (await async_client.get(f"/verify/{code}")).json()["valid"] is False
     assert (await async_client.get(f"/certificates/{code}/pdf")).status_code == 404
     assert not (await mock_db.registrations.find_one({"id": reg["id"]})).get("anonymized")
+
+
+async def test_legacy_ledger_streams_all_allocation_rows_without_personal_fields(mock_db, monkeypatch):
+    ev = await event(mock_db, capacity=0)
+    for index in range(125):
+        await row(mock_db, ev["id"], status="pending", data={"private": "x" * 2000})
+    collection_type = type(mock_db.registrations)
+    find = collection_type.find
+    projections = []
+
+    def inspected_find(collection, query, projection=None, *args, **kwargs):
+        if query.get("event_id") == ev["id"]:
+            projections.append(projection)
+        return find(collection, query, projection, *args, **kwargs)
+
+    monkeypatch.setattr(collection_type, "find", inspected_find)
+    ledger = await workflow.event_ledger(ev["id"])
+    assert len(ledger["entries"]) == 125
+    assert projections == [{"_id": 0, "id": 1, "status": 1, "anonymized": 1, "privacy_pending": 1, "created_at": 1}]
+    assert all(set(entry) == {"id", "status", "eligible"} for entry in ledger["entries"])

@@ -179,6 +179,7 @@ class SettingsDoc(BaseModel):
     focus_areas: list[FocusArea] = []
     language_default: str = "id"  # id | en
     analytics_snippet: str = ""
+    web_vitals_enabled: bool = False
     maintenance_mode: bool = False
     announcement: Announcement = Field(default_factory=Announcement)
     theme: ThemeState = Field(default_factory=ThemeState)
@@ -202,6 +203,7 @@ class SettingsUpdate(BaseModel):
     focus_areas: list[FocusArea] | None = None
     language_default: str | None = None
     analytics_snippet: str | None = None
+    web_vitals_enabled: bool | None = None
     maintenance_mode: bool | None = None
     announcement: Announcement | None = None
     theme_tokens: ThemeTokens | None = None

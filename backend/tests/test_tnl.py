@@ -122,53 +122,53 @@ def _registration_form(email: str, nim: str) -> dict:
     }
 
 
-def test_registration_is_unique_per_email_and_nim(client, open_event):
+def test_registration_is_unique_per_email_and_nim(client, open_event, policy_fields):
     stamp = f"{int(time.time())}{uuid.uuid4().hex[:4]}"
     email = f"unique.{stamp}@student.its.ac.id"
     # The API enforces >= 7 DIGITS in NIM/NRP, so build it from uuid4's integer
     # (uuid4().hex can be all letters, which once made this test flake with 422).
     nim = f"07{str(uuid.uuid4().int)[:9]}"
 
-    first = client.post(f"/registrations/{open_event['id']}", data=_registration_form(email, nim))
+    first = client.post(f"/registrations/{open_event['id']}", data={**policy_fields, **(_registration_form(email, nim))})
     assert first.status_code == 200, first.text
     assert first.json()["status"] in ("accepted", "pending", "waitlisted")
 
     # Same email, different NIM -> rejected.
-    dup_email = client.post(f"/registrations/{open_event['id']}", data=_registration_form(email, f"08{str(uuid.uuid4().int)[:9]}"))
+    dup_email = client.post(f"/registrations/{open_event['id']}", data={**policy_fields, **(_registration_form(email, f"08{str(uuid.uuid4().int)[:9]}"))})
     assert dup_email.status_code == 409
 
     # Same NIM, different email -> rejected.
-    dup_nim = client.post(f"/registrations/{open_event['id']}", data=_registration_form(f"other.{stamp}@its.ac.id", nim))
+    dup_nim = client.post(f"/registrations/{open_event['id']}", data={**policy_fields, **(_registration_form(f"other.{stamp}@its.ac.id", nim))})
     assert dup_nim.status_code == 409
 
 
-def test_registration_requires_consent(client, open_event):
+def test_registration_requires_consent(client, open_event, policy_fields):
     stamp = uuid.uuid4().hex[:8]
     form = _registration_form(f"noconsent.{stamp}@its.ac.id", f"09{stamp}")
     form.pop("consent")
-    res = client.post(f"/registrations/{open_event['id']}", data=form)
+    res = client.post(f"/registrations/{open_event['id']}", data={**policy_fields, **(form)})
     assert res.status_code == 422
 
 
-def test_registration_rejects_missing_required_fields(client, open_event):
-    res = client.post(f"/registrations/{open_event['id']}", data={"consent": "1"})
+def test_registration_rejects_missing_required_fields(client, open_event, policy_fields):
+    res = client.post(f"/registrations/{open_event['id']}", data={**policy_fields, "consent": "1"})
     assert res.status_code == 422
     assert "missing" in str(res.json()["detail"])
 
 
-def test_registration_honeypot_blocks_bots(client, open_event):
+def test_registration_honeypot_blocks_bots(client, open_event, policy_fields):
     stamp = uuid.uuid4().hex[:8]
     form = _registration_form(f"bot.{stamp}@its.ac.id", f"10{stamp}")
     form["company_website"] = "https://spam.example"
-    assert client.post(f"/registrations/{open_event['id']}", data=form).status_code == 400
+    assert client.post(f"/registrations/{open_event['id']}", data={**policy_fields, **(form)}).status_code == 400
 
 
-def test_registration_closed_event_is_refused(client):
+def test_registration_closed_event_is_refused(client, policy_fields):
     recruitment = client.get("/public/events/open-recruitment-laboratory-assistant").json()
     assert recruitment["reg_status"] == "upcoming"
     stamp = uuid.uuid4().hex[:8]
     res = client.post(f"/registrations/{recruitment['id']}",
-                      data=_registration_form(f"early.{stamp}@its.ac.id", f"11{stamp}"))
+                      data={**policy_fields, **(_registration_form(f"early.{stamp}@its.ac.id", f"11{stamp}"))})
     assert res.status_code == 400
 
 

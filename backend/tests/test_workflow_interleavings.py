@@ -99,7 +99,7 @@ async def test_full_delete_upgrade_wins_over_inflight_anonymization(mock_db, mon
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("delete", [False, True])
-async def test_erasure_before_admission_cannot_create_occupied_ghost(async_client, mock_db, monkeypatch, delete):
+async def test_erasure_before_admission_cannot_create_occupied_ghost(async_client, mock_db, monkeypatch, delete, policy_fields):
     event_id = uuid4().hex
     await mock_db.events.insert_one({"id": event_id, "slug": event_id, "title": "Admission interleaving", "status": "published",
         "start_date": "2099-01-01", "reg_open_date": "2020-01-01", "reg_close_date": "2098-01-01", "capacity": 1,
@@ -118,7 +118,7 @@ async def test_erasure_before_admission_cannot_create_occupied_ghost(async_clien
         return await original(event, registration, **kwargs)
 
     monkeypatch.setattr(public, "change_registration", held_admission)
-    submission = asyncio.create_task(async_client.post(f"/registrations/{event_id}", data={"consent": "1", "f_email": uuid4().hex + "@example.org"}))
+    submission = asyncio.create_task(async_client.post(f"/registrations/{event_id}", data={**policy_fields, "consent": "1", "f_email": uuid4().hex + "@example.org"}))
     try:
         await asyncio.wait_for(ready.wait(), 5)
         assert (await privacy.request_erasure(staged["id"], delete=delete))["privacy_status"] == "completed"

@@ -33,6 +33,7 @@ def cache_control(source: str, uri: str) -> str:
     ("/assets/brand/tnl-logo-white.png", "public, max-age=3600, must-revalidate"),
     ("/api/auth/me", "no-store"),
     ("/index.html", "no-cache, no-store, must-revalidate"),
+    ("/theme-bootstrap.js", "no-cache, no-store, must-revalidate"),
 ])
 def test_hashed_assets_are_immutable_but_editable_artwork_and_private_data_are_not(name, uri, expected):
     source = (DEPLOY / name).read_text(encoding="utf-8")
