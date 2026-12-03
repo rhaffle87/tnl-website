@@ -5,6 +5,8 @@ from uuid import uuid4
 
 import pytest
 
+from lib.auth import session_query
+
 
 @pytest.mark.asyncio
 async def test_cross_origin_cookie_logout_cannot_destroy_session(async_client, mock_db, admin_cookies):
@@ -12,7 +14,7 @@ async def test_cross_origin_cookie_logout_cannot_destroy_session(async_client, m
     response = await async_client.post("/auth/logout", cookies=admin_cookies,
                                        headers={"Origin": "https://untrusted.invalid"})
     assert response.status_code == 403
-    assert await mock_db.sessions.find_one({"token": token})
+    assert await mock_db.sessions.find_one(session_query(token))
 
 
 @pytest.mark.asyncio

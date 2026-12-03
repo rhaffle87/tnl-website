@@ -12,7 +12,7 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import HTTPException
 
-from lib.auth import _totp, create_session, hash_password, new_totp_secret, sign_upload, verify_password, verify_upload_sig
+from lib.auth import session_query, _totp, create_session, hash_password, new_totp_secret, sign_upload, verify_password, verify_upload_sig
 from routers import auth, google_auth
 
 PASSWORD = "A-new-test-password-123"
@@ -92,7 +92,7 @@ async def test_deactivation_revokes_invite_and_sessions(async_client, mock_db, a
     assert result.status_code == 200
     stored = await mock_db.users.find_one({"id": user["id"]})
     assert stored["invite_token"] is None and stored["auth_version"] == 1
-    assert await mock_db.sessions.find_one({"token": session}) is None
+    assert await mock_db.sessions.find_one(session_query(session)) is None
     denied = await async_client.post("/auth/login", json={"email": user["email"], "password": PASSWORD})
     assert denied.status_code == 401
 
@@ -155,7 +155,7 @@ async def test_reset_non_enumerating_single_use_and_revokes_sessions(async_clien
     assert (await async_client.post("/auth/password-reset/confirm", json={"token": token, "password": PASSWORD})).status_code == 400
     stored = await mock_db.users.find_one({"id": user["id"]})
     assert stored["totp_enabled"] and verify_password(password, stored["password_hash"])
-    assert await mock_db.sessions.find_one({"token": session}) is None
+    assert await mock_db.sessions.find_one(session_query(session)) is None
     assert (await async_client.post("/auth/login", json={"email": user["email"], "password": password})).status_code == 401
 
 
@@ -175,7 +175,7 @@ async def test_totp_pending_expiry_and_recent_auth(async_client, mock_db):
     user = await staff(mock_db)
     token = await create_session(user["id"])
     cookies = {"tnl_session": token}
-    await mock_db.sessions.update_one({"token": token}, {"$set": {"created_at": datetime.now(timezone.utc) - timedelta(minutes=11)}})
+    await mock_db.sessions.update_one(session_query(token), {"$set": {"created_at": datetime.now(timezone.utc) - timedelta(minutes=11)}})
     route = f"/admin/users/{user['id']}"
     assert (await async_client.post(route + "/totp-setup", cookies=cookies)).status_code == 401
     setup = await async_client.post(route + "/totp-setup", json={"password": PASSWORD}, cookies=cookies)
@@ -230,7 +230,7 @@ async def test_password_change_requires_current_password_and_ends_all_sessions(a
         assert response.status_code == status
     response = await async_client.post("/auth/password/change", json={"current_password": PASSWORD, "password": PASSWORD + "-new"}, cookies=cookies)
     assert response.status_code == 200
-    assert await mock_db.sessions.count_documents({"token": {"$in": [token, other]}}) == 0
+    assert await mock_db.sessions.count_documents({"$or": [session_query(token), session_query(other)]}) == 0
     assert verify_password(PASSWORD + "-new", (await mock_db.users.find_one({"id": user["id"]}))["password_hash"])
 
 
@@ -250,7 +250,7 @@ async def test_recovery_regeneration_and_disable_require_proof(async_client, moc
     assert (await async_client.post(route + "/totp-disable", json={"password": PASSWORD, "code": fresh.json()["recovery_codes"][0]}, cookies=cookies)).status_code == 200
     stored = await mock_db.users.find_one({"id": user["id"]})
     assert stored["totp_enabled"] is False and stored["totp_secret"] is None and not stored["totp_recovery_hashes"]
-    assert await mock_db.sessions.find_one({"token": other}) is None
+    assert await mock_db.sessions.find_one(session_query(other)) is None
     assert (await async_client.get("/auth/me", cookies=cookies)).status_code == 200
 
 

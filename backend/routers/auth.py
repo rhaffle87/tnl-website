@@ -20,7 +20,7 @@ from datetime import datetime, timedelta, timezone
 from lib.auth import (
     aware, audit, clear_session_cookie, client_ip, create_session, destroy_session,
     hash_password, login_failure_key, new_totp_secret, require,
-    set_session_cookie, totp_counter, user_for_request, verify_password,
+    set_session_cookie, session_for_token, session_query, totp_counter, user_for_request, verify_password,
 )
 from lib.crypto import sha256_hex
 from lib.db import db
@@ -97,7 +97,9 @@ async def _reauthenticate(request: Request, user: dict, password: str | None, co
     if password:
         authenticated = verify_password(password, user.get("password_hash", ""))
     else:
-        session = await db.sessions.find_one({"token": request.cookies.get("tnl_session"), "user_id": user["id"]})
+        session = await session_for_token(request.cookies.get("tnl_session"))
+        if session and session.get("user_id") != user["id"]:
+            session = None
         authenticated = bool(session and aware(session.get("created_at", datetime.min)) >= datetime.now(timezone.utc) - timedelta(minutes=10))
     if not authenticated or (user.get("totp_enabled") and not await verify_second_factor(user, code)):
         raise HTTPException(status_code=401, detail="Confirm your password and current two-factor or recovery code to continue.")
@@ -126,9 +128,9 @@ async def _update_security(user: dict, patch: dict, request: Request, *, conditi
     if not fresh:
         raise HTTPException(409, detail="Account authentication changed. Reload before continuing.")
     token = request.cookies.get("tnl_session")
-    await db.sessions.update_one({"token": token, "user_id": user["id"], "auth_version": user.get("auth_version", 0)},
+    await db.sessions.update_one({**session_query(token), "user_id": user["id"], "auth_version": user.get("auth_version", 0)},
                                  {"$set": {"auth_version": fresh["auth_version"]}})
-    await db.sessions.delete_many({"user_id": user["id"], "token": {"$ne": token}})
+    await db.sessions.delete_many({"user_id": user["id"], "$nor": [session_query(token)]})
     return fresh
 
 
