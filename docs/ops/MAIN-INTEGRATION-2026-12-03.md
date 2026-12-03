@@ -1,5 +1,10 @@
 # Main branch integration - 3 December 2026
 
+Subsequent deployment: application `9e57a7f` was installed at 14:45 WIB on
+3 December, after this integration completed. See the separate
+[production release record](MAIN-RELEASE-2026-12-03.md). The integration details
+below retain their original scope.
+
 The requested integration consolidates all branch tips present at the initial
 remote inventory into `main`, then makes local `main` the development baseline.
 GitHub [PR #17](https://github.com/rhaffle87/tnl-website/pull/17) records the final

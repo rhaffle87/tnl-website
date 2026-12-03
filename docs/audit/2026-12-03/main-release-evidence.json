@@ -1,0 +1,419 @@
+{
+  "application_commit": "9e57a7f1a4450395840242652a24b15480c085f6",
+  "release": "main-20261203-9e57a7f1a445",
+  "tag": "v2026.12.03.1",
+  "installed_at": "2026-12-03T07:45:13.613047+00:00",
+  "verified_at": "2026-12-03T08:53:30.126732+00:00",
+  "status": "verified",
+  "previous_application": "aacd54f9adc87f3d80fb240bf2b6c2ce433ea31c",
+  "scope": {
+    "frontend": "exact-SHA CI Node 26 artifact",
+    "backend": "requirement metadata only",
+    "runtime_python_source_files_already_matching": 41,
+    "runtime_lock_versions_already_installed": 47,
+    "runtime_package_changes": 0,
+    "backend_restarted": false,
+    "database_migration": false,
+    "telegram_activated": false
+  },
+  "ci": {
+    "run": 47058011321,
+    "artifact_id": 15696482073,
+    "artifact_digest": "sha256:1c80cae47640318152bd82d672154d4931f97aab534977cb84ddcd8cc3f88cf2",
+    "jobs": [
+      {
+        "name": "Disposable MongoDB Workflow Integration",
+        "conclusion": "success"
+      },
+      {
+        "name": "Backend Checks (Python 3.11)",
+        "conclusion": "success"
+      },
+      {
+        "name": "Validate Monitoring Configuration",
+        "conclusion": "success"
+      },
+      {
+        "name": "Dependency Security",
+        "conclusion": "success"
+      },
+      {
+        "name": "Frontend Lint, Types, Tests and Build",
+        "conclusion": "success"
+      },
+      {
+        "name": "Backend Checks (Python 3.12)",
+        "conclusion": "success"
+      },
+      {
+        "name": "Repository Hygiene and Security Guard",
+        "conclusion": "success"
+      },
+      {
+        "name": "Docker Build (backend)",
+        "conclusion": "success"
+      },
+      {
+        "name": "Docker Build (frontend)",
+        "conclusion": "success"
+      },
+      {
+        "name": "Disposable Compose Startup and Integration",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "artifact": {
+    "sha256": "0f368e05f3d0bf4c52e62175ce1960344f559a7f9bc0d7ef75dae5e139c74649",
+    "installed_hashes_verified": 95,
+    "public_frontend_hashes_verified": 93
+  },
+  "backup": {
+    "archive_filename": "tnl-db-20261203-144333-mcjyXBr7.archive.gz",
+    "bytes": 160283,
+    "sha256": "3f44786e4c3370eb1d1df871d1624b926cdf4041e4fd08a868ee55f29017d5ff",
+    "gzip_and_transfer_verified": true,
+    "restore": {
+      "collections": 25,
+      "documents": 1190,
+      "all_collections_valid": true,
+      "isolated_port": 27018,
+      "authentication_enabled": true,
+      "production_database_untouched": true,
+      "temporary_instance_removed": true,
+      "archive_sha256": "3f44786e4c3370eb1d1df871d1624b926cdf4041e4fd08a868ee55f29017d5ff"
+    }
+  },
+  "rollback": {
+    "snapshot": "/opt/tnl/.deploy-rollback/main-20261203-9e57a7f1a445",
+    "isolated_filesystem_drill_passed": true,
+    "original_files_verified": 1741,
+    "venv_and_private_configuration_snapshotted": true
+  },
+  "browser": {
+    "candidate_portal_profiles": 12,
+    "candidate_login_profiles": 2,
+    "production_portal_profiles": [
+      {
+        "profile": "mobile-320-light",
+        "locale": "en",
+        "eventId": "220e74de-15f7-45f6-ad1b-8859bfc90a29",
+        "title": "TNL PKM PROJECT 2027",
+        "columns": 1,
+        "pageErrors": 0,
+        "blockedWrites": 2,
+        "overflow": 0,
+        "mastheadHeight": 800,
+        "factsGap": 1
+      },
+      {
+        "profile": "mobile-320-light",
+        "locale": "id",
+        "eventId": "220e74de-15f7-45f6-ad1b-8859bfc90a29",
+        "title": "TNL PKM PROJECT 2027",
+        "columns": 1,
+        "pageErrors": 0,
+        "blockedWrites": 2,
+        "overflow": 0,
+        "mastheadHeight": 800,
+        "factsGap": 1
+      },
+      {
+        "profile": "mobile-390-dark",
+        "locale": "en",
+        "eventId": "220e74de-15f7-45f6-ad1b-8859bfc90a29",
+        "title": "TNL PKM PROJECT 2027",
+        "columns": 1,
+        "pageErrors": 0,
+        "blockedWrites": 2,
+        "overflow": 0,
+        "mastheadHeight": 844,
+        "factsGap": 1
+      },
+      {
+        "profile": "mobile-390-dark",
+        "locale": "id",
+        "eventId": "220e74de-15f7-45f6-ad1b-8859bfc90a29",
+        "title": "TNL PKM PROJECT 2027",
+        "columns": 1,
+        "pageErrors": 0,
+        "blockedWrites": 2,
+        "overflow": 0,
+        "mastheadHeight": 844,
+        "factsGap": 1
+      },
+      {
+        "profile": "tablet-768-light",
+        "locale": "en",
+        "eventId": "220e74de-15f7-45f6-ad1b-8859bfc90a29",
+        "title": "TNL PKM PROJECT 2027",
+        "columns": 1,
+        "pageErrors": 0,
+        "blockedWrites": 2,
+        "overflow": 0,
+        "mastheadHeight": 1024,
+        "factsGap": 1
+      },
+      {
+        "profile": "tablet-768-light",
+        "locale": "id",
+        "eventId": "220e74de-15f7-45f6-ad1b-8859bfc90a29",
+        "title": "TNL PKM PROJECT 2027",
+        "columns": 1,
+        "pageErrors": 0,
+        "blockedWrites": 2,
+        "overflow": 0,
+        "mastheadHeight": 1024,
+        "factsGap": 1
+      },
+      {
+        "profile": "tablet-1024-dark",
+        "locale": "en",
+        "eventId": "220e74de-15f7-45f6-ad1b-8859bfc90a29",
+        "title": "TNL PKM PROJECT 2027",
+        "columns": 1,
+        "pageErrors": 0,
+        "blockedWrites": 2,
+        "overflow": 0,
+        "mastheadHeight": 768,
+        "factsGap": 1
+      },
+      {
+        "profile": "tablet-1024-dark",
+        "locale": "id",
+        "eventId": "220e74de-15f7-45f6-ad1b-8859bfc90a29",
+        "title": "TNL PKM PROJECT 2027",
+        "columns": 1,
+        "pageErrors": 0,
+        "blockedWrites": 2,
+        "overflow": 0,
+        "mastheadHeight": 768,
+        "factsGap": 1
+      },
+      {
+        "profile": "desktop-1440-light",
+        "locale": "en",
+        "eventId": "220e74de-15f7-45f6-ad1b-8859bfc90a29",
+        "title": "TNL PKM PROJECT 2027",
+        "columns": 2,
+        "pageErrors": 0,
+        "blockedWrites": 2,
+        "overflow": 0,
+        "mastheadHeight": 910.359375,
+        "factsGap": 1
+      },
+      {
+        "profile": "desktop-1440-light",
+        "locale": "id",
+        "eventId": "220e74de-15f7-45f6-ad1b-8859bfc90a29",
+        "title": "TNL PKM PROJECT 2027",
+        "columns": 2,
+        "pageErrors": 0,
+        "blockedWrites": 2,
+        "overflow": 0,
+        "mastheadHeight": 910.359375,
+        "factsGap": 1
+      },
+      {
+        "profile": "desktop-1440-dark",
+        "locale": "en",
+        "eventId": "220e74de-15f7-45f6-ad1b-8859bfc90a29",
+        "title": "TNL PKM PROJECT 2027",
+        "columns": 2,
+        "pageErrors": 0,
+        "blockedWrites": 2,
+        "overflow": 0,
+        "mastheadHeight": 910.359375,
+        "factsGap": 1
+      },
+      {
+        "profile": "desktop-1440-dark",
+        "locale": "id",
+        "eventId": "220e74de-15f7-45f6-ad1b-8859bfc90a29",
+        "title": "TNL PKM PROJECT 2027",
+        "columns": 2,
+        "pageErrors": 0,
+        "blockedWrites": 2,
+        "overflow": 0,
+        "mastheadHeight": 910.359375,
+        "factsGap": 1
+      }
+    ],
+    "production_login_profiles": 2,
+    "all_non_read_requests_blocked": true,
+    "authenticated_cms_flows": "CI isolated fixtures only; production login not submitted"
+  },
+  "backend": {
+    "auth_status": 401,
+    "cache_control": "private, no-store, max-age=0",
+    "robots": "noindex, nofollow",
+    "backend_error_lines": 0,
+    "since": "2026-12-03T07:44:56Z",
+    "source_and_config_hashes_preserved": 45,
+    "runtime_packages_preserved": 88,
+    "bcrypt": "5.0.0",
+    "backend_restarted": false
+  },
+  "monitoring": {
+    "status": "verified-with-historical-monitoring",
+    "elapsed_seconds": 4096,
+    "initial_workstation_timeouts": [
+      "CT102:80",
+      "CT103:3000"
+    ],
+    "source": "Independent monitoring-node scrape samples since installation; first workstation watcher stopped and was not continuous",
+    "queries": [
+      {
+        "metric": "probe_success",
+        "series": [
+          {
+            "job": "edge_health",
+            "samples": 273,
+            "minimum": 1.0,
+            "maximum_gap_seconds": 15.0,
+            "coverage_seconds": 4080.0,
+            "first_sample_utc": "2026-12-03T07:45:19.668000+00:00",
+            "last_sample_utc": "2026-12-03T08:53:19.668000+00:00"
+          },
+          {
+            "job": "public_site",
+            "samples": 137,
+            "minimum": 1.0,
+            "maximum_gap_seconds": 30.0,
+            "coverage_seconds": 4080.0,
+            "first_sample_utc": "2026-12-03T07:45:21.121000+00:00",
+            "last_sample_utc": "2026-12-03T08:53:21.121000+00:00"
+          },
+          {
+            "job": "backend_health",
+            "samples": 273,
+            "minimum": 1.0,
+            "maximum_gap_seconds": 15.0,
+            "coverage_seconds": 4080.0,
+            "first_sample_utc": "2026-12-03T07:45:17.856000+00:00",
+            "last_sample_utc": "2026-12-03T08:53:17.856000+00:00"
+          }
+        ]
+      },
+      {
+        "metric": "up",
+        "series": [
+          {
+            "job": "edge_health",
+            "samples": 273,
+            "minimum": 1.0,
+            "maximum_gap_seconds": 15.0,
+            "coverage_seconds": 4080.0,
+            "first_sample_utc": "2026-12-03T07:45:19.668000+00:00",
+            "last_sample_utc": "2026-12-03T08:53:19.668000+00:00"
+          },
+          {
+            "job": "nginx",
+            "samples": 410,
+            "minimum": 1.0,
+            "maximum_gap_seconds": 10.003,
+            "coverage_seconds": 4090.0,
+            "first_sample_utc": "2026-12-03T07:45:17.384000+00:00",
+            "last_sample_utc": "2026-12-03T08:53:27.384000+00:00"
+          },
+          {
+            "job": "node_exporter",
+            "samples": 410,
+            "minimum": 1.0,
+            "maximum_gap_seconds": 10.005,
+            "coverage_seconds": 4090.0,
+            "first_sample_utc": "2026-12-03T07:45:15.068000+00:00",
+            "last_sample_utc": "2026-12-03T08:53:25.068000+00:00"
+          },
+          {
+            "job": "public_site",
+            "samples": 137,
+            "minimum": 1.0,
+            "maximum_gap_seconds": 30.0,
+            "coverage_seconds": 4080.0,
+            "first_sample_utc": "2026-12-03T07:45:21.121000+00:00",
+            "last_sample_utc": "2026-12-03T08:53:21.121000+00:00"
+          },
+          {
+            "job": "backend_health",
+            "samples": 273,
+            "minimum": 1.0,
+            "maximum_gap_seconds": 15.0,
+            "coverage_seconds": 4080.0,
+            "first_sample_utc": "2026-12-03T07:45:17.856000+00:00",
+            "last_sample_utc": "2026-12-03T08:53:17.856000+00:00"
+          },
+          {
+            "job": "node_exporter",
+            "samples": 410,
+            "minimum": 1.0,
+            "maximum_gap_seconds": 10.0,
+            "coverage_seconds": 4090.0,
+            "first_sample_utc": "2026-12-03T07:45:14.276000+00:00",
+            "last_sample_utc": "2026-12-03T08:53:24.276000+00:00"
+          },
+          {
+            "job": "redis",
+            "samples": 273,
+            "minimum": 1.0,
+            "maximum_gap_seconds": 15.0,
+            "coverage_seconds": 4080.0,
+            "first_sample_utc": "2026-12-03T07:45:24.028000+00:00",
+            "last_sample_utc": "2026-12-03T08:53:24.028000+00:00"
+          },
+          {
+            "job": "node_exporter",
+            "samples": 410,
+            "minimum": 1.0,
+            "maximum_gap_seconds": 10.0,
+            "coverage_seconds": 4090.0,
+            "first_sample_utc": "2026-12-03T07:45:20.024000+00:00",
+            "last_sample_utc": "2026-12-03T08:53:30.024000+00:00"
+          },
+          {
+            "job": "alertmanager",
+            "samples": 273,
+            "minimum": 1.0,
+            "maximum_gap_seconds": 15.004,
+            "coverage_seconds": 4080.0,
+            "first_sample_utc": "2026-12-03T07:45:17.528000+00:00",
+            "last_sample_utc": "2026-12-03T08:53:17.528000+00:00"
+          },
+          {
+            "job": "blackbox_exporter",
+            "samples": 273,
+            "minimum": 1.0,
+            "maximum_gap_seconds": 15.0,
+            "coverage_seconds": 4080.0,
+            "first_sample_utc": "2026-12-03T07:45:23.065000+00:00",
+            "last_sample_utc": "2026-12-03T08:53:23.065000+00:00"
+          },
+          {
+            "job": "node_exporter",
+            "samples": 409,
+            "minimum": 1.0,
+            "maximum_gap_seconds": 10.0,
+            "coverage_seconds": 4080.0,
+            "first_sample_utc": "2026-12-03T07:45:20.808000+00:00",
+            "last_sample_utc": "2026-12-03T08:53:20.808000+00:00"
+          },
+          {
+            "job": "prometheus",
+            "samples": 409,
+            "minimum": 1.0,
+            "maximum_gap_seconds": 10.003,
+            "coverage_seconds": 4080.0,
+            "first_sample_utc": "2026-12-03T07:45:22.322000+00:00",
+            "last_sample_utc": "2026-12-03T08:53:22.322000+00:00"
+          }
+        ]
+      }
+    ],
+    "active_alerts": []
+  },
+  "followups": [
+    "Private Telegram bot/chat configuration and real firing/resolved delivery",
+    "Staff 2FA and SMTP/Turnstile readiness",
+    "Retention and consent policy evidence"
+  ]
+}
