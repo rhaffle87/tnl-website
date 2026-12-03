@@ -1,0 +1,207 @@
+{
+  "schema": 1,
+  "policy_version": "2026.1",
+  "effective_date": "2026-11-20",
+  "documents": {
+    "privacy": {
+      "en": {
+        "title": "Privacy Policy",
+        "sections": [
+          {
+            "id": "sec-1",
+            "text": "PASAL 1 / SECTION 1\nIdentity of the Data Controller\n\nUnder Article 1 paragraph 4 of Law of the Republic of Indonesia No. 27/2022 on Personal Data Protection (PDP Law), the designated Data Controller for personal data collected and processed via https://labtnl.site is:\n\nTelecommunication Network Laboratory (TNL)\n\nDepartment of Electrical Engineering, Faculty of Intelligent Electrical and Informatics Technology (FTEIC)\n\nInstitut Teknologi Sepuluh Nopember (ITS)\n\nBuilding B, Room B-301, ITS Sukolilo Campus, Surabaya 60111, East Java, Indonesia\n\nOfficial Data Governance Contact: telconnetlab@gmail.com"
+          },
+          {
+            "id": "sec-2",
+            "text": "PASAL 2 / SECTION 2\nScope & Categories of Personal Data Collected\n\nWe apply strict purpose limitation and data minimisation principles. We only collect data directly relevant to your interactions with the laboratory:\n\nInteraction Context\tData Collected\tSensitivity / Visibility\nEvent Registration\tFull name, NRP/student ID, cohort/department, statement of interest, official @tnlab_its Instagram follow proof upload, consent timestamp (consent_timestamp), and policy version (2026.1).\tRestricted Internal Desk\nContact Form\tFull name, sender email address, inquiry subject, and official correspondence message.\tAdmin Desk Only\nCertificate Verification\tRecipient name, event/training/practicum title, issue date, and unique certificate code. Zero PII exposure: never displays personal email, phone number, or NRP.\tMinimal Public Proof\nMember Directory\tName, role/division, cohort, official portrait, research/publication history, and public profile links (LinkedIn/Scholar) with member consent. Free of national IDs, WhatsApp numbers, and home addresses.\tAcademic Public\nSecurity & Network Logs\tIP address (at the firewall/rate-limiting layer), User-Agent, and HTTP request logs for cyberattack mitigation.\tTechnical Firewall Logs\nAdmin CMS Access\tRegistered lecturer/assistant account email, bcrypt password hash, tnl_session session cookie, and audit_log action history.\tStrict Role-Based"
+          },
+          {
+            "id": "sec-3",
+            "text": "PASAL 3 / SECTION 3\nLegal Basis & Processing Purposes\n\nIn accordance with Article 20 of the Indonesian PDP Law, our data processing is grounded upon:\n\nExplicit Valid Consent: Explicit consent provided via dedicated opt-in checkboxes prior to submitting event registration or contact forms.\nAcademic Mandate Execution: Administering curriculum practicums, telecommunication training programmes, certificate validation, and statutory laboratory reporting.\nLegitimate Cybersecurity Interests: Preventing DDoS attacks, defending forms against automated spam (honeypots), internal CMS auditing, and laboratory compliance.\nOfficial Guarantee: TNL Laboratory NEVER sells, rents, monetises, or discloses your personal data to any third party for commercial marketing or advertising purposes."
+          },
+          {
+            "id": "sec-4",
+            "text": "PASAL 4 / SECTION 4\nBrowser Storage, Cookies & Zero Ad Trackers\n\nThis website is built with Privacy by Design. We do not deploy third-party advertising cookies. All local browser storage is strictly utilitarian:\n\nStorage Key\tMechanism\tPurpose & Function\tDuration\ntnl-locale\tlocalStorage\tStores user language preference (ID / EN).\tPersistent local\ntnl-theme\tlocalStorage\tStores dark / light mode preference.\tPersistent local\ntnl-announcement-{versi}\tlocalStorage\tRemembers that a versioned announcement popup was dismissed so it does not reappear on later visits.\tPersistent local\ntnl-dismiss-reg-bar\tsessionStorage\tRemembers temporary dismissal of mobile registration bar.\tSession only\ntnl-chunk-reload-at\tsessionStorage\tTimestamp of the last automatic reload when a stale site module failed to load; prevents repeated reload loops.\tSession only\ntnl_session\tCookie HttpOnly\tCMS admin session authentication only (SameSite=Lax, Secure). Never set for public visitors.\t12 Hours / On Logout\nAdmin-only keys:\tlocalStorage\ttnl-admin-nav-collapsed, tnl-draft:{resource}:{id}, tnl-theme-tokens. Created only in the browser of an authenticated CMS operator (sidebar state, editor autosave draft, cached theme tokens). Never touched by public visitors.\tPersistent local (admin)"
+          },
+          {
+            "id": "sec-5",
+            "text": "PASAL 5 / SECTION 5\nExternal Services & Internal Data Management\n\nTo ensure infrastructure reliability and smooth academic operations, the website uses the following limited external services and internal data management:\n\n1. Cloudflare, Inc. (Edge CDN & WAF)\nEdge Infrastructure\n\nProvides edge Content Delivery Network (CDN), DDoS mitigation, TLS 1.3 encryption, and privacy-first cookieless performance telemetry.\n\n2. Registration Database & Internal CMS\nInternal Management\n\nRegistration records are stored in the MongoDB database and managed by authorized staff through the CMS maintained by Lab TNL. Staff can download manual CSV/XLSX exports for event operations.\n\n3. Google Maps Embed (Google LLC)\nInteractive Mapping\n\nRenders the interactive map pointing to Room B-301 on /contact. Direct interaction with the map is governed by Google's Privacy Policy.\n\n4. Klaster Server Mandiri Laboratorium (Proxmox LXC)\nInternal On-Premises\n\nPrimary MongoDB database (CT 116) and backend application (CT 103) reside on our isolated on-premises cluster at the Electrical Engineering Dept."
+          },
+          {
+            "id": "sec-6",
+            "text": "PASAL 6 / SECTION 6\nInformation Security & Technical Safeguards\n\nWe implement multi-layered technical and organizational safeguards to prevent unauthorized access, disclosure, or alteration of personal data:\n\nHTTPS & Security Headers: Public access uses HTTPS with HSTS max-age=31536000, Content-Security-Policy, X-Content-Type-Options: nosniff, and Referrer-Policy.\nFile Validation & Sanitization: All uploaded requirement proof files are verified for their true MIME type via magic bytes inspection, randomized filenames, and strict extension allowlists.\nPublic Field Minimisation: Endpoints such as /api/public/members, /api/verify/{code}, and /api/public/stats limit displayed fields. Published profiles and certificate verification may show names as part of their service; registration records and private contact information require access controls.\nRole-Based Access Control (RBAC) & Audit Log: Every administrative action in the CMS is persistently recorded in the audit_log collection with actor identity, timestamp, and change details."
+          },
+          {
+            "id": "sec-7",
+            "text": "PASAL 7 / SECTION 7\nData Retention Period & Backup Cycles\n\nPersonal data is retained only as long as necessary to fulfill the intended academic or service purposes:\n\nEvent Registrations\n\nRetained for the event duration and academic reporting, then purged or anonymised for aggregated statistics.\n\nContact Inquiries\n\nRetained during correspondence and follow-up (up to 1 year from last contact).\n\ne-Certificate Authenticity\n\nStored continuously so alumni and participants can reliably verify certificates at any time.\n\nServer Backups (14-Day Safe Rotation)\n\nCompressed archives are scheduled daily with restricted access. Rotation targets archives older than 14 days while retaining at least three archives. Backup failures may require older copies to remain available for recovery. Compression is not encryption; restoring and removing backup copies requires administrator procedures."
+          },
+          {
+            "id": "sec-8",
+            "text": "PASAL 8 / SECTION 8\nData Subject Rights & 3x24-Hour SLA\n\nUnder Articles 5 through 13 of Law No. 27/2022, you hold explicit statutory rights as a Data Subject:\n\n1. Right to Information:\n\nClarity on controller identity, legal basis, and processing purposes.\n\n2. Right to Rectification:\n\nCorrect or complete outdated or inaccurate personal records.\n\n3. Right of Access & Portability:\n\nObtain access and copies of your processed personal data.\n\n4. Right to Erasure / Anonymisation:\n\nRequest deletion or anonymisation once the purpose has concluded.\n\n5. Right to Withdraw Consent:\n\nWithdraw previously granted consent at any time without penalty.\n\n6. Right to Object:\n\nObject to processing based upon legitimate interest grounds.\n\nRequest Procedure & 3x24-Hour SLA\n\nTo exercise your rights, email telconnetlab@gmail.com with the subject [UU PDP Request] <Your Name> - <Right Type> accompanied by valid academic/national ID. Our data desk will verify and execute your request within a maximum of 3x24 working hours (3 workdays)."
+          },
+          {
+            "id": "sec-9",
+            "text": "PASAL 9 / SECTION 9\nInternal Confidentiality & Access Restrictions\n\nAccess to participant and inquiry records is restricted strictly to faculty advisors and officially designated student assistants. Every assistant is bound by academic confidentiality standards."
+          },
+          {
+            "id": "sec-10",
+            "text": "PASAL 10 / SECTION 10\nCross-Border Data Transfers\n\nPrimary databases reside on-premises within the Republic of Indonesia. Where edge routing traverses Cloudflare CDN, data is protected by industry TLS encryption and compliant data processing agreements aligned with global standards."
+          },
+          {
+            "id": "sec-11",
+            "text": "PASAL 11 / SECTION 11\nChild & Student Privacy Protection\n\nOur services and programmes are tailored for university students and prospective higher-education applicants (aged 17+). We do not knowingly harvest personal data from children without valid parental or institutional consent."
+          },
+          {
+            "id": "sec-12",
+            "text": "PASAL 12 / SECTION 12\nPolicy Revisions & Official Grievance Channel\n\nWe may periodically update this Privacy Policy to reflect ongoing technical improvements or regulatory evolutions. Revisions will be designated by an incremented version number (currently v2026.1) and effective date at the top of this document.\n\nOfficial Grievance Desk:\n\nLaboratorium Jaringan Telekomunikasi ITS · Ruang B-301 Gedung B Departemen Teknik Elektro FTEIC ITS, Surabaya 60111. Surel: telconnetlab@gmail.com"
+          }
+        ]
+      },
+      "id": {
+        "title": "Kebijakan Privasi",
+        "sections": [
+          {
+            "id": "sec-1",
+            "text": "PASAL 1 / SECTION 1\nIdentitas Pengendali Data Pribadi\n\nBerdasarkan ketentuan Pasal 1 angka 4 Undang-Undang Republik Indonesia Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP), pihak yang bertindak sebagai Pengendali Data Pribadi atas seluruh data pribadi yang dikumpulkan dan diproses melalui situs web resmi https://labtnl.site adalah:\n\nLaboratorium Jaringan Telekomunikasi (TNL)\n\nDepartemen Teknik Elektro, Fakultas Teknologi Elektro dan Informatika Cerdas (FTEIC)\n\nInstitut Teknologi Sepuluh Nopember (ITS)\n\nGedung B, Ruang B-301, Kampus ITS Sukolilo, Surabaya 60111, Jawa Timur, Indonesia\n\nKontak Resmi Tata Kelola Data: telconnetlab@gmail.com"
+          },
+          {
+            "id": "sec-2",
+            "text": "PASAL 2 / SECTION 2\nRuang Lingkup & Jenis Data Pribadi yang Dikumpulkan\n\nKami menerapkan prinsip pembatasan tujuan dan minimisasi data secara ketat. Kami hanya memproses data pribadi yang relevan dan dibutuhkan sesuai konteks interaksi:\n\nKonteks Interaksi\tKategori Data yang Dikumpulkan\tTingkat Sensitivitas / Visibilitas\nPendaftaran Kegiatan (Open House / Pelatihan)\tNama lengkap, NRP/NIM, angkatan/jurusan, motivasi/alasan ketertarikan, unggahan bukti follow Instagram resmi @tnlab_its, stempel waktu persetujuan (consent_timestamp), dan versi kebijakan (2026.1).\tInternal Panitia Terbatas\nFormulir Kontak (/contact)\tNama lengkap, alamat email pengirim, subjek permohonan, dan isi pesan korespondensi resmi.\tInternal Administrasi Lab\nPortal e-Sertifikat (/verify)\tNama penerima, judul acara/pelatihan/praktikum, tanggal terbit, dan kode unik sertifikat. Nol kebocoran PII: tidak pernah menampilkan email pribadi, nomor telepon, atau NRP.\tPublik Minimal (Verifikasi)\nDirektori Anggota (/member)\tNama, peran/divisi, angkatan, foto resmi, riwayat riset/publikasi, dan tautan profil publik (LinkedIn/Scholar) berdasarkan persetujuan civitas lab. Bebas dari NIK, nomor WhatsApp, dan alamat rumah.\tPublik Akademik\nKeamanan Jaringan & Akses Server\tAlamat IP (pada lapisan firewall/rate-limiting), User-Agent, dan log permintaan HTTP untuk mitigasi serangan siber.\tLog Keamanan Teknis\nAkses Administrator CMS (/admin)\tAlamat email akun dosen/asisten terdaftar, hash kata sandi bcrypt, sesi cookie tnl_session, dan catatan riwayat tindakan audit_log.\tTerkunci Ketat (RBAC)"
+          },
+          {
+            "id": "sec-3",
+            "text": "PASAL 3 / SECTION 3\nDasar Pemrosesan & Tujuan Penggunaan Data (Pasal 20 UU PDP)\n\nSesuai Pasal 20 UU PDP, pemrosesan data pribadi oleh Laboratorium Jaringan Telekomunikasi ITS berlandaskan pada:\n\nPersetujuan Eksplisit yang Sah (Consent): Persetujuan tertulis eksplisit yang Anda berikan melalui kotak centang persetujuan sebelum mengirimkan formulir pendaftaran Open House atau formulir kontak.\nPelaksanaan Kewajiban Akademik Tridarma: Penyelenggaraan praktikum kurikulum, seleksi peserta pelatihan teknologi telekomunikasi, validasi e-sertifikat kegiatan, dan pelaporan pertanggungjawaban kegiatan akademik laboratorium.\nKepentingan Sah Keamanan Siber (Legitimate Interest): Pencegahan serangan siber DDoS, proteksi formulir dari bot spam (honeypot), audit sistem internal CMS, dan penegakan tata tertib penggunaan laboratorium.\nPenegasan Resmi: Laboratorium TNL ITS TIDAK PERNAH menjual, menyewakan, memperjualbelikan, atau menyerahkan data pribadi Anda kepada pihak ketiga untuk kepentingan pemasaran komersial atau iklan."
+          },
+          {
+            "id": "sec-4",
+            "text": "PASAL 4 / SECTION 4\nPenggunaan Penyimpanan Browser & Tanpa Pelacak Iklan\n\nSitus ini dirancang dengan prinsip privasi sejak awal (Privacy by Design). Kami tidak menggunakan cookie pelacak iklan pihak ketiga. Seluruh penyimpanan browser yang digunakan berfungsi murni untuk preferensi esensial pengguna:\n\nKunci Penyimpanan\tMekanisme\tTujuan & Fungsi\tMasa Simpan\ntnl-locale\tlocalStorage\tMenyimpan preferensi bahasa pilihan pengguna (Bahasa Indonesia / English).\tPermanen lokal\ntnl-theme\tlocalStorage\tMenyimpan status mode tampilan (Light Mode / Dark Mode).\tPermanen lokal\ntnl-announcement-{versi}\tlocalStorage\tMengingat bahwa popup pengumuman berversi tertentu telah ditutup pengunjung agar tidak muncul ulang pada kunjungan berikutnya.\tPermanen lokal\ntnl-dismiss-reg-bar\tsessionStorage\tMengingat status penutupan bar pendaftaran mobile agar tidak mengganggu navigasi.\tSesi browser\ntnl-chunk-reload-at\tsessionStorage\tStempel waktu terakhir percobaan muat ulang otomatis ketika modul situs versi lama gagal dimuat; mencegah loop reload berulang.\tSesi browser\ntnl_session\tCookie HttpOnly\tHanya untuk sesi login administrator CMS di /admin (SameSite=Lax, Secure). Pengunjung publik tidak diberikan cookie ini.\t12 Jam / Saat Logout\nKunci khusus admin:\tlocalStorage\ttnl-admin-nav-collapsed, tnl-draft:{resource}:{id}, tnl-theme-tokens. Hanya tercipta di peramban operator CMS yang sudah terautentikasi (status sidebar, draf editor autosave, cache token tema). Tidak pernah disentuh oleh pengunjung publik.\tPermanen lokal (admin)"
+          },
+          {
+            "id": "sec-5",
+            "text": "PASAL 5 / SECTION 5\nLayanan Eksternal & Pengelolaan Data Internal\n\nUntuk menjamin keandalan infrastruktur dan kelancaran operasional tridarma, situs ini menggunakan layanan eksternal secara terbatas serta pengelolaan data internal berikut:\n\n1. Cloudflare, Inc. (Edge CDN & WAF)\nEdge Infrastructure\n\nBerfungsi sebagai Content Delivery Network (CDN), proteksi keamanan tepi (DDoS Mitigation), enkripsi HTTPS TLS 1.3, dan telemetri kinerja tanpa cookie (Cloudflare Web Analytics).\n\n2. Basis Data Pendaftaran & CMS Internal\nPengelolaan Internal\n\nData pendaftaran disimpan di basis data MongoDB dan dikelola oleh panitia berwenang melalui CMS internal Lab TNL. Untuk keperluan operasional kegiatan, panitia dapat mengunduh ekspor CSV/XLSX secara manual.\n\n3. Google Maps Embed (Google LLC)\nInteractive Mapping\n\nMenampilkan peta interaktif lokasi Ruang B-301 pada halaman /contact. Interaksi langsung dengan peta tunduk pada Kebijakan Privasi Google.\n\n4. Klaster Server Mandiri Laboratorium (Proxmox LXC)\nInternal On-Premises\n\nSeluruh basis data utama MongoDB (CT 116) dan backend aplikasi (CT 103) di-hosting pada klaster server mandiri dalam jaringan privat terlindungi di Departemen Teknik Elektro ITS."
+          },
+          {
+            "id": "sec-6",
+            "text": "PASAL 6 / SECTION 6\nKeamanan Informasi & Perlindungan Teknis\n\nLaboratorium menerapkan langkah-langkah keamanan teknis dan organisasi berlapis untuk mencegah akses tidak sah, kebocoran, atau perusakan data pribadi:\n\nHTTPS & Header Keamanan: Akses publik menggunakan HTTPS dengan HSTS max-age=31536000, Content-Security-Policy, X-Content-Type-Options: nosniff, dan Referrer-Policy.\nValidasi & Sanitasi Berkas: Seluruh berkas unggahan bukti persyaratan diverifikasi tipe MIME aslinya melalui inspeksi magic bytes, sanitasi nama berkas acak, dan pembatasan ekstensi ketat.\nPembatasan Field Publik: Endpoint seperti /api/public/members, /api/verify/{code}, dan /api/public/stats membatasi field yang ditampilkan. Profil yang dipublikasikan dan verifikasi sertifikat dapat menampilkan nama sesuai fungsi layanan; data pendaftaran dan kontak privat dibatasi aksesnya.\nKontrol Akses Berbasis Peran (RBAC) & Audit Log: Setiap tindakan administratif pada CMS dicatat secara persisten ke dalam koleksi audit_log mencakup identitas aktor, stempel waktu, dan detail perubahan."
+          },
+          {
+            "id": "sec-7",
+            "text": "PASAL 7 / SECTION 7\nMasa Retensi Data & Siklus Cadangan (Backup)\n\nData pribadi disimpan hanya selama jangka waktu yang diperlukan untuk memenuhi tujuan awal pengumpulannya:\n\nPendaftaran Kegiatan / Open House\n\nDisimpan selama siklus seleksi & pelaporan akademik berlangsung, kemudian dihapus atau dianonimkan untuk keperluan statistik akademik agregat.\n\nPesan Formulir Kontak\n\nDisimpan selama proses korespondensi dan penyelesaian tindak lanjut pesan (maksimal 1 tahun sejak kontak terakhir).\n\nKeabsahan e-Sertifikat (/verify)\n\nDisimpan secara berkelanjutan agar lulusan dan peserta dapat memvalidasi keaslian sertifikat mereka di masa depan.\n\nRotasi Cadangan Server (14 Hari)\n\nArsip cadangan terkompresi dijadwalkan setiap hari dan dibatasi aksesnya. Rotasi menargetkan arsip berusia lebih dari 14 hari, dengan minimal tiga arsip dipertahankan. Jika backup gagal, arsip lama dapat disimpan lebih lama untuk pemulihan. Kompresi tidak berarti enkripsi; pemulihan dan penghapusan salinan cadangan memerlukan prosedur administrator."
+          },
+          {
+            "id": "sec-8",
+            "text": "PASAL 8 / SECTION 8\nHak Subjek Data Pribadi & SLA Pemenuhan 3×24 Jam\n\nSesuai Pasal 5 sampai dengan Pasal 13 UU No. 27 Tahun 2022, Anda sebagai Subjek Data Pribadi memiliki hak-hak yang dijamin oleh hukum:\n\n1. Hak atas Kejelasan Informasi:\n\nMendapatkan kejelasan mengenai identitas pengendali, dasar hukum, dan tujuan pemrosesan data.\n\n2. Hak Memperbaiki & Melengkapi:\n\nMemperbarui atau melengkapi data pribadi yang tidak akurat atau tidak lengkap.\n\n3. Hak Akses & Salinan Data:\n\nMemperoleh akses dan salinan data pribadi yang diproses laboratorium secara terstruktur.\n\n4. Hak Menghapus / Menganonimkan:\n\nMeminta penghapusan atau pemusnahan data pribadi apabila tujuan pemrosesan telah selesai.\n\n5. Hak Menarik Kembali Persetujuan:\n\nMencabut persetujuan pemrosesan yang telah diberikan sebelumnya kapan saja.\n\n6. Hak Mengajukan Keberatan:\n\nMenolak pemrosesan data yang didasarkan pada kepentingan yang sah.\n\nProsedur Pengajuan & Komitmen SLA 3×24 Jam Kerja\n\nUntuk menggunakan hak Anda, kirimkan surat elektronik ke telconnetlab@gmail.com dengan subjek [Permintaan UU PDP] <Nama Pemohon> - <Jenis Hak> beserta lampiran identitas sah (KTM ITS / KTP) untuk verifikasi kepemilikan data. Tim privasi laboratorium akan memverifikasi dan memproses pemenuhan hak Anda dalam waktu paling lambat 3×24 jam kerja (3 hari kerja) sejak permohonan tervalidasi."
+          },
+          {
+            "id": "sec-9",
+            "text": "PASAL 9 / SECTION 9\nKerahasiaan & Pembatasan Akses Internal\n\nAkses terhadap data pribadi pendaftar dan korespondensi dibatasi secara ketat hanya kepada Dosen Pembina Laboratorium dan Asisten Laboratorium yang bertugas secara resmi. Setiap asisten menandatangani komitmen kerahasiaan dan diwajibkan mematuhi kode etik civitas akademika ITS."
+          },
+          {
+            "id": "sec-10",
+            "text": "PASAL 10 / SECTION 10\nTransfer Data Pribadi Lintas Batas\n\nSecara umum basis data utama tersimpan di dalam wilayah Republik Indonesia (Kampus ITS Surabaya). Apabila terjadi perutean lalu lintas tepi melalui jaringan Cloudflare CDN, transfer data dilindungi oleh enkripsi TLS standar industri dan perjanjian pemrosesan data berstandar global selaras prinsip GDPR."
+          },
+          {
+            "id": "sec-11",
+            "text": "PASAL 11 / SECTION 11\nPelindungan Data Anak / Mahasiswa di Bawah Umur\n\nLayanan dan kegiatan Laboratorium TNL ITS ditujukan untuk mahasiswa perguruan tinggi dan calon mahasiswa (usia minimal 17 tahun). Kami tidak secara sengaja mengumpulkan data pribadi dari individu di bawah umur tanpa persetujuan institusi sekolah atau orang tua/wali yang sah."
+          },
+          {
+            "id": "sec-12",
+            "text": "PASAL 12 / SECTION 12\nPembaruan Kebijakan & Saluran Pengaduan Resmi\n\nKami dapat meninjau dan memperbarui Kebijakan Privasi ini dari waktu ke waktu guna mencerminkan pembaruan sistem teknis atau regulasi perundang-undangan. Setiap pembaruan akan ditandai dengan perubahan nomor versi (saat ini v2026.1) dan tanggal berlaku efektif di bagian atas dokumen ini.\n\nPengaduan & Lembaga Terkait:\n\nLaboratorium Jaringan Telekomunikasi ITS · Ruang B-301 Gedung B Departemen Teknik Elektro FTEIC ITS, Surabaya 60111. Surel: telconnetlab@gmail.com"
+          }
+        ]
+      }
+    },
+    "terms": {
+      "en": {
+        "title": "Terms of Use",
+        "sections": [
+          {
+            "id": "sec-1",
+            "text": "BAGIAN 1 / PART 1\nAcceptance of Terms & Site Provider\n\nWelcome to the official website of the Telecommunication Network Laboratory (TNL), Department of Electrical Engineering, Faculty of Intelligent Electrical and Informatics Technology (FTEIC), Institut Teknologi Sepuluh Nopember (ITS), Surabaya (https://labtnl.site). By accessing, browsing, registering for events, or downloading materials from this site, you acknowledge that you have read, understood, and agree to be bound by these Terms of Use and our Privacy Policy."
+          },
+          {
+            "id": "sec-2",
+            "text": "BAGIAN 2 / PART 2\nScope of Website Services\n\nThis website operates as an academic laboratory portal providing:\n\nOfficial laboratory profile, Room B-301 facilities, and academic faculty and assistant directory (/member).\nScholarly publication catalogue, telecommunication research updates, and community programmes (/publications & /news).\nPracticum syllabus information, laboratory shift schedules, and telecommunication curriculum guides.\nRegistration portals for events (e.g. Open House & Technical Workshops), with internal CMS data management and manual CSV/XLSX exports.\nOfficial electronic certificate authenticity verification system (/verify).\nDirect communication desk and contact form to Room B-301 (/contact)."
+          },
+          {
+            "id": "sec-3",
+            "text": "BAGIAN 3 / PART 3\nAcceptable Use Policy & Cyber Law Compliance\n\nYou agree to access this website in a responsible, academically ethical manner compliant with Indonesian Cyber Law (UU ITE). The following acts are strictly prohibited:\n\n1. Unauthorized Penetration & Scanning: Running automated vulnerability scans or unauthorized penetration attempts against the laboratory server cluster.\n2. Denial-of-Service & Spam Bots: Flooding server requests, deploying spam bots through forms, or circumventing rate limits.\n3. Malicious File Uploads: Uploading malicious payloads, embedded shell scripts, or falsified MIME binaries.\n4. Identity Theft & Academic Falsification: Registering with another student's credentials (Name/NRP) or submitting forged prerequisite documents."
+          },
+          {
+            "id": "sec-4",
+            "text": "BAGIAN 4 / PART 4\nEvent Registration, Practicums & Selection\n\nParticipants bear full legal responsibility for data accuracy when enrolling in event or training programmes. The laboratory reserves full authority to reject or disqualify registrations suspected of falsified identities or manipulated requirements."
+          },
+          {
+            "id": "sec-5",
+            "text": "BAGIAN 5 / PART 5\ne-Certificate Authenticity & Verification Portal (/verify)\n\nOfficial credentials issued by the TNL Laboratory carry a unique verification code and QR code linking directly to https://labtnl.site/verify/<CODE>. A certificate is valid if and only if the recipient name, event title, and issuance date perfectly match our live database validation record."
+          },
+          {
+            "id": "sec-6",
+            "text": "BAGIAN 6 / PART 6\nIntellectual Property & Practicum Materials Licence\n\nAll copyrights, logos, brand emblems, GSM layouts, photography, and practicum instructional modules are intellectual property ofTelecommunication Network Laboratory, Department of Electrical Engineering ITS and its contributing authors.\n\nPracticum Download Licence Terms:\nPracticum modules (.pdf), network simulations (.pkt), and config files are provided free exclusively for educational, curriculum, and non-commercial academic research.\nMandatory attribution to Telecommunication Network Laboratory ITS must accompany scholarly citations or derivative student works.\nCommercial resale, monetised redistribution, or hosting modules on commercial study platforms without written approval is strictly prohibited."
+          },
+          {
+            "id": "sec-7",
+            "text": "BAGIAN 7 / PART 7\nThird-Party Services & External Links\n\nThis site contains links to third-party services (such as Instagram @tnlab_its, member LinkedIn profiles, IEEE journal DOIs, and Google Maps). These links are provided solely for academic convenience; the laboratory exercises no operational control over external websites."
+          },
+          {
+            "id": "sec-8",
+            "text": "BAGIAN 8 / PART 8\nDisclaimer of Warranties & Limitation of Liability\n\nAll content and services are provided on an 'as is' and 'as available' basis. While we strive for accuracy, the laboratory makes no warranties that operations will be completely error-free or uninterrupted. For critical practicum schedules, students must cross-reference announcements at Room B-301."
+          },
+          {
+            "id": "sec-9",
+            "text": "BAGIAN 9 / PART 9\nGoverning Law & Dispute Resolution\n\nThese Terms of Use are governed by the Laws of the Republic of Indonesia. Any dispute arising out of or in connection with this website shall be settled amicably through academic mediation within Institut Teknologi Sepuluh Nopember, Surabaya."
+          },
+          {
+            "id": "sec-10",
+            "text": "BAGIAN 10 / PART 10\nLegal & Administrative Inquiries\n\nFor inquiries, copyright permissions, or administrative clarifications regarding these Terms of Use, please reach out to:\n\nLaboratorium Jaringan Telekomunikasi (Ruang B-301)\n\nDepartemen Teknik Elektro, FTEIC - Institut Teknologi Sepuluh Nopember (ITS)\n\nKampus ITS Sukolilo, Surabaya 60111, Jawa Timur, Indonesia\n\nEmail Resmi: telconnetlab@gmail.com · Formulir Daring: labtnl.site/contact"
+          }
+        ]
+      },
+      "id": {
+        "title": "Ketentuan Penggunaan",
+        "sections": [
+          {
+            "id": "sec-1",
+            "text": "BAGIAN 1 / PART 1\nPenerimaan Ketentuan & Penyelenggara Layanan\n\nSelamat datang di situs resmi Laboratorium Jaringan Telekomunikasi (TNL), Departemen Teknik Elektro, Fakultas Teknologi Elektro dan Informatika Cerdas (FTEIC), Institut Teknologi Sepuluh Nopember (ITS) Surabaya (https://labtnl.site). Dengan mengakses, menelusuri, mendaftar kegiatan, atau mengunduh materi dari situs ini, Anda menyatakan telah membaca, memahami, dan menyetujui untuk terikat secara hukum oleh Ketentuan Penggunaan ini serta Kebijakan Privasi kami. Apabila Anda tidak menyetujui ketentuan ini, Anda disarankan untuk tidak melanjutkan penggunaan situs ini."
+          },
+          {
+            "id": "sec-2",
+            "text": "BAGIAN 2 / PART 2\nRuang Lingkup Layanan Situs\n\nSitus web ini diselenggarakan sebagai portal informasi dan layanan akademik laboratorium, mencakup:\n\nProfil resmi laboratorium, fasilitas Ruang B-301, serta direktori keanggotaan dosen pembina dan asisten laboratorium (/member).\nKatalog publikasi ilmiah, artikel riset telekomunikasi, dan rekam jejak pengabdian masyarakat (/publications & /news).\nInformasi silabus modul praktikum, jadwal shift praktikum, dan materi panduan jaringan kurikulum Departemen Teknik Elektro ITS.\nPortal pendaftaran kegiatan (seperti Open House dan Pelatihan) dengan pengelolaan data melalui CMS internal dan ekspor CSV/XLSX secara manual.\nSistem validasi dan verifikasi keabsahan e-sertifikat kegiatan akademik (/verify).\nSaluran komunikasi dan formulir korespondensi langsung ke meja administrasi Ruang B-301 (/contact)."
+          },
+          {
+            "id": "sec-3",
+            "text": "BAGIAN 3 / PART 3\nPenggunaan yang Diizinkan & Batasan Perilaku (UU ITE)\n\nAnda wajib menggunakan situs ini secara bertanggung jawab, beretika akademik, dan mematuhi UU No. 11 Tahun 2008 jo. UU No. 1 Tahun 2024 tentang Informasi dan Transaksi Elektronik (UU ITE). Tindakan-tindakan berikut dilarang keras secara hukum:\n\n1. Peretasan & Pemindaian Ilegal: Dilarang melakukan pemindaian kerentanan (vulnerability scanning), penetrasi tanpa izin tertulis, atau eksploitasi terhadap infrastruktur server klaster lab.\n2. Serangan Penolakan Layanan (DoS/DDoS) & Spam: Dilarang membanjiri request server, mengirimkan spam otomatis melalui formulir kontak/pendaftaran, atau mengakali mekanisme rate-limiting.\n3. Pengunggahan Berkas Berbahaya: Dilarang mengunggah berkas yang mengandung skrip berbahaya, virus, trojan, atau berkas yang sengaja disamarkan (manipulasi MIME/ekstensi).\n4. Pemalsuan Identitas & Data Akademik: Dilarang mendaftar menggunakan identitas (Nama/NRP) milik mahasiswa lain atau memalsukan bukti persyaratan."
+          },
+          {
+            "id": "sec-4",
+            "text": "BAGIAN 4 / PART 4\nPendaftaran Kegiatan, Praktikum, & Seleksi\n\nDalam pendaftaran kegiatan (seperti Open House, Pelatihan Jaringan, atau rekrutmen asisten), peserta bertanggung jawab penuh atas keabsahan data yang dimasukkan. Panitia laboratorium berhak penuh untuk mendiskualifikasi atau menolak pendaftaran apabila ditemukan ketidaksesuaian data, manipulasi berkas bukti follow, atau pelanggaran etika akademik."
+          },
+          {
+            "id": "sec-5",
+            "text": "BAGIAN 5 / PART 5\nKeabsahan Portal Verifikasi e-Sertifikat (/verify)\n\nSertifikat resmi yang diterbitkan oleh Laboratorium Jaringan Telekomunikasi ITS dilengkapi dengan kode identifikasi unik dan QR Code yang tertaut langsung ke portal validasi resmi https://labtnl.site/verify/<KODE>. Sertifikat hanya dinyatakan sah apabila parameter nama, judul kegiatan, dan tanggal terbit pada dokumen fisik/PDF cocok persis dengan rekaman data verifikasi di portal ini. Tindakan memalsukan e-sertifikat atau mengubah isi dokumen merupakan tindak pidana pemalsuan dokumen yang dapat diproses secara hukum."
+          },
+          {
+            "id": "sec-6",
+            "text": "BAGIAN 6 / PART 6\nHak Kekayaan Intelektual & Lisensi Materi Praktikum\n\nSeluruh hak cipta, merek dagang, lambang/logo TNL, desain antarmuka, tata letak grafis GSM, foto dokumentasi, dan modul materi praktikum merupakan kekayaan intelektual milik Laboratorium Jaringan Telekomunikasi Departemen Teknik Elektro ITS dan/atau para penulis terkait.\n\nKetentuan Lisensi Pengunduhan Modul Praktikum:\nModul praktikum (.pdf), simulasi Packet Tracer (.pkt), dan file konfigurasi disediakan gratis untuk tujuan pembelajaran, praktikum kurikulum, dan riset mandiri non-komersial.\nWajib mencantumkan atribusi sumber kepada Laboratorium Jaringan Telekomunikasi Teknik Elektro ITS pada setiap kutipan atau karya turunan akademik.\nDILARANG memperjualbelikan, mendistribusikan ulang berbayar, atau memuat ulang file modul pada platform komersial tanpa izin tertulis dari Kepala Laboratorium."
+          },
+          {
+            "id": "sec-7",
+            "text": "BAGIAN 7 / PART 7\nLayanan & Tautan Pihak Ketiga\n\nSitus ini memuat tautan menuju layanan eksternal (seperti Instagram @tnlab_its, profil LinkedIn anggota, penerbit jurnal IEEE/Scopus, dan peta Google Maps). Tautan tersebut disediakan untuk kenyamanan referensi akademik semata. Laboratorium tidak bertanggung jawab atas kebijakan privasi, syarat operasional, atau konten yang dikelola oleh pihak ketiga tersebut."
+          },
+          {
+            "id": "sec-8",
+            "text": "BAGIAN 8 / PART 8\nPenafian Jaminan & Batasan Tanggung Jawab\n\nSeluruh materi dan layanan pada situs ini disediakan atas dasar 'sebagaimana adanya' ('as is') dan 'sebagaimana tersedia' ('as available'). Meskipun kami berupaya memastikan akurasi jadwal dan informasi teknis, laboratorium tidak menjamin bahwa situs akan bebas dari galat teknis atau jeda pemeliharaan berkala. Untuk urusan akademik krusial (seperti jadwal shift ujian praktikum), mahasiswa diwajibkan melakukan konfirmasi silang ke papan pengumuman resmi Ruang B-301."
+          },
+          {
+            "id": "sec-9",
+            "text": "BAGIAN 9 / PART 9\nHukum yang Berlaku & Penyelesaian Sengketa\n\nKetentuan Penggunaan ini diatur dan ditafsirkan berdasarkan Hukum Negara Republik Indonesia (termasuk UU ITE, UU Hak Cipta, dan UU PDP). Segala perselisihan yang timbul sehubungan dengan penggunaan situs ini diutamakan untuk diselesaikan melalui musyawarah mufakat secara kekeluargaan di lingkungan civitas akademika Institut Teknologi Sepuluh Nopember, Surabaya."
+          },
+          {
+            "id": "sec-10",
+            "text": "BAGIAN 10 / PART 10\nKontak Hukum & Administrasi Laboratorium\n\nApabila Anda memiliki pertanyaan, klarifikasi hak cipta modul, atau kebutuhan perizinan resmi terkait Ketentuan Penggunaan ini, silakan hubungi:\n\nLaboratorium Jaringan Telekomunikasi (Ruang B-301)\n\nDepartemen Teknik Elektro, FTEIC - Institut Teknologi Sepuluh Nopember (ITS)\n\nKampus ITS Sukolilo, Surabaya 60111, Jawa Timur, Indonesia\n\nEmail Resmi: telconnetlab@gmail.com · Formulir Daring: labtnl.site/contact"
+          }
+        ]
+      }
+    }
+  }
+}

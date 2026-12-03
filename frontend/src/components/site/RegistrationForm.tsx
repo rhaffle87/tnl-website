@@ -34,7 +34,8 @@ async function submitRegistrationDirect(eventId: string, data: FormData): Promis
     const detail = body && typeof body === "object" && "detail" in body ? body.detail : undefined;
     if (typeof detail === "string") throw new Error(detail);
     if (detail && typeof detail === "object") {
-        const value = detail as { message?: string; missing?: string[]; errors?: string[] };
+        const value = detail as { code?: string; message?: string; missing?: string[]; errors?: string[] };
+        if (value.code === "consent_policy_changed") throw Object.assign(new Error(value.message || "Policy changed."), { code: value.code });
         const list = [
             ...(value.missing ?? []).map((field) => `${field}: This field is required`),
             ...(value.errors ?? []),
@@ -144,6 +145,8 @@ export function RegistrationForm({
         setErrors([]);
         const form = e.currentTarget;
         const data = new FormData(form);
+        data.set("consent_locale", locale);
+        if (event.registration_policy) data.set("consent_policy_revision", event.registration_policy.revision);
         if (!data.get("company_website")) data.delete("company_website");
         // Drop hidden conditional fields and normalize text / NIM inputs so backend receives clean values.
         for (const f of fields) {
@@ -179,7 +182,10 @@ export function RegistrationForm({
             setResult(body);
             toast.success(body.message);
         } catch (error) {
-            const message = error instanceof Error ? error.message : t("no_backend_note");
+            const policyChanged = error instanceof Error && "code" in error && error.code === "consent_policy_changed";
+            const message = policyChanged
+                ? locale === "id" ? "Kebijakan privasi telah berubah. Muat ulang dan tinjau kembali sebelum menyetujui." : "The privacy policy has changed. Reload and review it before agreeing again."
+                : error instanceof Error ? error.message : t("no_backend_note");
             setErrors([message]);
             toast.error(message);
         } finally {
@@ -394,12 +400,17 @@ export function RegistrationForm({
                         data-testid="registration-consent-checkbox"
                     />
                     <span className="py-1">
-                        <span className="font-medium">{t("consent_label")}</span>
+                        <span className="font-medium">{event.registration_policy?.notice[locale].label ?? t("consent_label")}</span>
                         <span className="mt-1 block text-xs" style={{ color: "var(--tnl-body)" }}>
-                            {t("consent_detail")}
+                            {event.registration_policy?.notice[locale].detail ?? t("consent_detail")}
                         </span>
                     </span>
                 </label>
+                {event.registration_policy ? <a
+                    className="tnl-link inline-flex min-h-[44px] items-center text-xs"
+                    href={`${import.meta.env.BASE_URL}privacy?revision=${encodeURIComponent(event.registration_policy.revision)}`}
+                    target="_blank" rel="noopener noreferrer"
+                >{locale === "id" ? "Baca revisi kebijakan yang disetujui" : "Read the policy revision you are agreeing to"}</a> : null}
                 {consentError ? (
                     <p id="reg-consent-error" role="alert" className="mt-1 text-xs" style={{ color: "var(--tnl-danger)" }}>
                         {consentError}

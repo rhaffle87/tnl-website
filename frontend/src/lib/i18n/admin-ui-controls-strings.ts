@@ -1,5 +1,11 @@
 export const ADMIN_UI_CONTROL_STRINGS = {
     en: {
+        adminSettingsWebVitals: "Collect aggregate page performance",
+        adminSettingsWebVitalsHelp: "Off by default. Records metric values and broad page/device categories for 31 days. Respects browser privacy preferences; no visitor IDs or full URLs are sent. Review your privacy notice before enabling.",
+        adminEventWhatsApp: "Post-registration WhatsApp group",
+        adminEventWhatsAppHelp: "Official group invite shown only after successful registration and in confirmation email.",
+        adminEventDeadlineHelp: "Registration stays open through this date in WIB. Leave empty to use the event end date.",
+        adminEventCapacityHelp: "0 means unlimited. When full, eligible visitors can join the waitlist while registration remains open.",
         adminEventPoster: "Event poster",
         adminEventPosterHelp: "The complete poster appears below the hero. Keep its original proportions.",
         adminEventHero: "Hero artwork",
@@ -35,6 +41,12 @@ export const ADMIN_UI_CONTROL_STRINGS = {
         adminContentDuplicateError: "Could not duplicate this event. Try again.",
     },
     id: {
+        adminSettingsWebVitals: "Kumpulkan agregat performa halaman",
+        adminSettingsWebVitalsHelp: "Nonaktif secara default. Menyimpan nilai metrik dan kategori umum halaman/perangkat selama 31 hari. Mengikuti preferensi privasi browser; tanpa ID pengunjung atau URL lengkap. Tinjau pemberitahuan privasi sebelum mengaktifkan.",
+        adminEventWhatsApp: "Grup WhatsApp pascapendaftaran",
+        adminEventWhatsAppHelp: "Undangan grup resmi hanya ditampilkan setelah pendaftaran berhasil dan dalam email konfirmasi.",
+        adminEventDeadlineHelp: "Pendaftaran berlaku sepanjang tanggal ini dalam WIB. Kosongkan untuk mengikuti tanggal akhir acara.",
+        adminEventCapacityHelp: "0 berarti tanpa batas. Saat penuh, peserta dapat masuk daftar tunggu selama pendaftaran masih dibuka.",
         adminEventPoster: "Poster acara",
         adminEventPosterHelp: "Poster utuh ditampilkan di bawah hero. Pertahankan proporsi aslinya.",
         adminEventHero: "Artwork hero",

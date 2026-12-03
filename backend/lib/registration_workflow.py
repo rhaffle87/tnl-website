@@ -176,11 +176,17 @@ async def event_ledger(event_id: str) -> dict:
     if ledger:
         return ledger
     event = await db.events.find_one({"id": event_id}) or {}
-    rows = await db.registrations.find({"event_id": event_id}).sort([("created_at", 1), ("id", 1)]).to_list(None)
+    # Keep the complete seat ledger, but never load participant data/attachments
+    # into the migration working set. Stream just the allocation fields.
+    entries = []
+    cursor = db.registrations.find({"event_id": event_id},
+        {"_id": 0, "id": 1, "status": 1, "anonymized": 1, "privacy_pending": 1, "created_at": 1})
+    async for row in cursor.sort([("created_at", 1), ("id", 1)]):
+        if row.get("status") != "processing":
+            entries.append({"id": row["id"], "status": row.get("status", "pending"),
+                            "eligible": not (row.get("anonymized") or row.get("privacy_pending"))})
     ledger = {"_id": event_id, "version": 0, "capacity": max(0, int(event.get("capacity") or 0)),
-              "entries": [{"id": row["id"], "status": row.get("status", "pending"),
-                           "eligible": not (row.get("anonymized") or row.get("privacy_pending"))}
-                          for row in rows if row.get("status") != "processing"]}
+              "entries": entries}
     if ledger["capacity"] and sum(e["status"] in OCCUPIED for e in ledger["entries"]) > ledger["capacity"]:
         raise HTTPException(503, "Legacy seat allocation exceeds capacity; operator review required.")
     try:

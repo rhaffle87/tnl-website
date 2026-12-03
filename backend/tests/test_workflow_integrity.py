@@ -319,3 +319,23 @@ async def test_expired_certificate_is_private_even_before_retention_worker_runs(
     assert (await async_client.get(f"/verify/{code}")).json()["valid"] is False
     assert (await async_client.get(f"/certificates/{code}/pdf")).status_code == 404
     assert not (await mock_db.registrations.find_one({"id": reg["id"]})).get("anonymized")
+
+
+async def test_legacy_ledger_streams_all_allocation_rows_without_personal_fields(mock_db, monkeypatch):
+    ev = await event(mock_db, capacity=0)
+    for index in range(125):
+        await row(mock_db, ev["id"], status="pending", data={"private": "x" * 2000})
+    collection_type = type(mock_db.registrations)
+    find = collection_type.find
+    projections = []
+
+    def inspected_find(collection, query, projection=None, *args, **kwargs):
+        if query.get("event_id") == ev["id"]:
+            projections.append(projection)
+        return find(collection, query, projection, *args, **kwargs)
+
+    monkeypatch.setattr(collection_type, "find", inspected_find)
+    ledger = await workflow.event_ledger(ev["id"])
+    assert len(ledger["entries"]) == 125
+    assert projections == [{"_id": 0, "id": 1, "status": 1, "anonymized": 1, "privacy_pending": 1, "created_at": 1}]
+    assert all(set(entry) == {"id", "status", "eligible"} for entry in ledger["entries"])

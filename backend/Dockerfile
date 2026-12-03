@@ -11,7 +11,11 @@ RUN pip install --no-cache-dir --require-hashes -r requirements.txt
 
 COPY . .
 
-RUN mkdir -p /data/media
+RUN groupadd --system --gid 10001 tnl \
+    && useradd --system --uid 10001 --gid tnl --no-create-home tnl \
+    && install -d -o tnl -g tnl -m 0750 /data/media
+ENV PYTHONDONTWRITEBYTECODE=1
+USER 10001:10001
 EXPOSE 8001
 
 HEALTHCHECK --interval=15s --timeout=5s --retries=5 \

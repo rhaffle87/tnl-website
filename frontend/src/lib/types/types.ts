@@ -125,6 +125,10 @@ export interface MediaItemRef {
 }
 
 export interface LabEvent {
+    registration_policy?: {
+        revision: string;
+        notice: Record<"en" | "id", { label: string; detail: string }>;
+    };
   id: string;
   title: string;
   title_id?: string | null;
@@ -435,6 +439,7 @@ export interface SiteSettings {
   focus_areas: FocusArea[];
   language_default: string;
   analytics_snippet: string;
+  web_vitals_enabled?: boolean;
   maintenance_mode: boolean;
   announcement: AnnouncementSettings;
   theme_tokens?: ThemeTokens;

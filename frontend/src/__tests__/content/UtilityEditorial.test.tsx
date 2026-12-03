@@ -137,8 +137,9 @@ describe("Preserved public data flows", () => {
     fireEvent.submit(upload.closest("form")!);
     await screen.findByText("Pendaftaran Berhasil Diterima!");
     const payload = mocks.submit.mock.calls[0][0] as FormData;
-    expect(Array.from(payload.keys())).toEqual(["f_nama-lengkap", "f_nrp-nomor-registrasi-pokok", "f_angkatan", "f_mengapa-kamu-tertarik-untuk-ikut-open-house-tnl", "f_bukti-follow-instagram-tnlab-its", "consent"]);
+    expect(Array.from(payload.keys())).toEqual(["f_nama-lengkap", "f_nrp-nomor-registrasi-pokok", "f_angkatan", "f_mengapa-kamu-tertarik-untuk-ikut-open-house-tnl", "f_bukti-follow-instagram-tnlab-its", "consent", "consent_locale"]);
     expect(payload.get("consent")).toBe("1");
+    expect(payload.get("consent_locale")).toBe("id");
     expect(payload.get("f_nama-lengkap")).toBe("Student Name");
     expect(payload.get("f_nrp-nomor-registrasi-pokok")).toBe("5022201045");
     const uploadedFile = payload.get("f_bukti-follow-instagram-tnlab-its") as File;

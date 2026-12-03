@@ -16,6 +16,7 @@ from pymongo.errors import DuplicateKeyError
 
 from lib.auth import client_ip, lab_assistant_for_request, sign_upload, user_for_request
 from lib.cache import cached_public_json, invalidate_public_cache
+from lib.consent import archive_policy, current_policy, policy_by_revision, policy_summary
 from lib.rate_limit import rate_limit_async
 from lib.practicum_access import public_practicum_doc
 from lib.db import db
@@ -77,7 +78,7 @@ async def public_settings(response: Response):
         public_fields = (
             "site_title", "site_title_id", "short_name", "logo_url", "logo_url_dark",
             "its_logo_url", "contact", "social", "seo", "focus_areas",
-            "language_default", "analytics_snippet", "maintenance_mode", "announcement",
+            "language_default", "analytics_snippet", "web_vitals_enabled", "maintenance_mode", "announcement",
         )
         out = {key: s.get(key) for key in public_fields}
         out["theme_tokens"] = published_theme
@@ -205,7 +206,8 @@ async def public_events(response: Response, type: str | None = None, include_pas
         return jsonable([public_content_projection(d) for d in await with_seats(docs, today)])
     data, hit = await cached_public_json("events", {"route": "list", "type": type, "include_past": include_past, "today": today}, _load, ttl_seconds=15)
     response.headers["X-Cache"] = "HIT" if hit else "MISS"
-    return data
+    summary = policy_summary(await current_policy())
+    return [{**event, "registration_policy": summary} for event in data]
 
 
 @router.get("/public/events/{slug}", dependencies=[Depends(check_maintenance)])
@@ -220,7 +222,14 @@ async def public_event(slug: str, response: Response):
         return jsonable(public_content_projection((await with_seats([ev], today))[0]))
     data, hit = await cached_public_json("events", {"route": "detail", "slug": slug, "today": today}, _load, ttl_seconds=15)
     response.headers["X-Cache"] = "HIT" if hit else "MISS"
-    return data
+    return {**data, "registration_policy": policy_summary(await current_policy())}
+
+
+@router.get("/public/consent-policies/{revision}", dependencies=[Depends(check_maintenance)])
+async def public_consent_policy(revision: str, response: Response):
+    policy = await policy_by_revision(revision)
+    response.headers["Cache-Control"] = "public, max-age=3600, must-revalidate"
+    return policy
 
 
 @router.get("/public/activities", dependencies=[Depends(check_maintenance)])
@@ -434,6 +443,11 @@ async def submit_registration(event_id: str, request: Request):
         raise HTTPException(status_code=422, detail="Consent is required to register (UU PDP).")
 
     data, uploads = await validate_registration_form(ev.get("form_fields") or [], form, _upload_header_ok)
+    policy = await current_policy()
+    supplied_revision = str(form.get("consent_policy_revision") or "")
+    if supplied_revision and supplied_revision != policy["revision"]:
+        raise HTTPException(409, {"code": "consent_policy_changed", "message": "The privacy policy has changed. Reload and review it before agreeing again."})
+    await archive_policy(policy)
     email = next((v for k, v in data.items() if isinstance(v, str) and EMAIL_OK.match(v)), "")
     nim = next((data.get(field_key(f.get("label", "")), "") for f in ev.get("form_fields") or []
                 if f.get("type") == "nim" or "nim" in field_key(f.get("label", ""))
@@ -450,7 +464,10 @@ async def submit_registration(event_id: str, request: Request):
         "id": str(uuid.uuid4()), "event_id": actual_event_id, "event_title": ev.get("title", ""),
         "data": data, "email": email, "nim": nim, "status": "processing",
         "email_normalized": email, "nim_normalized": nim,
-        "consent": True, "consent_timestamp": now_utc.isoformat(), "consent_policy_version": "2026.1",
+        "consent": True, "consent_timestamp": now_utc.isoformat(), "consent_policy_version": policy["payload"]["fallback"]["policy_version"],
+        "consent_policy_revision": policy["revision"],
+        "consent_revision_verified": bool(supplied_revision),
+        "consent_locale": "id" if form.get("consent_locale") == "id" else "en",
         "notes": "",  # certificate_code/certificate_issued_at are added on check-in + issue only
         "created_at": now_utc,
     }

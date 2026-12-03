@@ -34,6 +34,34 @@ afterEach(() => {
 });
 
 describe("RegistrationDialog accessibility", () => {
+  it("displays and submits the same policy revision and locale", async () => {
+    localStorage.setItem("tnl-locale", "id");
+    const fetchMock = vi.fn(async (_input: unknown, _init?: RequestInit) => ({ ok: true, json: async () => ({ ok: true, status: "accepted", id: "consent-bound" }) }));
+    vi.stubGlobal("fetch", fetchMock);
+    const policy = { revision: "a".repeat(64), notice: {
+      en: { label: "Reviewed English consent", detail: "English scope" },
+      id: { label: "Persetujuan revisi tertentu", detail: "Cakupan revisi tertentu" },
+    } };
+    renderWithProviders(<RegistrationDialog event={{ ...event, registration_policy: policy }} onClose={vi.fn()} />);
+    expect(screen.getByText(policy.notice.id.label)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Baca revisi kebijakan yang disetujui" })).toHaveAttribute("href", `/privacy?revision=${policy.revision}`);
+    fireEvent.submit(screen.getByTestId("registration-form"));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const body = fetchMock.mock.calls.find(call => call[0] === "/api/registrations/ev-1")?.[1]?.body as FormData;
+    expect(body.get("consent_policy_revision")).toBe(policy.revision);
+    expect(body.get("consent_locale")).toBe("id");
+  });
+
+  it.each(["en", "id"] as const)("localizes a changed-policy rejection in %s", async locale => {
+    localStorage.setItem("tnl-locale", locale);
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 409, json: async () => ({ detail: { code: "consent_policy_changed", message: "Server fallback" } }) })));
+    renderWithProviders(<RegistrationDialog event={event} onClose={vi.fn()} />);
+    fireEvent.submit(screen.getByTestId("registration-form"));
+    const errors = await screen.findByTestId("registration-errors");
+    expect(errors).toHaveTextContent(locale === "id" ? "Muat ulang dan tinjau kembali" : "Reload and review");
+    expect(errors).not.toHaveTextContent("Server fallback");
+  });
+
   it("restores the opener when React unmounts the dialog", () => {
     const trigger = document.createElement("button");
     trigger.textContent = "Open registration";

@@ -292,7 +292,18 @@ function MaintenanceNotice() {
 export default function SiteLayout() {
     useHeadTags();
     const { t } = useLocale();
-    useSettings();
+    const { data: settings } = useSettings();
+    useEffect(() => {
+        if (!settings?.web_vitals_enabled) return;
+        let disposed = false;
+        let stop: (() => void) | undefined;
+        void import("@/lib/performance/web-vitals").then(async ({ startPerformanceCollection }) => {
+            if (disposed) return;
+            const cleanup = await startPerformanceCollection();
+            if (disposed) cleanup(); else stop = cleanup;
+        });
+        return () => { disposed = true; stop?.(); };
+    }, [settings?.web_vitals_enabled]);
     const location = useLocation();
     // The announcement card and registration bar share the same fixed bottom
     // surface on small screens; only one of them may be mounted at a time.

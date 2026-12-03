@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import "./utility-editorial.css";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { ArchivedConsentPolicy } from "./ArchivedConsentPolicy";
 import {
     ArrowUpRight,
     CheckCircle2,
@@ -44,6 +45,12 @@ function legalCmsContent(page: PageDoc | undefined, locale: "en" | "id") {
 }
 
 export function PrivacyPage() {
+    const [params] = useSearchParams();
+    const revision = params.get("revision");
+    return revision ? <ArchivedConsentPolicy revision={revision} /> : <CurrentPrivacyPage />;
+}
+
+function CurrentPrivacyPage() {
     const { locale } = useLocale();
     const { data: cmsPage } = usePage("privacy");
     const cmsContent = legalCmsContent(cmsPage, locale);

@@ -24,6 +24,7 @@ AUDIT_SEQUENCE_INDEX = IndexModel(
 
 # One entry per collection: every field a route filters, sorts, or dedupes on. Applied by ensure_indexes() at startup.
 INDEXES: dict[str, list[IndexModel]] = {
+    "performance_daily": [IndexModel([("expires_at", ASCENDING)], name="ttl", expireAfterSeconds=0)],
     "users": [
         IndexModel([("id", ASCENDING)], name="id", unique=True),
         IndexModel([("email", ASCENDING)], name="email", unique=True),

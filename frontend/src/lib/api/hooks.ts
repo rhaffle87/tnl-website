@@ -237,7 +237,8 @@ export function useSubmitRegistration(eventIdOrSlug: string) {
         const detail = (data as { detail?: unknown })?.detail;
         if (typeof detail === "string") throw new Error(detail);
         if (detail && typeof detail === "object") {
-          const d = detail as { message?: string; missing?: string[]; errors?: string[] };
+          const d = detail as { code?: string; message?: string; missing?: string[]; errors?: string[] };
+          if (d.code === "consent_policy_changed") throw Object.assign(new Error(d.message || "Policy changed."), { code: d.code });
           const list = [...(d.missing ?? []).map((m) => `${m}: field wajib`), ...(d.errors ?? [])];
           throw new Error(list.join(". ") || d.message || "Pendaftaran gagal.");
         }
