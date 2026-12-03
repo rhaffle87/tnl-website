@@ -39,11 +39,30 @@ for (const locale of ["en", "id"] as const) {
             expect(link!.x).toBeGreaterThanOrEqual(0);
             expect(link!.x + link!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
         }
-        const title = await page.getByRole("heading", { level: 1 }).boundingBox();
-        const frame = await masthead.boundingBox();
-        const details = await page.locator(".portal-hero-facts").boundingBox();
-        expect(title!.y + title!.height).toBeLessThanOrEqual(details!.y);
-        expect(details!.y + details!.height).toBeLessThanOrEqual(frame!.y + frame!.height);
+        // Zoom can trigger font/container-query reflow between protocol calls.
+        // Read every rectangle together and wait for the actual containment contract.
+        let enlargedGeometry: Record<string, number | boolean> | undefined;
+        try {
+            await expect.poll(async () => {
+                const geometry = await masthead.evaluate(node => {
+                    const frame = node.getBoundingClientRect();
+                    const title = node.querySelector("h1")!.getBoundingClientRect();
+                    const details = node.querySelector(".portal-hero-facts")!.getBoundingClientRect();
+                    return { titleBottom: title.bottom, factsTop: details.top, factsBottom: details.bottom,
+                        frameBottom: frame.bottom, frameHeight: frame.height,
+                        viewportHeight: innerHeight, fitsWidth: document.documentElement.scrollWidth <= innerWidth + 1 };
+                });
+                enlargedGeometry = geometry;
+                return { titleBeforeFacts: geometry.titleBottom <= geometry.factsTop,
+                    factsInsideFrame: geometry.factsBottom <= geometry.frameBottom,
+                    fillsViewport: geometry.frameHeight >= geometry.viewportHeight,
+                    fitsWidth: geometry.fitsWidth };
+            }, { message: "Enlarged hero text and facts must fit inside the same masthead frame" }).toEqual({
+                titleBeforeFacts: true, factsInsideFrame: true, fillsViewport: true, fitsWidth: true,
+            });
+        } finally {
+            await info.attach("enlarged-hero-geometry", { body: JSON.stringify(enlargedGeometry ?? {}), contentType: "application/json" });
+        }
     });
 
     test(`public editorial layout across form factors (${locale})`, async ({ context, page, baseURL }, info) => {

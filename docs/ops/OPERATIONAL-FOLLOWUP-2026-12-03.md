@@ -224,3 +224,17 @@ current policy fields through a fixture; missing/stale contract tests send their
 payload unchanged. The HTTP client is not patched to add evidence automatically.
 The separate evidence file required-revision-followup.json supersedes the legacy
 compatibility limitation captured in review-followup-evidence.json.
+
+
+## Responsive geometry gate follow-up
+
+CI run 47128122320 passed backend/security/Mongo checks but failed two enlarged-text
+hero assertions in the accessibility job. It sampled title, masthead and facts in
+separate browser calls immediately after changing root font size. Twelve local
+repetitions of the original test passed; no persistent CSS defect was reproduced.
+The revised test reads every rectangle in one DOM evaluation and polls the actual
+ordering/containment contract. It retains the original limits, additionally checks
+post-zoom width/viewport fill, and attaches the final geometry. No CSS, timeout or
+retry setting changed. Forty local cases passed across all four EN/ID/theme profiles.
+Evidence and the PowerShell stderr-capture caveat are recorded in
+responsive-geometry-followup.json. Exact-head CI is still required before release.
