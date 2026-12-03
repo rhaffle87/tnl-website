@@ -1,5 +1,8 @@
 # Hardening release - 3 December 2026
 
+Subsequent frontend-only update: [event portal hero release](EVENT-PORTAL-RELEASE-2026-12-03.md).
+This report retains the original hardening application SHA and evidence.
+
 Application and operational changes are installed and verified. Legacy CDN purge remains blocked by token permission, including through the re-enabled MCP.
 
 ## Scope
