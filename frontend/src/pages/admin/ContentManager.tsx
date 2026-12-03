@@ -5,13 +5,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from "@tanstack/react-query";
-import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Download, Link2, Plus, Search } from "lucide-react";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api/api";
+import { useMe } from "@/lib/api/hooks";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, AdminStatusBadge, adminError } from "@/pages/admin/AdminUI";
+import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, adminError } from "@/pages/admin/AdminUI";
 import { ADMIN_ACTION_BUTTON_CLASS, AdminActionMenu } from "@/components/admin/AdminActions";
+import { ContentTableRow } from "@/components/admin/ContentTableRow";
 import { Spinner } from "@/components/site/Primitives";
 import { MEMBER_SOCIAL_PRESETS, POST_SEO_PRESETS, type RepeaterFieldSpec, type PresetKeyConfig } from "@/components/admin/repeaters";
 import { CollectionsManager } from "@/components/admin/CollectionsManager";
@@ -168,7 +170,10 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
             ...BILINGUAL("title", "Title"),
             { key: "type", label: "Kind", type: "select", options: ["training", "recruitment", "workshop", "practicum", "social", "open_house"] },
             ...BILINGUAL("description", "Description", "textarea"),
-            { key: "cover_image", label: "Cover image", type: "media", folder: "events", aspect: "video", help: "Main banner or poster image." },
+            { key: "cover_image", label: "Event poster", type: "media", folder: "events", aspect: "auto", help: "The complete poster appears below the hero. Keep its original proportions." },
+            { key: "hero_image", label: "Hero artwork", type: "media", folder: "events", aspect: "video", help: "Use a wide image without text. Leave empty for the automatic network artwork." },
+            { key: "hero_position", label: "Hero image focus", type: "select", options: ["center", "top", "bottom"] },
+            { key: "portal_accent", label: "Portal accent", type: "select", options: ["sand", "sage", "pearl"] },
             { key: "gallery_images", label: "Gallery images", type: "media_list", folder: "events", help: "Posters and documentation photos. Several images become a carousel." },
             { key: "whatsapp_group_url", label: "Link Grup WhatsApp Pasca-Registrasi", type: "text", help: "Tautan undangan grup WhatsApp resmi (https://chat.whatsapp.com/...) yang hanya muncul di layar sukses dan email setelah pendaftaran berhasil." },
             { key: "start_date", label: "Starts on", type: "date" },
@@ -376,6 +381,8 @@ export function toForm(row: Row, spec: ResourceSpec): Record<string, unknown> {
     const out: Record<string, unknown> = {};
     for (const field of spec.fields) {
         let value = row[field.key];
+        if (field.key === "hero_position") value = value || "center";
+        if (field.key === "portal_accent") value = value || "sand";
         if (field.key === "registration_deadline" && !value) value = row.reg_close_date;
         if (field.key === "registration_open") value = row.registration_open !== false;
         if (field.key === "gallery_images" && (spec === RESOURCE_SPECS.events || spec === RESOURCE_SPECS.activities)) value = mergedGallery(row);
@@ -484,6 +491,8 @@ function ContentList({ resource }: { resource: string }) {
     const spec = RESOURCE_SPECS[resource];
     const t = useAdminT();
     const qc = useQueryClient();
+    const navigate = useNavigate();
+    const { data: me } = useMe();
     const [params] = useSearchParams();
     const [searchInput, setSearchInput] = useState("");
     const [search, setSearch] = useState("");
@@ -491,6 +500,11 @@ function ContentList({ resource }: { resource: string }) {
     const [selected, setSelected] = useState<string[]>([]);
     const [pendingIds, setPendingIds] = useState<string[]>([]);
     const pendingToggles = useRef<Set<string>>(new Set());
+    const pendingDuplicates = useRef<Set<string>>(new Set());
+    const [duplicatingIds, setDuplicatingIds] = useState<string[]>([]);
+    const canDuplicateEvents = me?.active !== false && (me?.role === "super_admin" || (
+        ["editor", "contributor"].includes(me?.role ?? "") && (!me?.divisions?.length || me.divisions.includes("event"))
+    ));
     const listKey = ["admin", "content", resource, "list"] as const;
 
     const relinkMutation = useMutation({
@@ -661,9 +675,50 @@ function ContentList({ resource }: { resource: string }) {
         onError: (err) => toast.error(adminError(err, "Could not complete that action.")),
     });
 
+    const duplicateMutation = useMutation({
+        mutationFn: async (id: string) => {
+            const draft = await apiPost<Row>(`/admin/content/events/${encodeURIComponent(id)}/duplicate`);
+            if (typeof draft?.id !== "string" || !draft.id) throw new Error("Missing duplicate event ID.");
+            return draft;
+        },
+        retry: false,
+        onSuccess: (draft) => {
+            // Refresh on return to the list, without replacing in-flight optimistic status changes.
+            void qc.invalidateQueries({ queryKey: ["admin", "content", "events"], refetchType: "none" });
+            invalidateMeta();
+            toast.success(t("adminContentDuplicateSuccess"));
+            navigate(`/admin/content/events/${encodeURIComponent(draft.id)}`);
+        },
+        onError: (err) => toast.error(adminError(err, t("adminContentDuplicateError"))),
+        onSettled: (_draft, _err, id) => {
+            pendingDuplicates.current.delete(id);
+            setDuplicatingIds((previous) => previous.filter((pendingId) => pendingId !== id));
+        },
+    });
+
     // Backwards compatibility: the dashboard still deep-links to
     // /admin/content/:resource?edit=<id>. Forward it to the editor route.
     const legacyEditId = params.get("edit");
+    const { mutate: publishItem } = togglePublishMutation;
+    const { mutate: duplicateItem } = duplicateMutation;
+    const { mutateAsync: deleteItem } = deleteMutation;
+    const selectRow = useCallback((id: string, checked: boolean) => {
+        setSelected((previous) => checked ? [...previous, id] : previous.filter((value) => value !== id));
+    }, []);
+    const toggleRow = useCallback((id: string, willPublish: boolean) => {
+        if (pendingToggles.current.has(id)) return;
+        pendingToggles.current.add(id);
+        setPendingIds((previous) => [...previous, id]);
+        publishItem({ id, willPublish });
+    }, [publishItem]);
+    const duplicateRow = useCallback((id: string) => {
+        if (!canDuplicateEvents || pendingDuplicates.current.has(id)) return;
+        pendingDuplicates.current.add(id);
+        setDuplicatingIds((previous) => [...previous, id]);
+        duplicateItem(id);
+    }, [canDuplicateEvents, duplicateItem]);
+    const deleteRow = useCallback((id: string) => deleteItem(id), [deleteItem]);
+
     if (spec && legacyEditId) {
         return <Navigate to={`/admin/content/${resource}/${legacyEditId}`} replace />;
     }
@@ -690,7 +745,7 @@ function ContentList({ resource }: { resource: string }) {
         <div data-testid={`content-manager-${resource}`}>
             <AdminPageHeader
                 title={spec.label}
-                description={spec.help}
+                description={resource === "events" ? t("adminEventPortalAutomatic") : spec.help}
                 actions={
                     <>
                         {resource === "publications" ? (
@@ -742,8 +797,7 @@ function ContentList({ resource }: { resource: string }) {
             {/* One-row filter bar: status tabs + search + bulk actions */}
             <div className="mb-4 flex flex-wrap items-center gap-3" data-testid="content-filter-bar">
                 <div
-                    className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border p-1"
-                    style={{ borderColor: "var(--tnl-border)", background: "var(--tnl-surface)" }}
+                    className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1"
                 >
                     {tabs.map((t) => {
                         const active = tab === t.id;
@@ -854,11 +908,12 @@ function ContentList({ resource }: { resource: string }) {
                     </p>
                 </AdminCard> : null
             ) : (
-                <AdminCard className="overflow-x-auto">
-                    <table className="w-full text-sm" data-testid="content-table" aria-busy={isFetching}>
+                <AdminCard>
+                    <div className="cms-content-table-region overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-link)]" role="region" aria-label={spec.label} tabIndex={0}>
+                    <table className="cms-content-table w-full min-w-[40rem] text-sm" data-testid="content-table" aria-busy={isFetching}>
                         <thead>
-                            <tr className="text-left" style={{ color: "var(--tnl-tan-text)" }}>
-                                <th className="pb-2 pr-3 font-semibold">
+                            <tr className="text-left text-[var(--tnl-muted)]">
+                                <th className="w-px pb-2 pr-3 font-medium">
                                     <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
                                         <input
                                             type="checkbox"
@@ -876,119 +931,36 @@ function ContentList({ resource }: { resource: string }) {
                                         />
                                     </label>
                                 </th>
-                                {photoKey ? <th className="pb-2 pr-4 font-semibold">Preview</th> : null}
-                                <th className="pb-2 pr-4 font-semibold">Title</th>
-                                <th className="pb-2 pr-4 font-semibold">Status</th>
-                                <th className="pb-2 font-semibold">Actions</th>
+                                {photoKey ? <th scope="col" className="cms-media-column w-20 pb-2 pr-4 font-medium">Preview</th> : null}
+                                <th className="pb-2 pr-4 font-medium">Title</th>
+                                <th className="w-36 pb-2 pr-4 font-medium">Status</th>
+                                <th className="w-px whitespace-nowrap pb-2 text-right font-medium">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {rows.map((row) => {
-                                const published = isPublished(row);
-                                const title = String(row[spec.titleField] ?? "(untitled)");
-                                const meta = metaFor(row);
-                                const thumb = photoKey ? String(row[photoKey] ?? "") : "";
-                                return (
-                                    <tr key={row.id} className="border-t align-top" style={{ borderColor: "var(--tnl-border)" }} data-testid={`content-row-${row.id}`}>
-                                        <td className="py-3 pr-3">
-                                            <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
-                                                <input
-                                                    type="checkbox"
-                                                    aria-label={`Select ${title}`}
-                                                    checked={selectedIds.has(row.id)}
-                                                    onChange={(e) =>
-                                                        setSelected((s) => (e.target.checked ? [...s, row.id] : s.filter((x) => x !== row.id)))
-                                                    }
-                                                    data-testid={`content-select-${row.id}`}
-                                                />
-                                            </label>
-                                        </td>
-                                        {photoKey ? (
-                                            <td className="py-3 pr-4">
-                                                <Link
-                                                    to={`/admin/content/${resource}/${row.id}`}
-                                                    className="block h-11 w-11 shrink-0 overflow-hidden rounded-lg border"
-                                                    aria-label={`${t("adminEdit")} ${title}`}
-                                                    style={{ borderColor: "var(--tnl-border)", background: "var(--tnl-surface)" }}
-                                                    data-testid={`content-thumb-${row.id}`}
-                                                >
-                                                    {thumb ? (
-                                                        <img src={thumb} alt="" className="h-full w-full object-cover" loading="lazy" />
-                                                    ) : (
-                                                        <span className="flex h-full w-full items-center justify-center text-[10px] text-[var(--tnl-body)]">—</span>
-                                                    )}
-                                                </Link>
-                                            </td>
-                                        ) : null}
-                                        <td className="py-3 pr-4">
-                                            <Link
-                                                to={`/admin/content/${resource}/${row.id}`}
-                                                className="inline-flex min-h-11 items-center font-medium text-[var(--tnl-heading)] underline-offset-2 hover:underline"
-                                                data-testid={`content-open-${row.id}`}
-                                            >
-                                                {title}
-                                            </Link>
-                                            {row.needs_review ? (
-                                                <span
-                                                    className="ml-2 rounded-full px-2 py-0.5 text-[11px] font-bold"
-                                                    style={{
-                                                        background: "color-mix(in srgb, var(--gsm-accent) 22%, transparent)",
-                                                        color: "var(--tnl-tan-text)",
-                                                    }}
-                                                >
-                                                    Needs review
-                                                </span>
-                                            ) : null}
-                                            {meta ? <p className="mt-0.5 text-xs text-[var(--tnl-body)]">{meta}</p> : null}
-                                        </td>
-                                        <td className="py-3 pr-4">
-                                            <AdminStatusBadge variant={published ? "published" : "draft"} testId={`content-status-${row.id}`} />
-                                            {published && row.has_draft ? <AdminStatusBadge variant="neutral" className="ml-1" testId={`content-draft-${row.id}`}>{t("adminContentSavedDraft")}</AdminStatusBadge> : null}
-                                        </td>
-                                        <td className="py-3">
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <Link
-                                                    to={`/admin/content/${resource}/${row.id}`}
-                                                    className={ADMIN_ACTION_BUTTON_CLASS}
-                                                    data-testid={`content-edit-${row.id}`}
-                                                >
-                                                    {t("adminEdit")}
-                                                </Link>
-                                                <AdminActionMenu
-                                                    label={t("adminRowActions").replace("{name}", title)}
-                                                    testId={`content-actions-${row.id}`}
-                                                    items={[
-                                                        {
-                                                            id: "status",
-                                                            label: pendingIds.includes(row.id) ? t("adminSaving") : published ? t("adminContentHide") : t("adminPublish"),
-                                                            disabled: pendingIds.includes(row.id),
-                                                            busy: pendingIds.includes(row.id),
-                                                            onSelect: () => {
-                                                                if (pendingToggles.current.has(row.id)) return;
-                                                                pendingToggles.current.add(row.id);
-                                                                setPendingIds((prev) => [...prev, row.id]);
-                                                                togglePublishMutation.mutate({ id: row.id, willPublish: !published });
-                                                            },
-                                                            testId: `content-toggle-publish-${row.id}`,
-                                                        },
-                                                        {
-                                                            id: "delete",
-                                                            label: t("adminDelete"),
-                                                            danger: true,
-                                                            separatorBefore: true,
-                                                            confirm: { confirmLabel: t("adminDeleteItems"), question: t("adminDeleteNamedQuestion").replace("{name}", title) },
-                                                            onSelect: () => deleteMutation.mutateAsync(row.id),
-                                                            testId: `content-delete-${row.id}`,
-                                                        },
-                                                    ]}
-                                                />
-                                            </div>
-                                        </td>
-                                    </tr>
-                                );
-                            })}
+                            {rows.map((row) => (
+                                <ContentTableRow
+                                    key={row.id}
+                                    row={row}
+                                    resource={resource}
+                                    title={String(row[spec.titleField] ?? "(untitled)")}
+                                    meta={metaFor(row)}
+                                    photoKey={photoKey}
+                                    thumb={photoKey ? String(row[photoKey] ?? "") : ""}
+                                    published={isPublished(row)}
+                                    selected={selectedIds.has(row.id)}
+                                    pending={pendingIds.includes(row.id)}
+                                    duplicating={duplicatingIds.includes(row.id)}
+                                    canDuplicateEvents={canDuplicateEvents}
+                                    onSelect={selectRow}
+                                    onToggle={toggleRow}
+                                    onDuplicate={duplicateRow}
+                                    onDelete={deleteRow}
+                                />
+                            ))}
                         </tbody>
                     </table>
+                    </div>
                 </AdminCard>
             )}
             <AdminLoadMore

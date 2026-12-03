@@ -71,10 +71,10 @@ if ($dryRun) {
     Write-Host "Rencana (tidak dieksekusi):" -ForegroundColor DarkGray
     Write-Host "  0. Backup database pra-update: $(if ($SkipBackup) { 'DILEWATI (-SkipBackup)' } else { 'scripts/deploy/backup-db.ps1' })"
     Write-Host "  1. Build frontend: $(if ($SkipFrontendBuild) { 'dilewati' } else { 'npm run build / docker compose cp' })"
-    Write-Host "  2. Snapshot remote (frontend, backend source, venv, configs) ke $snapshot"
+    Write-Host "  2. Snapshot CT 103 app assets/source/venv/config to $snapshot and the CT 102 Nginx site to $edgeSnapshot"
     Write-Host "  3. Kirim bundle frontend dan source backend ke CT 103"
     Write-Host "  4. Sinkronkan nginx-ct103.conf / tnl-frontend-nginx.conf / tnl-backend.service"
-    Write-Host "  5. Sinkronkan nginx-ct102.conf ke CT 102 (jika ada)"
+    Write-Host "  5. Sinkronkan nginx-ct102.conf dan aturan direktori upload sementara ke CT 102; aturan dipertahankan saat rollback"
     Write-Host "  6. health-check.ps1 (gagal => rollback otomatis)"
     Write-Host "`nJalankan dengan -Execute untuk benar-benar melakukan deployment." -ForegroundColor Green
     exit 0
@@ -236,6 +236,12 @@ cp -a /opt/tnl/backend/venv '$snapshot/backend/venv'
         $edgeChanged = $true
         Invoke-ScpChecked "[5/6] Upload Nginx config CT 102" "$PSScriptRoot\nginx-ct102.conf" "root@${EdgeNode}:/etc/nginx/sites-available/labtnl"
         Invoke-RemoteChecked "[5/6] Validate & reload Nginx CT 102" $EdgeNode "nginx -t && systemctl reload nginx"
+    }
+    # This host permission rule is a persistent safety baseline, not release state;
+    # a failed app/frontend rollback intentionally keeps multipart uploads writable.
+    if (Test-Path "$PSScriptRoot\tnl-nginx-body-tmpfiles.conf") {
+        Invoke-ScpChecked "[5/6] Upload Nginx body-temp rule CT 102" "$PSScriptRoot\tnl-nginx-body-tmpfiles.conf" "root@${EdgeNode}:/tmp/tnl-nginx-body-tmpfiles.conf"
+        Invoke-RemoteChecked "[5/6] Install/apply Nginx body-temp rule CT 102" $EdgeNode "set -e; install -m 0644 /tmp/tnl-nginx-body-tmpfiles.conf /etc/tmpfiles.d/tnl-nginx-body.conf; systemd-tmpfiles --create /etc/tmpfiles.d/tnl-nginx-body.conf; runuser -u www-data -- test -w /var/lib/nginx/body; rm -f /tmp/tnl-nginx-body-tmpfiles.conf"
     }
 
     Invoke-PsScriptChecked "[6/6] Post-deploy health check" (Join-Path $PSScriptRoot "health-check.ps1")

@@ -6,12 +6,11 @@ from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
-from fastapi import HTTPException
 from mongomock_motor import AsyncMongoMockClient
 
 from lib import mailer, privacy, registration_workflow as workflow
 from lib.registration_integrity import migrate_registration_keys
-from routers import public, registrar
+from routers import public
 
 
 @pytest.fixture(autouse=True)

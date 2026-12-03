@@ -2,13 +2,14 @@
 // upload, honeypot, opt-in UU PDP consent), posts multipart, and handles the
 // accepted / waitlisted / closed states. Used by RegistrationDialog and /open-house.
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { CheckCircle2 } from "lucide-react";
 import { useLocale } from "@/lib/i18n/i18n";
 import { apiUrl } from "@/lib/api/api";
-import type { LabEvent } from "@/lib/types/types";
+import type { FormField, LabEvent } from "@/lib/types/types";
 import { WhatsAppInviteCard } from "@/components/site/WhatsAppInviteCard";
+import { formatDate } from "@/components/site/Primitives";
 
 function fieldKey(label: string): string {
     const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -43,7 +44,12 @@ async function submitRegistrationDirect(eventId: string, data: FormData): Promis
     throw new Error("Registration failed.");
 }
 
-export function getRegistrationState(event: Pick<LabEvent, "is_full" | "reg_status" | "closed_reason" | "waitlist_open" | "is_deadline_passed" | "registration_closed">) {
+export function getRegistrationState(event: Pick<LabEvent, "registration_state" | "is_full" | "reg_status" | "closed_reason" | "waitlist_open" | "is_deadline_passed" | "registration_closed">) {
+    if (event.registration_state) {
+        const full = event.registration_state === "full";
+        const waitlist = full && event.waitlist_open === true;
+        return { full, closed: event.registration_state !== "open" && !waitlist, waitlist };
+    }
     const full = Boolean(event.is_full || event.reg_status === "full" || event.closed_reason === "full");
     const explicitlyClosed = Boolean(
         event.is_deadline_passed ||
@@ -55,14 +61,48 @@ export function getRegistrationState(event: Pick<LabEvent, "is_full" | "reg_stat
     return { full, closed, waitlist: full && !closed };
 }
 
+export function getRegistrationCopy(event: LabEvent, locale: "en" | "id") {
+    const { full, closed, waitlist } = getRegistrationState(event);
+    const legacyClosure = !event.registration_state && Boolean(event.is_deadline_passed ||
+        ["closed", "past"].includes(event.reg_status ?? "") ||
+        ["deadline", "closed", "past"].includes(event.closed_reason ?? ""));
+    const notYetOpen = event.registration_state === "not_yet_open" || (!event.registration_state && !legacyClosure &&
+        (event.reg_status === "upcoming" || event.closed_reason === "upcoming"));
+    if (notYetOpen) {
+        const date = formatDate(event.reg_open_date, locale);
+        return {
+            label: locale === "id" ? "Pendaftaran Belum Dibuka" : "Registration Not Yet Open",
+            note: date ? (locale === "id" ? `Pendaftaran dibuka pada ${date}.` : `Registration opens on ${date}.`)
+                : (locale === "id" ? "Pendaftaran akan segera dibuka." : "Registration opens soon."),
+        };
+    }
+    if (waitlist) return {
+        label: locale === "id" ? "Daftar Tunggu" : "Join Waitlist",
+        note: locale === "id" ? "Kuota penuh; pendaftaran daftar tunggu dibuka." : "The event is full, but the waitlist is open.",
+    };
+    if (closed && full && !legacyClosure) return {
+        label: locale === "id" ? "Kuota Penuh" : "Capacity Full",
+        note: locale === "id" ? "Kuota peserta telah terpenuhi." : "Capacity is full.",
+    };
+    if (closed) return {
+        label: locale === "id" ? "Pendaftaran Ditutup" : "Registration Closed",
+        note: locale === "id" ? "Pendaftaran untuk program ini telah ditutup." : "Registration for this programme has closed.",
+    };
+    return { label: locale === "id" ? "Daftar sekarang" : "Register now", note: "" };
+}
+
 export function RegistrationForm({
     event,
     onClose,
     testIdPrefix = "registration-wa-group",
     submitRegistration,
+    grouped = false,
+    preview = false,
 }: {
     event: LabEvent;
     onClose?: () => void;
+    grouped?: boolean;
+    preview?: boolean;
     testIdPrefix?: string;
     submitRegistration?: { mutateAsync: (data: FormData) => Promise<unknown> };
 }) {
@@ -72,6 +112,14 @@ export function RegistrationForm({
     const [result, setResult] = useState<SubmitResult | null>(null);
     const [values, setValues] = useState<Record<string, string>>({});
     const [errors, setErrors] = useState<string[]>([]);
+    const formRef = useRef<HTMLFormElement>(null);
+
+    useEffect(() => {
+        if (!errors.length) return;
+        const target = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+            ?? formRef.current?.querySelector<HTMLElement>('[data-testid="registration-errors"]');
+        target?.focus();
+    }, [errors]);
 
     const fields = useMemo(() => Array.isArray(event.form_fields) ? event.form_fields : [], [event.form_fields]);
 
@@ -92,6 +140,7 @@ export function RegistrationForm({
 
     const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        if (preview) return;
         setErrors([]);
         const form = e.currentTarget;
         const data = new FormData(form);
@@ -176,9 +225,7 @@ export function RegistrationForm({
         return (
             <div className="px-7 py-10 text-center space-y-4" data-testid="registration-closed-dialog">
                 <p className="text-base font-semibold" style={{ color: "var(--tnl-danger)" }}>
-                    {event.is_full || event.reg_status === "full"
-                        ? (locale === "id" ? "Kuota pendaftaran untuk acara ini sudah penuh." : "Registration for this event is full.")
-                        : (locale === "id" ? "Pendaftaran untuk acara ini sedang ditutup." : "Registration for this event is closed.")}
+                    {getRegistrationCopy(event, locale).note}
                 </p>
                 <p className="text-xs text-[var(--tnl-body)]">
                     {locale === "id"
@@ -204,8 +251,107 @@ export function RegistrationForm({
         );
     }
 
+    const renderField = (f: FormField) => {
+        const key = fieldKey(f.label);
+        const id = `reg-${key}`;
+        const errorId = `${id}-error`;
+        const testId = `registration-field-${key}`;
+        const error = fieldError(f.label);
+        const invalidProps = {
+            "aria-invalid": Boolean(error),
+            "aria-describedby": error ? errorId : undefined,
+        };
+        return (
+            <div key={key} className="registration-question">
+                <label htmlFor={id} className="mb-1.5 block text-sm font-medium">
+                    {f.label}
+                    {f.required ? <span style={{ color: "var(--tnl-danger)" }}> *</span> : null}
+                </label>
+                {f.type === "select" ? (
+                    <select
+                        id={id}
+                        name={key}
+                        className="tnl-field"
+                        required={f.required}
+                        value={values[key] ?? ""}
+                        onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.value }))}
+                        {...invalidProps}
+                        data-testid={testId}
+                    >
+                        <option value="">—</option>
+                        {f.options.map((opt) => (
+                            <option key={opt} value={opt}>
+                                {opt}
+                            </option>
+                        ))}
+                    </select>
+                ) : f.type === "textarea" ? (
+                    <textarea
+                        id={id}
+                        name={key}
+                        className="tnl-field"
+                        rows={4}
+                        required={f.required}
+                        value={values[key] ?? ""}
+                        onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.value }))}
+                        {...invalidProps}
+                        data-testid={testId}
+                    />
+                ) : f.type === "file" ? (
+                    <input id={id} name={key} type="file" className="tnl-field pt-3" required={f.required} {...invalidProps} data-testid={testId} />
+                ) : f.type === "checkbox" ? (
+                    <input
+                        id={id}
+                        name={key}
+                        type="checkbox"
+                        className="h-5 w-5"
+                        required={f.required}
+                        onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.checked ? "yes" : "" }))}
+                        {...invalidProps}
+                        data-testid={testId}
+                    />
+                ) : (
+                    <input
+                        id={id}
+                        name={key}
+                        type={f.type === "email" ? "email" : f.type === "tel" ? "tel" : "text"}
+                        className="tnl-field"
+                        required={f.required}
+                        value={values[key] ?? ""}
+                        inputMode={f.type === "nim" ? "numeric" : undefined}
+                        autoComplete={f.type === "email" ? "email" : f.type === "tel" ? "tel" : undefined}
+                        placeholder={f.type === "nim" ? "cth. 5022201045" : undefined}
+                        onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.value }))}
+                        {...invalidProps}
+                        data-testid={testId}
+                    />
+                )}
+                {error ? (
+                    <p id={errorId} role="alert" className="mt-1 text-xs" style={{ color: "var(--tnl-danger)" }}>
+                        {error}
+                    </p>
+                ) : null}
+            </div>
+        );
+    };
+
+    const sectionLabels = locale === "id"
+        ? { details: "Data peserta", responses: "Jawaban Anda", documents: "Dokumen pendukung" }
+        : { details: "Participant details", responses: "Your responses", documents: "Supporting documents" };
+    const allGroups: { key: string; section: keyof typeof sectionLabels; fields: FormField[] }[] = [];
+    // Group the authored sequence before visibility filtering. Stable group keys
+    // keep native file inputs mounted when an earlier conditional section appears.
+    for (const field of fields) {
+        const section = field.section && field.section !== "auto" ? field.section
+            : field.type === "file" ? "documents" : field.type === "textarea" ? "responses" : "details";
+        const previous = allGroups.at(-1);
+        if (previous?.section === section) previous.fields.push(field);
+        else allGroups.push({ key: fieldKey(field.label), section, fields: [field] });
+    }
+    const fieldGroups = allGroups.map(group => ({ ...group, fields: group.fields.filter(field => visible.includes(field)) })).filter(group => group.fields.length);
+
     return (
-        <form onSubmit={onSubmit} className="space-y-4 px-7 py-6" noValidate data-testid="registration-form">
+        <form ref={formRef} onSubmit={onSubmit} className="space-y-4 px-7 py-6" noValidate data-testid="registration-form">
             {/* Honeypot */}
             <div className="hidden" aria-hidden="true">
                 <input name="company_website" type="text" tabIndex={-1} autoComplete="off" />
@@ -216,6 +362,7 @@ export function RegistrationForm({
                     className="rounded-[6px] border px-4 py-3 text-sm"
                     style={{ borderColor: "var(--tnl-danger)", color: "var(--tnl-danger)" }}
                     role="alert"
+                    tabIndex={-1}
                     data-testid="registration-errors"
                 >
                     <ul className="list-disc pl-4">
@@ -226,89 +373,15 @@ export function RegistrationForm({
                 </div>
             ) : null}
 
-            {visible.map((f) => {
-                const key = fieldKey(f.label);
-                const id = `reg-${key}`;
-                const errorId = `${id}-error`;
-                const testId = `registration-field-${key}`;
-                const error = fieldError(f.label);
-                const invalidProps = {
-                    "aria-invalid": Boolean(error),
-                    "aria-describedby": error ? errorId : undefined,
-                };
-                return (
-                    <div key={key}>
-                        <label htmlFor={id} className="mb-1.5 block text-sm font-medium">
-                            {f.label}
-                            {f.required ? <span style={{ color: "var(--tnl-danger)" }}> *</span> : null}
-                        </label>
-                        {f.type === "select" ? (
-                            <select
-                                id={id}
-                                name={key}
-                                className="tnl-field"
-                                required={f.required}
-                                value={values[key] ?? ""}
-                                onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.value }))}
-                                {...invalidProps}
-                                data-testid={testId}
-                            >
-                                <option value="">—</option>
-                                {f.options.map((opt) => (
-                                    <option key={opt} value={opt}>
-                                        {opt}
-                                    </option>
-                                ))}
-                            </select>
-                        ) : f.type === "textarea" ? (
-                            <textarea
-                                id={id}
-                                name={key}
-                                className="tnl-field"
-                                rows={4}
-                                required={f.required}
-                                value={values[key] ?? ""}
-                                onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.value }))}
-                                {...invalidProps}
-                                data-testid={testId}
-                            />
-                        ) : f.type === "file" ? (
-                            <input id={id} name={key} type="file" className="tnl-field pt-3" required={f.required} {...invalidProps} data-testid={testId} />
-                        ) : f.type === "checkbox" ? (
-                            <input
-                                id={id}
-                                name={key}
-                                type="checkbox"
-                                className="h-5 w-5"
-                                required={f.required}
-                                onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.checked ? "yes" : "" }))}
-                                {...invalidProps}
-                                data-testid={testId}
-                            />
-                        ) : (
-                            <input
-                                id={id}
-                                name={key}
-                                type={f.type === "email" ? "email" : f.type === "tel" ? "tel" : "text"}
-                                className="tnl-field"
-                                required={f.required}
-                                value={values[key] ?? ""}
-                                placeholder={f.type === "nim" ? "cth. 5022201045" : undefined}
-                                onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.value }))}
-                                {...invalidProps}
-                                data-testid={testId}
-                            />
-                        )}
-                        {error ? (
-                            <p id={errorId} role="alert" className="mt-1 text-xs" style={{ color: "var(--tnl-danger)" }}>
-                                {error}
-                            </p>
-                        ) : null}
-                    </div>
-                );
-            })}
+            {grouped ? fieldGroups.map((group, index) => (
+                <fieldset key={group.key} className="registration-fieldset" data-testid={`registration-section-${group.section}`}>
+                    <legend><span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>{sectionLabels[group.section]}</legend>
+                    <div className="registration-section-fields">{group.fields.map(renderField)}</div>
+                </fieldset>
+            )) : visible.map(renderField)}
 
             <div className="rounded-[6px] border p-4" style={{ borderColor: "var(--tnl-border)", background: "var(--tnl-surface)" }}>
+                {grouped ? <p className="registration-consent-heading">{locale === "id" ? "Persetujuan & pengiriman" : "Consent & submission"}</p> : null}
                 <label className="flex min-h-[44px] items-start gap-3 text-sm">
                     <input
                         type="checkbox"

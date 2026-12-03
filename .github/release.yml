@@ -1,0 +1,17 @@
+# Future generated notes use these categories; historical notes are evidence-based.
+changelog:
+  categories:
+    - title: Security and hardening
+      labels: ["area:security"]
+    - title: Features
+      labels: ["enhancement"]
+    - title: Fixes and accessibility
+      labels: ["bug", "accessibility"]
+    - title: Dependencies and tooling
+      labels: ["dependencies", "docker", "github_actions"]
+    - title: Documentation
+      labels: ["documentation"]
+    - title: Operations and releases
+      labels: ["area:operations", "type:release"]
+    - title: Other changes
+      labels: ["*"]

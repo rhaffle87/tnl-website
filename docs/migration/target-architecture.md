@@ -4,16 +4,23 @@
 
 The target deployment separates concerns across 4 dedicated LXC containers on Proxmox VE (`node2`), communicating securely over Tailscale MagicDNS and private IP ranges (`100.x.y.z`). No internal database, API port, or administrative daemon is exposed to the public internet.
 
+> **Deployment status (2 December 2026):** This topology is active in production.
+> For current verified service details use the [root README](../../README.md); for
+> CT 102 multipart upload buffering and its permissions rule see the
+> [registration upload incident note](../ops/registration-upload-incident-2026-12-02.md).
+
 ```mermaid
 flowchart TD
     subgraph Client ["Client Access"]
         Dev["Windows Dev Machine<br/>(100.104.240.20)<br/>VS Code / PowerShell"]
-        User["End Users / Campus Network<br/>(Tailscale or Public Proxy)"]
+        User["Public site users<br/>(HTTPS via Cloudflare)"]
+        Cloudflare["Cloudflare Edge / Tunnel"]
     end
 
     subgraph Proxmox ["Proxmox VE (node2) Infrastructure"]
         subgraph CT102 ["CT 102: labtnl-web (100.102.105.77)"]
-            NginxEdge["Nginx Reverse Proxy<br/>Port 80 / 443<br/>SSL / Security Headers"]
+            Cloudflared["cloudflared tunnel ingress"]
+            NginxEdge["Nginx Origin Reverse Proxy<br/>HTTP port 80<br/>Security Headers"]
         end
 
         subgraph CT103 ["CT 103: labtnl-app (100.65.129.8)"]
@@ -44,7 +51,9 @@ flowchart TD
     Dev -->|SSH / Data Sync| CT116
     Dev -->|SSH / Metrics Setup| CT117
 
-    User -->|HTTP/HTTPS| NginxEdge
+    User -->|HTTPS| Cloudflare
+    Cloudflare -->|Tunnel origin HTTP| Cloudflared
+    Cloudflared -->|localhost:80| NginxEdge
     NginxEdge -->|Proxy /| FrontendStatic
     NginxEdge -->|Proxy /api/| FastAPI
 
@@ -59,11 +68,12 @@ flowchart TD
     Grafana -->|Data Query| Prometheus
 ```
 
-The ports and routes below describe checked-in configuration and intended setup, not
-proof that an exporter or Alertmanager is installed on a guest. Use
-`scripts/monitoring/deploy-monitoring.ps1` after approval; it defaults to a no-op plan.
-The backend health probe is intended to reflect the Redis rate-limiter dependency as
-well as the database and application health.
+The core production routes are active as described above. The ops runbook records the
+CT 102 Nginx exporter and CT 117 Alertmanager/blackbox exporter installed and verified
+on 28 November 2026; recheck their live status before relying on monitoring. The
+monitoring deployment script still defaults to a plan and requires `-Execute` for
+changes. The backend health probe includes the Redis rate-limiter dependency as well
+as database and application health.
 
 ---
 
@@ -71,15 +81,15 @@ well as the database and application health.
 
 | Container | Hostname | Tailscale IP | Service & Process | Port(s) | Listening Interface |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **CT 102** | `labtnl-web` | `100.102.105.77` | Nginx (Edge Proxy) | 80, 443 | `0.0.0.0` / Tailscale |
-| **CT 102** | `labtnl-web` | `100.102.105.77` | Nginx Prometheus exporter (setup script) | 9113 | Tailscale; restrict to CT 117 |
+| **CT 102** | `labtnl-web` | `100.102.105.77` | cloudflared tunnel + Nginx origin proxy | Nginx 80 | Cloudflare Tunnel / Tailscale |
+| **CT 102** | `labtnl-web` | `100.102.105.77` | Nginx Prometheus exporter (installed; last verified 2026-11-28) | 9113 | Tailscale; restrict to CT 117 |
 | **CT 103** | `labtnl-app` | `100.65.129.8` | Nginx (Frontend SPA) | 3000 | `100.65.129.8`, `127.0.0.1` |
 | **CT 103** | `labtnl-app` | `100.65.129.8` | FastAPI (Uvicorn backend) | 8001 | `100.65.129.8`, `127.0.0.1` |
 | **CT 116** | `labtnl-db` | `100.111.32.102` | MongoDB Server 7.0 | 27017 | `100.111.32.102`, `127.0.0.1` |
 | **CT 117** | `labtnl-monitor` | `100.114.215.48` | Prometheus | 9090 | `100.114.215.48`, `127.0.0.1` |
 | **CT 117** | `labtnl-monitor` | `100.114.215.48` | Grafana | 3000 | `100.114.215.48`, `127.0.0.1` |
-| **CT 117** | `labtnl-monitor` | `100.114.215.48` | Alertmanager (setup script) | 9093 | `127.0.0.1` only |
-| **CT 117** | `labtnl-monitor` | `100.114.215.48` | Blackbox exporter (setup script) | 9115 | `127.0.0.1` only |
+| **CT 117** | `labtnl-monitor` | `100.114.215.48` | Alertmanager (installed; last verified 2026-11-28) | 9093 | `127.0.0.1` only |
+| **CT 117** | `labtnl-monitor` | `100.114.215.48` | Blackbox exporter (installed; last verified 2026-11-28) | 9115 | `127.0.0.1` only |
 
 ---
 

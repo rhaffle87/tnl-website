@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const themeTokens = {
     primary_color: "#5D3B1F", emerald_color: "#5D8A6B", obsidian_color: "#0C100E",
@@ -52,6 +52,38 @@ async function expectNoOverflow(page: Page) {
     expect(geometry.overflow, JSON.stringify(geometry)).toBe(0);
 }
 
+async function expectPadding(locator: Locator, expected: number, label: string) {
+    await expect.poll(() => locator.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return { top: Number.parseFloat(style.paddingTop), right: Number.parseFloat(style.paddingRight), bottom: Number.parseFloat(style.paddingBottom), left: Number.parseFloat(style.paddingLeft) };
+    }), { message: label }).toEqual({ top: expected, right: expected, bottom: expected, left: expected });
+}
+
+async function expectRootSpacing(locator: Locator, label: string) {
+    const gaps = await locator.evaluate((element) => {
+        const boxes = Array.from(element.children)
+            .map((child) => child.getBoundingClientRect())
+            .filter((box) => box.height > 0)
+            .sort((a, b) => a.top - b.top);
+        return boxes.slice(1).map((box, index) => box.top - boxes[index].bottom);
+    });
+    expect(Math.max(0, ...gaps), label).toBeLessThanOrEqual(16);
+}
+
+async function expectDashboardDensity(page: Page) {
+    const width = page.viewportSize()!.width;
+    const canvas = page.getByTestId("admin-content-canvas");
+    await expectPadding(canvas, width < 1024 ? 16 : 24, "admin main canvas padding");
+    const card = page.getByTestId("dashboard-recent-activity").locator("..");
+    await expectPadding(card, 16, "dashboard admin card padding");
+    await expectRootSpacing(page.getByTestId("admin-dashboard"), "dashboard root spacing");
+    if (width >= 640) {
+        const heights = await page.getByTestId("dashboard-metrics-grid").getByRole("link").evaluateAll((links) => links.map((link) => link.getBoundingClientRect().height));
+        expect(Math.max(...heights) - Math.min(...heights), "dashboard metric card alignment").toBeLessThanOrEqual(1);
+        expect(Math.max(...heights), "dashboard metric card density").toBeLessThanOrEqual(120);
+    }
+}
+
 for (const locale of ["en", "id"] as const) {
     test(`Dashboard has three compact actions and accessible menus (${locale})`, async ({ context, page, baseURL }, testInfo) => {
         const errors: string[] = [];
@@ -66,14 +98,24 @@ for (const locale of ["en", "id"] as const) {
         await expect(page.getByTestId("dashboard-card-posts")).toContainText("12 / 15");
         await expect(page.getByTestId("admin-view-site-link")).toHaveAttribute("target", "_blank");
         const originalViewport = page.viewportSize()!;
-        for (const width of [390, 1024]) {
+        await expectDashboardDensity(page);
+        for (const width of [390, 768, 1024]) {
             await page.setViewportSize({ width, height: 900 });
             await expectNoOverflow(page);
+            await expectDashboardDensity(page);
         }
+        await page.setViewportSize({ width: 1200, height: 900 });
+        await expectNoOverflow(page);
+        await expectDashboardDensity(page);
+        const titleBox = await page.getByTestId("dashboard-header").getByRole("heading", { name: "Dashboard", exact: true }).boundingBox();
+        const actionsBox = await page.getByTestId("dashboard-quick-actions").boundingBox();
+        expect(titleBox, "dashboard title").not.toBeNull();
+        expect(actionsBox, "dashboard actions").not.toBeNull();
+        expect(Math.abs(titleBox!.y - actionsBox!.y), "dashboard title/actions top alignment at 1200px").toBeLessThanOrEqual(12);
         await page.setViewportSize(originalViewport);
         await page.screenshot({ path: testInfo.outputPath("dashboard-compact.png") });
-        const toolbarAccessibility = await new AxeBuilder({ page }).include('[data-testid="dashboard-quick-actions"]').withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
-        expect(toolbarAccessibility.violations, JSON.stringify(toolbarAccessibility.violations, null, 2)).toEqual([]);
+        const headerAccessibility = await new AxeBuilder({ page }).include('[data-testid="dashboard-header"]').withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+        expect(headerAccessibility.violations, JSON.stringify(headerAccessibility.violations, null, 2)).toEqual([]);
         const create = page.getByTestId("dashboard-create");
         await create.focus();
         await page.keyboard.press("ArrowDown");
@@ -110,6 +152,19 @@ for (const locale of ["en", "id"] as const) {
         await expect(page.getByRole("menu")).toHaveCount(0);
         await expect(page.getByTestId("dashboard-collections")).toBeFocused();
         await expectNoOverflow(page);
+        await page.route("**/api/admin/content/posts**", (route) => route.fulfill({ json: { items: [], total: 0 } }));
+        const mobileNavigation = originalViewport.width < 1024;
+        if (mobileNavigation) await page.getByTestId("admin-mobile-menu-toggle").click();
+        const navigation = mobileNavigation ? page.getByTestId("admin-mobile-drawer") : page;
+        const news = navigation.getByTestId("admin-nav-news");
+        const inactiveIcon = await news.locator("svg").boundingBox();
+        await news.click();
+        if (mobileNavigation) await page.getByTestId("admin-mobile-menu-toggle").click();
+        await expect(news).toHaveAttribute("aria-current", "page");
+        const activeIcon = await news.locator("svg").boundingBox();
+        expect(Math.abs(activeIcon!.x - inactiveIcon!.x), "sidebar icon alignment when activating a route").toBeLessThanOrEqual(0.5);
+        if (mobileNavigation) await page.keyboard.press("Escape");
+        await expectNoOverflow(page);
         expect(errors).toEqual([]);
     });
 
@@ -128,6 +183,20 @@ for (const locale of ["en", "id"] as const) {
             return { width: rect.width, height: rect.height };
         }));
         expect(sizes.every((size) => size.width === sizes[0].width && size.height === sizes[0].height)).toBe(true);
+        const swatches = await group.locator('[data-testid$="-swatch"]').evaluateAll((elements) => elements.map((element) => {
+            const rect = element.getBoundingClientRect();
+            return { width: rect.width, height: rect.height };
+        }));
+        expect(sizes.map((size) => size.height), "theme color input heights").toEqual(swatches.map((swatch) => swatch.height));
+        expect(sizes.every((size) => size.height === 44), "theme color input minimum height").toBe(true);
+        expect(swatches.every((swatch) => swatch.height === 44), "theme color swatch height").toBe(true);
+        const themeCard = page.locator("[data-admin-card]").filter({ has: group });
+        const themePanel = themeCard.first();
+        const themePanelPadding = await themePanel.evaluate((element) => {
+            const style = getComputedStyle(element);
+            return [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft].map(Number.parseFloat);
+        });
+        expect(themePanelPadding.every((padding) => padding <= 16), "theme panel padding").toBe(true);
         for (const key of keys) await expect(page.getByTestId(`theme-color-${key}-value`)).toHaveClass(/rounded-full/);
         const code = page.getByTestId("theme-color-color_border-value");
         const swatch = page.getByTestId("theme-color-color_border-swatch");
@@ -165,6 +234,58 @@ for (const locale of ["en", "id"] as const) {
         expect(writes[1].path).toBe("/api/admin/theme/publish");
         expect(writes[1].tokens.color_border).toBe("rgba(18, 52, 86, 0.37)");
         expect(errors).toEqual([]);
+    });
+
+    test(`Inbox keeps long messages contained and reply controls reachable (${locale})`, async ({ context, page, baseURL }, testInfo) => {
+        await context.route(/^https?:\/\//, (route) => new URL(route.request().url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort());
+        await installFixture(page, locale);
+        const longUrl = `https://example.test/${"long-path-".repeat(24)}`;
+        const message = { id: "long-message", name: "Inbox fixture", email: "inbox@example.test", subject: `Layout review ${"unbrokensubject".repeat(8)}`, body: `Please review this reference:\n${longUrl}\nThank you.`, status: "new", created_at: "2026-12-01T12:00:00Z" };
+        await page.route("**/api/admin/messages", (route) => route.fulfill({ json: { items: [message], counts: { new: 1 } } }));
+        await page.goto("admin/inbox");
+        await expect(page.getByTestId("message-subject-long-message")).toHaveText(message.subject);
+        const originalViewport = page.viewportSize()!;
+        for (const width of [320, 768, 1200]) {
+            await page.setViewportSize({ width, height: 900 });
+            await expectNoOverflow(page);
+            await expect(page.getByTestId("inbox-page")).toContainText(longUrl);
+        }
+        await page.setViewportSize(originalViewport);
+        await page.screenshot({ path: testInfo.outputPath("inbox-polished.png") });
+        const reply = page.getByTestId("message-reply-long-message");
+        await reply.click();
+        await expect(page.getByTestId("message-reply-body-long-message")).toBeVisible();
+        await reply.click();
+        await expect(page.getByTestId("message-reply-body-long-message")).toHaveCount(0);
+        const accessibility = await new AxeBuilder({ page }).include('[data-testid="inbox-page"]').withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+        expect(accessibility.violations, JSON.stringify(accessibility.violations, null, 2)).toEqual([]);
+    });
+
+    test(`Page builder toolbar follows the compact canvas at tablet widths (${locale})`, async ({ context, page, baseURL }, testInfo) => {
+        await context.route(/^https?:\/\//, (route) => new URL(route.request().url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort());
+        await installFixture(page, locale);
+        const document = { id: "density-page", slug: "density-fixture", title: "A descriptive page builder fixture title", status: "draft", blocks: [], is_system: true };
+        await page.route("**/api/admin/pages**", (route) => route.fulfill({ json: new URL(route.request().url()).pathname.endsWith("/density-page") ? document : { items: [document], total: 1 } }));
+        await page.goto("admin/pages?selected=density-page");
+        const toolbar = page.getByTestId("page-builder-sticky-bar");
+        await expect(page.getByTestId("page-builder-title")).toHaveText(document.title);
+        const originalViewport = page.viewportSize()!;
+        for (const width of [320, 768, 1024, 1200]) {
+            await page.setViewportSize({ width, height: 700 });
+            await expectNoOverflow(page);
+            const barBox = await toolbar.boundingBox();
+            const mainBox = await page.getByTestId("admin-main-scroll").boundingBox();
+            expect(Math.abs(barBox!.x - mainBox!.x), "page builder toolbar left alignment").toBeLessThanOrEqual(1);
+            expect(Math.abs(barBox!.width - mainBox!.width), "page builder toolbar width").toBeLessThanOrEqual(1);
+            expect(barBox!.height, "page builder toolbar height").toBeLessThanOrEqual(240);
+        }
+        await page.setViewportSize(originalViewport);
+        await page.screenshot({ path: testInfo.outputPath("page-builder-compact.png") });
+        await page.getByTestId("page-more-actions").focus();
+        await page.keyboard.press("Enter");
+        await expect(page.getByTestId("page-preview-link")).toHaveAttribute("href", "/p/density-fixture?preview=density-page");
+        await page.keyboard.press("Escape");
+        await expect(page.getByTestId("page-more-actions")).toBeFocused();
     });
 
     test(`Registrations keeps exports, full-width KPIs and confirmed row actions (${locale})`, async ({ context, page, baseURL }, testInfo) => {

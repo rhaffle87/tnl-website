@@ -1,6 +1,36 @@
 /* Admin-only editorial styles. Imported by pages/admin/AdminUI.tsx so these
    rules stay out of the public CSS bundle. */
 
+@layer components {
+  /* Keep public-site CTA sizing out of the editing workspace. */
+  .tnl-admin-workspace .tnl-btn {
+    min-block-size: 2.75rem;
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .tnl-admin-workspace .tnl-btn-outline {
+    border-color: var(--tnl-border);
+    background-color: var(--card);
+  }
+
+  .tnl-admin-workspace .tnl-btn-outline:hover:not(:disabled):not([aria-disabled="true"]) {
+    border-color: var(--tnl-link);
+    background-color: var(--tnl-surface-2);
+  }
+
+  .tnl-admin-workspace :is(.tnl-field, .tnl-input) {
+    background-color: var(--card);
+  }
+
+  .tnl-admin-workspace :is(input, select):is(.tnl-field, .tnl-input) {
+    block-size: 2.75rem;
+    min-block-size: 2.75rem;
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+  }
+}
+
 /* 9. TNL Admin Custom Sidebar Scrollbar */
 .tnl-admin-sidebar-scroll {
   scrollbar-width: thin;
@@ -134,3 +164,50 @@
     transform: scale(0.99);
   }
 }
+
+/* Editorial workspace: compact controls, stable tables and actual viewport preview. */
+.cms-content-editor { min-inline-size: 0; container: cms-editor / inline-size; }
+.cms-editor-bar { padding-block: 1rem; }
+.cms-editor-bar h1 { font-size: 1.25rem; line-height: 1.4; letter-spacing: -.02em; }
+.cms-editor-state { border-inline-start: 2px solid var(--tnl-border); padding-inline-start: 1rem; padding-block: .25rem; }
+.cms-editor-state p + p { font-size: .8125rem; }
+.cms-editor-columns { gap: 1.5rem; }
+.cms-editor-columns > * { min-inline-size: 0; }
+.cms-content-table-region { max-inline-size: 100%; container: cms-list / inline-size; }
+.cms-content-table { border-collapse: separate; border-spacing: 0; }
+.cms-content-table th { padding-block: .875rem; font-size: .75rem; }
+.cms-content-table td { padding-block: .25rem; }
+.cms-content-table tbody tr:focus-within { background: var(--tnl-surface-2); }
+.cms-content-table :is(th,td):last-child { position: sticky; inset-inline-end: 0; background: var(--card); }
+.cms-preview-modal { inline-size: calc(100vw - 2rem); max-inline-size: 90rem !important; max-block-size: 92dvh; }
+.cms-preview-modal > :first-child { gap: 1rem; padding-inline-end: 3.5rem; }
+.cms-preview-modal > :first-child > :first-child { min-inline-size: 0; flex-wrap: wrap; }
+.cms-preview-modal > :first-child > :first-child > span { max-inline-size: 100%; overflow-wrap: anywhere; }
+.cms-preview-controls { flex-wrap: wrap; }
+.cms-preview-controls button { min-block-size: 44px; min-inline-size: 44px; }
+.cms-event-preview-body { min-block-size: 0; min-inline-size: 0; display: flex; flex: 1; flex-direction: column; overflow: hidden; background: var(--tnl-surface-2); }
+.cms-preview-notice { margin: 0; padding: .75rem 1.25rem; font-size: .8125rem; line-height: 1.6; color: var(--tnl-body); border-bottom: 1px solid var(--tnl-border); }
+.cms-preview-canvas { min-block-size: 0; min-inline-size: 0; max-inline-size: 100%; overflow: auto; padding: 1rem; flex: 1; }
+.cms-preview-canvas:focus-visible { outline: 2px solid var(--tnl-link); outline-offset: -3px; }
+.cms-portal-preview-frame { display: block; max-inline-size: none; block-size: min(65dvh,52rem); min-block-size: 22rem; margin-inline: auto; border: 1px solid var(--tnl-border); background: var(--gsm-bg-page); }
+@container cms-list (max-width: 42rem) {
+  .cms-content-table { min-inline-size: 30rem; }
+  .cms-content-table .cms-media-column { display: none; }
+  .cms-content-table .cms-row-edit { display: none; }
+  .cms-content-table td:last-child { min-inline-size: 3rem; }
+}
+@container cms-editor (max-width: 48rem) {
+  .cms-editor-columns { gap: 1rem; }
+  .cms-editor-bar { padding-block: .75rem; }
+  .cms-editor-bar h1 { font-size: 1.0625rem; }
+}
+@media (max-width: 47.99rem) {
+  .cms-preview-modal { inline-size: calc(100vw - 1rem); max-block-size: 95dvh; }
+  .cms-preview-modal > :first-child { padding: 1rem 3rem 1rem 1rem; }
+  .cms-preview-controls { gap: .5rem; }
+  .cms-preview-canvas { padding: .5rem; }
+  .cms-preview-notice { padding: .75rem 1rem; }
+  .cms-portal-preview-frame { block-size: 60dvh; }
+}
+/* A status is information, not an invitation to keep looking at a pulse. */
+.tnl-admin-live-badge-dot { animation: none; box-shadow: none; }

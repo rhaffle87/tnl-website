@@ -3,6 +3,7 @@ import os
 import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 from fastapi import APIRouter, FastAPI, Request
@@ -125,7 +126,19 @@ api_router.include_router(seo.router)
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
-    response = await call_next(request)
+    # SameSite=Lax is useful defense in depth, but sibling origins are still
+    # same-site. Check browser origins before parsing bodies or invoking routes.
+    unsafe = request.method not in {"GET", "HEAD", "OPTIONS"}
+    session_request = bool(request.cookies.get("tnl_session")) or request.url.path.startswith("/api/auth/")
+    if unsafe and session_request and not _trusted_browser_origin(request):
+        response = JSONResponse(status_code=403, content={"detail": "Untrusted request origin."})
+    else:
+        response = await call_next(request)
+    if request.url.path.startswith(("/api/admin/", "/api/auth/")):
+        # This boundary must also hold on direct ASGI/container access, without
+        # depending on the production edge's no-store policy.
+        response.headers["Cache-Control"] = "private, no-store, max-age=0"
+        response.headers["X-Robots-Tag"] = "noindex, nofollow"
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -146,6 +159,28 @@ def _cors_origins() -> list[str]:
         logging.getLogger(__name__).warning("CORS_ORIGINS contains '*'; ignoring it (credentials are enabled).")
         origins = [o for o in origins if o != "*"]
     return origins
+
+
+def _origin(value: str) -> tuple[str, str, int] | None:
+    try:
+        parts = urlsplit(value)
+        if (parts.scheme not in {"http", "https"} or not parts.hostname or parts.username
+                or parts.password or parts.path not in {"", "/"} or parts.query or parts.fragment):
+            return None
+        return parts.scheme, parts.hostname.lower(), parts.port or (443 if parts.scheme == "https" else 80)
+    except ValueError:
+        return None
+
+
+def _trusted_browser_origin(request: Request) -> bool:
+    supplied = request.headers.get("origin")
+    if supplied is None:
+        # Non-browser API clients may omit Origin and Fetch Metadata. An explicit
+        # browser cross-site signal must never silently fall through that path.
+        return request.headers.get("sec-fetch-site", "").lower() != "cross-site"
+    source = _origin(supplied)
+    trusted = {_origin(str(request.base_url)), *(_origin(value) for value in _cors_origins())}
+    return source is not None and source in trusted
 
 
 app.add_middleware(

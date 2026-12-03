@@ -118,9 +118,9 @@ export function ApiKeysPage() {
                             <tr className="text-left" style={{ color: "var(--tnl-tan-text)" }}>
                                 <th className="pb-2 pr-4 font-semibold">{t("adminApiKeysColName")}</th>
                                 <th className="pb-2 pr-4 font-semibold">{t("adminApiKeysColAllows")}</th>
-                                <th className="pb-2 pr-4 font-semibold">{t("adminApiKeysColCalls")}</th>
+                                <th className="pb-2 pr-4 text-right font-semibold tabular-nums">{t("adminApiKeysColCalls")}</th>
                                 <th className="pb-2 pr-4 font-semibold">{t("adminStatus")}</th>
-                                <th className="pb-2 font-semibold">{t("adminApiKeysColActions")}</th>
+                                <th className="pb-2 text-right font-semibold">{t("adminApiKeysColActions")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -131,7 +131,7 @@ export function ApiKeysPage() {
                                         <span className="block text-xs font-mono" style={{ color: "var(--tnl-tan-text)" }}>{key.prefix}…</span>
                                     </td>
                                     <td className="py-3 pr-4">{key.scopes.join(", ")}</td>
-                                    <td className="py-3 pr-4">{key.calls}</td>
+                                    <td className="py-3 pr-4 text-right tabular-nums">{key.calls}</td>
                                     <td className="py-3 pr-4">
                                         <AdminStatusBadge
                                             variant={key.active ? "published" : "neutral"}
@@ -140,10 +140,11 @@ export function ApiKeysPage() {
                                             {t(key.active ? "adminApiKeysStatusActive" : "adminApiKeysStatusRevoked")}
                                         </AdminStatusBadge>
                                     </td>
-                                    <td className="py-3">
+                                    <td className="py-3 text-right">
                                         <AdminActionMenu
                                             label={t("adminRowActions").replace("{name}", key.name)}
                                             testId={`api-key-actions-${key.id}`}
+                                            iconOnly
                                             items={[key.active ? {
                                                 id: `api-key-revoke-${key.id}`,
                                                 label: t("adminApiKeysRevoke"),

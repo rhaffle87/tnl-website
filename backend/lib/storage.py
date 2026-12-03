@@ -103,19 +103,18 @@ def put_object(data: bytes, key: str, content_type: str = "application/octet-str
 
 def delete_object(key: str) -> None:
     if BACKEND == "s3":
-        try:
-            import boto3
-            session = boto3.session.Session()
-            client = session.client(
-                "s3",
-                endpoint_url=os.environ.get("S3_ENDPOINT") or None,
-                aws_access_key_id=os.environ.get("S3_ACCESS_KEY"),
-                aws_secret_access_key=os.environ.get("S3_SECRET_KEY"),
-                region_name=os.environ.get("S3_REGION", "us-east-1"),
-            )
-            client.delete_object(Bucket=os.environ["S3_BUCKET"], Key=key)
-        except Exception:  # noqa: BLE001
-            pass
+        import boto3
+        session = boto3.session.Session()
+        client = session.client(
+            "s3",
+            endpoint_url=os.environ.get("S3_ENDPOINT") or None,
+            aws_access_key_id=os.environ.get("S3_ACCESS_KEY"),
+            aws_secret_access_key=os.environ.get("S3_SECRET_KEY"),
+            region_name=os.environ.get("S3_REGION", "us-east-1"),
+        )
+        # A failed remote deletion must retain the CMS reference for retry;
+        # callers must not delete metadata and report success after an error.
+        client.delete_object(Bucket=os.environ["S3_BUCKET"], Key=key)
         return
     path = os.path.join(MEDIA_DIR, key)
     if os.path.isfile(path):

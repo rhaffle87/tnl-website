@@ -17,7 +17,7 @@ from lib.db import db
 from lib.advisor import triage_message
 from lib.mailer import send_email, public_delivery, retry_email
 from lib.registration_workflow import event_ledger, sync_ledger, change_registration, queue_registration_notifications
-from lib.privacy import (private_upload_key as _private_upload_key, delete_private_upload as delete_object,
+from lib.privacy import (delete_private_upload as delete_object,
                          request_erasure, run_retention_sweep, erase_notifications)
 from lib.serialize import jsonable
 from models.core import BulkEmailIn, CheckinIn, IssueCertificatesIn, MessagePatch, RegistrationPatch

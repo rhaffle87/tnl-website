@@ -476,12 +476,12 @@ async def serve_media(path: str, request: Request):
     """Serve locally stored media. Path traversal is strictly rejected before touching disk."""
     if ".." in path or path.startswith("/") or "\\" in path:
         raise HTTPException(status_code=400, detail="Invalid path.")
-    full = os.path.abspath(local_path(path))
-    media_root = os.path.abspath(MEDIA_DIR)
+    full = os.path.realpath(local_path(path))
+    media_root = os.path.realpath(MEDIA_DIR)
     try:
         if os.path.commonpath([media_root, full]) != media_root:
             raise HTTPException(status_code=403, detail="Access denied.")
-    except (ValueError, Exception):
+    except ValueError:
         raise HTTPException(status_code=400, detail="Invalid path.")
     if not os.path.isfile(full):
         raise HTTPException(status_code=404, detail="File not found.")

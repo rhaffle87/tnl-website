@@ -1,6 +1,11 @@
 /** Bilingual admin builders copy, merged by admin-i18n.ts. */
 export const ADMIN_BUILDERS_STRINGS = {
     en: {
+        adminBuilderPortalSection: "Portal form section",
+        adminBuilderSectionAuto: "Automatic grouping",
+        adminBuilderSectionDetails: "Participant details",
+        adminBuilderSectionResponses: "Responses / proposal",
+        adminBuilderSectionDocuments: "Supporting documents",
         adminBuilderFormatting: "Formatting",
         adminBuilderParagraph: "Paragraph",
         adminBuilderHeading3: "Heading 3",
@@ -177,6 +182,11 @@ export const ADMIN_BUILDERS_STRINGS = {
         adminBuilderShiftsHeading: "Shift Schedules (B-301)",
     },
     id: {
+        adminBuilderPortalSection: "Bagian formulir portal",
+        adminBuilderSectionAuto: "Pengelompokan otomatis",
+        adminBuilderSectionDetails: "Data peserta",
+        adminBuilderSectionResponses: "Jawaban / proposal",
+        adminBuilderSectionDocuments: "Dokumen pendukung",
         adminBuilderFormatting: "Pemformatan",
         adminBuilderParagraph: "Paragraf",
         adminBuilderHeading3: "Judul 3",

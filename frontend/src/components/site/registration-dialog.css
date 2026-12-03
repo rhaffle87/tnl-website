@@ -1,0 +1,77 @@
+.registration-dialog {
+    position: fixed;
+    inset: 0;
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    padding: clamp(.75rem, 3vw, 2rem);
+    border: 0;
+    background: transparent;
+    color: var(--foreground);
+    overflow: hidden;
+    overscroll-behavior: contain;
+}
+.registration-dialog[open] { display: grid; place-items: center; }
+.registration-dialog::backdrop {
+    background: color-mix(in srgb, var(--gsm-obsidian) 60%, transparent);
+    backdrop-filter: blur(6px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+}
+.registration-dialog-panel {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 42rem);
+    max-height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    box-shadow: 0 24px 80px #0003;
+}
+.registration-dialog-header {
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem 1.75rem;
+    overflow-wrap: anywhere;
+}
+/* This is the only scroll owner. min-height: 0 allows it to shrink inside
+   the bounded flex panel; Lenis must leave its wheel/touch events native. */
+.registration-dialog-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    scroll-padding-block: 1.5rem;
+}
+.registration-dialog-intro {
+    padding: 1.5rem 1.75rem 0;
+    color: var(--tnl-body);
+    font-size: .875rem;
+    line-height: 1.6;
+}
+.registration-dialog .registration-fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.registration-dialog .registration-fieldset + .registration-fieldset { margin-top: 2rem; }
+.registration-dialog .registration-fieldset legend {
+    width: 100%;
+    margin-bottom: 1.25rem;
+    padding-bottom: .75rem;
+    border-bottom: 1px solid var(--tnl-border);
+    font-size: 1rem;
+    font-weight: 600;
+}
+.registration-dialog .registration-fieldset legend > span { margin-right: .75rem; color: var(--tnl-tan-text); font-size: .75rem; }
+.registration-dialog .registration-section-fields { display: grid; gap: 1.25rem; }
+.registration-dialog .registration-question { min-width: 0; overflow-wrap: anywhere; }
+.registration-dialog .registration-question label { line-height: 1.6; }
+.registration-dialog .tnl-field { min-width: 0; width: 100%; font-size: 1rem; }
+.registration-dialog textarea.tnl-field { min-height: 7rem; resize: vertical; }
+.registration-dialog .registration-consent-heading { margin-bottom: .75rem; font-weight: 600; }
+@media (max-width: 480px) {
+    .registration-dialog-header { padding: 1rem; }
+    .registration-dialog-intro { padding: 1.25rem 1rem 0; }
+    .registration-dialog [data-testid="registration-form"] { padding: 1.25rem 1rem; }
+}

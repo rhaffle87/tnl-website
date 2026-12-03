@@ -2,6 +2,7 @@
 
 import sys
 from datetime import date, datetime, timedelta, timezone
+from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
@@ -352,3 +353,117 @@ async def test_registration_quota_cutoff_and_wa_protection(async_client, mock_db
     assert await mock_db.registrations.count_documents({"event_id": ev["id"], "status": "accepted"}) == 2
     assert DUMMY_WA_GROUP not in p3.text
     assert "whatsapp_group_url" not in p3.json()
+
+
+@pytest.mark.parametrize("instant,today,event_status,state,http_status", [
+    ("2026-12-01T16:59:00+00:00", "2026-12-01", "upcoming", "not_yet_open", 400),
+    ("2026-12-01T17:00:00+00:00", "2026-12-02", "ongoing", "open", 200),
+    ("2026-12-01T23:59:00+00:00", "2026-12-02", "ongoing", "open", 200),
+    ("2026-12-05T16:59:00+00:00", "2026-12-05", "ongoing", "open", 200),
+    ("2026-12-05T17:00:00+00:00", "2026-12-06", "past", "open", 200),
+    ("2026-12-06T16:59:00+00:00", "2026-12-06", "past", "open", 200),
+    ("2026-12-06T17:00:00+00:00", "2026-12-07", "past", "closed_deadline", 409),
+    ("2026-12-06T17:01:00+00:00", "2026-12-07", "past", "closed_deadline", 409),
+])
+@pytest.mark.asyncio
+async def test_wib_window_matches_public_state_and_submission(
+        async_client, mock_db, monkeypatch, instant, today, event_status, state, http_status):
+    from lib import dates
+
+    frozen = datetime.fromisoformat(instant)
+    clock = Mock(wraps=datetime)
+    clock.now.side_effect = lambda zone: frozen.astimezone(zone)
+    monkeypatch.setattr(dates, "datetime", clock)
+    monkeypatch.delenv("APP_TZ", raising=False)
+    ev = _event("wib-window-" + uuid4().hex[:6], [NAME_FIELD])
+    ev.update(start_date="2026-12-02", end_date="2026-12-05", reg_open_date="2026-12-02",
+              registration_deadline="2026-12-06", registration_open=True, capacity=1)
+    await mock_db.events.insert_one(ev)
+    try:
+        assert dates.today_iso() == today
+        detail = await async_client.get(f"/public/events/{ev['slug']}")
+        assert detail.status_code == 200
+        body = detail.json()
+        assert body["server_today"] == today
+        assert body["event_status"] == event_status
+        assert body["registration_state"] == state
+        assert body["waitlist_open"] is (state == "open")
+        listing = await async_client.get("/public/events")
+        listed = next(item for item in listing.json() if item["id"] == ev["id"])
+        assert listed["registration_state"] == state
+        settings = await async_client.get("/public/settings")
+        assert settings.json()["server_today"] == today
+
+        response = await async_client.post(f"/registrations/{ev['id']}",
+                                          data={"consent": "1", "f_full-name": "WIB boundary test"})
+        assert response.status_code == http_status, response.text
+        assert await mock_db.registrations.count_documents({"event_id": ev["id"]}) == int(http_status == 200)
+    finally:
+        await mock_db.events.delete_one({"id": ev["id"]})
+        await mock_db.registrations.delete_many({"event_id": ev["id"]})
+        await mock_db.workflow_events.delete_one({"_id": ev["id"]})
+
+
+@pytest.mark.parametrize("app_tz,explicit,expected", [
+    (None, None, "2026-12-02"),
+    ("", None, "2026-12-02"),
+    ("UTC", None, "2026-12-01"),
+    ("UTC", "Asia/Jakarta", "2026-12-02"),
+])
+def test_business_today_default_and_explicit_timezone(monkeypatch, app_tz, explicit, expected):
+    from lib import dates
+
+    instant = datetime.fromisoformat("2026-12-01T23:59:00+00:00")
+    clock = Mock(wraps=datetime)
+    clock.now.side_effect = lambda zone: instant.astimezone(zone)
+    monkeypatch.setattr(dates, "datetime", clock)
+    if app_tz is None:
+        monkeypatch.delenv("APP_TZ", raising=False)
+    else:
+        monkeypatch.setenv("APP_TZ", app_tz)
+    assert dates.today_iso(explicit) == expected
+
+
+@pytest.mark.parametrize("overrides,count,state,reason", [
+    ({"registration_open": False}, 1, "closed_manual", "closed"),
+    ({"registration_deadline": "2026-12-01"}, 1, "closed_deadline", "deadline"),
+    ({"reg_open_date": "2026-12-03"}, 1, "not_yet_open", "upcoming"),
+    ({}, 1, "full", "full"),
+    ({"start_date": "2026-11-30", "end_date": "2026-12-01", "registration_deadline": None}, 0, "closed_event", "past"),
+])
+def test_registration_reason_precedence_and_event_end_fallback(overrides, count, state, reason):
+    from routers.public import _compute_event_availability
+
+    ev = {"start_date": "2026-12-02", "end_date": "2026-12-05", "reg_open_date": "2026-12-02",
+          "registration_deadline": "2026-12-06", "registration_open": True, "capacity": 1, **overrides}
+    availability = _compute_event_availability(ev, count, "2026-12-02")
+    assert availability["registration_state"] == state
+    assert availability["closed_reason"] == reason
+    assert availability["waitlist_open"] is (state == "full")
+
+
+@pytest.mark.asyncio
+async def test_dashboard_counts_the_same_business_registration_window(
+        async_client, mock_db, admin_cookies, monkeypatch):
+    from lib import dates
+
+    instant = datetime.fromisoformat("2026-12-01T23:59:00+00:00")
+    clock = Mock(wraps=datetime)
+    clock.now.side_effect = lambda zone: instant.astimezone(zone)
+    monkeypatch.setattr(dates, "datetime", clock)
+    monkeypatch.delenv("APP_TZ", raising=False)
+    before = await async_client.get("/admin/dashboard", cookies=admin_cookies)
+    assert before.status_code == 200
+    baseline = before.json()["open_events"]
+    ev = _event("dashboard-wib-" + uuid4().hex[:6], [NAME_FIELD])
+    ev.update(start_date="2026-12-02", end_date="2026-12-05", reg_open_date="2026-12-02",
+              registration_deadline="2026-12-06", registration_open=True)
+    await mock_db.events.insert_one(ev)
+    try:
+        opened = await async_client.get("/admin/dashboard", cookies=admin_cookies)
+        assert opened.json()["open_events"] == baseline + 1
+        await mock_db.events.update_one({"id": ev["id"]}, {"$set": {"registration_open": False}})
+        closed = await async_client.get("/admin/dashboard", cookies=admin_cookies)
+        assert closed.json()["open_events"] == baseline
+    finally:
+        await mock_db.events.delete_one({"id": ev["id"]})

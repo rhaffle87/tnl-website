@@ -1,0 +1,109 @@
+import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+const event = {
+    id: "design", slug: "design", title: "TNL PKM Project 2027: Research, Ideas and Collaboration",
+    title_id: "TNL PKM Project 2027: Riset, Ide dan Kolaborasi", type: "recruitment", status: "published", live_status: "published",
+    description: "A place for thoughtful research and practical collaboration.", description_id: "Ruang untuk riset dan kolaborasi yang berarti.",
+    hero_image: "/assets/events/portal-network.svg", start_date: "2026-12-02", end_date: "2026-12-05", registration_deadline: "2026-12-06",
+    location: "B-301 / ITS", capacity: 40, price: 0, registration_open: true, registration_state: "open", event_status: "ongoing",
+    modules: [{ title: "Meet the research team", title_id: "Kenali tim riset", detail: "Discover the programme and discuss your ideas." }],
+    contacts: [{ name: "Programme team", email: "team@example.test" }], form_fields: [{ label: "Full name", type: "text", required: true, options: [] }],
+    gallery_images: [], documentation: [], poster_urls: [], whatsapp_group_url: "PRIVATE_INVITE_NEVER_RENDER",
+};
+
+for (const locale of ["en", "id"] as const) {
+    test(`portal hero fills tall screens and grows with enlarged text (${locale})`, async ({ context, page, baseURL }, info) => {
+        await context.route(/^https?:\/\//, route => new URL(route.request().url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort());
+        await page.addInitScript(value => localStorage.setItem("tnl-locale", value), locale);
+        await page.route("**/api/public/events/design", route => route.fulfill({ json: event }));
+        await page.setViewportSize({ width: page.viewportSize()!.width, height: 1400 });
+        await page.goto("activity/events/design");
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(locale === "id" ? event.title_id : event.title);
+        await page.evaluate(() => document.fonts.ready);
+        const masthead = page.locator(".portal-masthead");
+        const facts = page.getByRole("definition").locator("..").first();
+        await expect.poll(async () => masthead.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(1400);
+        const gap = await page.locator(".portal-hero-facts").evaluate(node => node.closest(".portal-masthead")!.getBoundingClientRect().bottom - node.getBoundingClientRect().bottom);
+        expect(gap, "Event facts should finish the masthead without an empty lower panel").toBeLessThanOrEqual(2);
+        expect(gap).toBeGreaterThanOrEqual(0);
+        await expect(facts).toBeVisible();
+        await page.screenshot({ path: info.outputPath("portal-tall-hero.png"), fullPage: true });
+        await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+        if (info.project.name.startsWith("desktop")) {
+            const lastLink = page.locator(".signal-main-nav a").last();
+            await lastLink.focus();
+            await expect(lastLink).toBeFocused();
+            const link = await lastLink.boundingBox();
+            expect(link!.x).toBeGreaterThanOrEqual(0);
+            expect(link!.x + link!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+        }
+        const title = await page.getByRole("heading", { level: 1 }).boundingBox();
+        const frame = await masthead.boundingBox();
+        const details = await page.locator(".portal-hero-facts").boundingBox();
+        expect(title!.y + title!.height).toBeLessThanOrEqual(details!.y);
+        expect(details!.y + details!.height).toBeLessThanOrEqual(frame!.y + frame!.height);
+    });
+
+    test(`public editorial layout across form factors (${locale})`, async ({ context, page, baseURL }, info) => {
+        await context.route(/^https?:\/\//, route => new URL(route.request().url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort());
+        await page.addInitScript(value => localStorage.setItem("tnl-locale", value), locale);
+        await page.route("**/api/public/events/design", route => route.fulfill({ json: event }));
+        await page.goto("activity/events/design");
+        await expect(page.getByTestId("event-portal")).toBeVisible();
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(locale === "id" ? event.title_id : event.title);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+        const columns = await page.locator(".portal-registration .portal-section-grid").evaluate(node => getComputedStyle(node).gridTemplateColumns.split(" ").length);
+        expect(columns).toBe(info.project.name.startsWith("desktop") ? 2 : 1);
+        const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+        expect(axe.violations, JSON.stringify(axe.violations)).toEqual([]);
+        await page.screenshot({ path: info.outputPath("event-portal.png"), fullPage: true });
+        await page.goto("");
+        await expect(page.getByTestId("home-page")).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        expect(await page.locator(".signal-hero").evaluate(node => node.getAnimations({ subtree: true }).every(animation => animation.effect?.getTiming().iterations !== Infinity))).toBe(true);
+        await page.screenshot({ path: info.outputPath("home.png"), fullPage: true });
+    });
+
+    test(`CMS portal preview uses real viewports without submissions (${locale})`, async ({ context, page, baseURL }, info) => {
+        await context.route(/^https?:\/\//, route => new URL(route.request().url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort());
+        await page.addInitScript(value => localStorage.setItem("tnl-locale", value), locale);
+        await page.route("**/api/auth/me", route => route.fulfill({ json: { id: "designer", role: "editor", divisions: [], active: true } }));
+        await page.route("**/api/admin/content/events**", route => route.fulfill({ json: new URL(route.request().url()).pathname.endsWith("/design") ? event : { items: [event], total: 1 } }));
+        let registrations = 0;
+        page.on("request", request => { if (request.method() === "POST" && request.url().includes("/registrations/")) registrations++; });
+        await page.goto("admin/content/events/design");
+        await expect(page.getByTestId("content-field-title")).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+        await page.getByTestId("content-preview-button").click();
+        const frame = page.frameLocator('[data-testid="event-portal-preview-frame"]');
+        await page.getByTestId(`content-preview-lang-${locale}`).click();
+        await expect(frame.getByRole("heading", { level: 1 })).toHaveText(locale === "id" ? event.title_id : event.title);
+        for (const [device, width] of [["mobile", 320], ["tablet", 768], ["desktop", 1280]] as const) {
+            await page.getByTestId(`content-preview-device-${device}`).click();
+            await expect(page.getByTestId("event-portal-preview-frame")).toHaveCSS("width", `${width}px`);
+            await expect.poll(() => page.getByTestId("event-portal-preview-frame").evaluate((node: HTMLIFrameElement) => node.contentWindow!.innerWidth)).toBe(width - 2);
+            const actual = await page.getByTestId("event-portal-preview-frame").evaluate((node: HTMLIFrameElement) => node.contentWindow!.innerWidth);
+            expect(actual).toBeGreaterThanOrEqual(width - 2);
+            expect(actual).toBeLessThanOrEqual(width);
+            expect(await frame.locator("html").evaluate(node => node.scrollWidth <= node.ownerDocument.defaultView!.innerWidth + 1)).toBe(true);
+        }
+        await expect(frame.getByLabel(/Full name/)).toBeDisabled();
+        await frame.getByTestId("registration-form").evaluate(form => form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+        expect(registrations).toBe(0);
+        expect(await frame.locator("body").innerHTML()).not.toContain("PRIVATE_INVITE_NEVER_RENDER");
+        const initialDevice = info.project.name.startsWith("mobile") ? "mobile" : info.project.name.startsWith("tablet") ? "tablet" : "desktop";
+        await page.getByTestId(`content-preview-device-${initialDevice}`).click();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+        await page.screenshot({ path: info.outputPath("cms-portal-preview.png"), fullPage: true });
+        await frame.getByTestId("event-detail-back").focus();
+        await page.keyboard.press("Escape");
+        await expect(page.getByTestId("content-preview-button")).toBeFocused();
+        await page.goto("admin/content/events");
+        await expect(page.getByTestId("content-row-design")).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+        await page.screenshot({ path: info.outputPath("cms-events-list.png"), fullPage: true });
+    });
+}

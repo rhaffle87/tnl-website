@@ -249,3 +249,108 @@ Batas audit: suite mutasi CMS memakai fixture, bukan mutasi data produksi. Kebij
 - Snapshot rollback tersedia pada CT 103 `/opt/tnl/.deploy-rollback/20261201-122602` dan CT 102 `/etc/nginx/.deploy-rollback/20261201-122602`. Skrip juga memverifikasi checksum environment tetap identik dengan snapshot pra-deploy.
 
 Hasil produksi ini melengkapi, bukan menggantikan, 859 tes unit dan 70 skenario browser fixture pada kandidat rilis. Audit tidak diklaim sebagai sertifikasi aksesibilitas atau pengujian semua alur tulis terhadap database produksi.
+
+## Perapian Density CMS (2026-12-01)
+
+Perbaikan lanjutan mengurangi padding dan kontrol kontekstual yang memakan ruang. Canvas memakai 16 px di mobile/tablet dan 24 px mulai breakpoint desktop 1024 px; kartu dan jarak antarseksi utama memakai 16 px. Ukuran tombol/input workspace dipisahkan dari CTA situs publik melalui CSS khusus admin. Target interaksi 44 px tetap dipertahankan.
+
+Menu per baris/kartu memakai ikon overflow dengan nama aksesibel kontekstual lengkap pada daftar konten, Collections, Users, API Keys, Media Library, Lab photos, dan repeater. Menu header tetap berlabel. Tabel konten mempunyai region scroll horizontal yang dapat difokuskan dengan keyboard, sehingga aksi tidak bertumpuk pada layar kecil. Header menggunakan flex-wrap berdasarkan ruang yang tersedia. Offset sticky editor dan Page Builder mengikuti padding canvas baru pada semua breakpoint.
+
+Pengujian browser menemukan dua detail yang kemudian diperbaiki: border wrapper mengurangi area picker warna menjadi 42 px, dan judul panjang membuat toolbar editor mencapai 491 px pada viewport 320 px. Border dipindahkan ke swatch visual sehingga picker serta swatch berukuran 44 px. Judul toolbar dibatasi dua baris, dengan nilai lengkap tetap tersedia di field editor; tombol kembali pada mobile memakai ikon dan nama aksesibel lengkap.
+
+Pengukuran kandidat lokal dengan API fixture:
+
+| Elemen | Sebelum | Sesudah |
+| --- | --- | --- |
+| Padding canvas desktop | 32 px | 24 px |
+| Padding kartu | 24 px | 16 px |
+| Baris konten tanpa metadata | 68,5 px | 52,5 px |
+| Lebar overflow baris konten | 291 px | 44 px |
+| Tinggi header Dashboard pada viewport 1200 px | sekitar 117 px | 57,19 px |
+| Toolbar editor dengan judul panjang pada viewport 320 px | 491 px | 215 px |
+
+Diagnostic kandidat juga mengukur toolbar editor 159 px pada viewport 768 px. Overflow dokumen dan main canvas terukur 0 px pada ketujuh pengukuran Dashboard, tema, daftar konten, dan editor. Hasil geometri tersimpan di `E:\Temp\kilo\tnl-cms-density-compact-diagnostic.json`; screenshot memakai prefix `cms-density-compact-` pada direktori yang sama.
+
+Verifikasi browser pada artifact density final:
+
+- Satu eksekusi lengkap lulus **78 skenario**, dengan dua skenario navigasi mobile dilewati pada profil desktop, tanpa failure maupun flaky. Run ini mencakup delapan skenario Page Builder baru serta bounds density, keyboard, axe, dan perilaku existing pada keempat profil desktop/mobile terang/gelap dan EN/ID. Konfigurasi sementara memakai port 5204, output `frontend/test-results/cms-density`, dan laporan `E:\Temp\kilo\tnl-cms-density-results.json`.
+- RED proof awal terhadap artifact lama gagal pada padding canvas 32 px versus batas 24 px. Pada kandidat awal, assertion juga menemukan picker 42 px dan baris mobile 104,5 px akibat aksi bertumpuk. Setelah perbaikan, assertion yang sama lulus; batas ukuran maupun pemeriksaan perilaku tidak dihapus.
+- Bounds baru memeriksa canvas 16/24 px sesuai breakpoint 1024 px, kartu 16 px, baris tanpa metadata maksimal 60 px, overflow maksimal 48 px, dan picker/swatch tepat 44 px. Toolbar diuji pada lebar 320, 768, 1024, dan 1200 px; judul panjang diuji pada 320, 768, dan 1200 px.
+- Sembilan screenshot kandidat akhir diperiksa langsung, mencakup panel warna, Page Builder, error editor, daftar konten mobile, Dashboard gelap, serta judul editor panjang pada 320/768 px. Ini bukan review visual setiap halaman CMS.
+- Build produksi termasuk TypeScript serta lint lulus. Peringatan Vite mengenai native config loader dan inlineDynamicImports yang sudah ada tetap terlihat; tidak diatasi melalui perubahan konfigurasi di luar scope.
+- Satu suite frontend penuh pada source final lulus **860/860 tes**, tanpa failure atau pending/skip, melalui `npm.cmd test -- --maxWorkers=1 --reporter=dot --reporter=json --outputFile=test-results/cms-density-vitest.json`. Angka ini berasal dari satu laporan lengkap, bukan penjumlahan focused runs. Lima belas timeout pada run kelompok terdahulu tidak muncul kembali pada run penuh ini; tidak ada timeout dinaikkan atau assertion dihapus.
+- Review integrasi akhir secara read-only tidak menemukan regresi material pada diff produksi. Pemeriksaan akhir `git diff --check` juga lulus; Git hanya memberi pemberitahuan normalisasi CRLF.
+
+Pengujian mutasi tetap memakai API fixture. Saat verifikasi density selesai, patch belum di-commit atau di-deploy; bukti produksi pada bagian sebelumnya adalah rilis `f864a29`. Bukti rilis lanjutan dicatat terpisah di bawah.
+
+## Polish Menyeluruh CMS (2026-12-01)
+
+Polish lanjutan mempertahankan ukuran dan perilaku density di atas, kemudian merapikan hierarki teks, garis pembatas, serta alignment. Heading halaman memakai ukuran 24 px dan semibold; heading seksi, helper text, angka metrik, dan timestamp memakai treatment yang konsisten. Background field dan secondary controls mengikuti token kartu, dengan border lebih tenang melalui selector yang terbatas pada workspace admin.
+
+Sidebar mereservasi border kiri pada item aktif maupun tidak aktif agar ikon tidak bergeser saat navigasi. Shell memakai tinggi viewport dinamis, judul topbar dapat truncate, dan shadow tambahan pada topbar dihapus. Kartu metrik Dashboard sejajar, angka menggunakan tabular numerals, serta activity/system rows dapat membungkus pada ruang sempit. Tabel konten mempertahankan scroll keyboard dan aksi tanpa wrap, dengan heading serta kolom aksi dirapikan.
+
+Inbox membungkus subject dan URL panjang tanpa overflow, dengan status badge dan body text konsisten. Kolom jumlah Calls pada API Keys rata kanan; status Registrations desktop mengikuti treatment pill mobile. Form password mengelompokkan label dengan input masing-masing dan mempertahankan jarak 4 px. Payload, handler, role gates, pending guards, konfirmasi, ekspor, serta alur draft/publish tidak diubah.
+
+Bukti pemeriksaan sebelum gate rilis:
+
+- Focused suite shell, Dashboard, dan komponen CMS lulus **43/43** pada `frontend/test-results/cms-polish-vitest.json`.
+- Diagnostic geometri kandidat pada tujuh pengukuran mempertahankan overflow luar/main 0 px, canvas 16/24 px, kartu 16 px, kontrol 44 px, baris konten 52,5 px, dan toolbar editor 215 px pada lebar 320 px. Posisi ikon sidebar dan keseragaman tinggi kartu juga diperiksa.
+- Diagnostic API Keys dan Account lulus **8/8 pemeriksaan** pada lebar 1440/390 px dan tema terang/gelap, termasuk alignment angka, nilai Calls yang utuh, serta jarak label-input 4 px. Fixture menolak request selain GET; tidak ada perubahan backend produksi.
+- Delapan screenshot core/operasional diperiksa langsung. Cakupan ini bukan review visual setiap halaman CMS.
+- Review source akhir tidak menemukan regresi aplikasi material. Review menemukan scope dan urutan selector navigasi mobile pada tes baru yang perlu diperbaiki: tes menargetkan drawer yang sedang digunakan dan membukanya kembali sebelum memeriksa link aktif. Assertion alignment dan aksesibilitas tetap dipertahankan.
+
+Gate rilis polish:
+
+- Satu suite frontend penuh pada source kandidat lulus **860/860**, tanpa failure atau pending, melalui `npm.cmd test -- --maxWorkers=1 --reporter=dot --reporter=json --outputFile=test-results/cms-polish-release-vitest.json`. Tiga kegagalan pada focused run sebelumnya tidak muncul pada run penuh ini; timeout dan assertion unit tidak diubah.
+- Run browser polish awal mencatat **82 passed, 4 failed, 2 skipped**. Keempat kegagalan berada pada tes Dashboard mobile yang memakai selector navigasi ganda. Setelah scope dan urutan drawer diperbaiki, tes Dashboard diulang pada keempat profil dan kedua bahasa: **8/8 passed**, tanpa failure, skip, atau flaky. Ini adalah focused rerun, bukan klaim satu full run 88 tes baru. Laporan awal dan retest disimpan terpisah pada `E:\Temp\kilo\tnl-cms-polish-results.json` dan `E:\Temp\kilo\tnl-cms-polish-release-browser-results.json`.
+- Lint, build produksi termasuk TypeScript, serta pemeriksaan patch staged lulus. Artifact hasil build ini dipertahankan untuk deployment tanpa rebuild. Warning Vite native config loader existing tetap dicatat; konfigurasi tidak diubah untuk menyembunyikannya.
+- Preflight Tailscale memastikan keempat node sehat; API app/edge melaporkan database dan rate limiter terhubung. Pemeriksaan log backend sepuluh menit terakhir tidak menemukan error. Preflight tidak menggantikan pemeriksaan pascadeploy.
+
+## Hasil Deploy Density dan Polish (2026-12-01)
+
+- Commit aplikasi terpasang: `5cf567afed908a0e90e8bc034c6603190c11b6f6` (`fix(admin): Align and polish compact CMS layouts`). Working tree bersih sebelum artifact dicatat dan deployment dimulai.
+- Build teruji dikirim ke CT 103 tanpa rebuild dan tanpa deployment source backend. Konfigurasi Nginx CT 103/CT 102 divalidasi sebelum reload. Venv, schema, dan environment produksi tidak diganti; checksum environment tetap identik dengan snapshot pra-deploy.
+- Deployment memakai `E:\Temp\kilo\tnl-cms-polish-deploy.ps1 -ExpectedCommit 5cf567afed908a0e90e8bc034c6603190c11b6f6 -Execute`. Wrapper memeriksa commit dan working tree, lalu menjalankan skrip deployment repository dengan `-SkipFrontendBuild -SkipBackendDeploy`. Hanya dua perintah pruning snapshot lama yang dikecualikan; seluruh snapshot rollback existing dipertahankan. Skrip repository tidak diedit.
+- Backup database pra-deploy berhasil: `backups/db/tnl-backup-20261201-205928.archive`, sekitar 952,8 KB, SHA256 `7554f10ec4b3d94055bbe1012509f99cad68e586faafc1abcf1bf51aa41c4222`.
+- Snapshot rollback rilis ini tersedia pada CT 103 `/opt/tnl/.deploy-rollback/20261201-205927` dan CT 102 `/etc/nginx/.deploy-rollback/20261201-205927`.
+- Keempat node lulus health check pascadeploy. API publik terkonfirmasi pada `2026-12-01T14:00:18Z` dengan `status=ok`, `database=connected`, dan `rate_limiter=connected`. Pemeriksaan log backend lima menit terakhir tidak menemukan error.
+- Semua **50/50 file artifact penting** dari `https://labtnl.site/` cocok SHA256 dengan manifest kandidat `E:\Temp\kilo\tnl-cms-polish-5cf567a.manifest.json`, tanpa mismatch. SHA256 `index.html` CT 103: `edead49909f2582c94873ca60921ddac6a0d37f44e3e614dce1a61433750eac8`.
+- Smoke browser produksi situs publik lulus **2/2** pada desktop/mobile, memeriksa profil anggota, filter, modal, focus restoration, dan tema. Pemeriksaan login CMS lulus pada dua profil: redirect pengguna anonim, toggle password, target kontrol minimal 44 px, overflow 0 px, serta tanpa page error JavaScript. Kedua screenshot login produksi diperiksa langsung.
+
+Verifikasi produksi ini tidak melakukan mutasi konten CMS dan tidak menggantikan pengujian izin atau seluruh alur tulis terhadap database live. Commit aplikasi dibuat lokal; tidak ada operasi Git push pada rilis ini.
+
+## Popup Event Otomatis (2026-12-01)
+
+Popup secara default mengikuti event published yang paling baru dibuat, dengan fallback tanggal acara bila timestamp pembuatan tidak valid. Pemilihan satu lintasan tidak mengubah array cache API, tidak memprioritaskan Open House, dan tidak menganggap edit pada event lama sebagai event baru. Timestamp CMS tanpa zona waktu diperlakukan sebagai UTC. Judul, deskripsi, dan tautan memakai event yang sama serta mengikuti locale EN/ID; CTA mengikuti status pendaftaran. Saat data event belum tersedia atau tidak ada event published, mode otomatis tidak menampilkan teks pengumuman lama.
+
+Status dismissed dibedakan per versi pengaturan dan ID event. Event baru dapat muncul lagi tanpa kenaikan versi pengumuman; refresh data saat halaman terbuka memperbarui popup dan status shell. CMS menyediakan mode `latest_event` dan `manual`, mempertahankan teks manual ketika pengguna berganti mode. Model backend memvalidasi kedua mode dan memakai `latest_event` bila field source belum ada pada dokumen lama.
+
+Bukti verifikasi kandidat:
+
+- Focused frontend lulus **44/44** dalam satu run pada `frontend/test-results/latest-event-popup-vitest.json`, mencakup pemilihan event, locale, URL, status pendaftaran, dismissal, pergantian data, callback shell, serta mode manual.
+- Focused backend `tests/test_announcement_cta.py` lulus **17/17** melalui fixture database terisolasi, termasuk persistensi kedua mode pada endpoint admin/public dan penolakan URL berbahaya. Ruff, mypy model, dan Bandit scoped juga lulus pada cakupan masing-masing; suite backend penuh dan Mongo live tidak dijalankan.
+- Browser lulus **8/8**, tanpa failure/skip/flaky, pada desktop/mobile, terang/gelap, serta EN/ID. Cakupannya meliputi popup modal/card, konten dan CTA event terbaru, per-event dismissal, event baru tanpa bump versi, geometri viewport, serta axe A/AA. Laporan: `E:\Temp\kilo\tnl-latest-event-popup-results.json`; dua screenshot kandidat diperiksa langsung.
+- Lint, TypeScript/build produksi, dan `git diff --check` lulus. Run penuh 860 tes pada rilis polish sebelumnya bukan klaim full suite baru untuk perubahan popup ini.
+- Preflight deployment memastikan empat node sehat, log backend sepuluh menit terakhir tanpa error, serta source model produksi cocok dengan baseline repository setelah normalisasi CRLF/LF. Konfigurasi service backend juga identik SHA256 dengan repository.
+
+Verifikasi akhir sebelum rilis:
+
+- Review menemukan CTA daftar tunggu masih dianggap tertutup ketika kuota penuh. Empat regresi EN/ID pada mode otomatis/manual mereproduksi masalah sebelum perbaikan. Popup kini memakai hasil `getRegistrationState` bersama: daftar tunggu terbuka memakai `Join Waitlist` / `Daftar Tunggu`, sedangkan penutupan eksplisit atau daftar tunggu nonaktif tetap netral. Label manual eksplisit tetap diprioritaskan.
+- Uji build lokal dengan metadata produksi yang dibaca saja menemukan bahwa mengikuti CTA belum menutup popup. Link native sekarang memanggil dismissal existing sebelum navigasi, dengan kunci manual/per-event yang sesuai. Dua regresi unit dan assertion browser memeriksa penutupan serta persistensinya.
+- Satu run focused final lulus **72/72** pada lima file frontend, termasuk popup, locale, CMS settings, registration dialog, dan event detail. Laporan: `frontend/test-results/latest-event-popup-release-vitest.json`. Focused backend diulang dan lulus **17/17**. Ini bukan klaim full suite baru.
+- Browser kandidat final lulus **8/8**, tanpa failure/skip/flaky, termasuk CTA waitlist EN/ID, pergantian event, navigasi, dan dismissal. Screenshot waitlist desktop-light EN dan mobile-dark ID diperiksa langsung.
+- Build lokal memakai metadata publik produksi aktual lulus pada **empat profil** desktop/mobile, terang/gelap, EN/ID. Event terpilih saat pemeriksaan adalah `TNL PKM PROJECT 2027` (`220e74de-15f7-45f6-ad1b-8859bfc90a29`) dengan tujuan `/activity/events/item`; setiap profil memeriksa konten detail, viewport fit, dismissal, dan nol page error JavaScript. Tidak ada mutasi data produksi; ini verifikasi kandidat lokal, bukan bukti deployment.
+- Review source ulang menutup temuan P2 dan tidak menemukan regresi material pada patch CTA. Lint serta TypeScript/build produksi final lulus. Warning Vite native loader dan deprecation `inlineDynamicImports` existing tidak disembunyikan.
+
+### Hasil Deploy Popup Event (2026-12-01)
+
+- Aplikasi terpasang dari commit **`7e395d0c9dffeaef9202c8770cb82a01aa23e246`** (`fix(announcement): Preserve waitlist CTA and dismiss on navigation`), termasuk fitur otomatis pada commit `6747eb3`. Build teruji dipakai tanpa rebuild saat deployment. Commit ini belum dipush ke Git remote.
+- Deployment nyata selesai melalui wrapper scoped: frontend serta backend `models/core.py` saja. Default `latest_event` dan mode `manual` berhasil diimpor/divalidasi memakai venv produksi; dependency dan migrasi schema tidak dijalankan. Hash environment sebelum/sesudah cocok, dan hash service backend tetap sama dengan baseline.
+- Backup database baru selesai sebelum perubahan: `backups/db/tnl-backup-20261201-225834.archive` (**947,91 KB**), SHA256 `44a9beb2ad69f6f3760992a249258b8808c8140b45a3b3791d521e9330c8cc46`.
+- Snapshot rollback baru: CT 103 `/opt/tnl/.deploy-rollback/20261201-225815` dan CT 102 `/etc/nginx/.deploy-rollback/20261201-225815`. Snapshot rilis sebelumnya tetap ada; wrapper tidak memangkas snapshot lama.
+- Verifikasi HTTP publik pada `https://labtnl.site/` mencocokkan **50/50 file kritis** (HTML, JS, CSS, webmanifest), tanpa mismatch, terhadap `E:\Temp\kilo\tnl-event-popup-7e395d0.manifest.json`. Hash `index.html` terpasang: `0c398c3ed98a62695b74fa8c5c0128d2a4351511d20cffe2cfb54e37ed6a3d65`. Model backend terpasang cocok dengan kandidat: `2fe55aee8ee6f9502ef64ee5599dabd633999e490e394080b569adb43a607b86`.
+- Browser produksi lulus pada **empat profil** desktop-light EN, desktop-dark ID, mobile-light ID, dan mobile-dark EN. Popup memilih `TNL PKM PROJECT 2027`, navigasi ke `/activity/events/item` memuat judul detail yang benar, dismissal tersimpan dan popup tertutup, viewport fit, serta nol page error JavaScript. Ini menggunakan data publik aktual tanpa fixture API atau mutasi data CMS. Screenshot produksi desktop-light EN dan mobile-light ID diperiksa langsung.
+- Smoke login CMS produksi lulus **2/2** profil desktop/mobile: redirect halaman terproteksi, toggle password/theme, target kontrol 44 px, overflow horizontal 0 px, dan nol page error JavaScript. Tidak ada autentikasi atau perubahan konten live.
+- Health audit pascadeploy **2026-12-01 22:59:21 WIB** menyatakan empat node sehat. Pemeriksaan app **2026-12-01T16:00:24Z** mengonfirmasi backend/Nginx/Redis aktif, API `ok`, database/rate limiter connected, dan tidak ada log error backend lima menit terakhir. Nginx edge valid dan health proxy juga sehat.
+- Batas verifikasi: focused suites dan alur browser di atas; bukan full suite baru, audit semua halaman, atau verifikasi screen-reader native. Mode waitlist diverifikasi pada kandidat/fixture, karena event produksi yang aktif saat pemeriksaan berstatus upcoming. Tidak ada pendaftaran produksi dikirim.
+- Modern Web Guidance `accessibility`: label waitlist menggunakan nama tindakan EN/ID yang sama dengan UI event; link native dan nama aksesibel diuji melalui role/link text, mengikuti aturan "Avoid inconsistent link text".

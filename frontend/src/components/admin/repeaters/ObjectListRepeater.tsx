@@ -330,6 +330,7 @@ export function ObjectListRepeater({
                                              <AdminActionMenu
                                                  label={t("adminRowActions").replace("{name}", titleValue)}
                                                  testId={`${testId}-card-actions-${itemIdx}`}
+                                                 iconOnly
                                                  items={[
                                                      {
                                                          id: `${testId}-card-dup-${itemIdx}`,

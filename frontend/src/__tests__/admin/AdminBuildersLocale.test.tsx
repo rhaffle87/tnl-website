@@ -151,6 +151,12 @@ function FormHarness() {
 }
 
 describe("form builder locale copy", () => {
+    it("stores a portal section without changing the question label or key", () => {
+        render(<Locale locale="id"><FormHarness /></Locale>);
+        fireEvent.change(screen.getByLabelText("Bagian formulir portal"), { target: { value: "responses" } });
+        expect(JSON.parse(screen.getByTestId("saved-fields").textContent || "[]")[0]).toMatchObject({ label: "Authored question", section: "responses" });
+        expect(screen.getByTestId("form-fields-builder-key-0")).toHaveValue("f_authored-question");
+    });
     it("uses an English preview heading without a locale provider", () => {
         render(<FormFieldsBuilder value={[]} onChange={vi.fn()} />);
         fireEvent.click(screen.getByRole("button", { name: "Preview Form" }));

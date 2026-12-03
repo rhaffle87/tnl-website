@@ -23,10 +23,10 @@ import { useFocusTrap } from "@/lib/a11y/useFocusTrap";
 import { useEvents, useSettings } from "@/lib/api/hooks";
 import { TnlLogo } from "@/components/site/TnlLogo";
 import { useSmoothScroll } from "@/components/site/SmoothScrollProvider";
-import { getRegistrationState } from "@/components/site/RegistrationForm";
+import { getRegistrationCopy, getRegistrationState } from "@/components/site/RegistrationForm";
 import { parseInstagram } from "@/lib/utils/instagram";
 import { SPRING_MICRO } from "@/lib/motion/presets";
-import type { SiteSettings } from "@/lib/types/types";
+import type { LabEvent, SiteSettings } from "@/lib/types/types";
 import "./signal-chrome.css";
 
 const NAV = [
@@ -234,7 +234,7 @@ export function SiteHeader() {
 
     return (
         <>
-            <header className="signal-header" data-scrolled={scrolled ? "true" : undefined} data-testid="site-header">
+            <header className="signal-header" data-event-portal={/^\/activity\/events\/[^/]+\/?$/.test(location.pathname) ? "true" : undefined} data-scrolled={scrolled ? "true" : undefined} data-testid="site-header">
                 <div className="tnl-container signal-header-row">
                     <Link ref={logoRef} to="/" viewTransition className="signal-brand" title={title} data-testid="header-logo-link">
                         <LogoMark />
@@ -661,35 +661,64 @@ export function isRegistrationTarget(target: string): boolean {
     return /^\/(?:events|join|open-house)(?:\/|$)/i.test(path);
 }
 
+export function getLatestPublishedEvent(events: LabEvent[] | undefined): LabEvent | undefined {
+    const timestamp = (value?: string | null) => {
+        const raw = value?.trim() || "";
+        const utc = raw.includes("T") && !/(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw) ? `${raw}Z` : raw;
+        const time = Date.parse(utc);
+        return Number.isFinite(time) ? time : 0;
+    };
+    let latest: LabEvent | undefined;
+    let latestTime = -Infinity;
+    for (const event of Array.isArray(events) ? events : []) {
+        if (event.status !== "published") continue;
+        const time = timestamp(event.created_at) || timestamp(event.start_date);
+        if (!latest || time > latestTime || (time === latestTime && event.id > latest.id)) {
+            latest = event;
+            latestTime = time;
+        }
+    }
+    return latest;
+}
+
 export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: boolean) => void } = {}) {
     const { t, locale } = useLocale();
     const { data: settings } = useSettings();
     const { data: events } = useEvents();
     const announcement = settings?.announcement;
-    const key = announcement ? `tnl-announcement-${announcement.version}` : "";
-    const [open, setOpen] = useState(false);
+    const automatic = announcement?.source !== "manual";
+    const latestEvent = automatic ? getLatestPublishedEvent(events) : undefined;
+    const enabled = Boolean(announcement?.enabled && (!automatic || latestEvent));
+    const key = enabled ? `tnl-announcement-${announcement!.version}${latestEvent ? `-event-${latestEvent.id}` : ""}` : "";
+    const [openKey, setOpenKey] = useState("");
+    const open = Boolean(enabled && key && openKey === key);
     // The shell needs to know when this surface is up so the registration bar never
-    // competes for the same fixed bottom space. Keep the callback ref-stable.
+    // competes for the same fixed bottom space.
     const onOpenChangeRef = useRef(onOpenChange);
     onOpenChangeRef.current = onOpenChange;
     const dialogRef = useRef<HTMLDivElement>(null);
     const show = useCallback((next: boolean) => {
-        setOpen(next);
+        setOpenKey(next ? key : "");
         onOpenChangeRef.current?.(next);
-    }, []);
+    }, [key]);
     // A floating card is not a dialog: it must never swallow Escape, block the
     // page behind it, or blur the content the visitor came for.
     const asCard = announcement?.style === "card";
 
     useEffect(() => {
-        if (!announcement?.enabled || !key) return;
-        if (localStorage.getItem(key) === "dismissed") return;
+        show(false);
+        if (!enabled || !key) return;
+        try {
+            if (localStorage.getItem(key) === "dismissed") return;
+        } catch {}
         const timer = window.setTimeout(() => show(true), 900);
         return () => window.clearTimeout(timer);
-    }, [announcement?.enabled, key, show]);
+    }, [enabled, key, show]);
 
     const dismiss = useCallback(() => {
-        if (key) localStorage.setItem(key, "dismissed");
+        try {
+            if (key) localStorage.setItem(key, "dismissed");
+        } catch {}
         show(false);
     }, [key, show]);
 
@@ -701,12 +730,14 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
 
     if (!announcement?.enabled || !open) return null;
 
-    const ctaTarget = announcement.url || "/activity?tab=events";
+    const ctaTarget = latestEvent
+        ? `/activity/events/${encodeURIComponent(latestEvent.slug || latestEvent.id)}`
+        : announcement.url || "/activity?tab=events";
     const registrationTarget = isRegistrationTarget(ctaTarget);
     const targetPath = ctaTarget.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
     const eventSlug = targetPath.match(/^\/(?:activity\/events|events)\/([^/]+)$/i)?.[1];
     const publicEvents = Array.isArray(events) ? events : [];
-    const selectedEvent = publicEvents.find((event) => event.status === "published" && (
+    const selectedEvent = latestEvent ?? publicEvents.find((event) => event.status === "published" && (
         eventSlug
             ? event.slug === eventSlug || event.id === eventSlug || encodeURIComponent(event.slug || "") === eventSlug || encodeURIComponent(event.id) === eventSlug
             : targetPath === "/open-house"
@@ -719,12 +750,15 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
         : undefined);
     // A registration CTA is only meaningful when its selected event can accept
     // registrations or waitlist entries.
-    const closedRegistration = registrationTarget && (!selectedEvent || getRegistrationState(selectedEvent).closed || getRegistrationState(selectedEvent).full);
+    const registration = selectedEvent ? getRegistrationState(selectedEvent) : undefined;
+    const closedRegistration = registrationTarget && (!registration || registration.closed);
     const ctaLabel =
-        pick(locale, announcement.cta_label, announcement.cta_label_id) ||
-        (!registrationTarget || closedRegistration ? t("read_more") : t("register_now"));
-    const title = pick(locale, announcement.title, announcement.title_id);
-    const body = pick(locale, announcement.body, announcement.body_id);
+        (!automatic && pick(locale, announcement.cta_label, announcement.cta_label_id)) ||
+        (!registrationTarget || closedRegistration ? t("read_more") : registration?.waitlist
+            ? (locale === "id" ? "Daftar Tunggu" : "Join Waitlist")
+            : t("register_now"));
+    const title = latestEvent ? pick(locale, latestEvent.title, latestEvent.title_id) : pick(locale, announcement.title, announcement.title_id);
+    const body = latestEvent ? pick(locale, latestEvent.description, latestEvent.description_id) : pick(locale, announcement.body, announcement.body_id);
 
     // One continuous editorial surface — no hard two-tone split, one accent rule.
     const panel = (
@@ -778,6 +812,7 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
                     </button>
                     <Link
                         to={ctaTarget}
+                        onClick={dismiss}
                         viewTransition
                         className="tnl-btn tnl-btn-primary inline-flex w-full items-center justify-center gap-1.5 sm:w-auto"
                         data-testid="announcement-cta-button"
@@ -838,6 +873,7 @@ export function MobileRegistrationBar({ announcementOpen = false }: { announceme
         dismissed ||
         announcementOpen ||
         location.pathname === "/open-house" ||
+        location.pathname.startsWith("/activity/events/") ||
         location.pathname.startsWith("/admin")
     ) {
         return null;
@@ -873,7 +909,9 @@ export function MobileRegistrationBar({ announcementOpen = false }: { announceme
                 <div className="flex flex-col min-w-0 pr-1">
                     <span className="tnl-eyebrow text-xs text-[var(--tnl-inverse-muted)] flex items-center gap-1.5 font-bold">
                         <span className="h-2 w-2 rounded-full bg-[var(--gsm-emerald)] animate-pulse" aria-hidden="true" />
-                        {t("reg_open")}
+                        {getRegistrationState(activeEvent).waitlist
+                            ? (locale === "id" ? "Daftar tunggu terbuka" : "Waitlist open")
+                            : t("reg_open")}
                     </span>
                     <p className="truncate text-xs font-semibold text-[var(--tnl-inverse-foreground)] mt-0.5">
                         {eventTitle}
@@ -889,7 +927,7 @@ export function MobileRegistrationBar({ announcementOpen = false }: { announceme
                         }}
                         data-testid="mobile-reg-cta-button"
                     >
-                        {t("register_now")} →
+                        {getRegistrationCopy(activeEvent, locale).label} →
                     </Link>
                     <button
                         type="button"

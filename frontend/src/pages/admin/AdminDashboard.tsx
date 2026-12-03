@@ -78,7 +78,7 @@ export default function AdminDashboard() {
     ].filter((action) => canUseDashboardRoute(me?.role, action.accessPath));
 
     return (
-        <div data-testid="admin-dashboard" className="space-y-6">
+        <div data-testid="admin-dashboard" className="space-y-4">
             {/* Layer 1: Header + Quick Action Command Bar */}
             <AdminPageHeader
                     title="Dashboard"
@@ -100,18 +100,18 @@ export default function AdminDashboard() {
             {isLoading ? (
                 <Spinner label="Loading…" />
             ) : (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="dashboard-metrics-grid">
+                <div className="grid gap-3 sm:auto-rows-fr sm:grid-cols-2 lg:grid-cols-3" data-testid="dashboard-metrics-grid">
                     {cards.map((card) => (
                         <Link
                             key={card.key}
                             to={card.to}
-                            className="tnl-card tnl-card-hover p-5 transition-all duration-200"
+                            className="tnl-card tnl-card-hover min-w-0 p-4"
                             data-testid={`dashboard-card-${card.key}`}
                         >
-                            <div className="text-[36px] font-bold leading-none" style={{ color: "var(--tnl-link)" }}>
+                            <div className="text-3xl font-semibold tabular-nums leading-none text-[var(--tnl-heading)]">
                                 {card.value ?? 0}
                                 {typeof card.total === "number" ? (
-                                    <span className="text-[16px] font-medium" style={{ color: "var(--tnl-tan-text)" }}>
+                                    <span className="text-sm font-normal text-[var(--tnl-muted)]">
                                         {" "}
                                         / {card.total}
                                     </span>
@@ -119,7 +119,7 @@ export default function AdminDashboard() {
                             </div>
                             <div className="mt-2 text-sm font-medium text-[var(--tnl-heading)]">{card.label}</div>
                             {typeof card.extra === "number" && card.extra > 0 ? (
-                                <div className="mt-1 text-xs" style={{ color: "var(--tnl-tan-text)" }}>
+                                <div className="mt-1 text-xs text-[var(--tnl-muted)]">
                                     {card.extra} waiting for a decision
                                 </div>
                             ) : null}
@@ -129,18 +129,18 @@ export default function AdminDashboard() {
             )}
 
             {/* Layer 3: 2-Column Operational Grid */}
-            <div className={canReadAudit ? "grid gap-6 lg:grid-cols-2" : "grid gap-6"}>
+            <div className={canReadAudit ? "grid gap-4 lg:grid-cols-2" : "grid gap-4"}>
                 {/* Left: Recent Activity Feed (only for roles allowed to read the audit log) */}
                 {canReadAudit ? (
                 <AdminCard>
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                         <AdminSectionHeader title="Recent Activity" />
                         <Link to="/admin/audit" className="text-xs font-medium text-[var(--tnl-link)] hover:underline inline-flex items-center gap-1">
                             <span>View all log</span>
                             <ArrowUpRight className="h-3 w-3" />
                         </Link>
                     </div>
-                    <div className="mt-4 space-y-3" data-testid="dashboard-recent-activity">
+                    <div className="mt-3 space-y-3" data-testid="dashboard-recent-activity">
                         {auditData?.items?.length ? (
                             auditData.items.slice(0, 5).map((entry) => (
                                 <div key={entry.id} className="flex items-start justify-between gap-3 text-xs border-b border-[var(--tnl-border)] pb-2.5 last:border-0 last:pb-0">
@@ -150,7 +150,7 @@ export default function AdminDashboard() {
                                         </p>
                                         <p className="text-xs text-[var(--tnl-body)] truncate">{entry.actor_email}</p>
                                     </div>
-                                    <span className="shrink-0 text-xs text-[var(--tnl-muted)] font-mono">
+                                    <span className="shrink-0 text-xs text-[var(--tnl-muted)] font-mono tabular-nums">
                                         {new Date(entry.created_at).toLocaleDateString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                                     </span>
                                 </div>
@@ -163,19 +163,19 @@ export default function AdminDashboard() {
                 ) : null}
 
                 {/* Right: Content Health */}
-                <div className="space-y-6">
+                <div className="space-y-4">
                     <AdminCard>
                         <AdminSectionHeader title="Content Health & Alerts" />
                         <div className="mt-3 space-y-2 text-sm">
-                            <div className="flex items-center justify-between text-xs py-1">
+                            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1 text-xs">
                                 <span className="text-[var(--tnl-body)]">Registrations:</span>
-                                <span className="font-semibold text-[var(--tnl-emerald-text)] tabular-nums">
+                                <span className="ml-auto text-right font-medium text-[var(--tnl-emerald-text)] tabular-nums">
                                     {data?.registrations ?? 0} total · {data?.open_events ?? 0} open events
                                 </span>
                             </div>
-                            <div className="flex items-center justify-between text-xs py-1">
+                            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1 text-xs">
                                 <span className="text-[var(--tnl-body)]">Needs Review Queue:</span>
-                                 <span className="font-medium">
+                                 <span className="ml-auto text-right font-medium tabular-nums">
                                     {data?.needs_review ? (
                                         <Link to="/admin/review" className="text-[var(--tnl-warning)] underline">
                                             {data.needs_review} item(s) pending
@@ -185,9 +185,9 @@ export default function AdminDashboard() {
                                     )}
                                 </span>
                             </div>
-                            <div className="flex items-center justify-between text-xs py-1">
+                            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1 text-xs">
                                 <span className="text-[var(--tnl-body)]">Contact Inbox:</span>
-                                <span className="font-medium">
+                                <span className="ml-auto text-right font-medium tabular-nums">
                                     {data?.new_messages ? (
                                         <Link to="/admin/inbox" className="text-[var(--tnl-link)] underline">
                                             {data.new_messages} unread message(s)

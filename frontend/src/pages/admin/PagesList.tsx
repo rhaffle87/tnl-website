@@ -133,7 +133,7 @@ export default function PagesList() {
                             key={page.id}
                             type="button"
                             onClick={() => setSelected(page.id)}
-                            className="tnl-card tnl-card-hover p-6 text-left"
+                            className="tnl-card tnl-card-hover p-4 text-left"
                             data-testid={`page-card-${page.slug}`}
                         >
                             <div className="flex items-center justify-between gap-3">
@@ -270,7 +270,7 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
         <div data-testid={`page-builder-${page.slug}`}>
             {/* Sticky Action Bar */}
             <div
-                className="sticky top-0 z-20 -mx-4 -mt-4 mb-6 border-b px-4 py-3 sm:-mx-6 sm:-mt-6 sm:px-6 lg:-mx-8 lg:-mt-8 lg:px-8"
+                className="sticky top-0 z-20 -mx-4 -mt-4 mb-4 border-b px-4 py-3 lg:-mx-6 lg:-mt-6 lg:px-6"
                 style={{
                     borderColor: "var(--tnl-border)",
                     background: "var(--card)",
@@ -279,7 +279,7 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                 data-testid="page-builder-sticky-bar"
             >
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-[1_1_16rem]">
                         <h1 className="truncate text-lg font-semibold text-[var(--tnl-heading)]" data-testid="page-builder-title">
                             {page.title}
                         </h1>
@@ -288,7 +288,7 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                         </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
                         <button type="button" onClick={onBack} className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="page-back-button">
                             {t("adminPagesAllPages")}
                         </button>

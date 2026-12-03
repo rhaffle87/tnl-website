@@ -186,5 +186,7 @@ export function formatDate(value: string | null | undefined, locale: "en" | "id"
     return d.toLocaleDateString(locale === "id" ? "id-ID" : "en-GB", {        day: "numeric",
         month: "long",
         year: "numeric",
+        // Keep date-only CMS values on their calendar day in every viewer timezone.
+        ...(/^\d{4}-\d{2}-\d{2}$/.test(value) ? { timeZone: "UTC" } : {}),
     });
 }

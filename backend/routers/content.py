@@ -304,6 +304,40 @@ async def create_item(resource: str, payload: dict, request: Request,
     return jsonable(_redact(resource, doc, user))
 
 
+@router.post("/content/events/{item_id}/duplicate", status_code=201)
+async def duplicate_event(item_id: str, request: Request,
+                          user: dict = Depends(require("content:edit"))):
+    if not can_write_division(user, "events"):
+        raise HTTPException(status_code=403, detail="Your division does not manage this content type.")
+    source = await db.events.find_one({"id": item_id})
+    if not source:
+        raise HTTPException(status_code=404, detail="Item not found.")
+
+    source_content = working_document(source)
+    payload = {key: source_content[key] for key in RESOURCES["events"].model_fields if key in source_content}
+    source_title = payload.get("title", "")
+    payload["title"] = f"{source_title} (copy)"
+    if payload.get("title_id"):
+        payload["title_id"] = f"{payload['title_id']} (salinan)"
+    payload["slug"] = payload.get("slug") or payload["title"]
+    payload["status"] = "draft"
+    payload["whatsapp_group_url"] = ""
+    for key in ("id", "issues", "needs_review", "ai_review", "created_at", "updated_at"):
+        payload.pop(key, None)
+
+    doc = _validate_content("events", payload)
+    doc["slug"] = await unique_slug("events", payload.get("slug") or doc["title"])
+    doc = await _apply_gates("events", doc)
+    set_publication(doc, False)
+    await db.events.insert_one(doc)
+    await _invalidate_resource("events")
+    await audit(request, "duplicate", "events", doc["id"], {
+        "source_id": item_id,
+        "title": doc.get("title"),
+    })
+    return jsonable(_redact("events", doc, user))
+
+
 @router.put("/content/{resource}/{item_id}")
 @router.patch("/content/{resource}/{item_id}")
 async def update_item(resource: str, item_id: str, payload: dict, request: Request,

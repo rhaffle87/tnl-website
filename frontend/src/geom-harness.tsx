@@ -60,6 +60,7 @@ const SETTINGS = {
     short_name: "TNL",
     announcement: {
         enabled: true,
+        source: "manual",
         title: "Open House TNL 2026 registration is full",
         title_id: "Kuota Open House TNL 2026 sudah penuh",
         body: "All 30 seats for Open House Laboratorium TNL 2026 have been taken. Follow our news page for the next laboratory activities.",

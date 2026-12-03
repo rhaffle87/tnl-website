@@ -92,5 +92,13 @@
     "@typescript/typescript-win32-x64": "7.0.2",
     "lightningcss-linux-x64-gnu": "1.33.0",
     "lightningcss-win32-x64-msvc": "1.33.0"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": {
+        ".": "15.0.0",
+        "minimatch": "11.0.10"
+      }
+    }
   }
 }

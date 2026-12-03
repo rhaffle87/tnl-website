@@ -1,0 +1,301 @@
+{
+  "recorded_at": "2026-12-03T03:42:50.729357+00:00",
+  "status": "verified-with-legacy-cdn-purge-blocked",
+  "application": {
+    "commit": "aacd54f9adc87f3d80fb240bf2b6c2ce433ea31c",
+    "release": "portal-hero-20261203-aacd54f9adc8",
+    "artifact_sha256": "072d3c161f536954a9b313c9c090f1eaae94ae627fcb640d505134bf655ebacd",
+    "artifact_files": 93,
+    "backend_files": [],
+    "scope": "frontend-only",
+    "ci_run": 47026025730,
+    "previous_release": {
+      "commit": "ccc60efaf10321855bd0a4381604cf0e1f193a86",
+      "release": "hardening-app-20261203-ccc60efaf103",
+      "scope": "frontend-backend-hardening"
+    },
+    "backup": {
+      "archive": "/var/backups/tnl/db/latest.archive.gz",
+      "sha256": "0e08e03e37f48a8dd84326cf1f5908d96a029c46233d620a34966f7860b8adbb",
+      "bytes": 156311
+    },
+    "monitor_since": "2026-12-03T03:27:30Z",
+    "status": "verified-with-legacy-cdn-purge-blocked",
+    "snapshot": "/opt/tnl/.deploy-rollback/portal-hero-20261203-aacd54f9adc8",
+    "preserved_baselines": 46,
+    "installed_at": "2026-12-03T03:27:33.525024+00:00",
+    "deployment_proof_status": "installed-awaiting-public-verification"
+  },
+  "backup_resolved": {
+    "archive_alias": "/var/backups/tnl/db/latest.archive.gz",
+    "archive_resolved": "/var/backups/tnl/db/tnl-db-20261203-102723-iCHTjX6V.archive.gz",
+    "sha256": "0e08e03e37f48a8dd84326cf1f5908d96a029c46233d620a34966f7860b8adbb",
+    "bytes": 156311
+  },
+  "ci": {
+    "run_id": 47026025730,
+    "commit": "aacd54f9adc87f3d80fb240bf2b6c2ce433ea31c",
+    "conclusion": "success",
+    "jobs": [
+      {
+        "name": "Validate Monitoring Configuration",
+        "conclusion": "success"
+      },
+      {
+        "name": "Backend Checks (Python 3.11)",
+        "conclusion": "success"
+      },
+      {
+        "name": "Dependency Security",
+        "conclusion": "success"
+      },
+      {
+        "name": "Repository Hygiene and Security Guard",
+        "conclusion": "success"
+      },
+      {
+        "name": "Frontend Lint, Types, Tests and Build",
+        "conclusion": "success"
+      },
+      {
+        "name": "Disposable MongoDB Workflow Integration",
+        "conclusion": "success"
+      },
+      {
+        "name": "Backend Checks (Python 3.12)",
+        "conclusion": "success"
+      },
+      {
+        "name": "Docker Build (frontend)",
+        "conclusion": "success"
+      },
+      {
+        "name": "Docker Build (backend)",
+        "conclusion": "success"
+      },
+      {
+        "name": "Disposable Compose Startup and Integration",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "tests": {
+    "frontend_unit_passed": 953,
+    "geometry_passed": 32,
+    "geometry_configured_skips": 10,
+    "browser_passed": 166,
+    "browser_configured_skips": 2,
+    "pwa_passed": 3,
+    "local_portal_unit_passed": 39,
+    "local_dialog_unit_passed": 17,
+    "local_responsive_browser_passed": 36,
+    "live_profiles_passed": 12,
+    "live_enlarged_desktop_profiles_included": 4,
+    "production_registration_writes": 0,
+    "production_cms_writes": 0
+  },
+  "public_artifact": {
+    "commit": "aacd54f9adc87f3d80fb240bf2b6c2ce433ea31c",
+    "at": "2026-12-03T03:28:11.814Z",
+    "filesVerified": 93,
+    "allHashesMatched": true,
+    "checks": [
+      {
+        "path": "/.env",
+        "status": 404,
+        "cacheControl": null
+      },
+      {
+        "path": "/.git/config",
+        "status": 404,
+        "cacheControl": null
+      },
+      {
+        "path": "/api/auth/me",
+        "status": 401,
+        "cacheControl": "no-store"
+      },
+      {
+        "kind": "hashed",
+        "path": "assets/AccountPage-BcoWVxgX.js",
+        "status": 200,
+        "cacheControl": "public, max-age=31536000, immutable"
+      },
+      {
+        "kind": "stable",
+        "path": "assets/events/portal-network.svg",
+        "status": 200,
+        "cacheControl": "public, max-age=3600, must-revalidate"
+      }
+    ],
+    "legacyCache": {
+      "path": "assets/events/portal-network.svg",
+      "cacheControl": "public, max-age=31536000, immutable",
+      "cdnStatus": "HIT",
+      "purgeBlockedByTokenScope": true
+    },
+    "allLegacyCacheEntriesPurged": false
+  },
+  "live_profile_summary": [
+    {
+      "profile": "mobile-320-light",
+      "locale": "en",
+      "page_errors": 0,
+      "horizontal_overflow": 0,
+      "masthead_height": 800,
+      "facts_gap": 1
+    },
+    {
+      "profile": "mobile-320-light",
+      "locale": "id",
+      "page_errors": 0,
+      "horizontal_overflow": 0,
+      "masthead_height": 800,
+      "facts_gap": 1
+    },
+    {
+      "profile": "mobile-390-dark",
+      "locale": "en",
+      "page_errors": 0,
+      "horizontal_overflow": 0,
+      "masthead_height": 844,
+      "facts_gap": 1
+    },
+    {
+      "profile": "mobile-390-dark",
+      "locale": "id",
+      "page_errors": 0,
+      "horizontal_overflow": 0,
+      "masthead_height": 844,
+      "facts_gap": 1
+    },
+    {
+      "profile": "tablet-768-light",
+      "locale": "en",
+      "page_errors": 0,
+      "horizontal_overflow": 0,
+      "masthead_height": 1024,
+      "facts_gap": 1
+    },
+    {
+      "profile": "tablet-768-light",
+      "locale": "id",
+      "page_errors": 0,
+      "horizontal_overflow": 0,
+      "masthead_height": 1024,
+      "facts_gap": 1
+    },
+    {
+      "profile": "tablet-1024-dark",
+      "locale": "en",
+      "page_errors": 0,
+      "horizontal_overflow": 0,
+      "masthead_height": 768,
+      "facts_gap": 1
+    },
+    {
+      "profile": "tablet-1024-dark",
+      "locale": "id",
+      "page_errors": 0,
+      "horizontal_overflow": 0,
+      "masthead_height": 768,
+      "facts_gap": 1
+    },
+    {
+      "profile": "desktop-1440-light",
+      "locale": "en",
+      "page_errors": 0,
+      "horizontal_overflow": 0,
+      "masthead_height": 910.359375,
+      "facts_gap": 1
+    },
+    {
+      "profile": "desktop-1440-light",
+      "locale": "id",
+      "page_errors": 0,
+      "horizontal_overflow": 0,
+      "masthead_height": 910.359375,
+      "facts_gap": 1
+    },
+    {
+      "profile": "desktop-1440-dark",
+      "locale": "en",
+      "page_errors": 0,
+      "horizontal_overflow": 0,
+      "masthead_height": 910.359375,
+      "facts_gap": 1
+    },
+    {
+      "profile": "desktop-1440-dark",
+      "locale": "id",
+      "page_errors": 0,
+      "horizontal_overflow": 0,
+      "masthead_height": 910.359375,
+      "facts_gap": 1
+    }
+  ],
+  "cloudflare": {
+    "mcp_enabled": true,
+    "legacy_purge_completed": false,
+    "last_purge_error_status": 401,
+    "last_purge_error_code": 10000,
+    "retry_attempted_this_release": false,
+    "required_operator_action": "Grant Zone / Cache Purge for labtnl.site on the existing token."
+  },
+  "observation": {
+    "application_commit": "aacd54f9adc87f3d80fb240bf2b6c2ce433ea31c",
+    "installed_at": "2026-12-03T03:27:33.525024+00:00",
+    "verified_at": "2026-12-03T03:42:50.729357+00:00",
+    "elapsed_seconds": 915.443,
+    "health": {
+      "at": "2026-12-03T03:42:48.967749+00:00",
+      "nodes": [
+        {
+          "node": "CT102",
+          "port": 80,
+          "ok": true
+        },
+        {
+          "node": "CT103",
+          "port": 3000,
+          "ok": true
+        },
+        {
+          "node": "CT103",
+          "port": 8001,
+          "ok": true
+        },
+        {
+          "node": "CT116",
+          "port": 27017,
+          "ok": true
+        },
+        {
+          "node": "CT117",
+          "port": 9090,
+          "ok": true
+        },
+        {
+          "node": "CT117",
+          "port": 3000,
+          "ok": true
+        }
+      ],
+      "health": {
+        "status": "ok",
+        "database": "connected",
+        "rate_limiter": "connected"
+      },
+      "health_seconds": 1.362
+    },
+    "backend": {
+      "auth_status": 401,
+      "cache_control": "private, no-store, max-age=0",
+      "robots": "noindex, nofollow",
+      "backend_error_lines": 0,
+      "since": "2026-12-03T03:27:30Z"
+    },
+    "prometheus_active_alerts": [],
+    "status": "verified-with-legacy-cdn-purge-blocked"
+  }
+}

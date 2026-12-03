@@ -60,11 +60,11 @@ export function AdminColorField({
             </div>
             <div className="flex min-w-0 flex-wrap items-end gap-2.5">
                 <div
-                    className="relative h-11 w-14 shrink-0 overflow-hidden rounded-md border border-[var(--tnl-border)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--tnl-link)]"
+                    className="relative h-11 w-14 shrink-0 overflow-hidden rounded-md has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--tnl-link)]"
                     style={{ backgroundImage: "conic-gradient(var(--muted) 25%, var(--card) 0 50%, var(--muted) 0 75%, var(--card) 0)", backgroundSize: "8px 8px", forcedColorAdjust: "none" }}
                     data-testid={`${testId}-checkerboard`}
                 >
-                    <span className="absolute inset-0" style={{ backgroundColor: color ? value.trim() : undefined }} aria-hidden="true" data-testid={`${testId}-swatch`} />
+                    <span className="absolute inset-0 rounded-md border border-[var(--tnl-border)]" style={{ backgroundColor: color ? value.trim() : undefined }} aria-hidden="true" data-testid={`${testId}-swatch`} />
                     <input
                         type="color"
                         value={color?.hex ?? "#000000"}

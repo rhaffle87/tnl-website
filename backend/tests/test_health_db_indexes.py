@@ -35,7 +35,6 @@ async def test_health_check_degraded_on_error(async_client, monkeypatch):
     mock_db = AsyncMock()
     mock_db.command.side_effect = Exception("Simulated connection timeout")
     monkeypatch.setattr(lib.db, "db", mock_db)
-    from routers import public
     import server
     monkeypatch.setattr(server, "db", mock_db)
 

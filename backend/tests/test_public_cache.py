@@ -138,3 +138,73 @@ async def test_public_cache_fails_open_when_redis_is_unavailable(async_client, m
     assert res.status_code == 200
     assert res.headers.get("X-Cache") == "MISS"
     assert "room" in res.json()
+
+
+@pytest.mark.asyncio
+async def test_business_midnight_refreshes_cached_settings_and_event_states(async_client, mock_db, monkeypatch):
+    from routers import public
+
+    today = ["2026-12-01"]
+    monkeypatch.setattr(public, "today_iso", lambda: today[0])
+    ev = {"id": uuid4().hex, "slug": uuid4().hex, "title": "Midnight registration window",
+          "status": "published", "start_date": "2026-12-02", "end_date": "2026-12-05",
+          "reg_open_date": "2026-12-02", "registration_deadline": "2026-12-06", "registration_open": True}
+    await mock_db.events.insert_one(ev)
+    try:
+        paths = ["/public/settings", "/public/events", f"/public/events/{ev['slug']}"]
+        for path in paths:
+            assert (await async_client.get(path)).headers["X-Cache"] == "MISS"
+            assert (await async_client.get(path)).headers["X-Cache"] == "HIT"
+
+        today[0] = "2026-12-02"
+        for path in paths:
+            response = await async_client.get(path)
+            assert response.headers["X-Cache"] == "MISS"
+            body = response.json()
+            if isinstance(body, list):
+                body = next(item for item in body if item["id"] == ev["id"])
+            assert body["server_today"] == "2026-12-02"
+            if path != "/public/settings":
+                assert body["registration_state"] == "open"
+            assert (await async_client.get(path)).headers["X-Cache"] == "HIT"
+    finally:
+        await mock_db.events.delete_one({"id": ev["id"]})
+        await mock_db.workflow_events.delete_one({"_id": ev["id"]})
+
+
+@pytest.mark.asyncio
+async def test_event_registration_draft_stays_private_until_publish_then_invalidates_cache(
+        async_client, mock_db, admin_cookies):
+    ev = {"id": uuid4().hex, "slug": uuid4().hex, "title": "Routing workshop registration",
+          "description": "Hands-on network routing workshop at the telecommunications laboratory.",
+          "status": "published", "type": "training", "start_date": "2099-12-02", "end_date": "2099-12-05",
+          "reg_open_date": "2020-01-01", "registration_deadline": "2099-12-06",
+          "registration_open": True, "capacity": 1, "form_fields": [{"type": "text", "label": "Name"}]}
+    await mock_db.events.insert_one(ev)
+    path = f"/public/events/{ev['slug']}"
+    try:
+        assert (await async_client.get(path)).json()["registration_open"] is True
+        assert (await async_client.get(path)).headers["X-Cache"] == "HIT"
+        changed = {"registration_open": False, "reg_open_date": "2099-12-02",
+                   "registration_deadline": "2099-12-07", "capacity": 2}
+        staged = await async_client.patch(f"/admin/content/events/{ev['id']}", cookies=admin_cookies,
+                                          json={**changed, "save_as_draft": True})
+        assert staged.status_code == 200, staged.text
+        still_live = await async_client.get(path)
+        assert still_live.headers["X-Cache"] == "MISS"
+        assert still_live.json()["registration_open"] is True
+        assert still_live.json()["capacity"] == 1
+        assert "draft" not in still_live.json()
+        assert (await async_client.get(path)).headers["X-Cache"] == "HIT"
+
+        published = await async_client.patch(f"/admin/content/events/{ev['id']}", cookies=admin_cookies,
+                                             json={"status": "published"})
+        assert published.status_code == 200, published.text
+        fresh = await async_client.get(path)
+        assert fresh.headers["X-Cache"] == "MISS"
+        for field, value in changed.items():
+            assert fresh.json()[field] == value
+        assert fresh.json()["closed_reason"] == "closed"
+    finally:
+        await mock_db.events.delete_one({"id": ev["id"]})
+        await mock_db.workflow_events.delete_one({"_id": ev["id"]})

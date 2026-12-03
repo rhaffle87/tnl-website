@@ -7,7 +7,6 @@ with errors cannot go live. Severity: error (blocks publish) / warning / info.
 """
 
 import re
-from datetime import datetime
 
 LOREM = re.compile(r"lorem\s+ipsum", re.I)
 PLACEHOLDER_PHONE = re.compile(r"\b555[-\s]?\d{3,4}\b")

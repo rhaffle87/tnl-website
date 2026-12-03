@@ -153,6 +153,7 @@ function SlotCard({ slot, onChanged }: { slot: LabPhotoSlot; onChanged: () => vo
                     {slot.has_photo ? <AdminActionMenu
                         label={t("adminRowActions").replace("{name}", slot.label)}
                         testId={`lab-photo-actions-${slot.id}`}
+                        iconOnly
                         items={[{
                             id: `lab-photo-clear-${slot.id}`,
                             label: t("adminClear"),

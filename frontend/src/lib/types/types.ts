@@ -116,6 +116,7 @@ export interface FormField {
   options: string[];
   show_if_field?: string | null;
   show_if_value?: string | null;
+  section?: "auto" | "details" | "responses" | "documents";
 }
 
 export interface MediaItemRef {
@@ -132,6 +133,9 @@ export interface LabEvent {
   description: string;
   description_id: string;
   cover_image?: string | null;
+  hero_image?: string | null;
+  hero_position?: "center" | "top" | "bottom";
+  portal_accent?: "sand" | "sage" | "pearl";
   poster_urls: string[];
   gallery_images?: string[];
   whatsapp_group_url?: string | null;
@@ -155,6 +159,9 @@ export interface LabEvent {
   created_at: string;
   updated_at: string;
   // Computed server-side:
+  registration_state?: "open" | "not_yet_open" | "closed_manual" | "closed_deadline" | "closed_event" | "full";
+  event_status?: "upcoming" | "ongoing" | "past";
+  server_today?: string;
   reg_status?: "open" | "upcoming" | "closed" | "past" | "full";
   seats_left?: number | null;
   spots_left?: number | null;
@@ -376,11 +383,13 @@ export interface FocusArea {
 
 export interface AnnouncementSettings {
   enabled: boolean;
+  /** Missing source follows the latest published event; manual uses the copy below. */
+  source?: "latest_event" | "manual";
   title?: string | null;
   title_id?: string | null;
   body?: string | null;
   body_id?: string | null;
-  /** Optional CTA. Empty label -> generic "Register now"; empty url -> events tab. */
+  /** Manual CTA. An empty label follows the target's registration availability. */
   cta_label?: string | null;
   cta_label_id?: string | null;
   url?: string | null;

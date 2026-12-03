@@ -213,6 +213,7 @@ export function UsersPage() {
                                             <AdminActionMenu
                                                 label={t("adminRowActions").replace("{name}", user.name)}
                                                 testId={`users-actions-${user.id}`}
+                                                iconOnly
                                                 items={[
                                                     {
                                                         id: `user-toggle-${user.id}`,

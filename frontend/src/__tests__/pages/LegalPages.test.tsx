@@ -26,7 +26,14 @@ describe('LegalPages — PrivacyPage & TermsPage', () => {
       expect(screen.getAllByText(/Undang-Undang Republik Indonesia Nomor 27 Tahun 2022/i).length).toBeGreaterThan(0);
       expect(screen.getByText(/RINGKASAN CEPAT \(TL;DR\)/i)).toBeInTheDocument();
       expect(screen.getByText(/Nol pelacak iklan/i)).toBeInTheDocument();
-      expect(screen.getByText(/Cadangan terenkripsi dengan rotasi 14 hari/i)).toBeInTheDocument();
+      expect(screen.getByText(/Cadangan terkompresi dengan akses terbatas/i)).toBeInTheDocument();
+      expect(screen.queryByText(/Cadangan terenkripsi dengan rotasi/i)).not.toBeInTheDocument();
+      expect(screen.getByText(/Kompresi tidak berarti enkripsi/i)).toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Kategori data pribadi' })).toHaveAttribute('tabindex', '0');
+      expect(screen.getByRole('region', { name: 'Penyimpanan browser dan cookie' })).toHaveAttribute('tabindex', '0');
+      expect(screen.queryByText(/PII-Free Public Data Separation|Pemisahan Data Publik Bebas PII/i)).not.toBeInTheDocument();
+      expect(screen.getByText(/Pembatasan Field Publik/i)).toBeInTheDocument();
+      expect(screen.getByText(/hash kata sandi bcrypt/i)).toBeInTheDocument();
     });
 
     it('renders external services and internal registration database, CMS and manual exports accurately', () => {

@@ -1,9 +1,11 @@
 # Architecture Decision Records
 
-These records describe the architecture visible in this repository on 2026-11-27.
-`Accepted` records an implemented choice; it does not certify production rollout,
-performance, accessibility, or regulatory compliance. `Proposed` describes work
-that still needs implementation and verification.
+These records are dated decision records. Their status and evidence are scoped to
+the date stated in each record; an `Accepted` decision does not certify current
+production rollout, performance, accessibility, or regulatory compliance.
+`Proposed` describes work that still needs implementation and verification. For
+current production topology and operational state, use the root README and the
+dated incident/runbook notes.
 
 ## Index
 

@@ -75,9 +75,9 @@ export function InboxPage() {
                     {items.map((msg) => (
                         <Panel key={msg.id}>
                             <div className="flex flex-wrap items-start justify-between gap-3">
-                                <div>
-                                    <h2 className="text-[17px] font-bold" data-testid={`message-subject-${msg.id}`}>{msg.subject}</h2>
-                                    <p className="mt-0.5 text-xs" style={{ color: "var(--tnl-tan-text)" }}>
+                                <div className="min-w-0 flex-[1_1_16rem]">
+                                    <h2 className="break-words text-balance text-base font-semibold" data-testid={`message-subject-${msg.id}`}>{msg.subject}</h2>
+                                    <p className="mt-0.5 break-words text-xs text-[var(--tnl-muted)]">
                                         {msg.name} · {msg.email} · {new Date(msg.created_at).toLocaleString()}
                                     </p>
                                 </div>
@@ -91,10 +91,10 @@ export function InboxPage() {
                                             ) : null}
                                         </>
                                     ) : null}
-                                    <span className="text-xs capitalize" style={{ color: "var(--tnl-tan-text)" }}>{msg.status}</span>
+                                    <AdminStatusBadge variant="neutral" className="font-medium capitalize">{msg.status}</AdminStatusBadge>
                                 </div>
                             </div>
-                            <p className="mt-3 whitespace-pre-wrap text-sm text-[var(--tnl-body)]">{msg.body}</p>
+                            <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-[var(--tnl-body)]">{msg.body}</p>
                             {msg.reply_delivery ? <p className="mt-2 text-xs" role="status">{t("adminOutbox")}: {msg.reply_delivery}</p> : null}
                             <div className="mt-4 flex flex-wrap gap-2">
                                 <button type="button" onClick={() => setReplyTo(replyTo === msg.id ? null : msg.id)} className="tnl-btn tnl-btn-outline h-11 min-h-11 px-3 text-sm" data-testid={`message-reply-${msg.id}`}>

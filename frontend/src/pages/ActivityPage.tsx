@@ -32,7 +32,7 @@ import { BlockRenderer } from "@/components/site/Blocks";
 import { EmptyState, SectionHeading, Spinner, formatDate } from "@/components/site/Primitives";
 import { PublicRequestError } from "@/components/site/PublicRequestError";
 import { RegistrationDialog } from "@/components/site/RegistrationDialog";
-import { getRegistrationState } from "@/components/site/RegistrationForm";
+import { getRegistrationCopy, getRegistrationState } from "@/components/site/RegistrationForm";
 import { FadeCarousel, ImageLightboxModal, type CarouselImage } from "@/components/site/MediaCarousel";
 import type { Activity, Equipment, LabEvent, PracticumModule, Project } from "@/lib/types/types";
 
@@ -63,11 +63,10 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
     const { locale, t } = useLocale();
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
     const [registerOpen, setRegisterOpen] = useState(false);
-    const status = event.reg_status ?? "closed";
+    const status = event.event_status ?? event.reg_status ?? "closed";
     const registration = getRegistrationState(event);
     const isClosed = registration.closed;
     const canRegister = !isClosed;
-    const isOpenHouse = event.slug === "open-house-tnl";
 
     const eventImages: CarouselImage[] = useMemo(() => {
         const list: CarouselImage[] = [];
@@ -87,8 +86,11 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
         return list;
     }, [event, locale]);
 
-    const statusLabel =
-        status === "open" && !isClosed
+    const statusLabel = event.event_status
+        ? event.event_status === "ongoing"
+            ? (locale === "id" ? "Berlangsung" : "In progress")
+            : event.event_status === "upcoming" ? t("reg_upcoming") : t("reg_past")
+        : status === "open" && !isClosed
             ? t("reg_open")
             : status === "upcoming"
                 ? t("reg_upcoming")
@@ -100,29 +102,7 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
                         ? t("reg_past")
                         : t("reg_closed");
 
-    const note =
-        (status === "full" || event.is_full)
-            ? registration.waitlist
-                ? (locale === "id" ? "Kuota penuh; pendaftaran daftar tunggu dibuka." : "The event is full, but the waitlist is open.")
-                : (locale === "id" ? "Kuota peserta telah terpenuhi." : t("registration_full_note"))
-            : status === "closed" || isClosed
-                ? t("registration_closed_note")
-                : status === "upcoming"
-                    ? t("registration_upcoming_note")
-                    : status === "past"
-                        ? t("reg_past")
-                        : "";
-
-    const registerBtnLabel =
-        (status === "full" || event.is_full)
-            ? registration.waitlist
-                ? (locale === "id" ? "Daftar Tunggu" : "Join Waitlist")
-                : (locale === "id" ? "Kuota Penuh" : "Quota Full")
-            : (isClosed || status === "closed")
-                ? (locale === "id" ? "Pendaftaran Ditutup" : "Registration Closed")
-                : status === "upcoming"
-                    ? (locale === "id" ? "Belum Dibuka" : "Upcoming")
-                    : t("register_now");
+    const { label: registerBtnLabel, note } = getRegistrationCopy(event, locale);
 
     const eventTypeLabel = useMemo(() => {
         const raw = (event.type || "").toLowerCase();
@@ -210,16 +190,18 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
                     </dl>
 
                     <div className="event-actions">
-                        {!detail ? <Link to={`/activity/events/${encodeURIComponent(eventKey)}`} className="activity-detail-link" data-testid={`event-detail-link-${eventKey}`}>
-                            {locale === "id" ? "Detail acara" : "Event details"}<span className="sr-only">: {pick(locale, event.title, event.title_id)}</span><span aria-hidden="true">→</span>
-                        </Link> : null}
-                        {isOpenHouse ? (
-                            <Link to="/open-house" className="tnl-btn tnl-btn-tan inline-flex items-center gap-2" data-testid="open-house-portal-btn">
-                                <span>{locale === "id" ? "Portal Open House" : "Open House Portal"}</span>
+                        {!detail ? (
+                            <Link to={`/activity/events/${encodeURIComponent(eventKey)}`} className="tnl-btn tnl-btn-tan inline-flex min-h-11 items-center gap-2" data-testid={`event-portal-link-${eventKey}`}>
+                                <span>{locale === "id" ? "Portal acara" : "Event portal"}</span>
+                                <span className="sr-only">: {pick(locale, event.title, event.title_id)}</span>
                                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
                             </Link>
                         ) : null}
-                        {!isOpenHouse ? (
+                        {detail && canRegister ? (
+                            <a href="#form-section" className="tnl-btn tnl-btn-primary w-full sm:w-auto" data-testid={`event-register-button-${eventKey}`}>
+                                {registerBtnLabel}
+                            </a>
+                        ) : (
                             <button
                                 type="button"
                                 onClick={() => setRegisterOpen(true)}
@@ -229,7 +211,7 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
                             >
                                 {registerBtnLabel}
                             </button>
-                        ) : null}
+                        )}
                         {note && !canRegister ? <p className="event-registration-note" data-testid={`event-reg-note-${eventKey}`}>{note}</p> : null}
                     </div>
 

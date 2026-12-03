@@ -11,8 +11,7 @@ import lib.auth
 import lib.mailer
 import routers.auth as auth_router
 import routers.figma as figma_router
-from lib.auth import hash_password, principal
-from lib.storage import safe_name
+from lib.auth import hash_password
 
 
 async def _user_cookie(mock_db, role: str, divisions=None, **extra):
@@ -456,7 +455,6 @@ def test_index_definitions_cover_audit_and_api_keys():
 # ---------------------------------------------------------------- 14. audit hash chain
 @pytest.mark.asyncio
 async def test_audit_chain_includes_detail_and_verifies(async_client, mock_db, admin_cookies):
-    from lib.auth import verify_audit_chain
     from starlette.requests import Request
 
     async def _scope():
@@ -513,7 +511,7 @@ async def test_legacy_v1_audit_rows_still_verify(mock_db):
     tampered v1 row must still fail.
     """
     import uuid
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timezone
 
     await mock_db.audit_log.delete_many({})
     created = datetime(2026, 11, 26, 10, 0, 0, 123456, tzinfo=timezone.utc)

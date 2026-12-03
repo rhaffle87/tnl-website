@@ -98,6 +98,7 @@ export function CollectionsManager() {
                       <AdminActionMenu
                           label={t("adminRowActions").replace("{name}", typeof item.values[definition.fields[0]?.key] === "string" ? item.values[definition.fields[0]?.key] as string : item.id)}
                           testId={`collection-item-actions-${item.id}`}
+                          iconOnly
                           items={[
                               ...(canPublish ? [{
                                   id: "publish",

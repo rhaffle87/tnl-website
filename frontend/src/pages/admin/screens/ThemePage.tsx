@@ -142,7 +142,7 @@ export function ThemePage() {
     const activeAccent = tokens.accent_color || "#A8977B";
 
     return (
-        <div data-testid="theme-page" className="space-y-6">
+        <div data-testid="theme-page" className="space-y-4">
             <AdminPageHeader
                 title={t("adminThemeTitle")}
                 description={t("adminThemeDescription")}
@@ -188,14 +188,14 @@ export function ThemePage() {
                 </div>
             </Panel>
 
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <Panel>
                     <AdminSectionHeader
                         className="mb-4 border-b border-[var(--tnl-border)] pb-3"
                         title={t("adminThemeCoreTitle")}
                         description={t("adminThemeCoreDesc")}
                     />
-                    <div className="space-y-5">
+                    <div className="space-y-4">
                         {gsmKeys.map(({ key, label, desc, fallback }) => (
                             <AdminColorField
                                 key={key}
@@ -210,9 +210,9 @@ export function ThemePage() {
                         ))}
                     </div>
 
-                    <div className="border-t pt-4 mt-6 border-[var(--tnl-border)]" data-testid="theme-supporting-colours">
+                    <div className="border-t pt-4 mt-4 border-[var(--tnl-border)]" data-testid="theme-supporting-colours">
                         <AdminSectionHeader className="mb-3" title={t("adminThemeSupportingTitle")} />
-                        <div className="space-y-5">
+                        <div className="space-y-4">
                             {colorKeys.map(({ key, label }) => (
                                 <AdminColorField
                                     key={key}
@@ -229,7 +229,7 @@ export function ThemePage() {
                     </div>
                 </Panel>
 
-                <div className="space-y-6">
+                <div className="space-y-4">
                     <Panel>
                         <AdminSectionHeader
                             title={t("adminThemePreviewTitle")}
