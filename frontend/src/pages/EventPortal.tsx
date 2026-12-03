@@ -81,7 +81,7 @@ function EventPortalContent({ event, preview = false, submitRegistration }: {
                             </div>
                         </div>
                     </div>
-                    <dl className="portal-facts" aria-label={locale === "id" ? "Informasi acara" : "Event information"}>
+                    <dl className="portal-facts portal-hero-facts" aria-label={locale === "id" ? "Informasi acara" : "Event information"}>
                         <div><dt><Calendar aria-hidden="true" className="size-4" />{t("date")}</dt><dd data-testid={`event-date-${key}`}>
                             {event.start_date ? <time dateTime={event.start_date}>{formatDate(event.start_date, locale)}</time> : (locale === "id" ? "Akan diumumkan" : "To be announced")}
                             {event.end_date && event.end_date !== event.start_date ? <> – <time dateTime={event.end_date}>{formatDate(event.end_date, locale)}</time></> : null}

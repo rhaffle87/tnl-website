@@ -12,6 +12,9 @@
   --tnl-border: var(--tnl-inverse-border);
   --gsm-border-focus: var(--gsm-accent-hover);
   padding-block: calc(1.5rem + 73px) 0;
+  min-block-size: 100svh;
+  display: flex;
+  flex-direction: column;
   background: var(--gsm-obsidian);
   overflow: clip;
   isolation: isolate;
@@ -32,7 +35,7 @@
 .event-portal .portal-back { display: inline-flex; align-items: center; gap: .75rem; min-block-size: 44px; font-size: .875rem; color: var(--tnl-inverse-foreground); }
 .event-portal .portal-back:hover { text-decoration: underline; text-underline-offset: .25em; }
 .event-portal :is(.portal-imprint,.portal-label,.portal-eyebrow,.portal-poster figcaption) { font: .75rem/1.6 var(--font-mono,monospace); color: var(--tnl-tan-text); }
-.event-portal .portal-hero { display: grid; grid-template-columns: minmax(0,1fr); align-items: end; min-block-size: 36rem; min-block-size: min(72dvh,54rem); padding-block: clamp(4rem,9vw,8rem); }
+.event-portal .portal-hero { display: grid; grid-template-columns: minmax(0,1fr); align-items: end; flex: 1 0 auto; min-block-size: 20rem; padding-block: clamp(4rem,9vw,8rem); }
 .event-portal .portal-hero-copy { min-inline-size: 0; max-inline-size: 65rem; }
 .event-portal .portal-eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-block-end: 1.5rem; }
 .event-portal .portal-eyebrow p { color: var(--tnl-tan-text); }
@@ -51,6 +54,9 @@
 .event-portal .portal-poster > img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 4 / 3; object-fit: contain; background: var(--gsm-bg-elevated); }
 .event-portal .portal-poster figcaption { display: flex; justify-content: space-between; gap: 1rem; padding-block: .875rem .125rem; }
 .event-portal .portal-facts { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); border-top: 1px solid var(--tnl-border); padding-block: 1.75rem; gap: 1.75rem 2.5rem; }
+.event-portal .portal-hero-facts { grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); width: 100%; border-top: 1px solid var(--tnl-inverse-border); padding-block: 1.25rem 2rem; }
+.event-portal .portal-hero-facts dd { font-size: clamp(1.125rem,1rem + .8vw,1.65rem); }
+.event-portal .portal-hero-facts > div:last-child dd > span { color: var(--portal-accent); font-weight: 600; }
 .event-portal .portal-facts dt { display: flex; align-items: center; gap: .625rem; font-size: .75rem; margin-block-end: .625rem; color: var(--tnl-tan-text); }
 .event-portal .portal-facts dd { font-size: 1rem; font-weight: 500; line-height: 1.6; color: var(--tnl-heading); font-variant-numeric: tabular-nums; }
 .event-portal .portal-facts dd > span { display: block; font-size: .8125rem; font-weight: 400; color: var(--tnl-body); }
@@ -140,6 +146,7 @@
 .event-portal .portal-masthead .portal-title { font-size: clamp(2.75rem,1.5rem + 5vw,6.75rem); letter-spacing: -.035em; max-inline-size: 19ch; }
 .event-portal .portal-hero { padding-block: clamp(3.5rem,7vw,7rem); }
 .event-portal .portal-facts { gap: 1.5rem 3rem; padding-block: 2rem; }
+.event-portal .portal-hero-facts { padding-block: 1.25rem 2rem; }
 .event-portal .portal-facts dt { letter-spacing: .035em; }
 .event-portal .portal-section { padding-block: clamp(3rem,6vw,6.5rem); }
 .event-portal .portal-description { max-inline-size: 62ch; line-height: 1.85; }
@@ -157,7 +164,7 @@
 @container event-portal (max-width: 40rem) {
   .event-portal .portal-section-grid { grid-template-columns: minmax(0,1fr); gap: 2rem; }
   .event-portal .portal-masthead .portal-title { font-size: clamp(2.25rem,1.5rem + 4vw,3.5rem); max-inline-size: 18ch; }
-  .event-portal .portal-hero { min-block-size: 29rem; min-block-size: 62dvh; padding-block: 3rem; }
+  .event-portal .portal-hero { min-block-size: 24rem; padding-block: 3rem; }
   .event-portal .portal-imprint { font-size: .6875rem; }
   .event-portal .portal-facts { padding-block: 1.5rem; }
   .event-portal .portal-nav { column-gap: 1.25rem; }
