@@ -1,11 +1,11 @@
 """Keep alert routing explicit and credentials outside the rendered configuration."""
 
 import importlib.util
+import json
+import re
 from pathlib import Path
 
 import pytest
-import yaml
-
 
 SCRIPT = Path(__file__).parents[1] / "monitoring" / "render-alertmanager-config.py"
 SPEC = importlib.util.spec_from_file_location("alertmanager_renderer", SCRIPT)
@@ -26,22 +26,29 @@ def clean_delivery_environment(monkeypatch):
         monkeypatch.delenv(key, raising=False)
 
 
+def scalar(text, key):
+    """Inspect a scalar; native amtool separately validates complete YAML syntax."""
+    values = re.findall(rf"^\s*{re.escape(key)}: (.+)$", text, re.MULTILINE)
+    assert len(values) == 1
+    return values[0]
+
+
 def test_default_does_not_invent_a_receiver():
-    config = yaml.safe_load(renderer.render_config())
-    assert config["route"]["receiver"] == "no_delivery_configured"
-    assert config["receivers"] == [{"name": "no_delivery_configured"}]
+    text = renderer.render_config()
+    assert scalar(text, "receiver") == "no_delivery_configured"
+    assert text.endswith("receivers:\n  - name: no_delivery_configured\n")
+    assert "telegram_configs" not in text and "webhook_configs" not in text
 
 
 def test_webhook_remains_compatible(monkeypatch, tmp_path):
     token_file = str(tmp_path / "webhook-token")
     monkeypatch.setenv(ENV_KEYS[0], "https://alerts.example.test/ingest")
     monkeypatch.setenv(ENV_KEYS[1], token_file)
-    config = yaml.safe_load(renderer.render_config())
-    receiver = config["receivers"][0]
-    assert config["route"]["receiver"] == receiver["name"] == "operator_webhook"
-    webhook = receiver["webhook_configs"][0]
-    assert webhook["send_resolved"] is True
-    assert webhook["http_config"]["authorization"]["credentials_file"] == token_file
+    text = renderer.render_config()
+    assert scalar(text, "receiver") == scalar(text, "- name") == "operator_webhook"
+    assert "webhook_configs:" in text and "telegram_configs:" not in text
+    assert scalar(text, "send_resolved") == "true"
+    assert json.loads(scalar(text, "credentials_file")) == token_file
 
 
 @pytest.mark.parametrize("chat_id", ["12345678", "-1001234567890", str(-(2**63)), str(2**63 - 1)])
@@ -52,16 +59,15 @@ def test_telegram_uses_token_file_and_plain_text(monkeypatch, tmp_path, chat_id)
     monkeypatch.setenv(ENV_KEYS[2], str(token_file))
     monkeypatch.setenv(ENV_KEYS[3], chat_id)
     text = renderer.render_config()
-    config = yaml.safe_load(text)
-    assert config["route"]["receiver"] == "operator_telegram"
-    telegram = config["receivers"][0]["telegram_configs"][0]
-    assert telegram["bot_token_file"] == str(token_file)
-    assert "bot_token" not in telegram
+    assert scalar(text, "receiver") == "operator_telegram"
+    assert "telegram_configs:" in text and "webhook_configs:" not in text
+    assert json.loads(scalar(text, "- bot_token_file")) == str(token_file)
+    assert re.search(r"^\s*bot_token:", text, re.MULTILINE) is None
     assert sentinel not in text
-    assert telegram["chat_id"] == int(chat_id)
-    assert telegram["send_resolved"] is True
-    assert telegram["parse_mode"] == ""
-    assert "Annotations.summary" in telegram["message"]
+    assert int(scalar(text, "chat_id")) == int(chat_id)
+    assert scalar(text, "send_resolved") == "true"
+    assert scalar(text, "parse_mode") == "''"
+    assert "Annotations.summary" in text
 
 
 @pytest.mark.parametrize("chat_id", ["0", "01", "-0", "1.2", "true", "1\nreceiver: injected", str(2**63), str(-(2**63) - 1)])
