@@ -1,5 +1,7 @@
 # Backup, Restore-Drill, CI, and Monitoring Runbook
 
+> Production follow-up, 3 December 2026: see the [verified hardening release](HARDENING-RELEASE-2026-12-03.md). Earlier status below is retained as historical evidence; legacy CDN purge remains permission-blocked.
+
 Scope: the TNL application guests CT 102, CT 103, CT 116, and CT 117. This runbook
 distinguishes checked-in procedures from what has actually been installed. A script,
 service unit, dashboard, green local test, or CI definition is not proof that a
