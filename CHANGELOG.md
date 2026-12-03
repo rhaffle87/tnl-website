@@ -8,26 +8,6 @@ commit, not a later documentation or infrastructure-only change.
 
 ## Unreleased
 
-### Operational follow-up candidate
-
-- Require the displayed policy revision and EN/ID locale for every new event
-  registration; return a reload-required 409 for old or incomplete forms.
-
-- Store session bearer values as non-replayable digests, upgrading legacy sessions
-  without extending expiry; preserve recent-auth and session revocation behavior.
-- Bind new registration forms to a content-addressed policy revision, retain the
-  original EN/ID policy text, and reject stale acceptance with localized feedback.
-- Add optional first-party aggregate Web Vitals with browser privacy preferences,
-  payload minimization, bounded storage and a default-off bilingual CMS setting.
-- Extract early theme initialization to an external script and prepare stricter
-  script CSP templates; add non-root Compose checks and narrower ledger reads.
-- Add Chromium/Firefox/WebKit consent/CSP checks and bilingual event field help.
-- Correct seven seed publication identifiers/creator lists from primary metadata;
-  retain separate proposals for CMS review. Production content is not rewritten.
-
-These changes are a source candidate, not a deployed release. Telegram still awaits
-private configuration. See `docs/ops/OPERATIONAL-FOLLOWUP-2026-12-03.md`.
-
 ### Operations and repository maintenance
 
 - Add Telegram routing with a separate bot-token file, validated numeric chat ID,
@@ -43,6 +23,32 @@ private configuration. See `docs/ops/OPERATIONAL-FOLLOWUP-2026-12-03.md`.
 
 These follow-ups do not change the installed frontend/backend application SHA.
 See [operational closeout](docs/ops/OPERATIONAL-CLOSEOUT-2026-12-03.md).
+
+## [2026.12.03.2] - 2026-12-03
+
+Application: `8c8dfbf19c7908700c0fec82080500dda0f35503`.
+
+### Operational safeguards
+
+- Require the displayed policy revision and EN/ID locale for every new event
+  registration; return a reload-required 409 for old or incomplete forms.
+
+- Store session bearer values as non-replayable digests, upgrading legacy sessions
+  without extending expiry; preserve recent-auth and session revocation behavior.
+- Bind new registration forms to a content-addressed policy revision, retain the
+  original EN/ID policy text, and reject stale acceptance with localized feedback.
+- Add optional first-party aggregate Web Vitals with browser privacy preferences,
+  payload minimization, bounded storage and a default-off bilingual CMS setting.
+- Extract early theme initialization to an external script and enforce stricter
+  script CSP on app and edge; add non-root Compose checks and narrower ledger reads.
+- Add Chromium/Firefox/WebKit consent/CSP checks and bilingual event field help.
+- Correct seven seed publication identifiers/creator lists from primary metadata;
+  retain separate proposals for CMS review. Production content is not rewritten.
+
+The exact-main artifact is installed and the 15-minute production observation
+passed with no active alerts or new backend journal errors. Telegram still awaits
+private configuration. See the
+[release report](docs/ops/OPERATIONAL-RELEASE-2026-12-03.md).
 
 ## [2026.12.03.1] - 2026-12-03
 

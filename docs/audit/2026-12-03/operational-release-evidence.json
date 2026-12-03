@@ -1,0 +1,271 @@
+{
+  "application_commit": "8c8dfbf19c7908700c0fec82080500dda0f35503",
+  "release": "ops-20261203-8c8dfbf19c79",
+  "calver_tag": "v2026.12.03.2",
+  "installed_at": "2026-12-03T16:03:40.206676+00:00",
+  "verified_at": "2026-12-03T16:19:04.157303+00:00",
+  "ci": {
+    "commit": "8c8dfbf19c7908700c0fec82080500dda0f35503",
+    "ci_run": 47135774289,
+    "conclusion": "success",
+    "jobs": [
+      {
+        "name": "Dependency Security",
+        "conclusion": "success"
+      },
+      {
+        "name": "Backend Checks (Python 3.11)",
+        "conclusion": "success"
+      },
+      {
+        "name": "Backend Checks (Python 3.12)",
+        "conclusion": "success"
+      },
+      {
+        "name": "Repository Hygiene and Security Guard",
+        "conclusion": "success"
+      },
+      {
+        "name": "Frontend Lint, Types, Tests and Build",
+        "conclusion": "success"
+      },
+      {
+        "name": "Disposable MongoDB Workflow Integration",
+        "conclusion": "success"
+      },
+      {
+        "name": "Validate Monitoring Configuration",
+        "conclusion": "success"
+      },
+      {
+        "name": "Cross-browser Consent and Strict CSP",
+        "conclusion": "success"
+      },
+      {
+        "name": "Docker Build (frontend)",
+        "conclusion": "success"
+      },
+      {
+        "name": "Docker Build (backend)",
+        "conclusion": "success"
+      },
+      {
+        "name": "Disposable Compose Startup and Integration",
+        "conclusion": "success"
+      }
+    ],
+    "tests": {
+      "frontend": {
+        "files_passed": 69,
+        "tests_passed": 962,
+        "log": "main-ci-144357339588.log"
+      },
+      "layout_geometry": {
+        "passed": 32,
+        "skipped": 10,
+        "log": "main-ci-144357339588.log"
+      },
+      "accessibility": {
+        "passed": 166,
+        "skipped": 2,
+        "log": "main-ci-144357339588.log"
+      },
+      "offline_service_worker": {
+        "passed": 3,
+        "log": "main-ci-144357339588.log"
+      },
+      "backend_python_3_12": {
+        "passed": 451,
+        "warnings": 1279,
+        "log": "main-ci-144357339465.log"
+      },
+      "audit_helper_regressions_python_3_12": {
+        "passed": 142,
+        "log": "main-ci-144357339465.log"
+      },
+      "cross_browser_consent_strict_csp": {
+        "passed": 21,
+        "log": "main-ci-144357339767.log"
+      }
+    },
+    "mongo_multi_process": {
+      "audit": {
+        "full_chain_verified": true,
+        "gapless_unique_sequence": true,
+        "processes": 4,
+        "rows": 122,
+        "seq_first": 1,
+        "seq_last": 122,
+        "tamper_detected": true
+      },
+      "cleanup_completed": true,
+      "indexes_rechecked": true,
+      "mongo_version": "7.0.48",
+      "ok": true,
+      "publications": {
+        "committed_capacity": 5,
+        "competing_publisher_status": 409,
+        "replacement_capacity": 6,
+        "stale_publisher_status": 409,
+        "transition_occupied": 5
+      },
+      "registrations": {
+        "blank_identity": {
+          "accepted": 1,
+          "duplicates": 0,
+          "inserted": 4,
+          "waitlisted": 3
+        },
+        "cancelled_readmission_refused": true,
+        "email_duplicate": {
+          "accepted": 1,
+          "duplicates": 3,
+          "inserted": 1,
+          "waitlisted": 0
+        },
+        "fifo_promotion": true,
+        "last_slot": {
+          "accepted": 1,
+          "duplicates": 0,
+          "inserted": 12,
+          "waitlisted": 11
+        },
+        "nim_duplicate": {
+          "accepted": 1,
+          "duplicates": 3,
+          "inserted": 1,
+          "waitlisted": 0
+        },
+        "stale_projection_rejected": true
+      },
+      "stage": "complete",
+      "stale_lease": {
+        "conflict_forced_head_reread": true,
+        "new_owner_lease_preserved": true
+      }
+    },
+    "geometry_followup": {
+      "candidate": "b031ad0e5e27c1335999337aefc93e5957e24e92",
+      "merge_tree_matches_candidate": true,
+      "enlarged_hero_cases_passed": 8,
+      "profiles": [
+        "desktop-light",
+        "mobile-light",
+        "desktop-dark",
+        "mobile-dark"
+      ],
+      "locales": [
+        "en",
+        "id"
+      ],
+      "evidence": [
+        "2026-12-03T15:16:59.4829827Z   \u2713   37 [desktop-light] \u203a e2e/responsive-design.spec.ts:16:5 \u203a portal hero fills tall screens and grows with enlarged text (en) (1.5s)",
+        "2026-12-03T15:17:06.4116430Z   \u2713   40 [desktop-light] \u203a e2e/responsive-design.spec.ts:16:5 \u203a portal hero fills tall screens and grows with enlarged text (id) (1.5s)",
+        "2026-12-03T15:18:39.1780875Z   \u2713   79 [mobile-light] \u203a e2e/responsive-design.spec.ts:16:5 \u203a portal hero fills tall screens and grows with enlarged text (en) (1.2s)",
+        "2026-12-03T15:18:44.7945107Z   \u2713   82 [mobile-light] \u203a e2e/responsive-design.spec.ts:16:5 \u203a portal hero fills tall screens and grows with enlarged text (id) (1.2s)",
+        "2026-12-03T15:20:10.1557772Z   \u2713  121 [desktop-dark] \u203a e2e/responsive-design.spec.ts:16:5 \u203a portal hero fills tall screens and grows with enlarged text (en) (1.5s)",
+        "2026-12-03T15:20:17.1284122Z   \u2713  124 [desktop-dark] \u203a e2e/responsive-design.spec.ts:16:5 \u203a portal hero fills tall screens and grows with enlarged text (id) (1.5s)",
+        "2026-12-03T15:21:49.5237799Z   \u2713  163 [mobile-dark] \u203a e2e/responsive-design.spec.ts:16:5 \u203a portal hero fills tall screens and grows with enlarged text (en) (1.2s)",
+        "2026-12-03T15:21:54.7987038Z   \u2713  166 [mobile-dark] \u203a e2e/responsive-design.spec.ts:16:5 \u203a portal hero fills tall screens and grows with enlarged text (id) (1.2s)"
+      ]
+    },
+    "limitations": [
+      "Skipped layout/accessibility cases are not counted as passed.",
+      "Backend numeric counts were extracted from Python 3.12 logs; Python 3.11 job conclusion is success but its numeric test output was not downloaded.",
+      "Mongo integration reports scenario outcomes, not a pytest test count; it is not added to unit totals.",
+      "Browser jobs are emulation/CI coverage, not physical-device validation.",
+      "This file proves CI only; production observation and deployment are separate evidence."
+    ],
+    "source_sha256": {
+      "main-ci-144357339465.log": "e53734ab777051fa3ad4ea8ae328ce299e02f239c4013d16e8cc9807195cff9e",
+      "main-ci-144357339588.log": "d78a2b8fe7242ddf8dcc3b49bd48808c23a6b82add972eec63de5132e6a519b3",
+      "main-ci-144357339613.log": "7cd5cfe217dce90d180c6ea6ec97cc27062e0592db195bac1cd28d4fd2baea14",
+      "main-ci-144357339767.log": "5e0251dc5b903519d427f97a6301a9538fca8abf635b7eac7de633171136ded8",
+      "main-ci-144365016445.log": "2f4f4f4b1cb4c0cd1120ded34d946f3d9125fac3f39a8c71dcd35bb9922e27d8"
+    },
+    "recorded_at": "2026-12-03T16:09:24.095917+00:00"
+  },
+  "artifact_sha256": "f1b5fb956b9226d8f5ddd9b96a6b1d4eb24a135b77ad9fe45e4d8966015fa4d9",
+  "installed_files": {
+    "frontend": 97,
+    "backend_runtime": 13,
+    "all_hashes_match": true
+  },
+  "backup": {
+    "sha256": "aaf2da81af57bb8221c45ce705a0980281dd982881f544a95f23607fad86b5c8",
+    "bytes": 161205,
+    "immutable_name": "tnl-db-20261203-230207-GwaFz4Eg.archive.gz",
+    "restored_collections": 25,
+    "restored_documents": 1196,
+    "all_collections_valid": true,
+    "isolated_authenticated_restore": true,
+    "temporary_instance_removed": true
+  },
+  "rollback_drill": {
+    "scope": "isolated filesystem shadow",
+    "passed": true,
+    "existing_files_restored": 1781,
+    "new_runtime_files_removed": 4
+  },
+  "browser": {
+    "candidate_portal_profiles": 12,
+    "production_portal_profiles": 12,
+    "candidate_login_page_profiles": 2,
+    "production_login_page_profiles": 2,
+    "production_policy_profiles": 4,
+    "production_js_page_errors": 0,
+    "production_horizontal_overflow": 0,
+    "writes_blocked": true,
+    "authenticated_staff_login_tested": false,
+    "service_workers": "blocked",
+    "motion_preference": "reduce",
+    "physical_devices_tested": false
+  },
+  "observation": {
+    "elapsed_seconds": 920.9,
+    "samples": 6,
+    "all_recorded_samples_healthy": true,
+    "backend_error_lines_since_install": 0,
+    "prometheus_active_alerts": [],
+    "log_scope": "tnl-backend journal",
+    "sampled_through": "2026-12-03T16:19:01.087908+00:00",
+    "final_checks_completed_at": "2026-12-03T16:19:04.157303+00:00",
+    "duration_basis": "installation to last health sample; excludes final runtime and alert checks",
+    "final_verification_elapsed_seconds": 923.951
+  },
+  "policy_hash_verified": true,
+  "strict_script_csp_verified": true,
+  "metrics_collection_enabled": false,
+  "telegram": {
+    "checked_at": "2026-12-03T16:06:50.420298+00:00",
+    "environment_file_present": false,
+    "token_file_present": false,
+    "delivery_verified": false
+  },
+  "skipped_by_request": [
+    "staff 2FA enrollment",
+    "SMTP configuration",
+    "Turnstile configuration"
+  ],
+  "limitations": [
+    "No compliance certification",
+    "No production registration submission or CMS write",
+    "No cross-collection policy publication transaction",
+    "No real-user performance baseline",
+    "Rollback to raw-token-only code can require staff reauthentication"
+  ],
+  "proof_sha256": {
+    "preparation-proof.json": "613efd098ee01cf03deec714a908b2b81e45123d91cee324e87b5519cf2ff529",
+    "deployment-proof.json": "7b2cc351bb43d795fa8828e5d967980f323b23134c1510986bf498fa4c12b66d",
+    "backup-proof.json": "dbc6733c9b850da9f405c0a84a9364648a0c2c7e1076c0fd92d4d058379d0a1f",
+    "backup-identity-proof.json": "b628508863cda48fd6bda852c8039cba5dbfb8b412b3077d4731b053278c6e0e",
+    "database-restore-proof.json": "6f5f3463b3171debdedc352ba9e2ec4c86e3075502404e94373532d7a85eb724",
+    "public-artifact-proof.json": "c63570f1ddb5559b2080f75d51a7213079f9cd58060fe0d13745b60f48f7e5db",
+    "backend-production-proof.json": "0adaf83f1bba3d52596bc62f0209422c4a6276639fcf8c7c5473914dc67e6d90",
+    "live-results.json": "de718ab9d2ab1c1eb7532e79796f2668e83e319659521a9b06970bb5985e665e",
+    "observation-proof.json": "1f50d8e7c8d4e7daaabf75de5d0196df73d24e6b5694f3acf680ac038daca919",
+    "ci-final-summary.json": "3711a9cd0577b762635f77a53a41915ffa1c2d33189abb88dd62c5c8844da5f0",
+    "release-review.json": "2643bb166c015c1e69eccc63a6062730aeb259b90a1483b641fb3f3c7a0c3af5",
+    "policy-browser-proof.json": "e19775a0d8357acf3c89cc15685ae17413960afe09508a22cb361ea906ca6a93"
+  }
+}
