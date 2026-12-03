@@ -53,11 +53,10 @@ async function expectNoOverflow(page: Page) {
 }
 
 async function expectPadding(locator: Locator, expected: number, label: string) {
-    const padding = await locator.evaluate((element) => {
+    await expect.poll(() => locator.evaluate((element) => {
         const style = getComputedStyle(element);
         return { top: Number.parseFloat(style.paddingTop), right: Number.parseFloat(style.paddingRight), bottom: Number.parseFloat(style.paddingBottom), left: Number.parseFloat(style.paddingLeft) };
-    });
-    expect(padding, label).toEqual({ top: expected, right: expected, bottom: expected, left: expected });
+    }), { message: label }).toEqual({ top: expected, right: expected, bottom: expected, left: expected });
 }
 
 async function expectRootSpacing(locator: Locator, label: string) {
