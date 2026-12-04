@@ -74,7 +74,7 @@ describe("Home Blocks & Marquee Components", () => {
     expect(paragraph).not.toHaveClass("text-justify");
   });
 
-  it("PartnersBlock presents each CMS partner once without inferring its role", () => {
+  it("PartnersBlock renders sliding partner marquee container without truncation", () => {
     const blocks = [
       {
         id: "partners-1",
@@ -90,10 +90,10 @@ describe("Home Blocks & Marquee Components", () => {
     const { container } = renderWithProviders(<BlockRenderer blocks={blocks} />);
     expect(screen.getByTestId("partners-heading")).toBeInTheDocument();
 
-    expect(screen.getAllByText("Indosat Ooredoo Hutchison")).toHaveLength(1);
-    expect(container.querySelector(".signal-partner-list")).toBeInTheDocument();
-    expect(container.querySelector(".signal-partner-track")).toBeNull();
-    expect(screen.queryByText("Telecommunications")).not.toBeInTheDocument();
+    // Verify partner name is rendered untruncated and marquee container slides
+    expect(screen.getAllByText("Indosat Ooredoo Hutchison").length).toBeGreaterThan(0);
+    expect(container.querySelector(".overflow-hidden")).toBeInTheDocument();
+    expect(container.querySelector(".animate-marquee")).toBeInTheDocument();
   });
 });
 

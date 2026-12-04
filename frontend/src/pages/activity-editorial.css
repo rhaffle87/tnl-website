@@ -22,7 +22,7 @@
 .member-assistants { background: var(--tnl-surface); border-block: 1px solid var(--tnl-border); }
 .dark .member-assistants .tnl-count-chip { color: var(--tnl-tan-text); }
 .activity-editorial .activity-masthead { position: relative; overflow: clip; padding-block: clamp(2rem, 6vw, 5rem); background: var(--tnl-surface); border-bottom: 1px solid var(--tnl-border); }
-.activity-editorial .activity-masthead::before { content: ""; position: absolute; inset: 0; background: none; pointer-events: none; }
+.activity-editorial .activity-masthead::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 80% at 88% 15%, color-mix(in srgb, var(--gsm-primary) 10%, transparent), transparent 68%); pointer-events: none; }
 .activity-editorial .activity-masthead > .tnl-container { position: relative; z-index: 1; }
 @keyframes activityRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: no-preference) {
@@ -175,6 +175,5 @@
 }
 
 /* A shared editorial scale; narrow screens retain readable utility content. */
-.activity-masthead h1, .activity-collection .tnl-h2 { font-family: var(--font-quote); }
 .activity-editorial .activity-masthead { padding-block: clamp(2rem, 5vw, 4rem); }
 .member-directory-card:focus-visible { outline: 2px solid var(--tnl-link); outline-offset: 4px; }

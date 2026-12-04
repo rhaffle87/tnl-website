@@ -16,7 +16,7 @@
 .signal-timeline ol { max-width: 52rem; }
 .signal-timeline li h3 { font-size: clamp(1.25rem,2vw,1.75rem); font-weight: 500; letter-spacing: -.025em; }
 .signal-inner-hero { position: relative; overflow: clip; background: var(--tnl-surface); color: var(--foreground); border-bottom: 1px solid var(--tnl-border); }
-.signal-inner-hero::before { content: ""; position: absolute; inset: 0; background: none; pointer-events: none; }
+.signal-inner-hero::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 80% at 88% 15%, color-mix(in srgb, var(--gsm-primary) 10%, transparent), transparent 68%); pointer-events: none; }
 .signal-inner-hero > .tnl-container { position: relative; z-index: 1; }
 .signal-inner-hero h1 { max-width: 19ch; font-weight: 500; letter-spacing: -.055em; text-wrap: balance; }
 @media (prefers-reduced-motion: no-preference) {
@@ -115,7 +115,12 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, transparent, color-mix(in srgb,var(--gsm-primary) 12%,transparent));
+  background-image:
+    radial-gradient(62% 72% at 80% 35%, color-mix(in srgb, var(--gsm-primary) 34%, transparent), transparent 68%),
+    radial-gradient(38% 55% at 15% 15%, color-mix(in srgb, var(--gsm-emerald) 18%, transparent), transparent 70%),
+    linear-gradient(to right, color-mix(in srgb, var(--tnl-inverse-foreground) 4%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--tnl-inverse-foreground) 4%, transparent) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 56px 56px, 56px 56px;
   pointer-events: none;
   z-index: 0;
 }
@@ -132,7 +137,7 @@
 .signal-kicker { display: flex; align-items: center; gap: .75rem; font: var(--tnl-type-label)/1.6 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--tnl-tan); }
 .signal-kicker > span { width: 7px; height: 7px; background: currentColor; border-radius: 50%; }
 /* Contrast contract (legacy literal, now tokenized): .signal-hero h1, .editorial-content .signal-hero h1 { color: #F1F3EE } becomes var(--tnl-inverse-foreground). */
-.signal-hero h1, .editorial-content .signal-hero h1 { color: var(--tnl-inverse-foreground); margin-block: 1.8rem; font-family: var(--font-quote,Georgia,serif); font-size: var(--tnl-type-h1); line-height: 1.07; letter-spacing: -.035em; font-weight: 500; text-wrap: balance; overflow-wrap: anywhere; }
+.signal-hero h1, .editorial-content .signal-hero h1 { color: var(--tnl-inverse-foreground); margin-block: 1.8rem; font-family: var(--font-heading, var(--font-sans)); font-size: var(--tnl-type-h1); line-height: 1.07; letter-spacing: -.05em; font-weight: 500; text-wrap: balance; }
 .signal-hero h1 em { font-style: normal; color: var(--tnl-tan); }
 .signal-hero-intro { max-width: 37rem; font-size: clamp(1rem,1.3vw,1.125rem); line-height: 1.8; color: var(--tnl-inverse-muted); }
 .signal-hero-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
@@ -218,13 +223,3 @@
   .signal-hero-layout { padding-block: 3rem; }
   .signal-hero-actions { gap: .75rem; }
 }
-
-/* Affiliations are a finite directory, with no duplicated links or inferred roles. */
-.signal-partner-list { list-style: none; padding: 0; margin: 2rem 0 0; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); gap: 1rem 2rem; }
-.signal-partner-list li { min-inline-size: 0; }
-.signal-partner-list :is(a,li > div) { display: grid; align-content: start; justify-items: start; gap: 1rem; min-block-size: 44px; padding-block: 1.5rem; border-block-start: 1px solid var(--tnl-border); color: var(--tnl-heading); font-size: .875rem; line-height: 1.6; }
-.signal-partner-list img { inline-size: auto; max-inline-size: 100%; block-size: 4rem; object-fit: contain; object-position: left; padding: .5rem; background: white; }
-.signal-partner-list a:hover { text-decoration: underline; text-underline-offset: .3em; }
-.signal-partner-list a:focus-visible { outline: 2px solid var(--tnl-link); outline-offset: 4px; }
-
-.signal-inner-hero h1, .signal-about .tnl-h2, [data-testid="block-partners"] .tnl-h2 { font-family: var(--font-quote); }

@@ -609,28 +609,92 @@ function PartnersBlock({ props }: { props: Record<string, unknown> }) {
     const { data: partners, isLoading } = usePartners();
     const list = partners ?? [];
 
-    const renderPartner = (partner: (typeof list)[0]) => {
-        const content = <>
-            {partner.logo_url ? <img src={partner.logo_url} alt="" width={160} height={64} loading="lazy" /> : null}
-            <span>{partner.name}</span>
-        </>;
-        const testId = `partner-${partner.name.toLowerCase().replace(/\s+/g, "-")}`;
-        return <li key={partner.id}>
-            {partner.url ? <a href={partner.url} target="_blank" rel="noopener noreferrer" data-testid={testId}>{content}</a>
-                : <div data-testid={testId}>{content}</div>}
-        </li>;
+    const getCategory = (name: string) => {
+        const lower = name.toLowerCase();
+        if (lower.includes("institut") || lower.includes("its")) return locale === "id" ? "Afiliasi Akademik" : "Academic Host";
+        if (lower.includes("huawei") || lower.includes("zte")) return locale === "id" ? "Partner Teknologi" : "Technology Partner";
+        return locale === "id" ? "Operator Telekomunikasi" : "Telco Operator";
+    };
+
+    const renderPartner = (p: (typeof list)[0], keySuffix: string | number, isDuplicate = false) => {
+        const category = getCategory(p.name);
+        const content = (
+            <div className="flex flex-col items-center justify-center shrink-0 w-auto px-2 transition-transform duration-300 hover:scale-105">
+                <div className="flex h-16 md:h-20 w-auto items-center justify-center p-1">
+                    {p.logo_url ? (
+                        <span className="inline-flex h-16 md:h-20 items-center justify-center dark:rounded-xl dark:bg-[var(--tnl-inverse-foreground)]/92 dark:px-4 dark:py-2">
+                            <img
+                                src={p.logo_url}
+                                alt={isDuplicate ? "" : `${p.name} logo`}
+                                width="160"
+                                height="64"
+                                className="h-12 md:h-16 w-auto max-w-[180px] md:max-w-[220px] object-contain opacity-90 transition-opacity duration-200 hover:opacity-100"
+                                loading="lazy"
+                            />
+                        </span>
+                    ) : (
+                        <span className="text-center text-sm md:text-base font-bold tracking-tight text-[var(--gsm-accent-ink)] dark:text-[var(--tnl-inverse-foreground)] whitespace-nowrap">
+                            {p.name}
+                        </span>
+                    )}
+                </div>
+                <span className="mt-2 text-center text-xs font-semibold text-[var(--tnl-body)] dark:text-[var(--tnl-inverse-muted)] whitespace-nowrap">
+                    {p.name.replace("Institut Teknologi Sepuluh Nopember", "ITS Surabaya")}
+                </span>
+                <span
+                    className="tnl-mono-label mt-1 rounded-full px-2.5 py-0.5 font-bold whitespace-nowrap"
+                    style={{
+                        background: "color-mix(in srgb, var(--tnl-tan) 18%, transparent)",
+                        color: "var(--tnl-tan-text)",
+                    }}
+                >
+                    {category}
+                </span>
+            </div>
+        );
+
+        return p.url ? (
+            <a
+                key={`${p.id}-${keySuffix}`}
+                href={p.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                tabIndex={isDuplicate ? -1 : undefined}
+                className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tnl-link)] shrink-0"
+                data-testid={isDuplicate ? undefined : `partner-${p.name.toLowerCase().replace(/\s+/g, "-")}`}
+            >
+                {content}
+            </a>
+        ) : (
+            <div
+                key={`${p.id}-${keySuffix}`}
+                className="shrink-0"
+                data-testid={isDuplicate ? undefined : `partner-${p.name.toLowerCase().replace(/\s+/g, "-")}`}
+            >
+                {content}
+            </div>
+        );
     };
 
     return (
-        <section className="tnl-section" style={{ background: "var(--tnl-surface)" }} data-testid="block-partners">
+        <section className="tnl-section overflow-hidden" style={{ background: "var(--tnl-surface)" }} data-testid="block-partners">
             <div className="tnl-container">
                 <SectionHeading title={pickProp(locale, props, "heading") || t("partners")} testId="partners-heading" />
                 {!isLoading && list.length === 0 ? (
                     <EmptyState title={t("coming_soon")} body={t("coming_soon_body")} testId="partners-empty-state" />
                 ) : (
-                    <ul className="signal-partner-list" aria-label={t("partners")}>
-                        {list.map(renderPartner)}
-                    </ul>
+                    <div className="group relative mt-6 w-full overflow-hidden py-4 [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
+                        <div className="flex w-max items-center animate-marquee group-hover:[animation-play-state:paused] motion-reduce:[animation-play-state:paused]">
+                            <div className="flex items-center gap-6 sm:gap-8 md:gap-10 pr-6 sm:pr-8 md:pr-10">
+                                {list.map((p, idx) => renderPartner(p, `track1-${idx}`))}
+                                {list.map((p, idx) => renderPartner(p, `track1-dup-${idx}`, true))}
+                            </div>
+                            <div className="flex items-center gap-6 sm:gap-8 md:gap-10 pr-6 sm:pr-8 md:pr-10" aria-hidden="true">
+                                {list.map((p, idx) => renderPartner(p, `track2-${idx}`, true))}
+                                {list.map((p, idx) => renderPartner(p, `track2-dup-${idx}`, true))}
+                            </div>
+                        </div>
+                    </div>
                 )}
             </div>
         </section>

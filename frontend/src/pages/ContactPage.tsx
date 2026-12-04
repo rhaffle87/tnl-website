@@ -199,24 +199,21 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
         const pageTitle = pickProp(locale, props, "title");
         const pageDescription = pickProp(locale, props, "description");
         return (
-            <header className="editorial-contact-masthead py-12 md:py-16">
-                <div className="tnl-container relative z-10">
-                    <div className="max-w-3xl">
-                        <div className="editorial-eyebrow">
-                            <span>ROOM B-301 · SURABAYA</span>
-                        </div>
-                        <h1 className="editorial-contact-title">
-                            {(typeof pageTitle === "string" && pageTitle.trim()) || (isId ? "Hubungi Kami" : "Contact the Lab")}
-                        </h1>
-                        <p className="editorial-contact-intro">
-                            {(typeof pageDescription === "string" && pageDescription.trim()) || (isId
-                                ? "Hubungi Laboratorium Jaringan Telekomunikasi ITS untuk kolaborasi riset, kemitraan industri, program pelatihan, praktikum, atau pertanyaan umum seputar fasilitas laboratorium kami."
-                                : "Reach out to the Telecommunication Network Laboratory at ITS for research collaborations, industry partnerships, training programmes, laboratory practicums, or general inquiries.")}
-                        </p>
-
+            <section className="signal-inner-hero" data-testid="block-inner-hero">
+                <div className="tnl-container py-14 lg:py-20">
+                    <div className="tnl-eyebrow mb-3">
+                        <span>ROOM B-301 · SURABAYA</span>
                     </div>
+                    <h1 className="tnl-hero-title font-bold" style={{ color: "var(--tnl-heading)" }} data-testid="inner-hero-title">
+                        {(typeof pageTitle === "string" && pageTitle.trim()) || (isId ? "Hubungi Kami" : "Contact the Lab")}
+                    </h1>
+                    <p className="mt-4 max-w-3xl text-base sm:text-lg" style={{ color: "var(--tnl-body)" }} data-testid="inner-hero-description">
+                        {(typeof pageDescription === "string" && pageDescription.trim()) || (isId
+                            ? "Hubungi Laboratorium Jaringan Telekomunikasi ITS untuk kolaborasi riset, kemitraan industri, program pelatihan, praktikum, atau pertanyaan umum seputar fasilitas laboratorium kami."
+                            : "Reach out to the Telecommunication Network Laboratory at ITS for research collaborations, industry partnerships, training programmes, laboratory practicums, or general inquiries.")}
+                    </p>
                 </div>
-            </header>
+            </section>
         );
     };
     const directory = (
