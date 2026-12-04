@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import { ArrowLeft, Eye, History, Monitor, Save, Smartphone } from "lucide-react";
 import { apiGet, apiPost, apiPatch } from "@/lib/api/api";
 import { useMe } from "@/lib/api/hooks";
-import { AdminErrorBanner, AdminSelect, AdminStatusBadge, AdminSwitch, ConfirmButton, IssueList, StatusPill, adminError, issuesFromError } from "@/pages/admin/AdminUI";
+import { AdminCard, AdminErrorBanner, AdminSelect, AdminStatusBadge, AdminSwitch, ConfirmButton, IssueList, StatusPill, adminError, issuesFromError } from "@/pages/admin/AdminUI";
 import { AdminActionMenu } from "@/components/admin/AdminActions";
 import { Spinner } from "@/components/site/Primitives";
 import { InlineMediaField, MultiMediaField } from "@/components/admin/media";
@@ -172,13 +172,13 @@ function SectionCard({
     testId?: string;
 }) {
     return (
-        <section className="rounded-xl border border-[var(--tnl-border)] bg-[var(--card)] p-4 shadow-xs" data-testid={testId}>
+        <AdminCard testId={testId}>
             <header className="mb-4 border-b pb-3" style={{ borderColor: "var(--tnl-border)" }}>
                 <h2 className="text-balance text-base font-semibold text-[var(--tnl-heading)]">{title}</h2>
                 {description ? <p className="mt-1 text-pretty text-xs leading-5 text-[var(--tnl-muted)]">{description}</p> : null}
             </header>
             <div className="space-y-4">{children}</div>
-        </section>
+        </AdminCard>
     );
 }
 
@@ -750,10 +750,10 @@ export default function ContentEditor() {
 
     if (!spec) {
         return (
-            <div data-testid="content-editor-unknown" className="tnl-card p-6">
+            <AdminCard testId="content-editor-unknown" className="p-6">
                 <h1 className="text-lg font-semibold text-[var(--tnl-heading)]">Unknown content type</h1>
                 <p className="mt-1 text-sm text-[var(--tnl-body)]">Pick a content type from the menu on the left.</p>
-            </div>
+            </AdminCard>
         );
     }
 
@@ -811,13 +811,9 @@ export default function ContentEditor() {
                                     ? <AdminStatusBadge variant="neutral" label={t("adminEditorNewItem")} testId="content-editor-status" />
                                     : <StatusPill published={publishedNow} testId="content-editor-status" />}
                                 {dirty ? (
-                                    <span
-                                        className="rounded-full px-2 py-0.5 text-[11px] font-medium"
-                                        style={{ background: "color-mix(in srgb, var(--tnl-tan) 22%, transparent)", color: "var(--tnl-tan-text)" }}
-                                        data-testid="content-dirty-badge"
-                                    >
+                                    <AdminStatusBadge variant="warning" testId="content-dirty-badge">
                                         {t("adminEditorUnsaved")}
-                                    </span>
+                                    </AdminStatusBadge>
                                 ) : null}
                                 {saveError ? <button type="button" className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-[var(--tnl-danger)] underline underline-offset-4" onClick={() => saveErrorRef.current?.scrollIntoView({ block: "center" })} data-testid="content-save-error-link">{t("adminEditorViewSaveError")}</button> : null}
                             </div>
@@ -903,7 +899,7 @@ export default function ContentEditor() {
                 {saveError ? (
                     <div ref={saveErrorRef} className="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--tnl-danger)] p-3" data-testid="content-save-error">
                         <p className="min-w-0 break-words text-[var(--tnl-danger)]">{saveError.message}</p>
-                        <button type="button" className="tnl-btn tnl-btn-outline min-h-10 text-sm" disabled={saveMutation.isPending || restoreRevision.isPending || (dirty && saveError.action !== "save")} onClick={() => saveError.action === "publish" ? publishSaved(true) : saveError.action === "unpublish" ? publishSaved(false) : submit()} data-testid="content-save-retry">{t("adminEditorRetry")}</button>
+                        <button type="button" className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" disabled={saveMutation.isPending || restoreRevision.isPending || (dirty && saveError.action !== "save")} onClick={() => saveError.action === "publish" ? publishSaved(true) : saveError.action === "unpublish" ? publishSaved(false) : submit()} data-testid="content-save-retry">{t("adminEditorRetry")}</button>
                     </div>
                 ) : null}
             </div>
@@ -1080,7 +1076,7 @@ export default function ContentEditor() {
                     ) : null}
 
                     {!isNew && routeId ? (
-                        <div className="tnl-card p-4" data-testid="content-revisions-panel">
+                        <AdminCard testId="content-revisions-panel">
                             <button
                                 type="button"
                                 onClick={() => setRevisionsOpen((v) => !v)}
@@ -1129,7 +1125,7 @@ export default function ContentEditor() {
                                     )}
                                 </div>
                             ) : null}
-                        </div>
+                        </AdminCard>
                     ) : null}
                 </div>
             </div>

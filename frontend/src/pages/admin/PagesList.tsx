@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useInRouterContext } from "react-router-dom";
 import { toast } from "sonner";
 import {
     ArrowDown,
@@ -17,7 +18,7 @@ import {
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api";
 import { useMe } from "@/lib/api/hooks";
 import type { PropertyEditorDraft } from "@/components/admin/repeaters/KeyValueMapEditor";
-import { AdminErrorBanner, AdminPageHeader, AdminSectionHeader, AdminStatusBadge, ConfirmButton, IssueList, Panel, adminError, issuesFromError } from "@/pages/admin/AdminUI";
+import { AdminCard, AdminErrorBanner, AdminPageHeader, AdminSectionHeader, AdminStatusBadge, ConfirmButton, IssueList, Panel, adminError, issuesFromError } from "@/pages/admin/AdminUI";
 import { AdminActionMenu } from "@/components/admin/AdminActions";
 import { Spinner } from "@/components/site/Primitives";
 import { InlineMediaField, MultiMediaField } from "@/components/admin/media";
@@ -58,6 +59,7 @@ const BLOCK_LIBRARY: { type: string; label: AdminStringKey; description: AdminSt
 ];
 
 export default function PagesList() {
+    const inRouter = useInRouterContext();
     const t = useAdminT();
     const { data, isLoading } = useQuery({
         queryKey: ["admin", "pages"],
@@ -92,7 +94,13 @@ export default function PagesList() {
             <AdminPageHeader
                 title={t("adminPagesTitle")}
                 description={t("adminPagesDescription")}
-                actions={<a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/admin/content/collections`} className="tnl-btn tnl-btn-outline">{t("adminCollections")}</a>}
+                actions={
+                    inRouter ? (
+                        <Link to="/admin/content/collections" className="tnl-btn tnl-btn-outline">{t("adminCollections")}</Link>
+                    ) : (
+                        <a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/admin/content/collections`} className="tnl-btn tnl-btn-outline">{t("adminCollections")}</a>
+                    )
+                }
                 testId="pages-header"
             />
 
@@ -137,17 +145,19 @@ export default function PagesList() {
                             key={page.id}
                             type="button"
                             onClick={() => setSelected(page.id)}
-                            className="tnl-card tnl-card-hover p-4 text-left"
+                            className="block w-full rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tnl-focus)]"
                             data-testid={`page-card-${page.slug}`}
                         >
-                            <div className="flex items-center justify-between gap-3">
-                                <h3 className="text-[18px] font-bold">{page.title}</h3>
-                                <AdminStatusBadge variant={page.status === "published" ? "published" : "draft"} />
-                            </div>
-                            <p className="mt-1 text-xs" style={{ color: "var(--tnl-tan-text)" }}>
-                                /{page.slug === "home" ? "" : page.slug}
-                            </p>
-                            <p className="mt-3 text-sm text-[var(--tnl-body)]">{(page.blocks ?? []).length} {t("adminPagesWidgetCount")}</p>
+                            <AdminCard hoverable className="h-full">
+                                <div className="flex items-center justify-between gap-3">
+                                    <h3 className="text-base font-semibold text-[var(--tnl-heading)]">{page.title}</h3>
+                                    <AdminStatusBadge variant={page.status === "published" ? "published" : "draft"} />
+                                </div>
+                                <p className="mt-1 text-xs" style={{ color: "var(--tnl-tan-text)" }}>
+                                    /{page.slug === "home" ? "" : page.slug}
+                                </p>
+                                <p className="mt-3 text-sm text-[var(--tnl-body)]">{(page.blocks ?? []).length} {t("adminPagesWidgetCount")}</p>
+                            </AdminCard>
                         </button>
                     ))}
                 </div>
@@ -157,6 +167,7 @@ export default function PagesList() {
 }
 
 function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void }) {
+    const inRouter = useInRouterContext();
     const t = useAdminT();
     const invalidJson = t("adminPagesInvalidJson");
     const qc = useQueryClient();
@@ -588,7 +599,7 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                                     <span className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--tnl-tan-text)" }}>
                                         {String(index + 1).padStart(2, "0")}
                                     </span>
-                                    <h3 className="text-[17px] font-bold" data-testid={`block-title-${block.id}`}>
+                                    <h3 className="text-base font-semibold text-[var(--tnl-heading)]" data-testid={`block-title-${block.id}`}>
                                         {meta ? t(meta.label) : block.type}
                                         {block.hidden ? t("adminPagesHiddenSuffix") : ""}
                                     </h3>
@@ -696,22 +707,6 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                                     )}
 
                                     <div className="pt-1">
-                                        <label htmlFor={`props-raw-${block.id}`} className="mb-1 block text-xs font-medium">
-                                            {t("adminPagesPropsJson")}
-                                        </label>
-                                        <textarea
-                                            id={`props-raw-${block.id}`}
-                                            aria-label={t("adminPagesPropsJson")}
-                                            rows={4}
-                                            value={propsText}
-                                            aria-invalid={Boolean(propsError)}
-                                            aria-describedby={propsError ? `props-error-${block.id}` : undefined}
-                                            onChange={(e) => replacePropsText(e.target.value)}
-                                            className="w-full rounded-lg border p-2.5 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-[var(--tnl-link)]"
-                                            style={{ borderColor: propsError ? "var(--tnl-danger)" : "var(--tnl-border)" }}
-                                        />
-                                    </div>
-                                    <div className="pt-1">
                                         {!propsError ? <KeyValueMapEditor
                                             key={`${block.id}:${metadataGeneration}:${blockGeneration}`}
                                             initialDraft={propertyDraft}
@@ -732,12 +727,33 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                                             testId={`block-props-${block.id}`}
                                         /> : null}
                                     </div>
+                                    <details className="pt-1">
+                                        <summary className="cursor-pointer text-xs font-medium text-[var(--tnl-tan-text)]">
+                                            Advanced: Raw JSON
+                                        </summary>
+                                        <div className="mt-2">
+                                            <label htmlFor={`props-raw-${block.id}`} className="mb-1 block text-xs font-medium">
+                                                {t("adminPagesPropsJson")}
+                                            </label>
+                                            <textarea
+                                                id={`props-raw-${block.id}`}
+                                                aria-label={t("adminPagesPropsJson")}
+                                                rows={4}
+                                                value={propsText}
+                                                aria-invalid={Boolean(propsError)}
+                                                aria-describedby={propsError ? `props-error-${block.id}` : undefined}
+                                                onChange={(e) => replacePropsText(e.target.value)}
+                                                className="w-full rounded-lg border p-2.5 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-[var(--tnl-link)]"
+                                                style={{ borderColor: propsError ? "var(--tnl-danger)" : "var(--tnl-border)" }}
+                                            />
+                                        </div>
+                                    </details>
                                     {propsError ? (
                                         <p id={`props-error-${block.id}`} role="alert" data-testid="pages-json-error" className="mt-2 text-xs" style={{ color: "var(--tnl-danger)" }}>
                                             {propsError}
                                         </p>
                                     ) : null}
-                                    <button type="button" onClick={() => saveProps(block)} disabled={Boolean(propsError) || !visualPropsValid || busy} className="tnl-btn tnl-btn-primary mt-3 h-10 min-h-[40px] text-sm disabled:opacity-50" data-testid={`block-props-save-${block.id}`}>
+                                    <button type="button" onClick={() => saveProps(block)} disabled={Boolean(propsError) || !visualPropsValid || busy} className="tnl-btn tnl-btn-primary mt-3 h-11 min-h-11 text-sm disabled:opacity-50" data-testid={`block-props-save-${block.id}`}>
                                         <Save className="h-4 w-4" aria-hidden="true" />
                                         {t("adminPagesSaveSettings")}
                                     </button>
@@ -772,6 +788,7 @@ function readRecovery(raw: string, owner: string, pageId: string): PageRecovery 
 }
 
 function PageDetails({ page, onSave, onDelete, busy, onDirtyChange, onValuesChange, initialValues }: { page: WorkingPage; onSave: (values: PageMetadata) => void; onDelete: () => void | Promise<void>; busy: boolean; onDirtyChange: (dirty: boolean) => void; onValuesChange: (values: PageMetadata) => void; initialValues: PageMetadata | null }) {
+    const inRouter = useInRouterContext();
     const t = useAdminT();
     const [values, setValues] = useState(() => initialValues ?? pageMetadata(page));
     const serverSnapshot = JSON.stringify(pageMetadata(page));
@@ -786,7 +803,7 @@ function PageDetails({ page, onSave, onDelete, busy, onDirtyChange, onValuesChan
     useEffect(() => { onDirtyChange(dirty); }, [dirty, onDirtyChange]);
     useEffect(() => { onValuesChange(values); }, [values, onValuesChange]);
     const update = (key: keyof PageMetadata, value: string) => setValues((current) => ({ ...current, [key]: value }));
-    return <details className="mb-5 rounded-xl border border-[var(--tnl-border)] p-4">
+    return <details className="mb-5 rounded-xl border border-[var(--tnl-border)] bg-[var(--card)] p-4 shadow-xs">
         <summary className="cursor-pointer text-sm font-semibold">{t("adminPageMetadata")}</summary>
         <form className="mt-3" aria-label={t("adminPageMetadata")} aria-busy={busy} onSubmit={(event) => { event.preventDefault(); if (!busy) onSave(values); }}>
             <fieldset disabled={busy} className="min-w-0 space-y-3">

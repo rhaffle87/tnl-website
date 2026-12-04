@@ -106,24 +106,26 @@ export default function AdminDashboard() {
                         <Link
                             key={card.key}
                             to={card.to}
-                            className="tnl-card tnl-card-hover min-w-0 p-4"
+                            className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tnl-focus)]"
                             data-testid={`dashboard-card-${card.key}`}
                         >
-                            <div className="text-3xl font-semibold tabular-nums leading-none text-[var(--tnl-heading)]">
-                                {card.value ?? 0}
-                                {typeof card.total === "number" ? (
-                                    <span className="text-sm font-normal text-[var(--tnl-muted)]">
-                                        {" "}
-                                        / {card.total}
-                                    </span>
-                                ) : null}
-                            </div>
-                            <div className="mt-2 text-sm font-medium text-[var(--tnl-heading)]">{card.label}</div>
-                            {typeof card.extra === "number" && card.extra > 0 ? (
-                                <div className="mt-1 text-xs text-[var(--tnl-muted)]">
-                                    {card.extra} waiting for a decision
+                            <AdminCard hoverable className="h-full">
+                                <div className="text-3xl font-semibold tabular-nums leading-none text-[var(--tnl-heading)]">
+                                    {card.value ?? 0}
+                                    {typeof card.total === "number" ? (
+                                        <span className="text-sm font-normal text-[var(--tnl-muted)]">
+                                            {" "}
+                                            / {card.total}
+                                        </span>
+                                    ) : null}
                                 </div>
-                            ) : null}
+                                <div className="mt-2 text-sm font-medium text-[var(--tnl-heading)]">{card.label}</div>
+                                {typeof card.extra === "number" && card.extra > 0 ? (
+                                    <div className="mt-1 text-xs text-[var(--tnl-muted)]">
+                                        {card.extra} waiting for a decision
+                                    </div>
+                                ) : null}
+                            </AdminCard>
                         </Link>
                     ))}
                 </div>
@@ -134,13 +136,15 @@ export default function AdminDashboard() {
                 {/* Left: Recent Activity Feed (only for roles allowed to read the audit log) */}
                 {canReadAudit ? (
                 <AdminCard>
-                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                        <AdminSectionHeader title="Recent Activity" />
-                        <Link to="/admin/audit" className="text-xs font-medium text-[var(--tnl-link)] hover:underline inline-flex items-center gap-1">
-                            <span>View all log</span>
-                            <ArrowUpRight className="h-3 w-3" />
-                        </Link>
-                    </div>
+                    <AdminSectionHeader
+                        title="Recent Activity"
+                        actions={
+                            <Link to="/admin/audit" className="text-xs font-medium text-[var(--tnl-link)] hover:underline inline-flex items-center gap-1">
+                                <span>View all log</span>
+                                <ArrowUpRight className="h-3 w-3" />
+                            </Link>
+                        }
+                    />
                     <div className="mt-3 space-y-3" data-testid="dashboard-recent-activity">
                         {auditData?.items?.length ? (
                             auditData.items.slice(0, 5).map((entry) => (
@@ -238,14 +242,14 @@ export function ReviewQueuePage() {
                         <AdminCard key={`${item.resource}-${item.id}`}>
                             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                                 <div>
-                                    <span className="tnl-count-chip">{item.resource}</span>
-                                    <h2 className="mt-2 text-[18px] font-bold" data-testid={`review-item-${item.id}`}>
+                                    <AdminStatusBadge variant="neutral">{item.resource}</AdminStatusBadge>
+                                    <h2 className="mt-2 text-base font-semibold text-[var(--tnl-heading)]" data-testid={`review-item-${item.id}`}>
                                         {item.title}
                                     </h2>
                                 </div>
                                 <Link
                                     to={reviewEditorPath(item.resource, item.id)}
-                                    className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-sm"
+                                    className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm"
                                     data-testid={`review-open-${item.id}`}
                                 >
                                     {t("adminReviewOpenAndFix")}
@@ -364,13 +368,13 @@ export function AuditLogPage() {
                             type="button"
                             onClick={() => verify.mutate()}
                             disabled={verify.isPending}
-                            className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-sm"
+                            className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm"
                             data-testid="audit-verify-button"
                         >
                             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                             {t(verify.isPending ? "adminAuditVerifying" : "adminAuditVerify")}
                         </button>
-                        <a href={canExport ? `/api/admin/audit/export?${period ? `period=${period}&` : ""}limit=${limit}` : undefined} aria-disabled={!canExport} className="tnl-btn tnl-btn-outline h-10 min-h-[40px] text-sm" data-testid="audit-export-button">
+                        <a href={canExport ? `/api/admin/audit/export?${period ? `period=${period}&` : ""}limit=${limit}` : undefined} aria-disabled={!canExport} className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="audit-export-button">
                             {t("adminAuditExport")}
                         </a>
                     </div>
@@ -637,7 +641,7 @@ export function MaintainerGuidePage() {
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Search handbook topics..."
                             aria-label="Search maintainer guide"
-                            className="tnl-field h-10 min-h-[40px] pl-9 text-sm"
+                            className="tnl-field h-11 min-h-11 pl-9 text-sm"
                         />
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -651,7 +655,7 @@ export function MaintainerGuidePage() {
                                 key={tab.id}
                                 type="button"
                                 onClick={() => setCategory(tab.id as typeof category)}
-                                className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                                className={`inline-flex min-h-11 items-center rounded-full border px-3.5 text-xs font-medium transition-colors ${
                                     category === tab.id
                                         ? "border-[var(--gsm-primary)] bg-[var(--gsm-primary)] text-white"
                                         : "border-[var(--tnl-border)] text-[var(--tnl-body)] hover:bg-[var(--tnl-surface-2)]"

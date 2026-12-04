@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Check, Copy, FileJson, KeyRound, Upload } from "lucide-react";
 import { apiGet, apiPost, apiPut } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { AdminCard, AdminErrorBanner, AdminPageHeader, AdminSectionHeader, AdminSelect, AdminSwitch, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminCard, AdminErrorBanner, AdminPageHeader, AdminSectionHeader, AdminSelect, AdminStatusBadge, AdminSwitch, Panel, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
 import { InlineMediaField } from "@/components/admin/media";
 import type { FigmaImportTokensResult, FigmaSyncStatus, FigmaTokenResult, SiteSettings } from "@/lib/types/types";
@@ -151,7 +151,7 @@ export function SettingsPage() {
                 title={t("adminSettingsTitle")}
                 description={t("adminSettingsDescription")}
                 actions={
-                    <button type="button" onClick={() => void saveSettings()} disabled={save.isPending} className="tnl-btn tnl-btn-primary h-10 min-h-[40px] text-sm" data-testid="settings-save-button">
+                    <button type="button" onClick={() => void saveSettings()} disabled={save.isPending} className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm" data-testid="settings-save-button">
                         {t("adminSettingsSave")}
                     </button>
                 }
@@ -314,7 +314,7 @@ export function SettingsPage() {
                             onCheckedChange={(next) => set({ web_vitals_enabled: next })}
                             testId="settings-web-vitals"
                         />
-                        <p className="text-xs text-muted-foreground">{t("adminSettingsWebVitalsHelp")}</p>
+                        <p className="text-xs text-[var(--tnl-muted)]">{t("adminSettingsWebVitalsHelp")}</p>
                         <AdminSwitch
                             label={t("adminSettingsMaintenance")}
                             checked={Boolean(current.maintenance_mode)}
@@ -361,12 +361,12 @@ export function SettingsPage() {
                 <Panel>
                     <AdminSectionHeader title={t("adminSettingsGsmCardTitle")} />
                     <div className="mt-3 space-y-3">
-                        <AdminCard className="p-3 sm:p-3">
-                            <div className="flex items-center justify-between">
-                                <span className="text-xs font-semibold text-[var(--foreground)]">{t("adminSettingsGsmActive")}</span>
-                                <span className="px-2 py-0.5 rounded text-xs font-bold bg-[var(--gsm-primary)] text-[var(--tnl-inverse-foreground)]">
+                        <AdminCard>
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-semibold text-[var(--tnl-heading)]">{t("adminSettingsGsmActive")}</span>
+                                <AdminStatusBadge variant="published">
                                     {current.theme_tokens?.gsm_edition_label || "GSM Kabinet Keberlanjutan 2026"}
-                                </span>
+                                </AdminStatusBadge>
                             </div>
                             <div className="mt-3 flex items-center gap-2">
                                 <span className="text-xs text-[var(--tnl-muted)]">{t("adminSettingsGsmPalette")}</span>
@@ -383,7 +383,7 @@ export function SettingsPage() {
                         </AdminCard>
                         <Link
                             to="/admin/theme"
-                            className="tnl-btn tnl-btn-outline inline-flex items-center justify-center w-full h-10 min-h-[40px] text-xs font-semibold"
+                            className="tnl-btn tnl-btn-outline inline-flex items-center justify-center w-full h-11 min-h-11 text-sm font-semibold"
                             data-testid="settings-goto-theme-button"
                         >
                             {t("adminSettingsManageTheme")}
@@ -392,13 +392,15 @@ export function SettingsPage() {
                 </Panel>
 
                 <Panel>
-                    <div className="flex items-center gap-2">
-                        <FileJson className="h-5 w-5 text-[var(--gsm-accent)]" />
-                        <AdminSectionHeader title={t("adminSettingsFigmaImportTitle")} />
-                    </div>
-                    <p className="mt-1 text-xs text-[var(--tnl-muted)]">
-                        {t("adminSettingsFigmaImportDesc")}
-                    </p>
+                    <AdminSectionHeader
+                        title={
+                            <span className="inline-flex items-center gap-2">
+                                <FileJson className="h-4 w-4 text-[var(--gsm-accent)]" aria-hidden="true" />
+                                {t("adminSettingsFigmaImportTitle")}
+                            </span>
+                        }
+                        description={t("adminSettingsFigmaImportDesc")}
+                    />
 
                     <div className="mt-3 space-y-3">
                         <div>
@@ -441,7 +443,7 @@ export function SettingsPage() {
                                 importTokensMutation.mutate(jsonImportPreview);
                             }}
                             disabled={!jsonImportPreview || importTokensMutation.isPending}
-                            className="tnl-btn tnl-btn-primary w-full h-10 min-h-[40px] text-xs font-semibold flex items-center justify-center gap-1.5"
+                            className="tnl-btn tnl-btn-primary w-full h-11 min-h-11 text-sm font-semibold flex items-center justify-center gap-1.5"
                             data-testid="settings-import-figma-tokens-button"
                         >
                             <Upload className="h-4 w-4" />
@@ -451,21 +453,23 @@ export function SettingsPage() {
                 </Panel>
 
                 <Panel>
-                    <div className="flex items-center gap-2">
-                        <KeyRound className="h-5 w-5 text-[var(--tnl-emerald-text)]" />
-                        <AdminSectionHeader title={t("adminSettingsFigmaPluginTitle")} />
-                    </div>
-                    <p className="mt-1 text-xs text-[var(--tnl-muted)]">
-                        {t("adminSettingsFigmaPluginDesc")}
-                    </p>
+                    <AdminSectionHeader
+                        title={
+                            <span className="inline-flex items-center gap-2">
+                                <KeyRound className="h-4 w-4 text-[var(--tnl-emerald-text)]" aria-hidden="true" />
+                                {t("adminSettingsFigmaPluginTitle")}
+                            </span>
+                        }
+                        description={t("adminSettingsFigmaPluginDesc")}
+                    />
 
                     <div className="mt-3 space-y-3">
-                        <AdminCard className="p-3 sm:p-3 text-xs space-y-1.5">
-                            <div className="flex items-center justify-between">
+                        <AdminCard className="text-xs space-y-1.5">
+                            <div className="flex items-center justify-between gap-2">
                                 <span className="text-[var(--tnl-muted)]">{t("adminSettingsFigmaTokenStatus")}</span>
-                                <span className={`font-bold px-2 py-0.5 rounded text-xs ${figmaStatus?.configured ? "bg-[var(--gsm-bg-elevated)] text-[var(--tnl-emerald-text)]" : "bg-[var(--tnl-surface-2)] text-[var(--tnl-warning)]"}`}>
+                                <AdminStatusBadge variant={figmaStatus?.configured ? "published" : "warning"}>
                                     {figmaStatus?.configured ? t("adminSettingsFigmaConfigured").replace("{prefix}", figmaStatus.prefix ?? "") : t("adminSettingsFigmaUnconfigured")}
-                                </span>
+                                </AdminStatusBadge>
                             </div>
                             <div className="flex flex-col gap-0.5">
                                 <span className="text-[var(--tnl-muted)]">{t("adminSettingsFigmaEndpoint")}</span>
@@ -504,7 +508,7 @@ export function SettingsPage() {
                                             }
                                         }}
                                         aria-label={t("adminSettingsFigmaCopyTokenAria")}
-                                        className="tnl-btn tnl-btn-outline shrink-0 h-[42px] min-h-[42px] px-3 text-xs"
+                                        className="tnl-btn tnl-btn-outline shrink-0 h-11 min-h-11 px-3 text-sm"
                                     >
                                         {copiedToken ? <Check className="h-4 w-4 text-[var(--tnl-emerald-text)]" /> : <Copy className="h-4 w-4" />}
                                     </button>
@@ -517,7 +521,7 @@ export function SettingsPage() {
                                 type="button"
                                 onClick={() => generateToken.mutate()}
                                 disabled={generateToken.isPending}
-                                className="tnl-btn tnl-btn-outline flex-1 h-10 min-h-[40px] text-xs font-semibold flex items-center justify-center gap-1.5"
+                                className="tnl-btn tnl-btn-outline flex-1 h-11 min-h-11 text-sm font-semibold flex items-center justify-center gap-1.5"
                                 data-testid="settings-generate-figma-token-button"
                             >
                                 <KeyRound className="h-4 w-4" />

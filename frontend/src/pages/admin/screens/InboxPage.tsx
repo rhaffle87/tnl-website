@@ -84,8 +84,8 @@ export function InboxPage() {
                                 <div className="flex flex-wrap items-center gap-2">
                                     {msg.triage?.ai_ok ? (
                                         <>
-                                            <span className="tnl-count-chip" data-testid={`message-category-${msg.id}`}>{msg.triage.category}</span>
-                                            <span className="tnl-count-chip">{msg.triage.urgency_label}</span>
+                                            <AdminStatusBadge variant="neutral" testId={`message-category-${msg.id}`}>{msg.triage.category}</AdminStatusBadge>
+                                            <AdminStatusBadge variant="neutral">{msg.triage.urgency_label}</AdminStatusBadge>
                                             {(msg.triage.spam_probability ?? 0) > 0.7 ? (
                                                 <AdminStatusBadge variant="error">{t("adminInboxLikelySpam")}</AdminStatusBadge>
                                             ) : null}

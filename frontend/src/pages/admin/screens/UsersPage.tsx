@@ -163,19 +163,19 @@ export function UsersPage() {
             />
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <AdminCard className="!p-4">
+                <AdminCard>
                     <p className="text-xs font-bold uppercase tracking-wider text-[var(--tnl-tan-text)]">Accounts</p>
                     <p className="mt-1 text-2xl font-bold tabular-nums">{users.length}</p>
                 </AdminCard>
-                <AdminCard className="!p-4">
+                <AdminCard>
                     <p className="text-xs font-bold uppercase tracking-wider text-[var(--tnl-tan-text)]">Active</p>
                     <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--tnl-emerald-text)]">{activeCount}</p>
                 </AdminCard>
-                <AdminCard className="!p-4">
+                <AdminCard>
                     <p className="text-xs font-bold uppercase tracking-wider text-[var(--tnl-tan-text)]">Pending invites</p>
                     <p className="mt-1 text-2xl font-bold tabular-nums">{pendingCount}</p>
                 </AdminCard>
-                <AdminCard className="!p-4">
+                <AdminCard>
                     <p className="text-xs font-bold uppercase tracking-wider text-[var(--tnl-tan-text)]">Super Admins</p>
                     <p className="mt-1 flex items-center gap-1.5 text-2xl font-bold tabular-nums">
                         <Shield className="h-5 w-5 text-[var(--tnl-tan-text)]" aria-hidden="true" />
@@ -231,7 +231,7 @@ export function UsersPage() {
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Filter accounts by name or email..."
                                 aria-label="Filter accounts"
-                                className="tnl-field h-10 min-h-[40px] w-64 text-sm"
+                                className="tnl-field h-11 min-h-11 w-64 text-sm"
                             />
                         </div>
                         <div className="flex flex-wrap gap-1.5">
@@ -240,7 +240,7 @@ export function UsersPage() {
                                     key={r}
                                     type="button"
                                     onClick={() => setRoleFilter(r)}
-                                    className={`rounded-full border px-3 py-1 text-xs font-medium capitalize transition-colors ${
+                                    className={`inline-flex min-h-11 items-center rounded-full border px-3.5 text-xs font-medium capitalize transition-colors ${
                                         roleFilter === r
                                             ? "border-[var(--gsm-primary)] bg-[var(--gsm-primary)] text-white"
                                             : "border-[var(--tnl-border)] text-[var(--tnl-body)] hover:bg-[var(--tnl-surface-2)]"
@@ -278,9 +278,9 @@ export function UsersPage() {
                                                     <span className="font-semibold text-[var(--tnl-heading)]">{user.name}</span>
                                                     <span className="block text-xs" style={{ color: "var(--tnl-tan-text)" }}>{user.email}</span>
                                                     {user.invite_pending ? (
-                                                        <span className="mt-1 inline-block rounded-full border border-[var(--tnl-border)] px-2 py-0.5 text-[11px] font-medium">
+                                                        <AdminStatusBadge variant="warning" className="mt-1">
                                                             {t("adminInvitePending")}{user.invite_expires_at ? ` · ${new Date(user.invite_expires_at).toLocaleString()}` : ""}
-                                                        </span>
+                                                        </AdminStatusBadge>
                                                     ) : null}
                                                 </div>
                                             </div>
@@ -324,7 +324,7 @@ export function UsersPage() {
                                                     <button
                                                         type="button"
                                                         onClick={() => setPendingChange({ id: user.id, name: user.name, label: `${t("adminDivisionsSave")}: ${user.name}?`, patch: { divisions: currentDivs } })}
-                                                        className="tnl-btn tnl-btn-primary h-11 min-h-11 text-xs"
+                                                        className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm"
                                                     >
                                                         {t("adminDivisionsSave")}
                                                     </button>

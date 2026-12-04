@@ -185,7 +185,7 @@ PUBLICATIONS = [
         "tags": ["propagation", "VHF/UHF", "Okumura-Hata"],
         "abstract": ("A comparative study of how antenna height affects path-loss prediction with the "
                      "Okumura-Hata model for VHF/UHF bands, evaluated for Mataram City."),
-        "author_match": ["Achmad Affandi"],
+        "author_match": ["Prasetiyono Hari Mukti", "Achmad Affandi"],
     },
     {
         "title": ("IEC104-IDS-2025: Labeled Network Traffic Dataset for Intrusion Detection in "
@@ -198,7 +198,7 @@ PUBLICATIONS = [
         "tags": ["network security", "intrusion detection", "SCADA", "dataset"],
         "abstract": ("A labelled network traffic dataset for intrusion detection research on "
                      "IEC 60870-5-104 SCADA communication."),
-        "author_match": ["Achmad Affandi"],
+        "author_match": ["Prasetiyono Hari Mukti", "Achmad Affandi"],
     },
     {
         "title": "Receiver Processing of the Multibeam Azimuth Scanning CC-OFDM-MIMO Radar",
@@ -250,8 +250,8 @@ PUBLICATIONS = [
     },
     {
         "title": ("Implementasi Jaringan Internet Desa untuk Mendukung Transformasi Digital di Kantor "
-                  "Desa Sedaeng"),
-        "authors": "P. H. Mukti et al.",
+                  "Desa Sedaeng, Kecamatan Tosari, Kabupaten Pasuruan"),
+        "authors": "Prasetiyono Hari Mukti, Achmad Affandi, Eko Setijadi, Sri Rahayu, et al.",
         "venue": "Sewagati — Jurnal Pengabdian kepada Masyarakat, vol. 9, no. 2, pp. 358–365",
         "year": 2025, "ptype": "journal",
         "doi": "10.12962/j26139960.v9i2.2416",
@@ -260,7 +260,7 @@ PUBLICATIONS = [
         "abstract": ("A community service report on building a village internet network with Mikrotik LHG "
                      "point-to-point links to support digital transformation at the Sedaeng village office, "
                      "Tosari, Pasuruan."),
-        "author_match": ["Prasetiyono Hari Mukti"],
+        "author_match": ["Prasetiyono Hari Mukti", "Achmad Affandi", "Eko Setijadi", "Sri Rahayu"],
     },
     {
         "title": "Bandwidth, Gain Improvement, and Notched-Band Frequency of SWB Wave Coplanar Vivaldi Antenna Using CSRR",
@@ -280,7 +280,7 @@ PUBLICATIONS = [
         "venue": "Progress In Electromagnetics Research C (PIER C), vol. 139, pp. 187–195",
         "year": 2024, "ptype": "journal",
         "doi": "10.2528/PIERC23102602",
-        "url": "https://doi.org/10.2528/PIERC23102602",
+        "url": "https://www.jpier.org/issues/volume.html?paper=23102602",
         "tags": ["5G", "26 GHz", "millimeter wave antenna"],
         "abstract": ("Design and gain enhancement of a 26 GHz millimeter-wave antenna targeting 5G wireless "
                      "communication links."),
@@ -323,12 +323,14 @@ PUBLICATIONS = [
         "author_match": ["Achmad Affandi"],
     },
     {
-        "title": "The Implementation of ISO 37301:2021 on Compliance Management System",
-        "authors": "A. Affandi et al.",
-        "venue": "IEEE International Conference on Consumer Electronics (ICCE)",
+        "title": "The Implementation of ISO 37301:2021 on Compliance Management System (CMS) to Improve Product Quality for Customer Satisfaction",
+        "authors": "Rochmad Agung Widodo, Mokh Suef, Achmad Affandi",
+        "venue": "2024 IEEE International Symposium on Consumer Technology (ISCT)",
         "year": 2024, "ptype": "conference",
+        "doi": "10.1109/isct62336.2024.10791112",
+        "url": "https://doi.org/10.1109/isct62336.2024.10791112",
         "tags": ["compliance management", "ISO 37301"],
-        "abstract": "A study of implementing an ISO 37301:2021 compliance management system.",
+        "abstract": "A study of implementing an ISO 37301:2021 compliance management system to improve product quality for customer satisfaction.",
         "author_match": ["Achmad Affandi"],
     },
     {
@@ -385,7 +387,7 @@ PUBLICATIONS = [
         "venue": "Journal on Advanced Research in Electrical Engineering (JAREE), vol. 2, no. 1",
         "year": 2018, "ptype": "journal",
         "doi": "10.12962/j25796216.v2.i1.41",
-        "url": "https://doi.org/10.12962/j25796216.v2.i1.41",
+        "url": None,
         "tags": ["optical fiber", "DWDM", "AWG"],
         "abstract": ("Transmission planning and channel allocation of a 16×16 arrayed waveguide grating for "
                      "dense wavelength division multiplexed optical networks."),
@@ -1004,7 +1006,7 @@ async def seed_members() -> None:
         members[-1]["position_label"] = label
         order += 1
 
-    # Alumni Assistant team (Batch 2022 - 12 members)
+    # Alumni Assistant team (Batch 2022 - 10 members)
     for name, photo_file, position, label, division in ALUMNI_ASSISTANTS_2022:
         photo = None
         if photo_file:
@@ -1396,8 +1398,8 @@ async def seed_events() -> None:
         start_date="2026-11-28",
         end_date="2026-11-28",
         reg_open_date="2026-11-14",
-        reg_close_date=None,
-        registration_deadline=None,
+        reg_close_date="2026-11-27",
+        registration_deadline="2026-11-27",
         capacity=30,
         price=0,
         location="Ruang B-301, Gedung B, Departemen Teknik Elektro, ITS Surabaya",
@@ -1599,9 +1601,9 @@ async def seed_posts(photos: dict[str, str] | None = None) -> None:
             cover_url=photos.get("news-rural-telecom.jpg"),
             cover_alt="Telecommunication antenna and wireless propagation testbed",
             excerpt=("Prof. Eko Setijadi and Dr. Prasetiyono Hari Mukti published millimeter-wave 5G antenna "
-                     "and super-wideband Vivaldi GPR studies across IEEE AWPL, IEEE Access, and PIER C."),
-            excerpt_id=("Prof. Eko Setijadi dan Dr. Prasetiyono Hari Mukti menerbitkan kajian antena gelombang "
-                        "milimeter 5G serta antena Vivaldi super-wideband pada IEEE AWPL, IEEE Access, dan PIER C."),
+                     "research in PIER C, alongside Prof. Setijadi's super-wideband Vivaldi GPR studies in IEEE AWPL and IEEE Access."),
+            excerpt_id=("Prof. Eko Setijadi dan Dr. Prasetiyono Hari Mukti menerbitkan riset antena gelombang "
+                        "milimeter 5G pada PIER C, bersama kajian antena Vivaldi super-wideband oleh Prof. Setijadi di IEEE AWPL dan IEEE Access."),
             body=("<p>Faculty researchers at the Telecommunication Network Laboratory — Prof. Eko Setijadi and "
                   "Dr.techn. Prasetiyono Hari Mukti — authored peer-reviewed studies advancing high-gain 26 GHz "
                   "antennas for 5G links (Progress In Electromagnetics Research C, vol. 139) alongside "

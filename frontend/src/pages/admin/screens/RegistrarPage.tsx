@@ -5,6 +5,7 @@ import { Award, Download, ExternalLink, Eye, FileSpreadsheet, FileText, Mail, X 
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
 import { FEATURES } from "@/lib/utils/features";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AdminCard, AdminPageHeader, AdminSelect, AdminStatusBadge, Panel, adminError } from "@/pages/admin/AdminUI";
 import { useMe } from "@/lib/api/hooks";
 import { Spinner } from "@/components/site/Primitives";
@@ -78,6 +79,95 @@ function answerEntriesFor(reg: Registration, event?: LabEvent): { key: string; l
         }
     }
     return entries;
+}
+
+function toDayKey(raw?: string | null): string | null {
+    if (!raw) return null;
+    const d = new Date(raw);
+    if (Number.isNaN(d.getTime())) return null;
+    return d.toISOString().slice(0, 10);
+}
+
+function RegistrationTimelineChart({ event, items }: { event: LabEvent; items: Registration[] }) {
+    const dayCounts = new Map<string, number>();
+    const regDays: string[] = [];
+    for (const reg of items) {
+        const key = toDayKey(reg.created_at);
+        if (key) {
+            dayCounts.set(key, (dayCounts.get(key) ?? 0) + 1);
+            regDays.push(key);
+        }
+    }
+    regDays.sort();
+    const startKey = toDayKey(typeof event.registration_open === "string" ? event.registration_open : null) ?? regDays[0] ?? new Date().toISOString().slice(0, 10);
+    const endKey = toDayKey(event.reg_close_date || event.registration_deadline) ?? regDays[regDays.length - 1] ?? startKey;
+    const startMs = new Date(startKey).getTime();
+    const endMs = Math.max(startMs, new Date(endKey).getTime());
+    const totalDays = Math.min(90, Math.max(1, Math.round((endMs - startMs) / 86_400_000) + 1));
+
+    const days: { date: string; count: number; cumulative: number }[] = [];
+    let running = 0;
+    for (let i = 0; i < totalDays; i++) {
+        const d = new Date(startMs + i * 86_400_000).toISOString().slice(0, 10);
+        const c = dayCounts.get(d) ?? 0;
+        running += c;
+        days.push({ date: d, count: c, cumulative: running });
+    }
+    // Group into <= 24 bars if the window spans more than 24 days so bars stay legible
+    const step = Math.max(1, Math.ceil(days.length / 24));
+    const buckets: { label: string; count: number; cumulative: number }[] = [];
+    for (let i = 0; i < days.length; i += step) {
+        const slice = days.slice(i, i + step);
+        const label = step === 1 ? slice[0].date.slice(5) : `${slice[0].date.slice(5)}..${slice[slice.length - 1].date.slice(5)}`;
+        buckets.push({
+            label,
+            count: slice.reduce((s, d) => s + d.count, 0),
+            cumulative: slice[slice.length - 1].cumulative,
+        });
+    }
+    const maxCount = Math.max(1, ...buckets.map((b) => b.count));
+
+    return (
+        <AdminCard className="mb-5 !p-4" testId="registration-timeline-chart">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--tnl-border)]">
+                <div>
+                    <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--tnl-tan-text)" }}>
+                        Registration Timeline
+                    </p>
+                    <p className="text-xs text-[var(--tnl-body)]">
+                        {event.title} · {startKey} → {endKey}
+                    </p>
+                </div>
+                <div className="flex items-center gap-3 text-xs tabular-nums">
+                    <span className="rounded-full border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] px-2.5 py-1 font-semibold">
+                        Total: {items.length}
+                    </span>
+                    <span className="text-[var(--tnl-tan-text)]">
+                        Peak: {maxCount} / {step === 1 ? "day" : `${step}d`}
+                    </span>
+                </div>
+            </div>
+            <div className="mt-4 flex h-28 items-end gap-1.5" role="img" aria-label={`Registration timeline for ${event.title}`}>
+                {buckets.map((b) => {
+                    const heightPct = Math.max(b.count > 0 ? 12 : 4, Math.round((b.count / maxCount) * 100));
+                    return (
+                        <div key={b.label} className="group relative flex flex-1 flex-col items-center justify-end h-full min-w-0">
+                            <div
+                                className={`w-full rounded-t transition-all ${b.count > 0 ? "bg-[var(--gsm-primary)] group-hover:bg-[var(--gsm-emerald)]" : "bg-[var(--tnl-border)]/50"}`}
+                                style={{ height: `${heightPct}%` }}
+                                title={`${b.label}: ${b.count} registrations (cumulative ${b.cumulative})`}
+                            />
+                        </div>
+                    );
+                })}
+            </div>
+            <div className="mt-2 flex items-center justify-between text-[11px] font-mono text-[var(--tnl-tan-text)]">
+                <span>{buckets[0]?.label}</span>
+                {buckets.length > 2 ? <span>{buckets[Math.floor(buckets.length / 2)]?.label}</span> : null}
+                <span>{buckets[buckets.length - 1]?.label}</span>
+            </div>
+        </AdminCard>
+    );
 }
 
 export function RegistrarPage() {
@@ -271,7 +361,7 @@ export function RegistrarPage() {
         if (value === undefined || value === null || value === "") {
             return <span className="text-xs text-[var(--tnl-tan-text)]">—</span>;
         }
-        return <span className="block max-w-[220px] truncate text-xs text-[var(--tnl-body)]" title={String(value)}>{String(value)}</span>;
+        return <span className="block max-w-[210px] whitespace-normal break-words line-clamp-3 text-xs leading-relaxed text-[var(--tnl-body)]" title={String(value)}>{String(value)}</span>;
     };
 
     const renderRegistrationActions = (reg: Registration, mobile = false) => {
@@ -491,6 +581,8 @@ export function RegistrarPage() {
                 ) : null}
             </div>
 
+            {selectedEvent ? <RegistrationTimelineChart event={selectedEvent} items={items} /> : null}
+
             <Panel className="mb-5">
                 <div className="grid gap-3 lg:grid-cols-2">
                     <AdminSelect value={eventId} onChange={(e) => setEventId(e.target.value)} aria-label={t("adminRegistrarEventLabel")} data-testid="registrations-event-filter">
@@ -622,7 +714,11 @@ export function RegistrarPage() {
                                 <th scope="col" className="pb-2 pr-4 font-semibold">{t("adminRegistrarColEvent")}</th>
                                 <th scope="col" className="pb-2 pr-4 font-semibold">{t("adminRegistrarColStatus")}</th>
                                 {eventColumns.map((f) => (
-                                    <th key={fieldKey(f.label)} scope="col" className="pb-2 pr-4 font-semibold whitespace-nowrap">
+                                    <th
+                                        key={fieldKey(f.label)}
+                                        scope="col"
+                                        className="pb-2 pr-4 font-semibold min-w-[130px] max-w-[210px] whitespace-normal break-words align-bottom leading-snug"
+                                    >
                                         {f.label}
                                     </th>
                                 ))}
@@ -642,15 +738,15 @@ export function RegistrarPage() {
                                     </td>
                                     <td className="py-3 pr-4 whitespace-nowrap">{reg.event_title}</td>
                                      <td className="py-3 pr-4 capitalize">
-                                        <span className="inline-flex shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold capitalize" style={{ borderColor: "var(--tnl-border)", color: reg.status === "attended" ? "var(--tnl-link)" : "var(--tnl-tan-text)" }}>
+                                        <AdminStatusBadge variant={reg.status === "attended" || reg.status === "accepted" ? "published" : reg.status === "rejected" ? "error" : "neutral"} className="capitalize">
                                             {reg.status}
-                                        </span>
+                                        </AdminStatusBadge>
                                         {reg.anonymized ? <span className="ml-2"><AdminStatusBadge variant="neutral">{t("adminRegistrarAnonymizedBadge")}</AdminStatusBadge></span> : null}
                                     </td>
                                     {eventColumns.map((f) => {
                                         const k = fieldKey(f.label);
                                         return (
-                                            <td key={k} className="py-3 pr-4 align-top">
+                                            <td key={k} className="py-3 pr-4 align-top max-w-[210px] whitespace-normal break-words">
                                                 {renderAnswerCell(reg.data?.[k], reg.id, k)}
                                             </td>
                                         );
@@ -680,135 +776,138 @@ export function RegistrarPage() {
             )}
             <PrivacyJobs />
 
-            {inspectReg ? (
-                <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label={displayNameFor(inspectReg)}
+            <Dialog open={Boolean(inspectReg)} onOpenChange={(open) => { if (!open) setInspectReg(null); }}>
+                <DialogContent
+                    size="lg"
+                    showCloseButton={false}
                     data-testid="registration-answers-dialog"
+                    className="max-h-[85vh] overflow-y-auto border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-6 shadow-2xl"
                 >
-                    <div className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-6 shadow-2xl">
-                        <div className="flex items-start justify-between gap-4 border-b border-[var(--tnl-border)] pb-4">
-                            <div>
-                                <p className="text-xs font-mono uppercase tracking-wider text-[var(--tnl-tan-text)]">{inspectReg.event_title}</p>
-                                <h2 className="mt-1 text-lg font-bold text-[var(--tnl-heading)]">{displayNameFor(inspectReg)}</h2>
-                                <p className="text-xs text-[var(--tnl-body)]">
-                                    {[inspectReg.email, inspectReg.nim ? `NRP ${inspectReg.nim}` : ""].filter(Boolean).join(" · ") || "—"}
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setInspectReg(null)}
-                                className="tnl-btn tnl-btn-outline h-10 min-h-[40px] px-3"
-                                aria-label={t("adminCancel")}
-                            >
-                                <X className="h-4 w-4" aria-hidden="true" />
-                            </button>
-                        </div>
-
-                        <dl className="mt-4 space-y-3">
-                            {inspectEntries.length === 0 ? (
-                                <p className="text-sm text-[var(--tnl-body)]">No submitted form fields recorded.</p>
-                            ) : (
-                                inspectEntries.map((entry) => {
-                                    const attachment = asAttachment(entry.value);
-                                    return (
-                                        <div key={entry.key} className="rounded-xl border border-[var(--tnl-border)] bg-[var(--card)] p-3.5">
-                                            <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--tnl-tan-text)]">{entry.label}</dt>
-                                            <dd className="mt-1.5 text-sm text-[var(--tnl-heading)] whitespace-pre-wrap break-words">
-                                                {attachment ? (
-                                                    <div className="space-y-2">
-                                                        {isImageUrl(attachment.url, attachment.name) ? (
-                                                            <img
-                                                                src={attachment.url}
-                                                                alt={attachment.name || entry.label}
-                                                                className="max-h-64 rounded-lg border border-[var(--tnl-border)] object-contain bg-black/5"
-                                                            />
-                                                        ) : null}
-                                                        <div className="flex flex-wrap items-center gap-2">
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => setPreviewFile(attachment)}
-                                                                className="tnl-btn tnl-btn-outline h-9 min-h-[36px] text-xs"
-                                                            >
-                                                                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                                                                {attachment.name || "Open preview"}
-                                                            </button>
-                                                            <a
-                                                                href={attachment.url}
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                                className="inline-flex items-center gap-1 text-xs text-[var(--tnl-link)] hover:underline"
-                                                            >
-                                                                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                                                                Open original
-                                                            </a>
-                                                        </div>
-                                                    </div>
-                                                ) : (
-                                                    String(entry.value ?? "—")
-                                                )}
-                                            </dd>
-                                        </div>
-                                    );
-                                })
-                            )}
-                        </dl>
-                    </div>
-                </div>
-            ) : null}
-
-            {previewFile ? (
-                <div
-                    className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label={previewFile.name || "Attachment preview"}
-                    onClick={() => setPreviewFile(null)}
-                    data-testid="registration-attachment-preview"
-                >
-                    <div
-                        className="w-full max-w-3xl rounded-2xl border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-5 shadow-2xl"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <div className="flex items-center justify-between gap-3 border-b border-[var(--tnl-border)] pb-3">
-                            <span className="truncate text-sm font-semibold">{previewFile.name || "Attachment"}</span>
-                            <div className="flex items-center gap-2">
-                                <a
-                                    href={previewFile.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="tnl-btn tnl-btn-outline h-9 min-h-[36px] text-xs"
-                                >
-                                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                                    Open tab
-                                </a>
-                                <button
-                                    type="button"
-                                    onClick={() => setPreviewFile(null)}
-                                    className="tnl-btn tnl-btn-primary h-9 min-h-[36px] px-3 text-xs"
-                                >
-                                    <X className="h-4 w-4" aria-hidden="true" />
-                                </button>
-                            </div>
-                        </div>
-                        <div className="mt-4 flex max-h-[70vh] items-center justify-center overflow-auto rounded-xl bg-black/5 p-3">
-                            {isImageUrl(previewFile.url, previewFile.name) ? (
-                                <img src={previewFile.url} alt={previewFile.name || "Preview"} className="max-h-[64vh] w-auto rounded-lg object-contain" />
-                            ) : (
-                                <div className="py-10 text-center space-y-3">
-                                    <FileText className="mx-auto h-10 w-10 text-[var(--tnl-tan-text)]" aria-hidden="true" />
-                                    <p className="text-sm text-[var(--tnl-body)]">{previewFile.name || "Document attachment"}</p>
-                                    <a href={previewFile.url} download className="tnl-btn tnl-btn-primary inline-flex text-xs">
-                                        Download file
-                                    </a>
+                    {inspectReg ? (
+                        <>
+                            <DialogHeader className="border-b border-[var(--tnl-border)] pb-4">
+                                <div className="flex items-start justify-between gap-4">
+                                    <div>
+                                        <p className="text-xs font-mono uppercase tracking-wider text-[var(--tnl-tan-text)]">{inspectReg.event_title}</p>
+                                        <DialogTitle className="mt-1 text-lg font-bold text-[var(--tnl-heading)]">{displayNameFor(inspectReg)}</DialogTitle>
+                                        <DialogDescription className="text-xs text-[var(--tnl-body)]">
+                                            {[inspectReg.email, inspectReg.nim ? `NRP ${inspectReg.nim}` : ""].filter(Boolean).join(" · ") || "—"}
+                                        </DialogDescription>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setInspectReg(null)}
+                                        className="tnl-btn tnl-btn-outline h-11 min-h-11 px-3"
+                                        aria-label={t("adminCancel")}
+                                    >
+                                        <X className="h-4 w-4" aria-hidden="true" />
+                                    </button>
                                 </div>
-                            )}
-                        </div>
-                    </div>
-                </div>
-            ) : null}
+                            </DialogHeader>
+
+                            <dl className="mt-2 space-y-3">
+                                {inspectEntries.length === 0 ? (
+                                    <p className="text-sm text-[var(--tnl-body)]">No submitted form fields recorded.</p>
+                                ) : (
+                                    inspectEntries.map((entry) => {
+                                        const attachment = asAttachment(entry.value);
+                                        return (
+                                            <div key={entry.key} className="rounded-xl border border-[var(--tnl-border)] bg-[var(--card)] p-3.5">
+                                                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--tnl-tan-text)]">{entry.label}</dt>
+                                                <dd className="mt-1.5 text-sm text-[var(--tnl-heading)] whitespace-pre-wrap break-words">
+                                                    {attachment ? (
+                                                        <div className="space-y-2">
+                                                            {isImageUrl(attachment.url, attachment.name) ? (
+                                                                <img
+                                                                    src={attachment.url}
+                                                                    alt={attachment.name || entry.label}
+                                                                    className="max-h-64 rounded-lg border border-[var(--tnl-border)] object-contain bg-black/5"
+                                                                />
+                                                            ) : null}
+                                                            <div className="flex flex-wrap items-center gap-2">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setPreviewFile(attachment)}
+                                                                    className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm"
+                                                                >
+                                                                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                                                                    {attachment.name || "Open preview"}
+                                                                </button>
+                                                                <a
+                                                                    href={attachment.url}
+                                                                    target="_blank"
+                                                                    rel="noopener noreferrer"
+                                                                    className="inline-flex min-h-11 items-center gap-1 px-2 text-xs text-[var(--tnl-link)] hover:underline"
+                                                                >
+                                                                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                                                                    Open original
+                                                                </a>
+                                                            </div>
+                                                        </div>
+                                                    ) : (
+                                                        String(entry.value ?? "—")
+                                                    )}
+                                                </dd>
+                                            </div>
+                                        );
+                                    })
+                                )}
+                            </dl>
+                        </>
+                    ) : null}
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={Boolean(previewFile)} onOpenChange={(open) => { if (!open) setPreviewFile(null); }}>
+                <DialogContent
+                    size="xl"
+                    showCloseButton={false}
+                    data-testid="registration-attachment-preview"
+                    className="border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-5 shadow-2xl"
+                >
+                    {previewFile ? (
+                        <>
+                            <DialogHeader className="border-b border-[var(--tnl-border)] pb-3">
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                    <DialogTitle className="truncate text-sm font-semibold">{previewFile.name || "Attachment"}</DialogTitle>
+                                    <div className="flex items-center gap-2 shrink-0">
+                                        <a
+                                            href={previewFile.url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm"
+                                        >
+                                            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                                            Open tab
+                                        </a>
+                                        <button
+                                            type="button"
+                                            onClick={() => setPreviewFile(null)}
+                                            className="tnl-btn tnl-btn-primary h-11 min-h-11 px-3 text-sm"
+                                            aria-label={t("adminCancel")}
+                                        >
+                                            <X className="h-4 w-4" aria-hidden="true" />
+                                        </button>
+                                    </div>
+                                </div>
+                            </DialogHeader>
+                            <div className="mt-2 flex max-h-[70vh] items-center justify-center overflow-auto rounded-xl bg-black/5 p-3">
+                                {isImageUrl(previewFile.url, previewFile.name) ? (
+                                    <img src={previewFile.url} alt={previewFile.name || "Preview"} className="max-h-[64vh] w-auto rounded-lg object-contain" />
+                                ) : (
+                                    <div className="py-10 text-center space-y-3">
+                                        <FileText className="mx-auto h-10 w-10 text-[var(--tnl-tan-text)]" aria-hidden="true" />
+                                        <p className="text-sm text-[var(--tnl-body)]">{previewFile.name || "Document attachment"}</p>
+                                        <a href={previewFile.url} download className="tnl-btn tnl-btn-primary inline-flex h-11 min-h-11 text-sm">
+                                            Download file
+                                        </a>
+                                    </div>
+                                )}
+                            </div>
+                        </>
+                    ) : null}
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

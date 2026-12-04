@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { ExternalLink, Eye, FileText, Upload, X } from "lucide-react";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AdminActionMenu } from "@/components/admin/AdminActions";
 import { AdminErrorBanner, AdminPageHeader, AdminSectionHeader, AdminSelect, AdminStatusBadge, Panel, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
@@ -150,7 +151,7 @@ export function MediaLibrary() {
                                 setFilterFolder(cat);
                                 setOffset(0);
                             }}
-                            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                            className={`inline-flex min-h-11 items-center rounded-full border px-3.5 text-xs font-medium transition-colors ${
                                 filterFolder === cat
                                     ? "border-[var(--gsm-primary)] bg-[var(--gsm-primary)] text-white"
                                     : "border-[var(--tnl-border)] text-[var(--tnl-body)] hover:bg-[var(--tnl-surface-2)]"
@@ -179,7 +180,7 @@ export function MediaLibrary() {
                     {items.map((asset) => {
                         const isRegUpload = Boolean(asset.readonly || asset.folder === "registrations");
                         return (
-                        <Panel key={asset.id} className="p-4 flex flex-col">
+                        <Panel key={asset.id} className="flex flex-col">
                             <button
                                 type="button"
                                 onClick={() => setPreviewAsset(asset)}
@@ -228,7 +229,7 @@ export function MediaLibrary() {
                                 <button
                                     type="button"
                                     onClick={() => setPreviewAsset(asset)}
-                                    className="tnl-btn tnl-btn-outline h-10 min-h-[40px] px-3 text-xs"
+                                    className="tnl-btn tnl-btn-outline h-11 min-h-11 px-3 text-sm"
                                     data-testid={`media-open-preview-${asset.id}`}
                                 >
                                     <Eye className="h-3.5 w-3.5" aria-hidden="true" />
@@ -274,72 +275,71 @@ export function MediaLibrary() {
                         {offset + 1}-{Math.min(offset + items.length, total)} / {total}
                     </span>
                     <div className="flex gap-2">
-                        <button type="button" className="tnl-btn tnl-btn-outline h-11 min-h-11 text-xs" disabled={offset === 0} onClick={() => setOffset((value) => Math.max(0, value - limit))}>
+                        <button type="button" className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" disabled={offset === 0} onClick={() => setOffset((value) => Math.max(0, value - limit))}>
                             Previous
                         </button>
-                        <button type="button" className="tnl-btn tnl-btn-outline h-11 min-h-11 text-xs" disabled={offset + limit >= total} onClick={() => setOffset((value) => value + limit)}>
+                        <button type="button" className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" disabled={offset + limit >= total} onClick={() => setOffset((value) => value + limit)}>
                             Next
                         </button>
                     </div>
                 </div>
             ) : null}
 
-            {previewAsset ? (
-                <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label={previewAsset.filename}
-                    onClick={() => setPreviewAsset(null)}
+            <Dialog open={Boolean(previewAsset)} onOpenChange={(open) => { if (!open) setPreviewAsset(null); }}>
+                <DialogContent
+                    size="xl"
+                    showCloseButton={false}
                     data-testid="media-preview-dialog"
+                    className="border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-5 shadow-2xl"
                 >
-                    <div
-                        className="w-full max-w-3xl rounded-2xl border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-5 shadow-2xl"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <div className="flex items-start justify-between gap-3 border-b border-[var(--tnl-border)] pb-3">
-                            <div className="min-w-0">
-                                <p className="truncate text-sm font-semibold text-[var(--tnl-heading)]">{previewAsset.filename}</p>
-                                <p className="mt-0.5 text-xs text-[var(--tnl-tan-text)]">{previewAsset.alt}</p>
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                                <a
-                                    href={previewAsset.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="tnl-btn tnl-btn-outline h-9 min-h-[36px] text-xs"
-                                >
-                                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                                    Open
-                                </a>
-                                <button
-                                    type="button"
-                                    onClick={() => setPreviewAsset(null)}
-                                    className="tnl-btn tnl-btn-primary h-9 min-h-[36px] px-3 text-xs"
-                                    aria-label={t("adminCancel")}
-                                >
-                                    <X className="h-4 w-4" aria-hidden="true" />
-                                </button>
-                            </div>
-                        </div>
-                        <div className="mt-4 flex max-h-[70vh] items-center justify-center overflow-auto rounded-xl bg-black/5 p-3">
-                            {previewAsset.kind === "image" ? (
-                                <img src={previewAsset.url} alt={previewAsset.alt} className="max-h-[62vh] w-auto rounded-lg object-contain" />
-                            ) : previewAsset.kind === "video" ? (
-                                <iframe src={previewAsset.url} title={previewAsset.filename} className="aspect-video w-full rounded-lg" allowFullScreen />
-                            ) : (
-                                <div className="py-10 text-center space-y-3">
-                                    <FileText className="mx-auto h-10 w-10 text-[var(--tnl-tan-text)]" aria-hidden="true" />
-                                    <p className="text-sm text-[var(--tnl-body)]">{previewAsset.filename}</p>
-                                    <a href={previewAsset.url} download className="tnl-btn tnl-btn-primary inline-flex text-xs">
-                                        Download file
-                                    </a>
+                    {previewAsset ? (
+                        <>
+                            <DialogHeader className="border-b border-[var(--tnl-border)] pb-3">
+                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <DialogTitle className="truncate text-sm font-semibold text-[var(--tnl-heading)]">{previewAsset.filename}</DialogTitle>
+                                        <DialogDescription className="mt-0.5 text-xs text-[var(--tnl-tan-text)]">{previewAsset.alt}</DialogDescription>
+                                    </div>
+                                    <div className="flex items-center gap-2 shrink-0">
+                                        <a
+                                            href={previewAsset.url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm"
+                                        >
+                                            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                                            Open
+                                        </a>
+                                        <button
+                                            type="button"
+                                            onClick={() => setPreviewAsset(null)}
+                                            className="tnl-btn tnl-btn-primary h-11 min-h-11 px-3 text-sm"
+                                            aria-label={t("adminCancel")}
+                                        >
+                                            <X className="h-4 w-4" aria-hidden="true" />
+                                        </button>
+                                    </div>
                                 </div>
-                            )}
-                        </div>
-                    </div>
-                </div>
-            ) : null}
+                            </DialogHeader>
+                            <div className="mt-2 flex max-h-[70vh] items-center justify-center overflow-auto rounded-xl bg-black/5 p-3">
+                                {previewAsset.kind === "image" ? (
+                                    <img src={previewAsset.url} alt={previewAsset.alt} className="max-h-[62vh] w-auto rounded-lg object-contain" />
+                                ) : previewAsset.kind === "video" ? (
+                                    <iframe src={previewAsset.url} title={previewAsset.filename} className="aspect-video w-full rounded-lg" allowFullScreen />
+                                ) : (
+                                    <div className="py-10 text-center space-y-3">
+                                        <FileText className="mx-auto h-10 w-10 text-[var(--tnl-tan-text)]" aria-hidden="true" />
+                                        <p className="text-sm text-[var(--tnl-body)]">{previewAsset.filename}</p>
+                                        <a href={previewAsset.url} download className="tnl-btn tnl-btn-primary inline-flex h-11 min-h-11 text-sm">
+                                            Download file
+                                        </a>
+                                    </div>
+                                )}
+                            </div>
+                        </>
+                    ) : null}
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

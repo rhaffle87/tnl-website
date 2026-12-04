@@ -69,15 +69,9 @@ export const ContentTableRow = memo(function ContentTableRow({
                     {title}
                 </Link>
                 {row.needs_review ? (
-                    <span
-                        className="ml-2 rounded-full px-2 py-0.5 text-[11px] font-bold"
-                        style={{
-                            background: "color-mix(in srgb, var(--gsm-accent) 22%, transparent)",
-                            color: "var(--tnl-tan-text)",
-                        }}
-                    >
+                    <AdminStatusBadge variant="warning" className="ml-2">
                         Needs review
-                    </span>
+                    </AdminStatusBadge>
                 ) : null}
                 {meta ? <p className="mt-0.5 text-xs text-[var(--tnl-body)]">{meta}</p> : null}
             </td>

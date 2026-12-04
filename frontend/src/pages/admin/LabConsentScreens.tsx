@@ -6,7 +6,7 @@ import { BookOpen, Camera, Check, Download, ImageOff, Loader2, Search } from "lu
 import { toast } from "sonner";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
 import { apiDelete, apiGet, apiPost } from "@/lib/api/api";
-import { AdminCard, AdminPageHeader, AdminStatusBadge, AdminSwitch, adminError } from "@/pages/admin/AdminUI";
+import { AdminCard, AdminErrorBanner, AdminPageHeader, AdminStatusBadge, AdminSwitch, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
 import type { CrossrefHit, CrossrefSearch, ImportResult, LabPhotoSlot, LabPhotoSlots, MediaAsset } from "@/lib/types/types";
 import { MediaPickerModal } from "@/components/admin/media/MediaPickerModal";
@@ -80,7 +80,7 @@ function SlotCard({ slot, onChanged }: { slot: LabPhotoSlot; onChanged: () => vo
     });
 
     return (
-        <AdminCard className="p-4 sm:p-4" testId={`lab-photo-slot-${slot.id}`}>
+        <AdminCard testId={`lab-photo-slot-${slot.id}`}>
             <div className="flex items-start gap-4">
                 <div className="h-24 w-32 shrink-0 overflow-hidden rounded-xl bg-[var(--tnl-surface-2)]">
                     {slot.url ? (
@@ -208,7 +208,7 @@ export function LabPhotosPage() {
                 description={t("adminPagesLabPhotosDescription")}
             />
             {storage ? (
-                <AdminCard className="mb-4 p-3 sm:p-3 text-xs flex flex-wrap items-center gap-4" testId="lab-photos-storage-info">
+                <AdminCard className="mb-4 text-xs flex flex-wrap items-center gap-4" testId="lab-photos-storage-info">
                     <span className="font-semibold text-[var(--tnl-heading)]">{t("adminLabPhotosStorage")}:</span>
                     <span>
                         {t("adminLabPhotosStorageBackend")}: <code className="font-mono">{storage.backend}</code>
@@ -218,9 +218,10 @@ export function LabPhotosPage() {
                     </span>
                 </AdminCard>
             ) : storageError ? (
-                <p role="alert" className="mb-4 text-xs text-[var(--tnl-danger)]" data-testid="lab-photos-storage-error">
-                    {t("adminLabPhotosStorageError")}
-                </p>
+                <AdminErrorBanner
+                    message={t("adminLabPhotosStorageError")}
+                    testId="lab-photos-storage-error"
+                />
             ) : null}
             {data && data.illustrative_count > 0 ? (
                 <div
@@ -295,11 +296,11 @@ export function PublicationImportPage() {
                 description={t("adminPagesImportDescription")}
             />
 
-            <AdminCard className="mb-4 p-4 sm:p-4 text-sm" testId="import-source-note">
+            <AdminCard className="mb-4 text-sm" testId="import-source-note">
                 {t("adminPagesImportSourcePrefix")}<strong>Crossref</strong>{t("adminPagesImportSourceBody")}<strong>{t("adminPagesImportDrafts")}</strong>{t("adminPagesImportSourceSuffix")}
             </AdminCard>
 
-            <AdminCard className="grid gap-3 p-4 sm:p-4 sm:grid-cols-[1.2fr_1.2fr_0.6fr_auto] sm:items-end">
+            <AdminCard className="grid gap-3 sm:grid-cols-[1.2fr_1.2fr_0.6fr_auto] sm:items-end">
                 <Labelled label={t("adminPagesAuthorName")}>
                     <input
                         value={author}
@@ -361,7 +362,7 @@ export function PublicationImportPage() {
                         </button>
                     </div>
 
-                    <AdminCard className="overflow-hidden p-0 sm:p-0">
+                    <AdminCard className="overflow-x-auto p-0 sm:p-0">
                         <table className="w-full text-sm">
                             <thead className="bg-[var(--tnl-surface-2)] text-left text-xs uppercase tracking-wide text-[var(--tnl-body)]">
                                 <tr>

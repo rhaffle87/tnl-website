@@ -40,15 +40,18 @@ export function AdminCard({
     children,
     className = "",
     testId,
+    hoverable = false,
 }: {
     children: ReactNode;
     className?: string;
     testId?: string;
+    hoverable?: boolean;
 }) {
     return (
         <div
             className={cn(
                 "min-w-0 rounded-xl border border-[var(--tnl-border)] bg-[var(--card)] p-4 shadow-xs",
+                hoverable && "transition-[border-color,box-shadow] duration-150 hover:border-[var(--tnl-tan)] hover:shadow-sm",
                 className,
             )}
             data-testid={testId}
