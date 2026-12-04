@@ -73,6 +73,7 @@ def test_initial_html_through_real_nginx(tmp_path, monkeypatch):
     (tmp_path / "logs").mkdir()
     (tmp_path / "temp").mkdir()
     (tmp_path / "www").mkdir()
+    (tmp_path / "www/index.html").write_text('<!doctype html><html><head><title>TNL</title></head><body><div id="root"></div></body></html>', encoding="utf-8")
     config_path = tmp_path / "nginx.conf"
     config_path.write_text(
         "daemon off;\npid nginx.pid;\nevents {}\nhttp {\n" + config + "\n}\n",
@@ -146,6 +147,13 @@ def test_initial_html_through_real_nginx(tmp_path, monkeypatch):
             assert response.status_code == 404
             assert response.headers["x-robots-tag"] == "noindex, follow"
             assert not response.content
+            response = client.get("/admin/login")
+            assert response.status_code == 200
+            assert response.headers["x-robots-tag"] == "noindex, nofollow, noarchive"
+            assert 'id="root"' in response.text
+            assert response.headers["x-content-type-options"] == "nosniff"
+            assert "script-src 'self'" in response.headers["content-security-policy"]
+            assert "no-store" in response.headers["cache-control"]
     finally:
         if proxy:
             subprocess.run(
