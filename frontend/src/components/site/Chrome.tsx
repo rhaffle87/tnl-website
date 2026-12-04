@@ -388,6 +388,7 @@ export interface FooterProps {
         instagram_url?: string;
         copyright?: { en?: string; id?: string };
     }) | null;
+    /** Let this footer own the standalone band so exactly one collaboration CTA is rendered. */
     showCollaborationBand?: boolean;
 }
 

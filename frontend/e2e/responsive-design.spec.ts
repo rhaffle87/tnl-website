@@ -193,6 +193,10 @@ for (const locale of ["en", "id"] as const) {
         if (footerGeometry.viewportWidth >= 1024) {
             expect(footerGeometry.columns).toBe(4);
             expect(Math.max(...footerGeometry.navTops, footerGeometry.contactTop) - Math.min(...footerGeometry.navTops, footerGeometry.contactTop)).toBeLessThanOrEqual(2);
+        } else if (footerGeometry.viewportWidth >= 380) {
+            expect(footerGeometry.columns).toBe(2);
+            expect(Math.max(...footerGeometry.navTops) - Math.min(...footerGeometry.navTops)).toBeLessThanOrEqual(2);
+            expect(footerGeometry.contactTop).toBeGreaterThan(Math.max(...footerGeometry.navTops));
         }
         await page.emulateMedia({ reducedMotion: "no-preference" });
         expect(await page.locator(".signal-hero").evaluate(node => node.getAnimations({ subtree: true }).every(animation => animation.effect?.getTiming().iterations !== Infinity))).toBe(true);

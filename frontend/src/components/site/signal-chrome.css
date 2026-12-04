@@ -516,6 +516,9 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
 .signal-footer-contact {
     display: grid;
     align-content: start;
+    gap: .25rem;
+}
+.signal-footer-contact {
     grid-column: 1 / -1;
     gap: .4rem;
 }
