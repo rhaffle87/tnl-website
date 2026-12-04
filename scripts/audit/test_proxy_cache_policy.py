@@ -10,8 +10,15 @@ DEPLOY = Path(__file__).resolve().parents[1] / "deploy"
 
 
 def cache_control(source: str, uri: str) -> str:
+    # Robots and other independent maps must not change cache defaults or regexes.
+    maps = re.findall(
+        r"^map \$uri \$tnl(?:_seo)?_cache_control \{\n(.*?)^\}",
+        source,
+        re.MULTILINE | re.DOTALL,
+    )
+    assert len(maps) == 1, "Expected exactly one cache-control map"
     default = ""
-    for line in source.splitlines():
+    for line in maps[0].splitlines():
         fields = shlex.split(line.strip().rstrip(";"))
         if len(fields) != 2:
             continue
