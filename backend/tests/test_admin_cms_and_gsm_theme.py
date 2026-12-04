@@ -7,13 +7,15 @@ from routers.siteadmin import theme_contrast_report
 
 @pytest.mark.asyncio
 async def test_post_seo_metadata_round_trips_to_public_api(async_client, admin_cookies):
+    # Keep the generated title outside the quality gate's 555-xxxx placeholder pattern.
+    unique_title = uuid4().hex[:6].replace("5", "a")
     seo = {
         "title": "Custom SEO title",
         "description": "Custom search and social summary",
         "og_image_url": "/api/media-files/social-card.webp",
     }
     created = await async_client.post("/admin/content/posts", json={
-        "title": "SEO article " + uuid4().hex[:6], "status": "published",
+        "title": "SEO article " + unique_title, "status": "published",
         "body": "Full article body describing the experiment.", "seo": seo,
     }, cookies=admin_cookies)
     assert created.status_code == 201, created.text
