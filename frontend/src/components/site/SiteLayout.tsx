@@ -9,6 +9,7 @@ import { SmoothScrollProvider } from "@/components/site/SmoothScrollProvider";
 import { LOCALE_STORAGE_KEY, LocaleContext, STRINGS, pick, useLocale, type Locale, type StringKey } from "@/lib/i18n/i18n";
 import { useApplyThemeTokens, useThemeMode } from "@/lib/theme/theme";
 import { useEvent, usePage, usePagePreview, usePost, useSettings } from "@/lib/api/hooks";
+import { ApiError } from "@/lib/api/api";
 
 const ROUTE_META: Record<string, { titleId: string; titleEn: string; descId: string; descEn: string }> = {
     "/": {
@@ -80,11 +81,15 @@ function useHeadTags() {
     const postSlug = routeSlug(location.pathname, /^\/news\/([^/]+)\/?$/);
     const eventSlug = routeSlug(location.pathname, /^\/activity\/events\/([^/]+)\/?$/);
     const pageSlug = routeSlug(location.pathname, /^\/p\/([^/]+)\/?$/);
+    const isPreview = new URLSearchParams(location.search).has("preview");
     const previewId = pageSlug ? new URLSearchParams(location.search).get("preview") || undefined : undefined;
     const postQuery = usePost(postSlug);
     const eventQuery = useEvent(eventSlug);
     const pageQuery = usePage(pageSlug, { enabled: !previewId });
     const previewQuery = usePagePreview(pageSlug, previewId);
+    const dynamicQuery = postSlug ? postQuery : eventSlug ? eventQuery : pageSlug ? (previewId ? previewQuery : pageQuery) : undefined;
+    const dynamicError = dynamicQuery?.error;
+    const dynamicIsError = dynamicQuery?.isError;
 
     useEffect(() => {
         if (!settings) return;
@@ -96,6 +101,11 @@ function useHeadTags() {
         if (dynamicLoading) return;
 
         const dynamicPage = previewId ? previewQuery.data : pageQuery.data;
+        const missingContent = dynamicIsError && dynamicError instanceof ApiError && dynamicError.status === 404;
+        const unavailableContent = dynamicIsError && !missingContent;
+        const certificateDetail = /^\/verify\/[^/]+\/?$/.test(location.pathname);
+        const normalizedPath = location.pathname.replace(/\/+$/, "") || "/";
+        const unknownRoute = !ROUTE_META[normalizedPath] && !postSlug && !eventSlug && !pageSlug && !certificateDetail;
         const metaInfo = postSlug && postQuery.data ? {
             titleId: postQuery.data.seo?.title || `${pick("id", postQuery.data.title, postQuery.data.title_id)} — Kabar Lab TNL ITS`,
             titleEn: postQuery.data.seo?.title || `${postQuery.data.title} — Kabar Lab TNL ITS`,
@@ -111,20 +121,28 @@ function useHeadTags() {
             titleEn: `${dynamicPage.title} — Telecommunication Network Laboratory ITS`,
             descId: dynamicPage.meta_description || settings.seo?.default_description || "",
             descEn: dynamicPage.meta_description || settings.seo?.default_description || "",
-        } : ROUTE_META[location.pathname] || {
+        } : ROUTE_META[normalizedPath] || {
             titleId: settings.site_title,
             titleEn: settings.site_title,
             descId: settings.seo?.default_description ?? "",
             descEn: settings.seo?.default_description ?? "",
         };
 
-        const pageTitle = locale === "id" ? metaInfo.titleId : metaInfo.titleEn;
-        const pageDesc = locale === "id" ? metaInfo.descId : metaInfo.descEn;
+        const pageTitle = missingContent || unknownRoute
+            ? locale === "id" ? "Halaman Tidak Ditemukan — TNL ITS" : "Page Not Found — TNL ITS"
+            : unavailableContent ? locale === "id" ? "TNL ITS — Sementara Tidak Tersedia" : "TNL ITS — Temporarily Unavailable"
+            : locale === "id" ? metaInfo.titleId : metaInfo.titleEn;
+        const pageDesc = missingContent || unknownRoute
+            ? locale === "id" ? "Halaman yang Anda cari tidak tersedia." : "The requested page is not available."
+            : unavailableContent ? locale === "id" ? "Silakan coba lagi nanti." : "Please try again later."
+            : locale === "id" ? metaInfo.descId : metaInfo.descEn;
 
         document.title = pageTitle;
 
         const ensure = (selector: string, create: () => HTMLElement): HTMLElement => {
-            let el = document.head.querySelector(selector) as HTMLElement | null;
+            const matches = document.head.querySelectorAll<HTMLElement>(selector);
+            let el = matches[0];
+            matches.forEach((node, index) => { if (index > 0) node.remove(); });
             if (!el) {
                 el = create();
                 document.head.appendChild(el);
@@ -144,7 +162,14 @@ function useHeadTags() {
             document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href || "https://labtnl.site",
         ).origin;
         const basePath = import.meta.env.BASE_URL.endsWith("/") ? import.meta.env.BASE_URL.slice(0, -1) : import.meta.env.BASE_URL;
-        const canonicalPath = `${basePath}${location.pathname === "/" ? "" : location.pathname}`;
+        const eventIdentifier = eventQuery.data?.slug || eventQuery.data?.id;
+        const publishedPath = eventSlug && eventIdentifier
+            ? `/activity/events/${encodeURIComponent(eventIdentifier)}`
+            : postSlug && postQuery.data?.slug
+                ? `/news/${encodeURIComponent(postQuery.data.slug)}`
+                : normalizedPath;
+        const systemSlug = pageSlug && ["home", "member", "activity", "news", "publications", "contact", "terms", "privacy"].includes(pageSlug) ? pageSlug : undefined;
+        const canonicalPath = `${basePath}${systemSlug ? systemSlug === "home" ? "/" : `/${systemSlug}` : publishedPath}`;
         const canonicalUrl = `${canonicalOrigin}${canonicalPath || "/"}`;
         const canonicalTag = ensure('link[rel="canonical"]', () => {
             const l = document.createElement("link");
@@ -162,6 +187,7 @@ function useHeadTags() {
             ["og:type", postSlug ? "article" : "website"],
             ["og:url", canonicalUrl],
             ["og:image", absoluteSocialImage],
+            ["og:locale", locale === "id" ? "id_ID" : "en_US"],
         ] as const) {
             const tag = ensure(`meta[property="${prop}"]`, () => {
                 const m = document.createElement("meta");
@@ -186,17 +212,21 @@ function useHeadTags() {
             tag.setAttribute("content", value);
         }
 
-        const previewRobots = document.head.querySelector('meta[name="robots"][data-tnl-preview="1"]');
-        if (previewId) {
-            const robots = ensure('meta[name="robots"]', () => {
-                const meta = document.createElement("meta");
-                meta.setAttribute("name", "robots");
-                meta.dataset.tnlPreview = "1";
-                return meta;
-            });
-            robots.setAttribute("content", "noindex,nofollow,noarchive");
-        } else {
-            previewRobots?.remove();
+        // Update the server's robots tag too, so noindex cannot leak into a later SPA route.
+        const robots = ensure('meta[name="robots"]', () => {
+            const meta = document.createElement("meta");
+            meta.setAttribute("name", "robots");
+            return meta;
+        });
+        robots.toggleAttribute("data-tnl-preview", false);
+        if (isPreview) robots.setAttribute("data-tnl-preview", "1");
+        const noindex = missingContent || unavailableContent || unknownRoute || certificateDetail;
+        robots.setAttribute("content", isPreview ? "noindex,nofollow,noarchive"
+            : noindex ? "noindex, follow" : "index, follow");
+
+        if (isPreview || noindex) {
+            document.head.querySelectorAll('script[data-tnl-jsonld="1"]').forEach((node) => node.remove());
+            return;
         }
 
         // JSON-LD Structured Data
@@ -211,8 +241,8 @@ function useHeadTags() {
             "@type": "ResearchOrganization",
             name: settings.site_title,
             alternateName: settings.short_name,
-            url: "https://labtnl.site",
-            logo: "https://labtnl.site/assets/brand/tnl-logo-badge.png",
+            url: `${canonicalOrigin}${basePath}/`,
+            logo: `${canonicalOrigin}${basePath}/assets/brand/tnl-logo-badge.png`,
             email: settings.contact?.email ?? undefined,
             parentOrganization: {
                 "@type": "CollegeOrUniversity",
@@ -228,7 +258,9 @@ function useHeadTags() {
                 addressCountry: "ID",
             },
         });
-    }, [settings, location.pathname, location.search, locale, postSlug, eventSlug, pageSlug, previewId, postQuery.data, postQuery.isLoading, eventQuery.data, eventQuery.isLoading, pageQuery.data, pageQuery.isLoading, previewQuery.data, previewQuery.isLoading]);
+    }, [settings, location.pathname, location.search, locale, postSlug, eventSlug, pageSlug, previewId, isPreview,
+        dynamicError, dynamicIsError, postQuery.data, postQuery.isLoading, eventQuery.data, eventQuery.isLoading,
+        pageQuery.data, pageQuery.isLoading, previewQuery.data, previewQuery.isLoading]);
 }
 
 function routeSlug(pathname: string, pattern: RegExp): string | undefined {

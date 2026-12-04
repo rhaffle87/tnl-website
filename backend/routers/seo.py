@@ -2,14 +2,14 @@
 
 import html
 import os
-import re
-from datetime import datetime
+from urllib.parse import parse_qs, unquote, urlsplit
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 from fastapi.responses import HTMLResponse, Response
 
 from lib.db import db
 from lib.publishing import public_page_projection
+from lib.seo import STATIC_META, content_path, modified_date, organization_schema, render_metadata, social_image
 from lib.settings import get_settings
 
 router = APIRouter(tags=["seo"])
@@ -65,31 +65,43 @@ def site_base() -> str:
     return (os.environ.get("PUBLIC_SITE_URL") or os.environ.get("APP_URL") or "https://labtnl.site").rstrip("/")
 
 
+@router.head("/seo/render", include_in_schema=False)
 @router.get("/seo/render", response_class=HTMLResponse)
-async def render_ssr_shell(path: str = Query("/")) -> HTMLResponse:
+async def render_ssr_shell(request: Request, path: str = Query("/", max_length=2048)) -> HTMLResponse:
     """Dynamic server-side Open Graph and meta tag injector for React SPA shell."""
     base = site_base()
     raw_html = get_base_index_html()
 
-    clean_path = "/" + path.strip().lstrip("/").split("?")[0]
+    # The proxy forwards the original escaped path and query before internal rewrites.
+    original_uri = request.headers.get("x-original-uri") or path
+    requested = urlsplit("/" + original_uri.strip().lstrip("/"))
+    clean_path = requested.path.rstrip("/") or "/"
+    preview = "preview" in request.query_params or "preview" in parse_qs(requested.query, keep_blank_values=True)
     if clean_path.startswith("/p/"):
         alias_slug = clean_path[len("/p/"):].strip("/")
         if alias_slug in SYSTEM_PAGE_SLUGS:
             clean_path = "/" if alias_slug == "home" else f"/{alias_slug}"
-    canonical_url = f"{base}{clean_path if clean_path != '/' else ''}"
+    canonical_path = clean_path
+    status_code = 200
+    settings = {}
+    locale = "id"
+    noindex = preview or clean_path.startswith(("/verify/", "/admin"))
 
-    # Default fallback metadata
-    title = "Laboratorium Jaringan Telekomunikasi — Institut Teknologi Sepuluh Nopember"
-    desc = (
-        "Laboratorium Jaringan Telekomunikasi (TNL) Departemen Teknik Elektro FTEIC ITS Surabaya. "
-        "Riset, praktikum, pelatihan, dan inovasi jaringan telekomunikasi modern."
-    )
+    title, desc = STATIC_META["/"][locale]
     image_url = f"{base}/assets/brand/tnl-logo-badge.png"
     og_type = "website"
 
     try:
+        settings = await get_settings()
+        locale = "en" if settings.get("language_default") == "en" else "id"
+        title, desc = STATIC_META.get(clean_path, STATIC_META["/"])[locale]
+        image_url = social_image((settings.get("seo") or {}).get("og_image_url"), base)
+        suffix = "Laboratorium Jaringan Telekomunikasi ITS" if locale == "id" else "Telecommunication Network Laboratory ITS"
+        def localized(doc, field):
+            return (doc.get(field + "_id") if locale == "id" else None) or doc.get(field) or ""
+
         if clean_path in ("/", ""):
-            s = await get_settings()
+            s = settings
             if s.get("site_title"):
                 title = f"{s.get('site_title')} — Institut Teknologi Sepuluh Nopember"
             if (s.get("seo") or {}).get("default_description"):
@@ -100,194 +112,80 @@ async def render_ssr_shell(path: str = Query("/")) -> HTMLResponse:
             if not ev:
                 ev = await db.events.find_one({"status": "published", "type": {"$in": ["open_house", "recruitment"]}})
             if ev:
-                t = ev.get("title") or "Open House Laboratorium TNL 2026"
-                title = f"Pendaftaran {t} — Laboratorium Jaringan Telekomunikasi ITS"
-                desc = ev.get("description") or desc
+                event_title = localized(ev, "title")
+                if event_title:
+                    title = f"Pendaftaran {event_title} — {suffix}" if locale == "id" else f"{event_title} Registration — {suffix}"
+                desc = localized(ev, "description") or desc
                 if ev.get("cover_image"):
                     image_url = ev["cover_image"]
                 elif ev.get("poster_urls") and len(ev["poster_urls"]) > 0:
                     image_url = ev["poster_urls"][0]
-            else:
-                title = "Pendaftaran Open House TNL 2026 — Laboratorium Jaringan Telekomunikasi ITS"
-                desc = "Pendaftaran Open House Laboratorium Jaringan Telekomunikasi ITS. Eksplorasi fasilitas testbed, riset telekomunikasi, dan konsultasi asisten lab."
 
         elif clean_path.startswith("/news/"):
-            slug = clean_path[len("/news/"):].strip("/")
+            slug = unquote(clean_path[len("/news/"):])
             post = await db.posts.find_one({"slug": slug, "status": "published"})
             if post:
-                title = f"{post.get('title')} — Kabar Lab TNL ITS"
-                desc = post.get("excerpt") or desc
-                if post.get("cover_url"):
-                    image_url = post["cover_url"]
+                overrides = post.get("seo") or {}
+                title = overrides.get("title") or f"{localized(post, 'title')} — Kabar Lab TNL ITS"
+                desc = overrides.get("description") or localized(post, "excerpt") or desc
+                image_url = overrides.get("og_image_url") or post.get("cover_url") or image_url
+                canonical_path = content_path("/news/", post["slug"])
                 og_type = "article"
             else:
+                status_code = 404
                 title = "Berita & Pengumuman — Laboratorium Jaringan Telekomunikasi ITS"
 
         elif clean_path.startswith("/activity/events/"):
-            slug = clean_path[len("/activity/events/"):].strip("/")
+            slug = unquote(clean_path[len("/activity/events/"):])
             ev = await db.events.find_one({"$or": [{"slug": slug}, {"id": slug}], "status": "published"})
             if ev:
-                title = f"{ev.get('title')} — Aktivitas Lab TNL ITS"
-                desc = ev.get("description") or desc
+                title = f"{localized(ev, 'title')} — {suffix}"
+                desc = localized(ev, "description") or desc
+                canonical_path = content_path("/activity/events/", ev.get("slug") or ev["id"])
                 if ev.get("cover_image"):
                     image_url = ev["cover_image"]
                 elif ev.get("poster_urls"):
                     image_url = ev["poster_urls"][0]
-                og_type = "article"
             else:
+                status_code = 404
                 title = "Aktivitas & Fasilitas — Laboratorium Jaringan Telekomunikasi ITS"
 
-        elif clean_path == "/news":
-            title = "Berita & Pengumuman — Laboratorium Jaringan Telekomunikasi ITS"
-            desc = "Kabar terbaru seputar riset, pengumuman praktikum, open recruitment asisten, dan prestasi Lab TNL ITS."
-
-        elif clean_path == "/member":
-            title = "Tim & Peneliti — Laboratorium Jaringan Telekomunikasi ITS"
-            desc = "Profil dosen pembina, asisten laboratorium, dan alumni Laboratorium Jaringan Telekomunikasi Teknik Elektro ITS Surabaya."
-
-        elif clean_path == "/activity":
-            title = "Aktivitas & Fasilitas — Laboratorium Jaringan Telekomunikasi ITS"
-            desc = "Kegiatan riset, praktikum jaringan telekomunikasi, event & pendaftaran terbuka, fasilitas testbed B-301, dan sertifikasi industri di Lab TNL ITS."
-
-        elif clean_path == "/publications":
-            title = "Publikasi Ilmiah — Laboratorium Jaringan Telekomunikasi ITS"
-            desc = "Daftar publikasi jurnal, prosiding konferensi internasional IEEE/Scopus oleh peneliti Lab TNL ITS."
-
-        elif clean_path == "/contact":
-            title = "Kontak & Lokasi — Laboratorium Jaringan Telekomunikasi ITS"
-            desc = "Hubungi Laboratorium Jaringan Telekomunikasi ITS. Ruang B-301 Gedung B Lantai 3 Teknik Elektro ITS Surabaya."
-
-        elif clean_path == "/verify":
-            title = "Verifikasi e-Sertifikat — Laboratorium Jaringan Telekomunikasi ITS"
-            desc = "Sistem validasi keaslian sertifikat kegiatan, pelatihan, dan praktikum resmi dari Laboratorium Jaringan Telekomunikasi ITS."
-
-        elif clean_path.startswith("/verify/"):
-            code = clean_path[len("/verify/"):].strip("/")
-            title = f"Verifikasi Sertifikat {code} — Laboratorium Jaringan Telekomunikasi ITS"
-            desc = f"Validasi keaslian e-sertifikat resmi #{code} di Laboratorium Jaringan Telekomunikasi ITS."
-
-        elif clean_path == "/terms":
-            title = "Ketentuan Penggunaan — Laboratorium Jaringan Telekomunikasi ITS"
-            desc = "Ketentuan hukum penggunaan situs, modul praktikum, dan portal verifikasi sertifikat Laboratorium Jaringan Telekomunikasi ITS."
-
-        elif clean_path == "/privacy":
-            title = "Kebijakan Privasi (UU PDP No. 27/2022) — Laboratorium Jaringan Telekomunikasi ITS"
-            desc = "Kebijakan perlindungan data pribadi sesuai UU No. 27 Tahun 2022 (UU PDP) di Laboratorium Jaringan Telekomunikasi ITS."
+        elif clean_path in STATIC_META or clean_path.startswith("/verify/"):
+            if clean_path.startswith("/verify/"):
+                title, desc = STATIC_META["/verify"][locale]
 
         else:
-            page_slug = clean_path.lstrip("/")
-            if page_slug.startswith("p/"):  # CMS pages are routed at /p/:slug in the SPA
-                page_slug = page_slug[2:]
-            page = await db.pages.find_one({"slug": page_slug, "status": "published"})
+            page_slug = unquote(clean_path[3:]) if clean_path.startswith("/p/") else ""
+            page = await db.pages.find_one({"slug": page_slug, "status": "published"}) if page_slug else None
             if page:
                 page = public_page_projection(page)
-                title = f"{page.get('title')} — Laboratorium Jaringan Telekomunikasi ITS"
-                if page.get("meta_description"):
-                    desc = page["meta_description"]
+                title = f"{localized(page, 'title')} — {suffix}"
+                desc = localized(page, "meta_description") or desc
+                canonical_path = content_path("/p/", page["slug"])
+            else:
+                status_code = 404
     except Exception:
-        pass
+        # A failed content lookup is temporary, not proof that the page is absent.
+        status_code = 503
 
-    if image_url.startswith("/"):
-        image_url = f"{base}{image_url}"
-
-    # "&#92;" instead of a raw backslash: these values are used as re.sub replacement strings,
-    # where a literal backslash (e.g. a title like C:\path) raises re.error and 500s the page.
-    safe_title = html.escape(title).replace("\\", "&#92;")
-    safe_desc = html.escape(desc).replace("\\", "&#92;")
-    safe_img = html.escape(image_url).replace("\\", "&#92;")
-    safe_url = html.escape(canonical_url).replace("\\", "&#92;")
-
-    rendered = raw_html
-
-    # Replace <title>...</title>
-    rendered = re.sub(
-        r"<title>.*?</title>",
-        f"<title>{safe_title}</title>",
-        rendered,
-        count=1,
-        flags=re.DOTALL | re.IGNORECASE,
+    if status_code == 404:
+        title = "Halaman Tidak Ditemukan — TNL ITS" if locale == "id" else "Page Not Found — TNL ITS"
+        desc = "Halaman yang Anda cari tidak tersedia." if locale == "id" else "The requested page is not available."
+    elif status_code == 503:
+        title = "TNL ITS — Sementara Tidak Tersedia" if locale == "id" else "TNL ITS — Temporarily Unavailable"
+        desc = "Silakan coba lagi nanti." if locale == "id" else "Please try again later."
+    noindex = noindex or status_code != 200
+    robots_value = "noindex, nofollow, noarchive" if preview else "noindex, follow" if noindex else "index, follow"
+    canonical_url = base + canonical_path
+    rendered = render_metadata(
+        raw_html, title=title, description=desc, image=social_image(image_url, base),
+        canonical=canonical_url, og_type=og_type, robots=robots_value, locale=locale,
+        organization=organization_schema(settings, base) if status_code == 200 and not noindex else None,
     )
-
-    # Replace or insert meta description
-    if re.search(r'<meta\s+name=["\']description["\']', rendered, flags=re.IGNORECASE):
-        rendered = re.sub(
-            r'<meta\s+name=["\']description["\']\s+content=["\'].*?["\']\s*/?>',
-            f'<meta name="description" content="{safe_desc}" />',
-            rendered,
-            count=1,
-            flags=re.IGNORECASE | re.DOTALL,
-        )
-    else:
-        rendered = rendered.replace("</head>", f'  <meta name="description" content="{safe_desc}" />\n  </head>')
-
-    # Replace or insert Open Graph tags
-    if re.search(r'<meta\s+property=["\']og:title["\']', rendered, flags=re.IGNORECASE):
-        rendered = re.sub(
-            r'<meta\s+property=["\']og:title["\']\s+content=["\'].*?["\']\s*/?>',
-            f'<meta property="og:title" content="{safe_title}" />',
-            rendered,
-            count=1,
-            flags=re.IGNORECASE,
-        )
-    else:
-        rendered = rendered.replace("</head>", f'  <meta property="og:title" content="{safe_title}" />\n  </head>')
-
-    if re.search(r'<meta\s+property=["\']og:description["\']', rendered, flags=re.IGNORECASE):
-        rendered = re.sub(
-            r'<meta\s+property=["\']og:description["\']\s+content=["\'].*?["\']\s*/?>',
-            f'<meta property="og:description" content="{safe_desc}" />',
-            rendered,
-            count=1,
-            flags=re.IGNORECASE,
-        )
-    else:
-        rendered = rendered.replace("</head>", f'  <meta property="og:description" content="{safe_desc}" />\n  </head>')
-
-    if re.search(r'<meta\s+property=["\']og:image["\']', rendered, flags=re.IGNORECASE):
-        rendered = re.sub(
-            r'<meta\s+property=["\']og:image["\']\s+content=["\'].*?["\']\s*/?>',
-            f'<meta property="og:image" content="{safe_img}" />',
-            rendered,
-            count=1,
-            flags=re.IGNORECASE,
-        )
-    else:
-        rendered = rendered.replace("</head>", f'  <meta property="og:image" content="{safe_img}" />\n  </head>')
-
-    if re.search(r'<meta\s+property=["\']og:type["\']', rendered, flags=re.IGNORECASE):
-        rendered = re.sub(
-            r'<meta\s+property=["\']og:type["\']\s+content=["\'].*?["\']\s*/?>',
-            f'<meta property="og:type" content="{og_type}" />',
-            rendered,
-            count=1,
-            flags=re.IGNORECASE,
-        )
-    else:
-        rendered = rendered.replace("</head>", f'  <meta property="og:type" content="{og_type}" />\n  </head>')
-
-    # Extra tags: canonical, og:url, twitter cards
-    extra_tags = [
-        f'<link rel="canonical" href="{safe_url}" />',
-        f'<meta property="og:url" content="{safe_url}" />',
-        '<meta name="twitter:card" content="summary_large_image" />',
-        f'<meta name="twitter:title" content="{safe_title}" />',
-        f'<meta name="twitter:description" content="{safe_desc}" />',
-        f'<meta name="twitter:image" content="{safe_img}" />',
-    ]
-    rendered = re.sub(r'<link\s+rel=["\']canonical["\'].*?>', "", rendered, flags=re.IGNORECASE)
-    rendered = re.sub(r'<meta\s+property=["\']og:url["\'].*?>', "", rendered, flags=re.IGNORECASE)
-    rendered = re.sub(r'<meta\s+name=["\']twitter:.*?["\'].*?>', "", rendered, flags=re.IGNORECASE)
-
-    extra_str = "\n    " + "\n    ".join(extra_tags) + "\n  "
-    rendered = rendered.replace("</head>", f"{extra_str}</head>")
-
-    return HTMLResponse(
-        content=rendered,
-        headers={
-            "Cache-Control": "no-cache, must-revalidate",
-            "X-Robots-Tag": "index, follow",
-        },
-    )
+    headers = {"Cache-Control": "no-cache, no-store, must-revalidate", "X-Robots-Tag": robots_value}
+    if status_code == 503:
+        headers["Retry-After"] = "60"
+    return HTMLResponse(content=rendered, status_code=status_code, headers=headers)
 
 
 @router.head("/sitemap.xml", include_in_schema=False)
@@ -298,20 +196,18 @@ async def sitemap():
         ("/", None), ("/member", None), ("/activity", None), ("/open-house", None), ("/news", None),
         ("/contact", None), ("/publications", None), ("/verify", None), ("/terms", None), ("/privacy", None),
     ]
-    for post in await db.posts.find({"status": "published"}, {"slug": 1, "published_at": 1}).to_list(1000):
-        when = post.get("published_at")
-        urls.append((f"/news/{post.get('slug')}",
-                     when.date().isoformat() if hasattr(when, "date") else None))
+    for post in await db.posts.find({"status": "published"}, {"slug": 1, "published_at": 1, "updated_at": 1}).to_list(1000):
+        if post.get("slug"):
+            urls.append((content_path("/news/", post["slug"]),
+                         modified_date(post.get("updated_at") or post.get("published_at"))))
     for ev in await db.events.find({"status": "published"}, {"slug": 1, "updated_at": 1}).to_list(1000):
         if ev.get("slug"):
-            when = ev.get("updated_at")
-            urls.append((f"/activity/events/{ev['slug']}",
-                         when.date().isoformat() if hasattr(when, "date") else None))
+            urls.append((content_path("/activity/events/", ev["slug"]), modified_date(ev.get("updated_at"))))
     # System pages are listed above under their own routes; only custom pages live at /p/{slug}.
-    for page in await db.pages.find({"status": "published"}, {"slug": 1}).to_list(200):
+    for page in await db.pages.find({"status": "published"}, {"slug": 1, "updated_at": 1}).to_list(200):
         slug = page.get("slug")
         if slug and slug not in SYSTEM_PAGE_SLUGS:
-            urls.append((f"/p/{slug}", None))
+            urls.append((content_path("/p/", slug), modified_date(page.get("updated_at"))))
 
     body = ['<?xml version="1.0" encoding="UTF-8"?>',
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
@@ -321,7 +217,7 @@ async def sitemap():
             continue
         seen.add(path)
         body.append("  <url>")
-        body.append(f"    <loc>{base}{path}</loc>")
+        body.append(f"    <loc>{html.escape(base + path)}</loc>")
         if lastmod:
             body.append(f"    <lastmod>{lastmod}</lastmod>")
         body.append("  </url>")
@@ -347,29 +243,4 @@ async def robots():
 @router.get("/jsonld")
 async def jsonld():
     """Organization + ItemList JSON-LD, injected by the frontend shell."""
-    s = await get_settings()
-    base = site_base()
-    contact = s.get("contact") or {}
-    social = [v for v in (s.get("social") or {}).values() if v]
-    return {
-        "@context": "https://schema.org",
-        "@type": "ResearchOrganization",
-        "name": s.get("site_title"),
-        "alternateName": s.get("short_name"),
-        "url": base or None,
-        "logo": f"{base}/assets/brand/tnl-logo-badge.png",
-        "email": contact.get("email"),
-        "sameAs": social,
-        "parentOrganization": {
-            "@type": "CollegeOrUniversity",
-            "name": "Institut Teknologi Sepuluh Nopember",
-            "url": "https://www.its.ac.id",
-        },
-        "address": {
-            "@type": "PostalAddress",
-            "streetAddress": contact.get("address"),
-            "addressLocality": "Surabaya",
-            "addressCountry": "ID",
-        },
-        "dateModified": datetime.utcnow().date().isoformat(),
-    }
+    return organization_schema(await get_settings(), site_base())
