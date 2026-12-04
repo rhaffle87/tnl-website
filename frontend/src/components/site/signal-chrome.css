@@ -1,3 +1,8 @@
+/* Reserve only the mounted bar's measured border box, including safe-area
+   padding. The same clearance lets browser focus scrolling avoid the overlay. */
+html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
+.site-surface { padding-block-end: var(--tnl-registration-bar-height, 0px); }
+
 .signal-header,
 .signal-mobile-dialog,
 .signal-collaboration {
@@ -672,12 +677,12 @@
     .signal-footer-brand,
     .signal-footer-contact { grid-column: 1 / -1; }
     .signal-footer-utility {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
+        display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: .5rem 1.25rem;
     }
-    .signal-footer-institution { grid-column: 1 / -1; }
+    .signal-footer-institution { flex-basis: 100%; }
     .signal-footer-legal { gap: .25rem 1.25rem; }
 }
 @media (max-width: 379px) {

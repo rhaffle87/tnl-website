@@ -13,6 +13,73 @@ const event = {
 };
 
 for (const locale of ["en", "id"] as const) {
+    test(`mobile registration bar keeps the entire footer target clear (${locale})`, async ({ context, page, baseURL }, info) => {
+        test.skip((page.viewportSize()?.width ?? 1440) >= 768, "Registration bar is only visible below the mobile breakpoint");
+        await context.route(/^https?:\/\//, route => new URL(route.request().url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort());
+        await page.addInitScript(value => localStorage.setItem("tnl-locale", value), locale);
+        await page.route("**/api/public/events", route => route.fulfill({ json: [event] }));
+        await page.route("**/api/public/events/design", route => route.fulfill({ json: event }));
+        await page.goto("");
+        const bar = page.getByTestId("mobile-registration-bar");
+        const backToTop = page.getByTestId("footer-back-to-top-button");
+        await expect(bar).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        for (const textScale of [100, 200]) {
+            await page.evaluate(scale => document.documentElement.style.setProperty("font-size", `${scale}%`), textScale);
+            await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+            await page.getByTestId("footer-privacy-link").focus();
+            await page.keyboard.press("Tab");
+            await expect(backToTop).toBeFocused();
+            let geometry: Record<string, unknown> | undefined;
+            try {
+                await expect.poll(async () => {
+                    geometry = await backToTop.evaluate(button => {
+                        const target = button.getBoundingClientRect();
+                        const overlay = document.querySelector('[data-testid="mobile-registration-bar"]')!.getBoundingClientRect();
+                        const points = [.25, .5, .75].map(fraction => {
+                            const top = document.elementFromPoint(target.left + target.width * fraction, target.bottom - 2);
+                            return !!top && (top === button || button.contains(top));
+                        });
+                        const controls = Array.from(document.querySelectorAll('[data-testid="mobile-registration-bar"] a, [data-testid="mobile-registration-bar"] button')).map(node => {
+                            const box = node.getBoundingClientRect();
+                            return { width: box.width, height: box.height, left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+                        });
+                        const barControlsFit = controls.every(box => box.width >= 44 && box.height >= 44 && box.left >= overlay.left - 1 && box.right <= overlay.right + 1 && box.top >= overlay.top - 1 && box.bottom <= overlay.bottom + 1);
+                        return { targetHeight: target.height, targetWidth: target.width, targetBottom: target.bottom,
+                            overlayTop: overlay.top, overlayHeight: overlay.height, lowerEdgeUnoccluded: points.every(Boolean),
+                            fullyAboveOverlay: target.bottom <= overlay.top + 1, fitsWidth: document.documentElement.scrollWidth <= innerWidth + 1,
+                            controls, barControlsFit };
+                    });
+                    return { aboveOverlay: geometry.fullyAboveOverlay, lowerEdgeUnoccluded: geometry.lowerEdgeUnoccluded, fitsWidth: geometry.fitsWidth };
+                }, { message: "The complete 44px footer control must remain above the mobile registration overlay" }).toEqual({ aboveOverlay: true, lowerEdgeUnoccluded: true, fitsWidth: true });
+                expect(geometry!.targetHeight).toBeGreaterThanOrEqual(44);
+                expect(geometry!.targetWidth).toBeGreaterThanOrEqual(44);
+                expect(geometry!.barControlsFit, "Registration CTA and dismiss controls must retain their full targets inside the bar").toBe(true);
+            } finally {
+                await info.attach(`footer-overlay-${textScale}`, { body: JSON.stringify(geometry ?? {}), contentType: "application/json" });
+            }
+            await page.screenshot({ path: info.outputPath(`footer-overlay-${textScale}.png`) });
+            await page.keyboard.press("Enter");
+            await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThanOrEqual(2);
+        }
+        const mobileViewport = page.viewportSize()!;
+        await page.setViewportSize({ width: 1024, height: 768 });
+        await expect(bar).toBeHidden();
+        await expect.poll(() => page.locator(".site-surface").evaluate(node => parseFloat(getComputedStyle(node).paddingBottom))).toBe(0);
+        await page.setViewportSize(mobileViewport);
+        await expect(bar).toBeVisible();
+        await page.getByTestId("mobile-reg-close-button").click();
+        await expect(bar).toHaveCount(0);
+        await expect.poll(() => page.locator(".site-surface").evaluate(node => parseFloat(getComputedStyle(node).paddingBottom))).toBe(0);
+        await page.evaluate(() => sessionStorage.removeItem("tnl-dismiss-reg-bar"));
+        await page.reload();
+        await expect(bar).toBeVisible();
+        await page.getByTestId("mobile-reg-cta-button").click();
+        await expect(page.getByTestId("event-portal")).toBeVisible();
+        await expect(bar).toHaveCount(0);
+        await expect.poll(() => page.locator(".site-surface").evaluate(node => parseFloat(getComputedStyle(node).paddingBottom))).toBe(0);
+    });
+
     test(`portal hero fills tall screens and grows with enlarged text (${locale})`, async ({ context, page, baseURL }, info) => {
         await context.route(/^https?:\/\//, route => new URL(route.request().url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort());
         await page.addInitScript(value => localStorage.setItem("tnl-locale", value), locale);
