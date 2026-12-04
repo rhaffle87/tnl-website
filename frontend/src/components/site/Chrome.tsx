@@ -537,11 +537,27 @@ export function SiteFooter({
     const igHandle = settings?.instagram_handle || instagram?.handle || "@tnlab_its";
     const { scrollTo } = useSmoothScroll();
     const surabayaTime = useSurabayaTime();
+    const collaborationTitleId = useId();
 
     return (
         <>
             {showCollaborationBand && <SiteCollaborationBand lang={lang} />}
             <footer className="signal-footer" data-testid="site-footer">
+                {!showCollaborationBand && (
+                    <section className="signal-footer-collaboration" aria-labelledby={collaborationTitleId} data-testid="footer-collaboration">
+                        <div className="tnl-container signal-footer-collaboration-inner">
+                            <div className="signal-footer-collaboration-copy">
+                                <p className="signal-footer-collaboration-kicker">{t.badge}</p>
+                                <h2 id={collaborationTitleId} className="signal-footer-collaboration-title">{t.ctaTitle}</h2>
+                                <p className="signal-footer-collaboration-note">{t.ctaDesc}</p>
+                            </div>
+                            <Link to="/contact" className="signal-footer-collaboration-action" data-testid="footer-collab-cta-button">
+                                <span>{t.ctaBtn}</span>
+                                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                            </Link>
+                        </div>
+                    </section>
+                )}
                 <div className="tnl-container">
                     <div className="signal-footer-grid">
                         <div className="signal-footer-brand">
@@ -557,7 +573,7 @@ export function SiteFooter({
                         </div>
 
                         <nav className="signal-footer-group" aria-label={t.exploreTitle}>
-                            <h3 className="signal-footer-group-label">{t.exploreTitle}</h3>
+                            <h3 className="signal-footer-group-label"><span className="signal-footer-group-index" aria-hidden="true">01</span>{t.exploreTitle}</h3>
                             <ul>
                                 {t.navLinks.map((item) => (
                                     <li key={item.to}>
@@ -576,7 +592,7 @@ export function SiteFooter({
                         </nav>
 
                         <nav className="signal-footer-group" aria-label={t.resourcesTitle}>
-                            <h3 className="signal-footer-group-label">{t.resourcesTitle}</h3>
+                            <h3 className="signal-footer-group-label"><span className="signal-footer-group-index" aria-hidden="true">02</span>{t.resourcesTitle}</h3>
                             <ul>
                                 {t.resourceLinks.map((item) => (
                                     <li key={item.to}>
@@ -590,7 +606,7 @@ export function SiteFooter({
                         </nav>
 
                         <div className="signal-footer-contact">
-                            <h3 className="signal-footer-group-label">{t.contactTitle}</h3>
+                            <h3 className="signal-footer-group-label"><span className="signal-footer-group-index" aria-hidden="true">03</span>{t.contactTitle}</h3>
                             <div className="signal-footer-address">
                                 <MapPin className="h-4 w-4" aria-hidden="true" />
                                 <span data-testid="footer-address">{address}</span>
@@ -614,7 +630,7 @@ export function SiteFooter({
                     </div>
 
                     <div className="signal-footer-wordmark" aria-hidden="true" data-testid="footer-wordmark">
-                        <span className="signal-footer-wordmark-text">{title}</span>
+                        <span className="signal-footer-wordmark-text">TNL</span>
                         <span className="signal-footer-wordmark-meta">
                             <span className="signal-footer-status-dot" />
                             <span>
