@@ -3,15 +3,20 @@ import { useEvent } from "@/lib/api/hooks";
 import { useLocale } from "@/lib/i18n/i18n";
 import { EmptyState, Spinner } from "@/components/site/Primitives";
 import { EventPortal } from "@/pages/EventPortal";
+import { ApiError } from "@/lib/api/api";
+import { PublicRequestError } from "@/components/site/PublicRequestError";
 import "@/pages/activity-editorial.css";
 
 /** Public CMS event detail. The existing API accepts either slug or public ID. */
-export default function EventDetailPage() {
+export default function EventDetailPage({ eventSlug }: { eventSlug?: string } = {}) {
     const { slug } = useParams<{ slug: string }>();
     const { locale, t } = useLocale();
-    const { data: event, isLoading, isError } = useEvent(slug);
+    const { data: event, isLoading, isError, error, refetch, isFetching } = useEvent(eventSlug || slug);
 
-    if (event && !isLoading && !isError) return <div data-testid="event-detail-page"><EventPortal key={event.id} event={event} /></div>;
+    if (event) return <div data-testid="event-detail-page">
+        {isError ? <div className="tnl-container py-4"><PublicRequestError locale={locale} onRetry={() => void refetch()} retrying={isFetching} stale testId="event-detail-stale-error" /></div> : null}
+        <EventPortal key={event.id} event={event} />
+    </div>;
 
     return (
         <div className="event-detail-editorial" data-testid="event-detail-page">
@@ -26,6 +31,8 @@ export default function EventDetailPage() {
             <section className="tnl-container tnl-section event-detail-content" aria-label={t("nav_events")} aria-busy={isLoading}>
                 {isLoading ? (
                     <div data-testid="event-detail-loading"><Spinner label={t("loading")} /></div>
+                ) : isError && !(error instanceof ApiError && error.status === 404) ? (
+                    <PublicRequestError locale={locale} onRetry={() => void refetch()} retrying={isFetching} testId="event-detail-request-error" />
                 ) : (
                     <EmptyState
                         title={locale === "id" ? "Acara tidak tersedia" : "Event unavailable"}

@@ -2,11 +2,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { Route, Routes } from "react-router-dom";
 import { renderWithProviders } from "./test-utils";
+import { ApiError } from "@/lib/api/api";
 import EventDetailPage from "@/pages/EventDetailPage";
 import { useEvent, useSubmitRegistration } from "@/lib/api/hooks";
 import { formatDate } from "@/components/site/Primitives";
 
-const { state } = vi.hoisted(() => ({ state: { data: { id: "public-id", slug: "cms-event", title: "CMS Event Detail", description: "CMS description", reg_status: "open", modules: [{ title: "CMS session", detail: "Session details" }], contacts: [{ name: "CMS contact", email: "contact@example.org" }], documentation: [{ url: "/uploads/documentation.jpg", alt: "CMS documentation" }], form_fields: [] } as Record<string, unknown> | undefined, isLoading: false, isError: false } }));
+const { state } = vi.hoisted(() => ({ state: { data: { id: "public-id", slug: "cms-event", title: "CMS Event Detail", description: "CMS description", reg_status: "open", modules: [{ title: "CMS session", detail: "Session details" }], contacts: [{ name: "CMS contact", email: "contact@example.org" }], documentation: [{ url: "/uploads/documentation.jpg", alt: "CMS documentation" }], form_fields: [] } as Record<string, unknown> | undefined, isLoading: false, isError: false, error: undefined as Error | undefined, refetch: vi.fn(), isFetching: false } }));
 vi.mock("@/lib/api/hooks", async (original) => ({ ...await original<typeof import("@/lib/api/hooks")>(), useEvent: vi.fn(() => state), useSubmitRegistration: vi.fn(() => ({ mutateAsync: vi.fn() })) }));
 vi.mock("@/components/site/RegistrationDialog", () => ({ RegistrationDialog: ({ event, onClose }: { event: { id: string }; onClose: () => void }) => <div role="dialog" data-event-id={event.id}><button onClick={onClose}>Close registration</button></div> }));
 
@@ -19,6 +20,7 @@ describe("CMS event detail route", () => {
     localStorage.setItem("tnl-locale", "en");
     state.isLoading = false;
     state.isError = false;
+    state.error = undefined;
     state.data = {
       id: "public-id", slug: "cms-event", title: "CMS Event Detail", description: "CMS description", reg_status: "open",
       modules: [{ title: "CMS session", detail: "Session details" }], contacts: [{ name: "CMS contact", email: "contact@example.org" }],
@@ -280,20 +282,47 @@ describe("CMS event detail route", () => {
     expect(screen.getByTestId("registration-form")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
+  it("renders the registration section and useful desktop portal facts responsively", () => {
+    Object.assign(state.data!, { start_date: "2026-12-02", end_date: "2026-12-04", location: "B-301", capacity: 40 });
+    const { container } = renderDetail();
+    expect(screen.getByTestId("event-date-cms-event")).toBeInTheDocument();
+    expect(screen.getByText("B-301")).toBeInTheDocument();
+    expect(screen.getByText("40")).toBeInTheDocument();
+    expect(container.querySelector(".portal-registration .portal-section-grid")).toBeInTheDocument();
+    expect(container.querySelector(".portal-registration .portal-form-fields")).toBeInTheDocument();
+  });
   it("accepts a public event ID for records without a slug", () => {
     renderDetail("/activity/events/public-id");
     expect(useEvent).toHaveBeenCalledWith("public-id");
   });
   it("renders a loading state without stale registration controls", () => {
+    state.data = undefined;
     state.isLoading = true;
     renderDetail();
     expect(screen.getByTestId("event-detail-loading")).toBeInTheDocument();
     expect(screen.queryByTestId("event-register-button-cms-event")).not.toBeInTheDocument();
   });
   it("renders an unavailable state instead of fabricating an event", () => {
+    state.data = undefined;
     state.isError = true;
+    state.error = new ApiError(404, {});
     renderDetail();
     expect(screen.getByTestId("event-detail-unavailable")).toBeInTheDocument();
     expect(screen.queryByTestId("event-register-button-cms-event")).not.toBeInTheDocument();
   });
+
+it("retains the CMS portal during a background request failure", () => {
+  state.isError = true; state.error = new ApiError(503, {});
+  renderDetail();
+  expect(screen.getByTestId("event-detail-stale-error")).toBeInTheDocument();
+  expect(screen.getByTestId("event-portal")).toBeInTheDocument();
+});
+it("offers retry for a request failure without describing the event as missing", () => {
+  state.data = undefined; state.isError = true; state.error = new ApiError(503, {});
+  renderDetail();
+  fireEvent.click(screen.getByRole("button", { name: /Try again/ }));
+  expect(state.refetch).toHaveBeenCalled();
+  expect(screen.queryByTestId("event-detail-unavailable")).not.toBeInTheDocument();
+});
+
 });

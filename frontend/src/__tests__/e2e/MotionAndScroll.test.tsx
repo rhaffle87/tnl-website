@@ -6,18 +6,6 @@ import { ReadingProgressBar } from "@/components/site/ReadingProgressBar";
 import { SmoothScrollProvider, useSmoothScroll } from "@/components/site/SmoothScrollProvider";
 import { SpotlightCard, handleSpotlightPointerMove } from "@/components/site/SpotlightCard";
 
-vi.mock("lenis", () => {
-    return {
-        default: class MockLenis {
-            raf = vi.fn();
-            scrollTo = vi.fn();
-            stop = vi.fn();
-            start = vi.fn();
-            destroy = vi.fn();
-        },
-    };
-});
-
 describe("Precision Engineering Motion Suite", () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -39,18 +27,14 @@ describe("Precision Engineering Motion Suite", () => {
     });
 
     describe("ReadingProgressBar Component", () => {
-        it("renders on legal pages (/privacy and /terms)", () => {
+        it("keeps legal pages free from an extra progress overlay", () => {
             const { unmount } = render(
                 <MemoryRouter initialEntries={["/privacy"]}>
                     <ReadingProgressBar />
                 </MemoryRouter>,
             );
 
-            const bar = screen.getByTestId("reading-progress-bar");
-            expect(bar).toBeInTheDocument();
-            expect(bar).toHaveClass("tnl-reading-progress");
-            expect(bar).toHaveClass("print:hidden");
-            expect(bar).toHaveClass("motion-reduce:hidden");
+            expect(screen.queryByTestId("reading-progress-bar")).not.toBeInTheDocument();
             unmount();
         });
 
@@ -85,108 +69,26 @@ describe("Precision Engineering Motion Suite", () => {
     });
 
     describe("SmoothScrollProvider Component", () => {
-        it("initializes Lenis on public desktop routes", async () => {
-            function TestConsumer() {
-                const { lenis } = useSmoothScroll();
-                return <div data-testid="lenis-status">{lenis ? "active" : "inactive"}</div>;
+        it.each(["/", "/admin/dashboard", "/privacy"])("uses native scrolling on %s without an animation engine", (route) => {
+            function Consumer() {
+                const { scrollTo } = useSmoothScroll();
+                return <button onClick={() => scrollTo(250, { immediate: true })}>native</button>;
             }
-
-            render(
-                <MemoryRouter initialEntries={["/"]}>
-                    <SmoothScrollProvider>
-                        <TestConsumer />
-                    </SmoothScrollProvider>
-                </MemoryRouter>,
-            );
-
-            expect(screen.getByTestId("lenis-status").textContent).toBe("active");
+            const scroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+            render(<MemoryRouter initialEntries={[route]}><SmoothScrollProvider><Consumer /></SmoothScrollProvider></MemoryRouter>);
+            fireEvent.click(screen.getByRole("button", { name: "native" }));
+            expect(scroll).toHaveBeenLastCalledWith({ top: 250, behavior: "instant" });
         });
-
-        it("does NOT initialize Lenis on admin routes (/admin/*)", () => {
-            function TestConsumer() {
-                const { lenis } = useSmoothScroll();
-                return <div data-testid="lenis-status">{lenis ? "active" : "inactive"}</div>;
+        it("honors reduced motion for requested anchor scrolling", () => {
+            window.matchMedia = vi.fn().mockReturnValue({ matches: true });
+            const scroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+            function Consumer() {
+                const { scrollTo } = useSmoothScroll();
+                return <><h2 id="section">Section</h2><button onClick={() => scrollTo("#section")}>Go</button></>;
             }
-
-            render(
-                <MemoryRouter initialEntries={["/admin/dashboard"]}>
-                    <SmoothScrollProvider>
-                        <TestConsumer />
-                    </SmoothScrollProvider>
-                </MemoryRouter>,
-            );
-
-            expect(screen.getByTestId("lenis-status").textContent).toBe("inactive");
-        });
-
-        it("does NOT initialize Lenis when prefers-reduced-motion is active", () => {
-            window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-                matches: query.includes("prefers-reduced-motion: reduce"),
-                media: query,
-                addEventListener: vi.fn(),
-                removeEventListener: vi.fn(),
-            }));
-
-            function TestConsumer() {
-                const { lenis } = useSmoothScroll();
-                return <div data-testid="lenis-status">{lenis ? "active" : "inactive"}</div>;
-            }
-
-            render(
-                <MemoryRouter initialEntries={["/"]}>
-                    <SmoothScrollProvider>
-                        <TestConsumer />
-                    </SmoothScrollProvider>
-                </MemoryRouter>,
-            );
-
-            expect(screen.getByTestId("lenis-status").textContent).toBe("inactive");
-        });
-
-        it("does NOT initialize Lenis on coarse pointer touch devices", () => {
-            window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-                matches: query.includes("pointer: coarse"),
-                media: query,
-                addEventListener: vi.fn(),
-                removeEventListener: vi.fn(),
-            }));
-
-            function TestConsumer() {
-                const { lenis } = useSmoothScroll();
-                return <div data-testid="lenis-status">{lenis ? "active" : "inactive"}</div>;
-            }
-
-            render(
-                <MemoryRouter initialEntries={["/"]}>
-                    <SmoothScrollProvider>
-                        <TestConsumer />
-                    </SmoothScrollProvider>
-                </MemoryRouter>,
-            );
-
-            expect(screen.getByTestId("lenis-status").textContent).toBe("inactive");
-        });
-
-        it("calls lenis.destroy() on component unmount", () => {
-            let capturedLenis: unknown = null;
-            function TestConsumer() {
-                const { lenis } = useSmoothScroll();
-                capturedLenis = lenis;
-                return <div>Content</div>;
-            }
-
-            const { unmount } = render(
-                <MemoryRouter initialEntries={["/"]}>
-                    <SmoothScrollProvider>
-                        <TestConsumer />
-                    </SmoothScrollProvider>
-                </MemoryRouter>,
-            );
-
-            expect(capturedLenis).not.toBeNull();
-            const destroySpy = vi.spyOn(capturedLenis as { destroy: () => void }, "destroy");
-            unmount();
-            expect(destroySpy).toHaveBeenCalled();
+            render(<MemoryRouter><SmoothScrollProvider><Consumer /></SmoothScrollProvider></MemoryRouter>);
+            fireEvent.click(screen.getByRole("button", { name: "Go" }));
+            expect(scroll).toHaveBeenLastCalledWith({ top: -96, behavior: "instant" });
         });
     });
 

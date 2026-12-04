@@ -458,6 +458,7 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
 .signal-footer-collaboration-action svg { transition: transform 180ms ease; }
 .signal-footer-collaboration-action:is(:hover, :focus-visible) svg { transform: translate(2px, -2px); }
 .signal-footer > .tnl-container {
+    container-type: inline-size;
     position: relative;
     z-index: 1;
     padding-block: clamp(2.5rem, 4.5vw, 3.75rem) 1.5rem;
@@ -739,6 +740,16 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
     .signal-footer-legal { gap: .25rem 1.25rem; }
 }
 @media (max-width: 379px) {
+    .signal-footer-grid { grid-template-columns: minmax(0, 1fr); }
+}
+/* Preserve readable columns when visitors enlarge text without narrowing the viewport. */
+@container (inline-size < 52rem) {
+    .signal-footer-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .signal-footer-brand,
+    .signal-footer-contact { grid-column: 1 / -1; }
+    .signal-footer-grid > *:not(:first-child) { padding-inline-start: 0; border-inline-start: 0; }
+}
+@container (inline-size < 18.5rem) {
     .signal-footer-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (hover: hover) {

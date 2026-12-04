@@ -18,7 +18,7 @@ describe("MediaCarousel accessibility", () => {
     setLocale("id");
     const onImageClick = vi.fn();
     const { container } = renderWithProviders(
-      <FadeCarousel images={images} onImageClick={onImageClick} intervalMs={100000} />,
+      <FadeCarousel images={images} onImageClick={onImageClick} />,
     );
 
     const prev = screen.getByRole("button", { name: STRINGS.id.carousel_previous });
@@ -28,11 +28,12 @@ describe("MediaCarousel accessibility", () => {
     expect(prev.className).not.toContain("opacity-0");
     expect(next.className).not.toContain("opacity-0");
 
-    const dots = screen.getAllByRole("button", { name: `${STRINGS.id.carousel_slide} 1` })
-        .filter((button) => button.classList.contains("tnl-carousel-control"));
-    expect(dots.length).toBeGreaterThan(0);
-    expect(dots[0]).toHaveClass("h-11", "w-11");
-    expect(dots[0].className).toContain("focus-visible:outline");
+    expect(screen.getByRole("group")).toHaveAccessibleName("Galeri foto");
+    expect(screen.getByAltText("Second photo").closest("[hidden]")).not.toBeNull();
+    fireEvent.click(next);
+    expect(screen.getByAltText("Second photo").closest("[hidden]")).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent("2 / 2");
+    fireEvent.click(prev);
 
     const slide = screen.getByAltText("First photo").closest("button");
     expect(slide).not.toBeNull();
@@ -48,7 +49,7 @@ describe("MediaCarousel accessibility", () => {
   it("switches slides on horizontal pointer swipe without altering button controls", () => {
     setLocale("en");
     const { container } = renderWithProviders(
-      <FadeCarousel images={images} intervalMs={100000} />,
+      <FadeCarousel images={images} />,
     );
     const carousel = container.firstElementChild as HTMLElement;
     expect(screen.getByTestId("carousel-counter")).toHaveTextContent("01 / 02");

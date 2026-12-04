@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut, Maximize2 } from "lucide-react";
 import { cn } from "@/lib/utils/utils";
 import { useLocale } from "@/lib/i18n/i18n";
@@ -10,189 +10,50 @@ export interface CarouselImage {
     caption?: string;
 }
 
-export function FadeCarousel({
-    images,
-    aspectRatio = "aspect-video",
-    className,
-    intervalMs = 3000,
-    onImageClick,
-    showControls = true,
-}: {
+/** A manual gallery: images never advance while visitors read the page. */
+export function FadeCarousel({ images, aspectRatio = "aspect-video", className, onImageClick, showControls = true }: {
     images: (string | CarouselImage)[];
     aspectRatio?: string;
     className?: string;
-    intervalMs?: number;
     onImageClick?: (index: number) => void;
     showControls?: boolean;
 }) {
-    const { t } = useLocale();
-    const normalized: CarouselImage[] = images.map((img) =>
-        typeof img === "string" ? { url: img, alt: "Activity media" } : img
-    );
-
-    const [current, setCurrent] = useState(0);
-    const [paused, setPaused] = useState(false);
+    const { t, locale } = useLocale();
+    const normalized = images.map(image => typeof image === "string" ? { url: image } : image);
+    const [index, setIndex] = useState(0);
+    const [announced, setAnnounced] = useState(false);
     const pointerStartX = useRef<number | null>(null);
-
     const count = normalized.length;
-
-    const next = useCallback(() => {
-        if (count <= 1) return;
-        setCurrent((prev) => (prev + 1) % count);
-    }, [count]);
-
-    const prev = useCallback(() => {
-        if (count <= 1) return;
-        setCurrent((prev) => (prev - 1 + count) % count);
-    }, [count]);
-
-    useEffect(() => {
-        if (paused || count <= 1) return;
-        const timer = setInterval(next, intervalMs);
-        return () => clearInterval(timer);
-    }, [paused, count, intervalMs, next]);
-
-    if (count === 0) return null;
-
-    return (
-        <div
-            className={cn("group relative overflow-hidden rounded-2xl bg-[var(--gsm-obsidian)]", aspectRatio, className)}
-            onMouseEnter={() => setPaused(true)}
-            onMouseLeave={() => {
-                setPaused(false);
-                pointerStartX.current = null;
-            }}
-            onFocusCapture={() => setPaused(true)}
-            onBlurCapture={() => setPaused(false)}
-            onPointerDown={(e) => {
-                if (e.target instanceof HTMLElement && e.target.closest(".tnl-carousel-control")) return;
-                pointerStartX.current = e.clientX;
-            }}
-            onPointerUp={(e) => {
-                if (pointerStartX.current === null || count <= 1) return;
-                const delta = e.clientX - pointerStartX.current;
-                pointerStartX.current = null;
-                if (delta <= -40) next();
-                else if (delta >= 40) prev();
-            }}
-            onPointerCancel={() => { pointerStartX.current = null; }}
-        >
-            {count > 1 && (
-                <div className="tnl-carousel-counter" aria-hidden="true" data-testid="carousel-counter">
-                    {String(current + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
-                </div>
-            )}
-            {normalized.map((img, i) => (
-                <button
-                    key={img.url + i}
-                    type="button"
-                    aria-label={`${t("carousel_slide")} ${i + 1}`}
-                    className={cn(
-                        "tnl-carousel-slide absolute inset-0 border-0 p-0 text-left transition-opacity duration-700 ease-in-out",
-                        i === current ? "tnl-carousel-slide-active opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
-                    )}
-                    onClick={() => onImageClick?.(i)}
-                >
-                    <img
-                        src={img.url}
-                        alt={img.alt || `${t("carousel_slide")} ${i + 1}`}
-                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                        loading={i === 0 ? "eager" : "lazy"}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-60 group-hover:opacity-80 transition-opacity" aria-hidden="true" />
-
-                    {img.caption && (
-                        <div className="tnl-carousel-caption absolute bottom-3 left-3 right-3 text-left">
-                            <span className="inline-block rounded-full px-3 py-1 text-xs font-medium text-white border" style={{ backgroundColor: "color-mix(in srgb, var(--gsm-obsidian) 78%, transparent)", borderColor: "var(--tnl-inverse-border)" }}>
-                                {img.caption}
-                            </span>
-                        </div>
-                    )}
-                </button>
-            ))}
-
-            {count > 1 && showControls && (
-                <>
-                    {/* Navigation Buttons */}
-                    <button
-                        type="button"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            prev();
-                        }}
-                        aria-label={t("carousel_previous")}
-                        className="tnl-carousel-control tnl-carousel-chip absolute left-2.5 top-1/2 -translate-y-1/2 z-20 flex h-11 w-11 items-center justify-center rounded-full"
-                    >
-                        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                    <button
-                        type="button"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            next();
-                        }}
-                        aria-label={t("carousel_next")}
-                        className="tnl-carousel-control tnl-carousel-chip absolute right-2.5 top-1/2 -translate-y-1/2 z-20 flex h-11 w-11 items-center justify-center rounded-full"
-                    >
-                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                    </button>
-
-                    {/* Dot Indicators */}
-                    <div className="absolute bottom-3 right-3 z-20 flex items-center gap-0.5">
-                        {normalized.map((_, idx) => (
-                            <button
-                                key={idx}
-                                type="button"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    setCurrent(idx);
-                                }}
-                                aria-label={`${t("carousel_slide")} ${idx + 1}`}
-                                aria-current={idx === current ? "true" : undefined}
-                                className="tnl-carousel-control group flex h-11 w-11 items-center justify-center rounded-full bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-tan)]"
-                            >
-                                <span
-                                    aria-hidden="true"
-                                    className={cn(
-                                        "relative block overflow-hidden rounded-full transition-all duration-300",
-                                        idx === current
-                                            ? "h-1.5 w-6 bg-white/30"
-                                            : "h-1.5 w-1.5 bg-white/40 group-hover:bg-white/75"
-                                    )}
-                                >
-                                    {idx === current ? (
-                                        <span
-                                            key={`${current}-${intervalMs}`}
-                                            className="tnl-carousel-progress"
-                                            style={{
-                                                animationDuration: `${intervalMs}ms`,
-                                                animationPlayState: paused ? "paused" : "running",
-                                            }}
-                                        />
-                                    ) : null}
-                                </span>
-                            </button>
-                        ))}
-                    </div>
-                </>
-            )}
-
-            {/* Quick Zoom Indicator */}
-            {onImageClick && (
-                <button
-                    type="button"
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        onImageClick(current);
-                    }}
-                    aria-label={t("carousel_zoom_in")}
-                    className="tnl-carousel-control tnl-carousel-chip absolute top-3 right-3 z-20 flex h-11 w-11 items-center justify-center rounded-full"
-                >
-                    <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-            )}
-        </div>
-    );
+    const current = count ? index % count : 0;
+    const select = (next: number) => { setIndex((next + count) % count); setAnnounced(true); };
+    if (!count) return null;
+    return <div className={cn("group relative overflow-hidden rounded-2xl bg-[var(--gsm-obsidian)]", aspectRatio, className)}
+        role="group" aria-roledescription="carousel" aria-label={locale === "id" ? "Galeri foto" : "Photo gallery"}
+        onPointerDown={event => { if (!(event.target as HTMLElement).closest(".tnl-carousel-control")) pointerStartX.current = event.clientX; }}
+        onPointerUp={event => {
+            if (pointerStartX.current === null) return;
+            const delta = event.clientX - pointerStartX.current;
+            pointerStartX.current = null;
+            if (count > 1 && Math.abs(delta) >= 40) select(current + (delta < 0 ? 1 : -1));
+        }} onPointerCancel={() => { pointerStartX.current = null; }}>
+        {count > 1 ? <div className="tnl-carousel-counter" aria-hidden="true" data-testid="carousel-counter">{String(current + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}</div> : null}
+        {normalized.map((image, position) => {
+            const content = <><img src={image.url} alt={image.alt || `${t("carousel_slide")} ${position + 1}`} width={1200} height={900}
+                className="h-full w-full object-cover" loading="lazy" />
+                {image.caption ? <div className="tnl-carousel-caption absolute bottom-3 left-3 right-3"><span>{image.caption}</span></div> : null}</>;
+            const slideClass = cn("tnl-carousel-slide absolute inset-0 border-0 p-0 text-left", position === current ? "tnl-carousel-slide-active z-10" : "hidden");
+            return onImageClick ? <button key={image.url + position} type="button" hidden={position !== current} className={slideClass}
+                aria-label={`${t("carousel_zoom_in")}: ${image.alt || `${t("carousel_slide")} ${position + 1}`}`} onClick={() => onImageClick(position)}>{content}</button>
+                : <div key={image.url + position} hidden={position !== current} className={slideClass}>{content}</div>;
+        })}
+        {count > 1 && showControls ? <div className="tnl-carousel-manual-controls">
+            <button type="button" className="tnl-carousel-control tnl-carousel-chip h-11 w-11" aria-label={t("carousel_previous")} onClick={() => select(current - 1)}><ChevronLeft className="size-4" aria-hidden="true" /></button>
+            <span aria-hidden="true">{current + 1} / {count}</span>
+            <button type="button" className="tnl-carousel-control tnl-carousel-chip h-11 w-11" aria-label={t("carousel_next")} onClick={() => select(current + 1)}><ChevronRight className="size-4" aria-hidden="true" /></button>
+        </div> : null}
+        {onImageClick ? <button type="button" className="tnl-carousel-control tnl-carousel-chip absolute top-3 right-3 z-20 flex size-11 items-center justify-center rounded-full" aria-label={t("carousel_zoom_in")} onClick={() => onImageClick(current)}><Maximize2 className="size-4" aria-hidden="true" /></button> : null}
+        <span className="sr-only" role="status" aria-live="polite">{announced ? `${t("carousel_slide")} ${current + 1} / ${count}` : ""}</span>
+    </div>;
 }
 
 export function ImageLightboxModal({

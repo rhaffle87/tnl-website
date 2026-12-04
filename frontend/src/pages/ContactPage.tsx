@@ -1,12 +1,10 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
 import {
-    Building2,
     Check,
     CheckCircle2,
-    Clock,
     Copy,
     Mail,
     MapPin,
@@ -20,7 +18,6 @@ import { useLocale } from "@/lib/i18n/i18n";
 import { usePage, useSettings } from "@/lib/api/hooks";
 import { getContactMapLinks } from "@/lib/utils/contact-map";
 import { parseInstagram } from "@/lib/utils/instagram";
-import { handleSpotlightPointerMove } from "@/components/site/SpotlightCard";
 import { EASE_OUT_EXPO, SPRING_MICRO } from "@/lib/motion/presets";
 import "./editorial-content.css";
 
@@ -61,8 +58,13 @@ export default function ContactPage() {
     const [activePill, setActivePill] = useState<string | null>(null);
 
     const [sending, setSending] = useState(false);
+    const submitting = useRef(false);
+    const [requestError, setRequestError] = useState("");
+    const errorSummary = useRef<HTMLDivElement>(null);
     const [done, setDone] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
+
+    useEffect(() => { if (Object.keys(errors).length || requestError) errorSummary.current?.focus(); }, [errors, requestError]);
 
     // Deep-link prefill: /contact?topic=academic&ref=practicum-CISCO from the
     // practicum card's "Contact us" CTA selects the matching pill and seeds the message.
@@ -129,6 +131,8 @@ export default function ContactPage() {
 
     const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        if (submitting.current) return;
+        setRequestError("");
         const next: Record<string, string> = {};
 
         if (!name.trim()) {
@@ -154,6 +158,7 @@ export default function ContactPage() {
         setErrors(next);
         if (Object.keys(next).length > 0) return;
 
+        submitting.current = true;
         setSending(true);
         try {
             const payload = {
@@ -173,8 +178,10 @@ export default function ContactPage() {
                     : isId
                       ? "Gagal mengirim pesan. Silakan coba lagi."
                       : "Failed to send message. Please try again.";
+            setRequestError(errorMsg);
             toast.error(errorMsg);
         } finally {
+            submitting.current = false;
             setSending(false);
         }
     };
@@ -209,21 +216,6 @@ export default function ContactPage() {
                                 : "Reach out to the Telecommunication Network Laboratory at ITS for research collaborations, industry partnerships, training programmes, laboratory practicums, or general inquiries.")}
                         </p>
 
-                        {/* Quick Info Strip */}
-                        <div className="editorial-contact-strip">
-                            <div className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--tnl-border)] bg-[var(--background)] px-3 py-1.5 font-medium">
-                                <MapPin className="h-4 w-4 text-[var(--gsm-accent)]" aria-hidden="true" />
-                                <span>Gedung B, Ruang B-301</span>
-                            </div>
-                            <div className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--tnl-border)] bg-[var(--background)] px-3 py-1.5 font-medium">
-                                <Building2 className="h-4 w-4 text-[var(--gsm-accent)]" aria-hidden="true" />
-                                <span>Departemen Teknik Elektro ITS</span>
-                            </div>
-                            <div className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--tnl-border)] bg-[var(--background)] px-3 py-1.5 font-medium">
-                                <Clock className="h-4 w-4 text-[var(--gsm-accent)]" aria-hidden="true" />
-                                <span>{isId ? "Respon Resmi: 1–2 Hari Kerja" : "Official Response: 1–2 Workdays"}</span>
-                            </div>
-                        </div>
                     </div>
                 </div>
             </header>
@@ -234,7 +226,7 @@ export default function ContactPage() {
                     {/* Left Column (5 Cols): Direct Channels & Lab Desk Cards */}
                     <div className="editorial-contact-directory">
                         {/* Card 1: Laboratory Address */}
-                        <div className="tnl-card tnl-card-spotlight tnl-scroll-reveal overflow-hidden flex flex-col" onPointerMove={handleSpotlightPointerMove} data-testid="contact-address-card">
+                        <div className="tnl-card tnl-scroll-reveal overflow-hidden flex flex-col" data-testid="contact-address-card">
                             <div className="tnl-card-header flex items-center justify-between">
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--tnl-tan-text)]">
                                     {isId ? "LOKASI LABORATORIUM" : "LABORATORY LOCATION"}
@@ -283,7 +275,7 @@ export default function ContactPage() {
                         </div>
 
                         {/* Card 2: Email & Official Channels */}
-                        <div className="tnl-card tnl-card-spotlight tnl-scroll-reveal overflow-hidden flex flex-col" onPointerMove={handleSpotlightPointerMove} data-testid="contact-channels-card">
+                        <div className="tnl-card tnl-scroll-reveal overflow-hidden flex flex-col" data-testid="contact-channels-card">
                             <div className="tnl-card-header flex items-center justify-between">
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--tnl-tan-text)]">
                                     {isId ? "KANAL RESMI & KORESPONDENSI" : "OFFICIAL CHANNELS"}
@@ -362,7 +354,7 @@ export default function ContactPage() {
                         </div>
 
                         {/* Card 3: Operational Hours & Quick Links — flex-1 to equalize column height */}
-                        <div className="tnl-card tnl-card-spotlight tnl-scroll-reveal overflow-hidden flex flex-col flex-1 justify-between" onPointerMove={handleSpotlightPointerMove} data-testid="contact-hours-card">
+                        <div className="tnl-card tnl-scroll-reveal overflow-hidden flex flex-col flex-1 justify-between" data-testid="contact-hours-card">
                             <div>
                                 <div className="tnl-card-header flex items-center justify-between">
                                     <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--tnl-tan-text)]">
@@ -431,7 +423,7 @@ export default function ContactPage() {
 
                     {/* Right Column (7 Cols): Revamped Message Form Card */}
                     <div className="editorial-contact-compose">
-                        <div className="tnl-card tnl-card-spotlight tnl-scroll-reveal overflow-hidden flex flex-col h-full" onPointerMove={handleSpotlightPointerMove} data-testid="contact-form-container">
+                        <div className="tnl-card tnl-scroll-reveal overflow-hidden flex flex-col h-full" data-testid="contact-form-container">
                             {/* Header Strip */}
                             <div className="tnl-card-header">
                                 <div className="inline-flex items-center gap-2 text-xs font-mono font-bold tracking-wider text-[var(--tnl-emerald-text)] uppercase">
@@ -534,6 +526,10 @@ export default function ContactPage() {
                                             noValidate
                                             data-testid="contact-form"
                                         >
+                                            {Object.keys(errors).length || requestError ? <div ref={errorSummary} tabIndex={-1} role="alert" className="public-form-error" data-testid="contact-error-summary">
+                                                <p>{requestError || (isId ? "Periksa kolom berikut sebelum mengirim." : "Check these fields before sending.")}</p>
+                                                {Object.entries(errors).length ? <ul>{Object.entries(errors).map(([key, error]) => <li key={key}><a href={`#contact-${key === "consent" ? "pdp-consent" : key}`} onClick={(event) => { event.preventDefault(); document.getElementById(`contact-${key === "consent" ? "pdp-consent" : key}`)?.focus(); }}>{error}</a></li>)}</ul> : null}
+                                            </div> : null}
                                             {/* Honeypot */}
                                             <div className="hidden" aria-hidden="true">
                                                 <label htmlFor="company_website">Company website</label>
@@ -749,7 +745,7 @@ export default function ContactPage() {
 
                 {/* 3. Interactive Laboratory Map Section (Full-Width) */}
                 <section className="mt-14" data-testid="contact-map-section">
-                    <div className="tnl-card tnl-card-spotlight tnl-scroll-reveal overflow-hidden p-0" onPointerMove={handleSpotlightPointerMove}>
+                    <div className="tnl-card tnl-scroll-reveal overflow-hidden p-0">
                         {/* Map Header */}
                         <div className="tnl-card-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div>

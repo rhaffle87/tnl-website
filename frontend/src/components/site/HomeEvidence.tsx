@@ -1,0 +1,52 @@
+import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
+import { useEquipment, useEvents, usePublications } from "@/lib/api/hooks";
+import { pick, useLocale } from "@/lib/i18n/i18n";
+import { formatDate } from "@/components/site/Primitives";
+import "./home-evidence.css";
+
+/** Public catalogue excerpts. Missing collections never create placeholder sections. */
+export function HomeEvidence() {
+    const { locale } = useLocale();
+    const equipmentQuery = useEquipment();
+    const publicationQuery = usePublications();
+    const eventQuery = useEvents();
+    const { data: equipment } = equipmentQuery;
+    const { data: publications } = publicationQuery;
+    const { data: events } = eventQuery;
+    const facilities = (equipment ?? []).slice(0, 2);
+    const papers = [...(publications ?? [])].sort((a, b) => (b.year ?? 0) - (a.year ?? 0)).slice(0, 2);
+    const event = events?.find(item => item.event_status !== "past" && item.reg_status !== "past");
+    const failed = equipmentQuery.isError || publicationQuery.isError || eventQuery.isError;
+    if (!facilities.length && !papers.length && !event && !failed) return null;
+    const retry = () => { void Promise.all([equipmentQuery.refetch(), publicationQuery.refetch(), eventQuery.refetch()]); };
+    return <div className="home-evidence" data-testid="home-evidence">
+        {failed ? <aside className="tnl-container home-evidence-error" role="status" data-testid="home-evidence-error">
+            <p>{locale === "id" ? "Beberapa sorotan belum dapat dimuat." : "Some public highlights could not be loaded."}</p>
+            <button type="button" onClick={retry}>{locale === "id" ? "Coba lagi" : "Try again"}</button>
+        </aside> : null}
+        {facilities.length ? <section className="tnl-section" aria-labelledby="home-facilities-title">
+            <div className="tnl-container">
+                <div className="home-evidence-heading"><h2 id="home-facilities-title">{locale === "id" ? "Di dalam laboratorium" : "Inside the laboratory"}</h2>
+                    <Link to="/activity?tab=rd#equipment">{locale === "id" ? "Jelajahi fasilitas" : "Explore the facilities"}<ArrowRight aria-hidden="true" /></Link></div>
+                <div className="home-facility-grid">{facilities.map(item => <article key={item.id}>
+                    {item.photo_url ? <img src={item.photo_url} alt={item.photo_alt || pick(locale, item.name, item.name_id)} loading="lazy" width={900} height={675} /> : null}
+                    <h3>{pick(locale, item.name, item.name_id)}</h3>
+                    <p>{pick(locale, item.specs, item.specs_id)}</p>
+                </article>)}</div>
+            </div>
+        </section> : null}
+        {papers.length ? <section className="tnl-section home-publications" aria-labelledby="home-publications-title"><div className="tnl-container home-publications-layout">
+            <div className="home-evidence-heading"><h2 id="home-publications-title">{locale === "id" ? "Dari katalog publikasi" : "From the publication catalogue"}</h2>
+                <Link to="/publications">{locale === "id" ? "Seluruh publikasi" : "All publications"}<ArrowRight aria-hidden="true" /></Link></div>
+            <ol>{papers.map(paper => <li key={paper.id}><p className="home-evidence-meta">{[paper.year, paper.venue].filter(Boolean).join(" · ")}</p>
+                <h3>{paper.doi || paper.url ? <a href={paper.doi ? `https://doi.org/${paper.doi}` : paper.url!} target="_blank" rel="noopener noreferrer">{paper.title}</a> : paper.title}</h3>
+                {paper.authors ? <p>{paper.authors}</p> : null}</li>)}</ol>
+        </div></section> : null}
+        {event ? <section className="tnl-section home-event" aria-labelledby="home-event-title"><div className="tnl-container home-event-layout">
+            <div><p className="home-evidence-meta">{locale === "id" ? "Acara TNL" : "TNL event"}</p><h2 id="home-event-title">{pick(locale, event.title, event.title_id)}</h2>
+                {event.start_date ? <p><time dateTime={event.start_date}>{formatDate(event.start_date, locale)}</time>{event.location ? ` · ${pick(locale, event.location, event.location_id)}` : ""}</p> : null}</div>
+            <Link to={`/activity/events/${encodeURIComponent(event.slug || event.id)}`} className="tnl-btn tnl-btn-primary">{locale === "id" ? "Lihat acara" : "View event"}<ArrowRight aria-hidden="true" className="size-4" /></Link>
+        </div></section> : null}
+    </div>;
+}
