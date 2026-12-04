@@ -1,5 +1,7 @@
 # Telegram operational alerts
 
+> Superseded on 4 December 2026: the operator selected [HTTPS webhook alerting](WEBHOOK-ALERTING.md). The Telegram instructions and 3 December status below are historical; do not use them to activate the currently selected channel.
+
 Status on 3 December 2026: Telegram is the selected operator channel. Renderer
 unit tests and native Alertmanager 0.26 configuration validation pass. No real
 bot token, target chat or delivery environment is configured; no real Telegram

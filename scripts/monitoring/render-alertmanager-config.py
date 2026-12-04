@@ -10,9 +10,33 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 
+def validate_webhook_url(url: str) -> None:
+    error = "Webhook URL must be a valid HTTPS URL without embedded credentials or fragments."
+    if any(char.isspace() or ord(char) < 32 or ord(char) == 127 for char in url):
+        raise ValueError(error)
+    try:
+        parsed = urlparse(url)
+        port = parsed.port
+    except ValueError:
+        # Parser diagnostics can contain credentials or a private endpoint.
+        raise ValueError(error) from None
+    if (
+        parsed.scheme != "https"
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or "#" in url
+        or parsed.netloc.endswith(":")
+        or (port is not None and not 1 <= port <= 65535)
+    ):
+        raise ValueError(error)
+
+
 def render_config() -> str:
-    url = os.environ.get("TNL_ALERTMANAGER_WEBHOOK_URL", "").strip()
-    token_file = os.environ.get("TNL_ALERTMANAGER_BEARER_TOKEN_FILE", "").strip()
+    raw_url = os.environ.get("TNL_ALERTMANAGER_WEBHOOK_URL", "")
+    url = raw_url.strip()
+    raw_token_file = os.environ.get("TNL_ALERTMANAGER_BEARER_TOKEN_FILE", "")
+    token_file = raw_token_file.strip()
     telegram_token_file = os.environ.get("TNL_ALERTMANAGER_TELEGRAM_BOT_TOKEN_FILE", "").strip()
     telegram_chat_id = os.environ.get("TNL_ALERTMANAGER_TELEGRAM_CHAT_ID", "").strip()
 
@@ -51,11 +75,12 @@ def render_config() -> str:
     if token_file and not url:
         raise ValueError("A bearer token file requires a configured webhook URL.")
     if url:
-        parsed = urlparse(url)
-        if parsed.scheme != "https" or not parsed.netloc or any(char in url for char in "\r\n"):
-            raise ValueError("Webhook URL must be a valid HTTPS URL.")
-        if token_file and not Path(token_file).is_absolute():
-            raise ValueError("Bearer token file path must be absolute.")
+        validate_webhook_url(raw_url)
+        if token_file and (
+            not Path(token_file).is_absolute()
+            or any(char in raw_token_file for char in "\r\n\0")
+        ):
+            raise ValueError("Bearer token file path must be absolute and single-line.")
         route_receiver = "operator_webhook"
         authorization = ""
         if token_file:

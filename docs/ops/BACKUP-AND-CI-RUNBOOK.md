@@ -1,6 +1,6 @@
 # Backup, Restore-Drill, CI, and Monitoring Runbook
 
-> Current follow-up, 3 December 2026: [CDN purge and read-only backup-account closeout](OPERATIONAL-CLOSEOUT-2026-12-03.md); [Telegram setup and delivery test](TELEGRAM-ALERTING.md). Earlier statuses below are historical.
+> Current alert follow-up, 4 December 2026: [HTTPS webhook setup and delivery test](WEBHOOK-ALERTING.md) replaces the Telegram channel selection. The [3 December CDN purge and read-only backup-account closeout](OPERATIONAL-CLOSEOUT-2026-12-03.md) and earlier statuses below are historical.
 
 > Historical follow-up: the [3 December operational closeout](OPERATIONAL-CLOSEOUT-2026-12-03.md) records the successful legacy CDN purge and backup/restore validation after the 2 December failures below. See the [protected-main release](MAIN-RELEASE-2026-12-03.md), [operational safeguards release](OPERATIONAL-RELEASE-2026-12-03.md), and [changelog](../../CHANGELOG.md) for later dated evidence. None of these snapshots establishes present service state or backup freshness.
 
@@ -286,6 +286,10 @@ CT 117, the deployment hook has a separate explicit switch. It accepts
 `TNL_ALERTMANAGER_WEBHOOK_URL` and optionally
 `TNL_ALERTMANAGER_BEARER_TOKEN_FILE`; the token value remains in the protected file
 and is not stored in this repository or passed as a command-line argument.
+
+HTTPS webhook is the operator-selected channel as of 4 December 2026. Follow the
+[webhook activation and rollback procedure](WEBHOOK-ALERTING.md) for a scoped
+change to an existing installation; selection does not establish live delivery.
 
 The monitoring stack was installed on CT 117, and CT 102 exporter access was hardened
 on 2026-11-28. At verification, Prometheus reported 12/12 targets up; Prometheus,
