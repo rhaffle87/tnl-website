@@ -25,8 +25,25 @@ for (const locale of ["en", "id"] as const) {
         await expect(bar).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
         for (const textScale of [100, 200]) {
-            await page.evaluate(scale => document.documentElement.style.setProperty("font-size", `${scale}%`), textScale);
-            await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+            await page.evaluate(async scale => {
+                document.documentElement.style.setProperty("font-size", `${scale}%`);
+                // Let the font reflow and ResizeObserver's measured overlay clearance
+                // settle before deriving the final scroll range.
+                await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+            }, textScale);
+            await expect.poll(() => bar.evaluate(node => Math.ceil(node.getBoundingClientRect().height) ===
+                Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tnl-registration-bar-height")))).toBe(true);
+            await page.evaluate(() => {
+                const scroller = document.scrollingElement!;
+                scroller.scrollTop = scroller.scrollHeight;
+            });
+            await expect.poll(() => page.evaluate(() => {
+                const scroller = document.scrollingElement!;
+                return { atEnd: scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1,
+                    scrollTop: scroller.scrollTop, clientHeight: scroller.clientHeight, scrollHeight: scroller.scrollHeight };
+            }), {
+                message: "Start footer keyboard navigation at the final layout's document end",
+            }).toMatchObject({ atEnd: true });
             await page.getByTestId("footer-privacy-link").focus();
             await page.keyboard.press("Tab");
             await expect(backToTop).toBeFocused();
@@ -46,7 +63,8 @@ for (const locale of ["en", "id"] as const) {
                         });
                         const barControlsFit = controls.every(box => box.width >= 44 && box.height >= 44 && box.left >= overlay.left - 1 && box.right <= overlay.right + 1 && box.top >= overlay.top - 1 && box.bottom <= overlay.bottom + 1);
                         return { targetHeight: target.height, targetWidth: target.width, targetBottom: target.bottom,
-                            overlayTop: overlay.top, overlayHeight: overlay.height, lowerEdgeUnoccluded: points.every(Boolean),
+                            overlayTop: overlay.top, overlayHeight: overlay.height, scrollY, scrollHeight: document.documentElement.scrollHeight,
+                            lowerEdgeUnoccluded: points.every(Boolean),
                             fullyAboveOverlay: target.bottom <= overlay.top + 1, fitsWidth: document.documentElement.scrollWidth <= innerWidth + 1,
                             controls, barControlsFit };
                     });
