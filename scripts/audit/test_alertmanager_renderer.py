@@ -63,6 +63,8 @@ def test_webhook_remains_compatible(monkeypatch, tmp_path):
         "https://100.114.215.48:9443/receiver",
         "https://[2001:db8::1]:8443/ingest?signature=a%2Fb%3D",
         "https://alerts.example.test/token@path?token=private%23encoded",
+        "https://xn--bcher-kva.example.test./ingest",
+        "https://localhost:9094/ingest",
     ],
 )
 def test_webhook_preserves_valid_endpoint_without_bearer_auth(monkeypatch, url):
@@ -99,6 +101,17 @@ def test_webhook_preserves_valid_endpoint_without_bearer_auth(monkeypatch, url):
         "https://alerts.example.test/in\x7fgest",
         "https://alerts.example.test/in gest",
         "https://bad host.example.test/ingest",
+        "https://bad<host.example.test/ingest",
+        "https://bad%ZZ.example.test/ingest",
+        "https://-alerts.example.test/ingest",
+        "https://alerts..example.test/ingest",
+        "https://alerts.example.test:٨٠/ingest",
+        "https://alerts.example.test:８０/ingest",
+        "https://[2001:db8::1]suffix/ingest",
+        "https://alerts.example.test/ingest%",
+        "https://alerts.example.test/ingest%2",
+        "https://alerts.example.test/ingest%ZZ",
+        "https://alerts.example.test/ingest?key=%xy",
     ],
 )
 def test_rejects_invalid_webhook_endpoints(monkeypatch, url):

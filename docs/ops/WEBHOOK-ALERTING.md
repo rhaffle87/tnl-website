@@ -46,6 +46,11 @@ setting when authentication does not use a bearer token. The renderer includes
 the token-file path in YAML, while the token value stays in the protected file.
 The rendered YAML contains the webhook URL and must also remain private.
 
+Use ASCII hostnames (punycode for internationalized names), bracket IPv6
+addresses, and use ASCII digits for ports. Percent escapes in paths and queries
+must contain two hexadecimal digits. Host syntax and URL encoding are validated
+before rendering; native `amtool` validation remains mandatory.
+
 ## Controlled activation and rollback
 
 Use a scoped configuration change on CT 117. Do not rerun the whole monitoring
@@ -61,6 +66,12 @@ installer merely to change the notification channel.
    0.26); this validates configuration without sending a notification. Confirm
    optional bearer-file readability as `prometheus`. A passing configuration
    check does not establish receiver compatibility or delivery.
+   Prepare environment changes in a root-owned `0600` temporary file within
+   `/etc/tnl`, validate that protected candidate through the same systemd
+   environment-loading path, then atomically rename it to `alertmanager.env`.
+   Do not truncate or edit the active file in place. Immediately before the
+   rename, recheck the original environment hash (or its recorded absence).
+   Record the installed file's new hash. Restart only after the rename completes.
 3. Enable a drop-in for `tnl-alertmanager.service` containing
    `EnvironmentFile=/etc/tnl/alertmanager.env` in its `[Service]` section. Run
    `systemctl daemon-reload` and restart only `tnl-alertmanager.service`. Its
@@ -73,6 +84,15 @@ installer merely to change the notification channel.
    renderer/unit/drop-ins and environment, respecting previously absent files.
    Reload systemd, restart the service, and verify the previous route and
    readiness. Keep snapshots and unrelated monitoring services intact.
+   Before restoring **each** renderer, unit, drop-in or environment file, compare
+   its current hash or absence with the expected post-activation state, including
+   files this activation created. If any differs, stop automatic rollback and
+   preserve both versions for operator reconciliation; never overwrite a
+   concurrent edit. Restore matching files atomically and remove newly created
+   files only when their current hashes still match this activation. Recheck
+   unchanged files too. Recheck again immediately before replacement under the
+   same exclusive maintenance lock used by activation; all operators must use
+   that lock, because an isolated hash check does not prevent a later race.
 
 ## Firing and resolved delivery test
 

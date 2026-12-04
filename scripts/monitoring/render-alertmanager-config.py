@@ -2,6 +2,7 @@
 """Render Alertmanager routing without exposing optional credentials."""
 
 import argparse
+import ipaddress
 import json
 import os
 import re
@@ -30,6 +31,29 @@ def validate_webhook_url(url: str) -> None:
         or (port is not None and not 1 <= port <= 65535)
     ):
         raise ValueError(error)
+    if re.search(r"%(?![0-9A-Fa-f]{2})", url):
+        raise ValueError(error)
+    # urllib parses URLs; it does not validate DNS labels or Go's URL authority
+    # syntax. Require an ASCII hostname (IDNs must use punycode) and ASCII port.
+    if parsed.netloc.startswith("["):
+        authority = re.fullmatch(r"\[([^\]]+)\](?::([0-9]+))?", parsed.netloc)
+        try:
+            if not authority or "%" in authority[1]:
+                raise ValueError(error)
+            ipaddress.IPv6Address(authority[1])
+        except ValueError:
+            raise ValueError(error) from None
+    else:
+        authority = re.fullmatch(r"([A-Za-z0-9.-]+)(?::([0-9]+))?", parsed.netloc)
+        if not authority:
+            raise ValueError(error)
+        host = authority[1].removesuffix(".")
+        labels = host.split(".")
+        if len(host) > 253 or any(
+            not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?", label)
+            for label in labels
+        ):
+            raise ValueError(error)
 
 
 def render_config() -> str:
