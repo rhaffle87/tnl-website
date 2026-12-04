@@ -179,8 +179,64 @@ async def usage_count(url: str) -> int:
     return (await _media_usage_counts([asset or {"url": url}]))[0]
 
 
-@router.get("/admin/media", dependencies=[Depends(require("media:manage"))])
+async def _registrant_upload_assets(q: str | None, kind: str | None) -> list[dict]:
+    """Read-only projection of servable registration attachments for authorized staff."""
+    from lib.privacy import private_upload_key, registration_data_is_servable
+
+    needle = (q or "").strip().lower()
+    docs = await db.registrations.find({
+        "privacy_pending": {"$ne": True},
+        "anonymized": {"$ne": True},
+        "uploads_ready": {"$ne": False},
+    }).sort("created_at", -1).to_list(500)
+
+    out: list[dict] = []
+    for reg in docs:
+        if not await registration_data_is_servable(reg):
+            continue
+        data = reg.get("data") or {}
+        who = next((str(v).strip() for k, v in data.items() if isinstance(v, str) and ("nama" in k.lower() or "name" in k.lower()) and v.strip()), reg.get("email") or reg.get("nim") or "Registrant")
+        event_title = reg.get("event_title") or "Event"
+        for field_key, value in data.items():
+            if not isinstance(value, dict) or not value.get("url"):
+                continue
+            url = str(value["url"])
+            key = private_upload_key(url)
+            if not key:
+                continue
+            name = str(value.get("name") or key.rsplit("/", 1)[-1])
+            ext = os.path.splitext(name)[1].lower()
+            item_kind = "image" if ext in (".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif") else "document"
+            if kind and kind != "all" and item_kind != kind:
+                continue
+            field_label = field_key.removeprefix("f_").replace("-", " ").title()
+            alt = f"{who} · {event_title} ({field_label})"
+            if needle and needle not in name.lower() and needle not in alt.lower() and needle not in who.lower():
+                continue
+            out.append({
+                "id": f"reg::{reg['id']}::{field_key}",
+                "filename": name,
+                "original_name": name,
+                "url": url,
+                "key": key,
+                "alt": alt,
+                "folder": "registrations",
+                "kind": item_kind,
+                "content_type": "image/*" if item_kind == "image" else "application/octet-stream",
+                "bytes": 0,
+                "size_bytes": 0,
+                "used_in": 1,
+                "readonly": True,
+                "registrant_name": who,
+                "event_title": event_title,
+                "created_at": reg.get("created_at"),
+            })
+    return out
+
+
+@router.get("/admin/media")
 async def list_media(
+    user: dict = Depends(require("media:manage")),
     folder: str | None = Query(None),
     q: str | None = Query(None),
     kind: str | None = Query(None),
@@ -189,6 +245,26 @@ async def list_media(
     limit: int = Query(48, ge=1, le=100),
     offset: int = Query(0, ge=0),
 ):
+    can_view_regs = allowed(principal(user), "registrations:read")
+    folders = await db.media.distinct("folder")
+    clean_folders = sorted([f for f in folders if f and f not in DISALLOWED_FOLDERS])
+    if can_view_regs and "registrations" not in clean_folders:
+        clean_folders.append("registrations")
+
+    if folder == "registrations":
+        if not can_view_regs:
+            raise HTTPException(status_code=403, detail="Registrations access required to browse registrant uploads.")
+        reg_items = await _registrant_upload_assets(q, kind)
+        total = len(reg_items)
+        page_items = reg_items[offset:offset + limit]
+        return {
+            "items": jsonable(page_items),
+            "folders": clean_folders,
+            "total": total,
+            "limit": limit,
+            "offset": offset,
+        }
+
     query: dict = {}
     if folder and folder != "all":
         query["folder"] = folder
@@ -215,8 +291,6 @@ async def list_media(
         d.setdefault("size_bytes", d.get("bytes", 0))
         d.setdefault("bytes", d.get("size_bytes", 0))
 
-    folders = await db.media.distinct("folder")
-    clean_folders = sorted([f for f in folders if f and f not in DISALLOWED_FOLDERS])
     return {
         "items": jsonable(docs),
         "folders": clean_folders,
@@ -422,6 +496,8 @@ async def add_video(payload: dict, request: Request):
 
 @router.patch("/admin/media/{media_id}", dependencies=[Depends(require("media:manage"))])
 async def patch_media(media_id: str, payload: dict, request: Request):
+    if media_id.startswith("reg::"):
+        raise HTTPException(status_code=400, detail="Registrant uploads are managed on the Registrations desk.")
     doc = await db.media.find_one({"id": media_id})
     if not doc:
         raise HTTPException(status_code=404, detail="File not found.")
@@ -447,6 +523,8 @@ async def patch_media(media_id: str, payload: dict, request: Request):
 
 @router.delete("/admin/media/{media_id}", dependencies=[Depends(require("media:manage"))])
 async def delete_media(media_id: str, request: Request):
+    if media_id.startswith("reg::"):
+        raise HTTPException(status_code=400, detail="Registrant uploads are managed on the Registrations desk.")
     doc = await db.media.find_one({"id": media_id})
     if not doc:
         raise HTTPException(status_code=404, detail="File not found.")

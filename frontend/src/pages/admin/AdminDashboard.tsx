@@ -1,14 +1,15 @@
 // Dashboard + Needs-review queue + Activity log + Maintainer guide.
 
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, BookOpen, Calendar, ClipboardList, Image, Layers, Palette, Plus, ShieldCheck, UserPlus } from "lucide-react";
+import { toast } from "sonner";
+import { ArrowUpRight, BookOpen, Calendar, ClipboardList, Image, Layers, Palette, Plus, Search, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { AdminActionMenu, ADMIN_ACTION_BUTTON_CLASS } from "@/components/admin/AdminActions";
-import { apiGet } from "@/lib/api/api";
+import { apiGet, apiPost } from "@/lib/api/api";
 import { useMe } from "@/lib/api/hooks";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, AdminSectionHeader, AdminSelect, IssueList, adminError } from "@/pages/admin/AdminUI";
+import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, AdminSectionHeader, AdminSelect, AdminStatusBadge, ConfirmButton, IssueList, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
 import type { AuditEntry, DashboardStats, ListResponse, ReviewQueueItem } from "@/lib/types/types";
 
@@ -268,9 +269,13 @@ interface AuditVerifyResult {
 
 export function AuditLogPage() {
     const t = useAdminT();
+    const qc = useQueryClient();
+    const { data: me } = useMe();
+    const isSuperAdmin = me?.role === "super_admin";
     const [period, setPeriod] = useState("");
     // Keep the UI's existing 200-row ceiling; the API accepts up to 500.
     const [limit, setLimit] = useState(50);
+    const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const { data, isLoading, error, refetch } = useQuery({
         queryKey: ["admin", "audit", period, limit],
         queryFn: () => apiGet<{ items: AuditEntry[]; total: number }>(`/admin/audit?limit=${limit}${period ? `&period=${period}` : ""}`),
@@ -279,18 +284,38 @@ export function AuditLogPage() {
     const verify = useMutation({
         mutationFn: () => apiGet<AuditVerifyResult>("/admin/audit/verify"),
     });
+    const bulkDelete = useMutation({
+        mutationFn: (ids: string[]) => apiPost<{ ok: boolean; deleted: number }>("/admin/audit/bulk-delete", { ids }),
+        onSuccess: (res) => {
+            setSelectedIds([]);
+            void qc.invalidateQueries({ queryKey: ["admin", "audit"] });
+            toast.success(`Deleted ${res.deleted} log ${res.deleted === 1 ? "entry" : "entries"}`);
+        },
+        onError: (err) => toast.error(adminError(err, "Failed to delete selected audit entries.")),
+    });
     useEffect(() => {
         setLimit(50);
+        setSelectedIds([]);
     }, [period]);
     const items = data?.items ?? [];
     const total = data?.total ?? items.length;
     const canLoadMore = limit < 200 && items.length < total;
     const canExport = !isLoading && !error && data !== undefined;
+    const visibleIds = items.map((e) => e.id);
+    const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
     // The anchor download cannot read response headers, so the truncation flag the
     // endpoint sets (X-Audit-Truncated) never reaches the browser. Surface the gap in
     // the UI instead: the export is scoped to `limit`, exactly the rows on screen.
     const exportedRows = Math.min(items.length, limit);
     const truncated = total > exportedRows;
+
+    const toggleRow = (id: string) => {
+        setSelectedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
+    };
+
+    const toggleAll = () => {
+        setSelectedIds((prev) => (allVisibleSelected ? prev.filter((id) => !visibleIds.includes(id)) : [...new Set([...prev, ...visibleIds])]));
+    };
 
     const verifyBanner = (() => {
         if (verify.error) {
@@ -326,6 +351,15 @@ export function AuditLogPage() {
                 description={t("adminAuditDescription")}
                 actions={
                     <div className="flex flex-wrap items-center gap-2">
+                        {isSuperAdmin && selectedIds.length > 0 ? (
+                            <ConfirmButton
+                                label={`Delete selected (${selectedIds.length})`}
+                                confirmLabel={t("adminConfirm")}
+                                question={`Delete ${selectedIds.length} selected audit entries? Remaining hash links will be re-anchored.`}
+                                onConfirm={async () => { await bulkDelete.mutateAsync(selectedIds); }}
+                                testId="audit-bulk-delete-button"
+                            />
+                        ) : null}
                         <button
                             type="button"
                             onClick={() => verify.mutate()}
@@ -357,25 +391,31 @@ export function AuditLogPage() {
                 </div>
             ) : null}
             <AdminCard className="mb-6">
-                <div className="flex flex-wrap items-center gap-3">
-                    <label htmlFor="audit-period-filter" className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--tnl-tan-text)" }}>{t("adminAuditTimeRange")}</label>
-                    <AdminSelect
-                        id="audit-period-filter"
-                        data-testid="audit-period-filter"
-                        wrapperClassName="w-auto min-w-[150px]"
-                        value={period}
-                        onChange={(e) => setPeriod(e.target.value)}
-                    >
-                        <option value="">{t("adminAuditAllTime")}</option>
-                        <option value="hour">{t("adminAuditHour")}</option>
-                        <option value="day">{t("adminAuditDay")}</option>
-                        <option value="week">{t("adminAuditWeek")}</option>
-                        <option value="month">{t("adminAuditMonth")}</option>
-                        <option value="year">{t("adminAuditYear")}</option>
-                    </AdminSelect>
-                    <span className="text-xs" style={{ color: "var(--tnl-tan-text)" }} data-testid="audit-count">
-                        {items.length} {t("adminOf")} {total} {total === 1 ? t("adminEventWord") : t("adminEventsWord")}
-                    </span>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                        <label htmlFor="audit-period-filter" className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--tnl-tan-text)" }}>{t("adminAuditTimeRange")}</label>
+                        <AdminSelect
+                            id="audit-period-filter"
+                            data-testid="audit-period-filter"
+                            wrapperClassName="w-auto min-w-[150px]"
+                            value={period}
+                            onChange={(e) => setPeriod(e.target.value)}
+                        >
+                            <option value="">{t("adminAuditAllTime")}</option>
+                            <option value="hour">{t("adminAuditHour")}</option>
+                            <option value="day">{t("adminAuditDay")}</option>
+                            <option value="week">{t("adminAuditWeek")}</option>
+                            <option value="month">{t("adminAuditMonth")}</option>
+                            <option value="year">{t("adminAuditYear")}</option>
+                        </AdminSelect>
+                        <span className="text-xs" style={{ color: "var(--tnl-tan-text)" }} data-testid="audit-count">
+                            {items.length} {t("adminOf")} {total} {total === 1 ? t("adminEventWord") : t("adminEventsWord")}
+                        </span>
+                    </div>
+                    <AdminStatusBadge variant="neutral" testId="audit-retention-badge">
+                        <Trash2 className="mr-1 inline h-3 w-3" aria-hidden="true" />
+                        Auto-erase: 30 days
+                    </AdminStatusBadge>
                 </div>
                 {truncated ? (
                     <p className="mt-3 text-xs" style={{ color: "var(--tnl-tan-text)" }} data-testid="audit-export-truncated">
@@ -396,6 +436,18 @@ export function AuditLogPage() {
                     <table className="w-full text-sm" data-testid="audit-table">
                         <thead>
                             <tr className="text-left" style={{ color: "var(--tnl-tan-text)" }}>
+                                {isSuperAdmin ? (
+                                    <th className="pb-2 pr-3 w-8">
+                                        <input
+                                            type="checkbox"
+                                            checked={allVisibleSelected}
+                                            onChange={toggleAll}
+                                            aria-label="Select all visible audit entries"
+                                            data-testid="audit-select-all"
+                                            className="h-4 w-4 rounded border-[var(--tnl-border)]"
+                                        />
+                                    </th>
+                                ) : null}
                                 <th className="pb-2 pr-4 font-semibold">{t("adminAuditWhen")}</th>
                                 <th className="pb-2 pr-4 font-semibold">{t("adminAuditWho")}</th>
                                 <th className="pb-2 pr-4 font-semibold">{t("adminAuditAction")}</th>
@@ -405,6 +457,18 @@ export function AuditLogPage() {
                         <tbody>
                             {items.map((entry) => (
                                 <tr key={entry.id} className="border-t" style={{ borderColor: "var(--tnl-border)" }}>
+                                    {isSuperAdmin ? (
+                                        <td className="py-2.5 pr-3">
+                                            <input
+                                                type="checkbox"
+                                                checked={selectedIds.includes(entry.id)}
+                                                onChange={() => toggleRow(entry.id)}
+                                                aria-label={`Select audit entry ${entry.id}`}
+                                                data-testid={`audit-select-${entry.id}`}
+                                                className="h-4 w-4 rounded border-[var(--tnl-border)]"
+                                            />
+                                        </td>
+                                    ) : null}
                                     <td className="py-2.5 pr-4 whitespace-nowrap">{new Date(entry.created_at).toLocaleString()}</td>
                                     <td className="py-2.5 pr-4">{entry.actor_email}</td>
                                     <td className="py-2.5 pr-4 font-medium">{entry.action}</td>
@@ -413,7 +477,7 @@ export function AuditLogPage() {
                             ))}
                             {items.length === 0 ? (
                                 <tr>
-                                    <td colSpan={4} className="py-6 text-center text-[var(--tnl-body)]">
+                                    <td colSpan={isSuperAdmin ? 5 : 4} className="py-6 text-center text-[var(--tnl-body)]">
                                         {t("adminAuditEmpty")}
                                     </td>
                                 </tr>
@@ -434,127 +498,188 @@ export function AuditLogPage() {
     );
 }
 
-const GUIDE = [
+interface GuideCardSpec {
+    title: string;
+    category: "collections" | "content" | "operations";
+    role: string;
+    summary: string;
+    steps: string[];
+}
+
+const GUIDE: GuideCardSpec[] = [
+    {
+        title: "Designing Collections",
+        category: "collections",
+        role: "Super Admin",
+        summary: "Create custom structured content types without writing backend code.",
+        steps: [
+            "Open Content & Editorial -> Collections and click Create.",
+            "Give the collection a human Name and a lowercase URL Key matching [a-z][a-z0-9_-]* (for example: lab_awards).",
+            "Define Fields as a JSON array of objects: { \"key\", \"label\", \"type\", \"required\", \"options\" }. Supported types: text, textarea, number, boolean, select, date, url, image, json.",
+            "Choose a display template (cards, list, or table), save the schema, then add items below it with Draft -> Publish states.",
+            "To render your collection on a public page, open Pages -> Add widget -> Collection list and set {\"collection_key\": \"lab_awards\"} in props.",
+        ],
+    },
+    {
+        title: "Building Block Content (Page Builder)",
+        category: "collections",
+        role: "Editor+",
+        summary: "Compose and arrange modular bilingual sections on any system or custom page.",
+        steps: [
+            "Open Pages, select a page (Home, custom /p/:slug, etc.), and click Add widget to insert a block such as hero, inner_hero, rich_text, stats, numbered_cards, about, carousel, gallery, partners, accordion, timeline, download_list, or collection_list.",
+            "Provide both English fields (e.g. heading, title, body) and Indonesian counterparts (heading_id, title_id, body_id) inside Widget settings or Raw JSON so language switching works cleanly.",
+            "Use the toolbar arrows to reorder blocks, Duplicate to clone a layout, or the Eye toggle to temporarily hide a section without deleting its data.",
+            "Use Save settings per block, Preview Draft before going live, and click Publish when ready. Every save snapshots a revision under Revisions.",
+        ],
+    },
     {
         title: "Add a news article",
+        category: "content",
+        role: "Contributor+",
+        summary: "Draft, translate, pass quality checks, and publish lab updates.",
         steps: [
-            "Open News in the left menu and click “Add new”.",
-            "Fill in the title and a one-line summary, then write the article body.",
-            "Fill in both the English and Indonesian fields so the language switch works.",
-            "Save as a draft first. When you are happy, set Status to Published and save again.",
-            "If publishing is refused, read the list of problems shown and fix each one.",
+            "Open News in the left menu and click Add new.",
+            "Fill in the title, a concise summary, and the article body.",
+            "Fill in both the English and Indonesian fields so the language switch works cleanly.",
+            "Save as Draft first; when quality checks pass, switch Status to Published and save again.",
         ],
     },
     {
         title: "Add a member",
+        category: "content",
+        role: "Contributor+",
+        summary: "Manage lecturers, researchers, active assistants, and alumni profiles.",
         steps: [
-            "Open Members and click “Add new”.",
-            "Choose the role: lecturer, researcher or assistant.",
-            "For assistants, set the batch (for example 2026/2027), the division and the position.",
-            "Upload a photo in the Media library first, then paste its link into the photo field — always with a description.",
-            "Personal details such as NIM and personal email stay hidden unless you tick the box to show them.",
+            "Open Members and click Add new.",
+            "Choose the role: lecturer, researcher, or assistant; for assistants set batch (e.g. 2026/2027), division, and position.",
+            "Upload a portrait in Media library or pick an existing asset with descriptive alt text.",
+            "Private fields (NIM, personal email, phone) stay redacted on public endpoints unless explicitly enabled.",
         ],
     },
     {
-        title: "Change the colours",
+        title: "Open an event & inspect answers",
+        category: "content",
+        role: "Editor+",
+        summary: "Build dynamic registration forms and view participant answers & attachments.",
         steps: [
-            "Open Colours & theme.",
-            "Adjust any colour. The preview updates immediately and server contrast checks refresh after a short pause.",
-            "Click “Save draft” to keep working. “Publish theme” saves and validates the current draft before making it live.",
-            "If a pair of colours is too hard to read, publishing is blocked until you fix it.",
-            "“Reset to TNL default” puts the original black, tan and dark green back.",
+            "Open Events & Programs, set capacity, registration open/close dates, and build form fields (email accepts Gmail, ITS, or any valid domain).",
+            "Publish the event so the public portal at /activity/events/:slug renders the live form automatically.",
+            "Open Registrations and pick an event from the dropdown to inspect every submitted answer column directly, or click Answers on any row to preview uploaded proofs.",
+            "In Media library, filter by Registrants to browse and preview participant-submitted proof images in a popup.",
         ],
     },
     {
-        title: "Add a widget to a page",
+        title: "Change GSM colours & theme",
+        category: "collections",
+        role: "Editor+",
+        summary: "Adjust brand tokens with live WCAG AA/AAA contrast verification.",
         steps: [
-            "Open Pages and click the page you want to change.",
-            "Click “Add widget” and pick one from the list.",
-            "Use the arrows to move it up or down, the copy icon to duplicate it, and the eye icon to hide it without deleting.",
-            "Every change is saved as a version — see Revisions to go back.",
+            "Open Colours & theme to edit GSM Deep Forest, Emerald, Obsidian, and Accent tokens.",
+            "Server contrast checks re-run automatically; publishing is blocked if any pair fails contrast requirements.",
+            "Click Save draft while experimenting, or Publish theme to apply tokens sitewide.",
         ],
     },
     {
-        title: "Open a registration",
+        title: "People, access & divisions",
+        category: "operations",
+        role: "Super Admin",
+        summary: "Invite team members, scope divisions, and rotate or revoke access.",
         steps: [
-            "Open Events & Programs and create or edit an event.",
-            "Set the capacity, the registration open date and the close date.",
-            "Build the form by adding fields — name, email, WhatsApp, NIM, and anything else you need.",
-            "Publish the event. The public page shows a Register button automatically, and closes it after the close date.",
+            "Open People & access and fill in name, email, role, and division pills under Invite someone.",
+            "Invited staff receive an email link to set their own password (requires SMTP configured in backend/.env).",
+            "Change roles or deactivate accounts anytime; the system protects the last active Super Admin from accidental lockout.",
         ],
     },
     {
-        title: "Export registrants",
+        title: "Activity log & SMTP mail",
+        category: "operations",
+        role: "Super Admin",
+        summary: "Tamper-evident audit trail, 30-day auto-purge, and outbound SMTP setup.",
         steps: [
-            "Open Registrations.",
-            "Choose the event, and optionally a status such as Accepted.",
-            "Click “Export to spreadsheet”. The file opens in Excel or Google Sheets.",
-            "Personal data must not be shared outside the laboratory — see the privacy policy.",
-        ],
-    },
-    {
-        title: "Add an admin",
-        steps: [
-            "Open People & access (Super Admin only).",
-            "Click “Invite someone”, enter their name, email and role.",
-            "They receive a link to set their own password. You never type their password.",
-            "To remove access immediately, switch their account to inactive.",
-        ],
-    },
-    {
-        title: "Restore an earlier version",
-        steps: [
-            "Open Pages, then the page you want.",
-            "Click “Revisions”.",
-            "Find the version by date and who saved it, then click “Restore”.",
-            "The current version is saved first, so restoring is always reversible.",
-        ],
-    },
-    {
-        title: "Back up the site",
-        steps: [
-            "Backups are a script on the server: scripts/ops/backup.sh.",
-            "It saves the database and the uploaded files, keeping the last 14 days.",
-            "Ask the department IT staff to run it nightly with cron.",
-            "Restore instructions are in the README under “Backup and restore”.",
-        ],
-    },
-    {
-        title: "Hand over Super Admin",
-        steps: [
-            "Invite the incoming person as a Super Admin and wait for them to set their password.",
-            "Walk them through this guide together, and show them the Activity log.",
-            "Only then switch your own account to Editor, or ask them to deactivate it.",
-            "The system refuses to remove the last active Super Admin, so you cannot lock everyone out.",
-        ],
-    },
-    {
-        title: "Deploy an update",
-        steps: [
-            "The README covers two routes: a Node/Python server behind a reverse proxy, or a static export of the public pages.",
-            "After any change to the .env file, the services must be restarted.",
-            "The production address is set by PUBLIC_SITE_URL so links and the sitemap stay correct.",
+            "Activity log automatically erases entries older than 30 days while re-anchoring the cryptographic hash chain.",
+            "Super Admins can select multiple audit rows and click Delete selected to remove entries cleanly.",
+            "Configure outbound mail in backend/.env using SMTP_HOST, SMTP_PORT=587, SMTP_USER, SMTP_PASS (Gmail App Password), and SMTP_FROM, then restart tnl-backend.",
         ],
     },
 ];
 
 export function MaintainerGuidePage() {
     const t = useAdminT();
+    const [search, setSearch] = useState("");
+    const [category, setCategory] = useState<"all" | "collections" | "content" | "operations">("all");
+
+    const filtered = GUIDE.filter((section) => {
+        if (category !== "all" && section.category !== category) return false;
+        const q = search.trim().toLowerCase();
+        if (!q) return true;
+        return (
+            section.title.toLowerCase().includes(q)
+            || section.summary.toLowerCase().includes(q)
+            || section.steps.some((s) => s.toLowerCase().includes(q))
+        );
+    });
+
     return (
-        <div data-testid="maintainer-guide-page">
+        <div data-testid="maintainer-guide-page" className="space-y-6">
             <AdminPageHeader
                 title={t("adminGuideTitle")}
                 description={t("adminGuideDescription")}
                 testId="guide-header"
             />
+
+            <AdminCard>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="relative flex-1 min-w-[220px] max-w-sm">
+                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--tnl-tan-text)]" aria-hidden="true" />
+                        <input
+                            type="search"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Search handbook topics..."
+                            aria-label="Search maintainer guide"
+                            className="tnl-field h-10 min-h-[40px] pl-9 text-sm"
+                        />
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                        {[
+                            { id: "all", label: "All topics" },
+                            { id: "collections", label: "Collections & Blocks" },
+                            { id: "content", label: "Content & Events" },
+                            { id: "operations", label: "Operations & Security" },
+                        ].map((tab) => (
+                            <button
+                                key={tab.id}
+                                type="button"
+                                onClick={() => setCategory(tab.id as typeof category)}
+                                className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                                    category === tab.id
+                                        ? "border-[var(--gsm-primary)] bg-[var(--gsm-primary)] text-white"
+                                        : "border-[var(--tnl-border)] text-[var(--tnl-body)] hover:bg-[var(--tnl-surface-2)]"
+                                }`}
+                            >
+                                {tab.label}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            </AdminCard>
+
             <div className="grid gap-4 lg:grid-cols-2">
-                {GUIDE.map((section, i) => (
-                    <AdminCard key={section.title}>
-                        <AdminSectionHeader title={section.title} testId={`guide-section-${i}`} />
-                        <ol className="mt-3 space-y-2 text-sm text-[var(--tnl-body)]">
+                {filtered.map((section, i) => (
+                    <AdminCard key={section.title} className="flex flex-col">
+                        <div className="flex items-start justify-between gap-3 border-b border-[var(--tnl-border)] pb-3">
+                            <div>
+                                <h2 className="text-sm font-bold text-[var(--tnl-heading)]" data-testid={`guide-section-${i}`}>
+                                    {section.title}
+                                </h2>
+                                <p className="mt-1 text-xs text-[var(--tnl-body)]">{section.summary}</p>
+                            </div>
+                            <AdminStatusBadge variant="neutral">{section.role}</AdminStatusBadge>
+                        </div>
+                        <ol className="mt-4 space-y-2.5 text-sm text-[var(--tnl-body)]">
                             {section.steps.map((step, j) => (
-                                <li key={j} className="flex gap-3">
-                                    <span className="font-bold" style={{ color: "var(--tnl-tan)" }}>
+                                <li key={j} className="flex gap-3 leading-relaxed">
+                                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] text-[11px] font-bold text-[var(--tnl-tan-text)]">
                                         {j + 1}
                                     </span>
                                     <span>{step}</span>

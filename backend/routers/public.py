@@ -459,9 +459,6 @@ async def submit_registration(event_id: str, request: Request):
     nim = next((data.get(field_key(f.get("label", "")), "") for f in ev.get("form_fields") or []
                 if f.get("type") == "nim" or "nim" in field_key(f.get("label", ""))
                 or "nrp" in field_key(f.get("label", ""))), "")
-    if not email and nim:
-        clean_nim = re.sub(r"\D", "", nim)
-        email = f"{clean_nim}@student.its.ac.id"
 
     email, nim = normalize_email(email), normalize_nim(nim)
     await rate_limit_async("registration", f"reg:{client_ip(request)}", 8, 3600)

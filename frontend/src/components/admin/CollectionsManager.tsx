@@ -82,6 +82,13 @@ export function CollectionsManager() {
             <label htmlFor="collection-key" className="block text-sm">{t("adminCollectionSlug")}</label>
             <input id="collection-key" name="key" className="tnl-field" value={key} onChange={(e) => setKey(e.target.value)} required readOnly={Boolean(definitionId)} pattern="[a-z][a-z0-9_-]*" />
             <label htmlFor="collection-fields" className="block text-sm">{t("adminCollectionFields")}</label>
+            <p className="text-xs text-[var(--tnl-body)]">
+                JSON array of <code className="font-mono">{"{ \"key\", \"label\", \"type\", \"required\", \"options\" }"}</code>. Supported types:{" "}
+                <code className="font-mono">text</code>, <code className="font-mono">textarea</code>, <code className="font-mono">number</code>,{" "}
+                <code className="font-mono">boolean</code>, <code className="font-mono">select</code>, <code className="font-mono">date</code>,{" "}
+                <code className="font-mono">url</code>, <code className="font-mono">image</code>, <code className="font-mono">json</code>. Embed on any Page via{" "}
+                <code className="font-mono">collection_list</code> with <code className="font-mono">{"{ \"collection_key\": \"...\" }"}</code>.
+            </p>
             <textarea id="collection-fields" name="fields" rows={6} className="tnl-field font-mono text-sm" value={fields} onChange={(e) => setFields(e.target.value)} required />
             <label htmlFor="collection-template" className="block text-sm">{t("adminCollectionTemplate")}</label>
             <AdminSelect id="collection-template" value={template} onChange={(e) => setTemplate(e.target.value)}>{["cards", "list", "table"].map((item) => <option key={item}>{item}</option>)}</AdminSelect>

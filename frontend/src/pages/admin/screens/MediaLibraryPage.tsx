@@ -1,13 +1,19 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Upload } from "lucide-react";
+import { ExternalLink, Eye, FileText, Upload, X } from "lucide-react";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
 import { AdminActionMenu } from "@/components/admin/AdminActions";
-import { AdminErrorBanner, AdminPageHeader, AdminSectionHeader, AdminSelect, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminErrorBanner, AdminPageHeader, AdminSectionHeader, AdminSelect, AdminStatusBadge, Panel, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
 import type { MediaAsset } from "@/lib/types/types";
+
+interface ExtendedMediaAsset extends MediaAsset {
+    readonly?: boolean;
+    registrant_name?: string;
+    event_title?: string;
+}
 
 export function MediaLibrary() {
     const t = useAdminT();
@@ -19,6 +25,7 @@ export function MediaLibrary() {
     const [search, setSearch] = useState("");
     const [filterFolder, setFilterFolder] = useState("all");
     const [offset, setOffset] = useState(0);
+    const [previewAsset, setPreviewAsset] = useState<ExtendedMediaAsset | null>(null);
     const limit = 48;
 
     const { data, isLoading, error, refetch } = useQuery({
@@ -27,7 +34,7 @@ export function MediaLibrary() {
             const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
             if (search.trim()) params.set("q", search.trim());
             if (filterFolder !== "all") params.set("folder", filterFolder);
-            return apiGet<{ items: MediaAsset[]; folders: string[]; total: number; limit: number; offset: number }>(`/admin/media?${params.toString()}`);
+            return apiGet<{ items: ExtendedMediaAsset[]; folders: string[]; total: number; limit: number; offset: number }>(`/admin/media?${params.toString()}`);
         },
         retry: false,
     });
@@ -77,6 +84,7 @@ export function MediaLibrary() {
     const items = data?.items ?? [];
     const folders = (data?.folders ?? []).filter((value) => value !== "test");
     const total = data?.total ?? items.length;
+    const folderLabel = (value: string) => (value === "registrations" ? "Registrants" : value);
 
     return (
         <div data-testid="media-library-page">
@@ -129,8 +137,30 @@ export function MediaLibrary() {
                     data-testid="media-folder-filter"
                 >
                     <option value="all">{t("adminMediaFolderAll")}</option>
-                    {folders.map((value) => <option key={value} value={value}>{value}</option>)}
+                    {folders.map((value) => (
+                        <option key={value} value={value}>{folderLabel(value)}</option>
+                    ))}
                 </AdminSelect>
+                <div className="flex flex-wrap gap-1.5">
+                    {["all", ...(folders.includes("registrations") ? ["registrations"] : [])].map((cat) => (
+                        <button
+                            key={cat}
+                            type="button"
+                            onClick={() => {
+                                setFilterFolder(cat);
+                                setOffset(0);
+                            }}
+                            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                                filterFolder === cat
+                                    ? "border-[var(--gsm-primary)] bg-[var(--gsm-primary)] text-white"
+                                    : "border-[var(--tnl-border)] text-[var(--tnl-body)] hover:bg-[var(--tnl-surface-2)]"
+                            }`}
+                            data-testid={`media-category-pill-${cat}`}
+                        >
+                            {cat === "all" ? t("adminMediaFolderAll") : "Registrants"}
+                        </button>
+                    ))}
+                </div>
             </div>
 
             {error ? (
@@ -146,36 +176,64 @@ export function MediaLibrary() {
                 </Panel>
             ) : (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    {items.map((asset) => (
-                        <Panel key={asset.id} className="p-4">
-                            {asset.kind === "image" ? (
-                                <img src={asset.url} alt={asset.alt} className="h-32 w-full rounded-[8px] object-cover" loading="lazy" />
-                            ) : (
-                                <div className="flex h-32 items-center justify-center rounded-[8px]" style={{ background: "var(--tnl-surface)" }}>
-                                    <span className="text-xs font-semibold">{asset.kind}</span>
-                                </div>
-                            )}
-                            <p className="mt-3 truncate text-sm font-medium" title={asset.filename}>{asset.filename}</p>
+                    {items.map((asset) => {
+                        const isRegUpload = Boolean(asset.readonly || asset.folder === "registrations");
+                        return (
+                        <Panel key={asset.id} className="p-4 flex flex-col">
+                            <button
+                                type="button"
+                                onClick={() => setPreviewAsset(asset)}
+                                className="group relative block h-32 w-full overflow-hidden rounded-[8px] border border-[var(--tnl-border)] bg-[var(--tnl-surface)] text-left"
+                                aria-label={`Preview ${asset.filename}`}
+                                data-testid={`media-preview-trigger-${asset.id}`}
+                            >
+                                {asset.kind === "image" ? (
+                                    <img src={asset.url} alt={asset.alt} className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]" loading="lazy" />
+                                ) : (
+                                    <div className="flex h-full items-center justify-center">
+                                        <span className="text-xs font-semibold uppercase">{asset.kind}</span>
+                                    </div>
+                                )}
+                                <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-md bg-black/70 px-2 py-1 text-[11px] font-medium text-white opacity-90 group-hover:opacity-100">
+                                    <Eye className="h-3 w-3" aria-hidden="true" />
+                                    Preview
+                                </span>
+                            </button>
+                            <div className="mt-3 flex items-center justify-between gap-2">
+                                <p className="truncate text-sm font-medium" title={asset.filename}>{asset.filename}</p>
+                                {isRegUpload ? <AdminStatusBadge variant="neutral">Registrant</AdminStatusBadge> : null}
+                            </div>
                             <p className="mt-1 text-xs" style={{ color: "var(--tnl-tan-text)" }}>
-                                {t("adminMediaLibUsedIn").replace("{count}", String(asset.used_in ?? 0))}
+                                {isRegUpload ? asset.alt : t("adminMediaLibUsedIn").replace("{count}", String(asset.used_in ?? 0))}
                             </p>
-                            <input
-                                className="tnl-field mt-2 h-11 min-h-11 text-sm"
-                                defaultValue={asset.alt}
-                                onBlur={(e) => {
-                                    if (e.target.value !== asset.alt) {
-                                        void apiPatch(`/admin/media/${asset.id}`, { alt: e.target.value })
-                                            .then(() => {
-                                                refresh();
-                                                toast.success(t("adminMediaLibAltUpdated"));
-                                            })
-                                            .catch((err) => toast.error(adminError(err, t("adminMediaLibAltUpdateError"))));
-                                    }
-                                }}
-                                aria-label={t("adminAltText")}
-                                data-testid={`media-alt-${asset.id}`}
-                            />
+                            {!isRegUpload ? (
+                                <input
+                                    className="tnl-field mt-2 h-11 min-h-11 text-sm"
+                                    defaultValue={asset.alt}
+                                    onBlur={(e) => {
+                                        if (e.target.value !== asset.alt) {
+                                            void apiPatch(`/admin/media/${asset.id}`, { alt: e.target.value })
+                                                .then(() => {
+                                                    refresh();
+                                                    toast.success(t("adminMediaLibAltUpdated"));
+                                                })
+                                                .catch((err) => toast.error(adminError(err, t("adminMediaLibAltUpdateError"))));
+                                        }
+                                    }}
+                                    aria-label={t("adminAltText")}
+                                    data-testid={`media-alt-${asset.id}`}
+                                />
+                            ) : null}
                             <div className="mt-3 flex flex-wrap items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setPreviewAsset(asset)}
+                                    className="tnl-btn tnl-btn-outline h-10 min-h-[40px] px-3 text-xs"
+                                    data-testid={`media-open-preview-${asset.id}`}
+                                >
+                                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                                    Preview
+                                </button>
                                 <AdminActionMenu
                                     label={t("adminRowActions").replace("{name}", asset.filename)}
                                     testId={`media-actions-${asset.id}`}
@@ -194,19 +252,20 @@ export function MediaLibrary() {
                                                 }
                                             },
                                         },
-                                        {
+                                        ...(!isRegUpload ? [{
                                             id: `media-delete-${asset.id}`,
                                             label: t("adminDelete"),
                                             testId: `media-delete-${asset.id}`,
                                             danger: true,
                                             confirm: { confirmLabel: t("adminMediaLibDeleteConfirm"), question: t("adminMediaLibDeleteQuestion") },
                                             onSelect: () => remove.mutateAsync(asset.id),
-                                        },
+                                        }] : []),
                                     ]}
                                 />
                             </div>
                         </Panel>
-                    ))}
+                        );
+                    })}
                 </div>
             )}
             {!error && !isLoading && total > limit ? (
@@ -221,6 +280,63 @@ export function MediaLibrary() {
                         <button type="button" className="tnl-btn tnl-btn-outline h-11 min-h-11 text-xs" disabled={offset + limit >= total} onClick={() => setOffset((value) => value + limit)}>
                             Next
                         </button>
+                    </div>
+                </div>
+            ) : null}
+
+            {previewAsset ? (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={previewAsset.filename}
+                    onClick={() => setPreviewAsset(null)}
+                    data-testid="media-preview-dialog"
+                >
+                    <div
+                        className="w-full max-w-3xl rounded-2xl border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-5 shadow-2xl"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-start justify-between gap-3 border-b border-[var(--tnl-border)] pb-3">
+                            <div className="min-w-0">
+                                <p className="truncate text-sm font-semibold text-[var(--tnl-heading)]">{previewAsset.filename}</p>
+                                <p className="mt-0.5 text-xs text-[var(--tnl-tan-text)]">{previewAsset.alt}</p>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                                <a
+                                    href={previewAsset.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="tnl-btn tnl-btn-outline h-9 min-h-[36px] text-xs"
+                                >
+                                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                                    Open
+                                </a>
+                                <button
+                                    type="button"
+                                    onClick={() => setPreviewAsset(null)}
+                                    className="tnl-btn tnl-btn-primary h-9 min-h-[36px] px-3 text-xs"
+                                    aria-label={t("adminCancel")}
+                                >
+                                    <X className="h-4 w-4" aria-hidden="true" />
+                                </button>
+                            </div>
+                        </div>
+                        <div className="mt-4 flex max-h-[70vh] items-center justify-center overflow-auto rounded-xl bg-black/5 p-3">
+                            {previewAsset.kind === "image" ? (
+                                <img src={previewAsset.url} alt={previewAsset.alt} className="max-h-[62vh] w-auto rounded-lg object-contain" />
+                            ) : previewAsset.kind === "video" ? (
+                                <iframe src={previewAsset.url} title={previewAsset.filename} className="aspect-video w-full rounded-lg" allowFullScreen />
+                            ) : (
+                                <div className="py-10 text-center space-y-3">
+                                    <FileText className="mx-auto h-10 w-10 text-[var(--tnl-tan-text)]" aria-hidden="true" />
+                                    <p className="text-sm text-[var(--tnl-body)]">{previewAsset.filename}</p>
+                                    <a href={previewAsset.url} download className="tnl-btn tnl-btn-primary inline-flex text-xs">
+                                        Download file
+                                    </a>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
             ) : null}

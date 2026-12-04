@@ -478,6 +478,20 @@ async def verify_audit(limit: int | None = None):
     return await verify_audit_chain(limit)
 
 
+@router.post("/audit/bulk-delete", dependencies=[Depends(require("users:manage"))])
+async def bulk_delete_audit(payload: dict, request: Request):
+    """Super Admin batch removal of selected audit log rows with hash-chain relinking."""
+    from lib.auth import delete_audit_entries
+    ids = payload.get("ids") if isinstance(payload, dict) else None
+    if not isinstance(ids, list) or not ids:
+        raise HTTPException(422, detail="Provide at least one audit entry ID to delete.")
+    if len(ids) > 500:
+        raise HTTPException(422, detail="Delete at most 500 audit entries per request.")
+    deleted = await delete_audit_entries(ids)
+    await audit(request, "bulk-delete", "audit_log", None, {"deleted": deleted})
+    return {"ok": True, "deleted": deleted}
+
+
 @router.get("/audit/export", dependencies=[Depends(require("audit:read"))])
 async def export_audit(period: str | None = None, limit: int = 1000, offset: int = 0):
     import csv

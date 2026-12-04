@@ -130,24 +130,21 @@ describe("registrar grouped controls", () => {
         expect(mocks.post).not.toHaveBeenCalled();
     });
 
-    it.each([false, true])("keeps only QR plus overflow visible, with status and download actions in the menu (mobile=%s)", async (mobile) => {
+    it.each([false, true])("keeps only Answers plus overflow visible, with status and download actions in the menu (mobile=%s)", async (mobile) => {
         mocks.flags.doorCheckIn = true;
         mocks.flags.certificates = true;
         const { user } = mount();
         const suffix = `${mobile ? "-mobile" : ""}-reg-1`;
         const row = await screen.findByTestId(`${mobile ? "registration-mobile-card" : "registration-row"}-reg-1`);
-        expect(within(row).getAllByRole("button")).toHaveLength(1);
-        expect(within(row).getAllByRole("link")).toHaveLength(1);
-        const qr = screen.getByTestId(`registration-qr${suffix}`);
-        expect(qr).toHaveAttribute("href", "/api/admin/registrations/reg-1/qr");
-        expect(qr).toHaveAttribute("download", "qr-reg-1.png");
-        expect(qr).toHaveClass("h-11", "min-h-[44px]", "min-w-[44px]");
+        expect(within(row).getAllByRole("button")).toHaveLength(2);
+        expect(screen.getByTestId(`registration-answers${suffix}`)).toBeInTheDocument();
+        expect(screen.queryByTestId(`registration-qr${suffix}`)).not.toBeInTheDocument();
         expect(screen.queryByTestId(`registration-delete${suffix}`)).not.toBeInTheDocument();
         const menu = await openMenu(user, `registration-actions${suffix}`);
-        expect(within(menu).getAllByRole("menuitem")).toHaveLength(6);
+        expect(within(menu).getAllByRole("menuitem")).toHaveLength(4);
         expect(within(menu).getAllByRole("separator")).toHaveLength(2);
-        expect(screen.getByTestId(`registration-anonymize${suffix}`).previousElementSibling).toHaveAttribute("role", "separator");
-        expect(screen.getByTestId(`registration-delete${suffix}`).previousElementSibling).toBe(screen.getByTestId(`registration-anonymize${suffix}`));
+        expect(screen.queryByTestId(`registration-withdraw${suffix}`)).not.toBeInTheDocument();
+        expect(screen.queryByTestId(`registration-anonymize${suffix}`)).not.toBeInTheDocument();
         expect(screen.getByTestId(`download-cert${suffix}`)).toHaveAttribute("href", "/api/certificates/CERT-123/pdf");
         expect(screen.getByTestId(`download-cert${suffix}`)).toHaveAttribute("download", "");
         expect(screen.getByTestId(`registration-${mobile ? "checkin" : "attended"}-reg-1`)).toBeInTheDocument();
@@ -156,16 +153,17 @@ describe("registrar grouped controls", () => {
         expect(mocks.remove).not.toHaveBeenCalled();
     });
 
-    it.each([0, 3])("uses equal columns for every rendered KPI and retains rejected=%s", async (rejected) => {
+    it.each([0, 3])("uses equal columns for rendered KPI and omits check-in cards with rejected=%s", async (rejected) => {
         counts = { accepted: 1, attended: 0, rejected };
         mount();
         await screen.findByTestId("registration-row-reg-1");
         const strip = screen.getByTestId("checkin-kpi-strip");
-        expect(strip.children).toHaveLength(rejected ? 4 : 3);
-        expect(strip).toHaveClass(rejected ? "lg:grid-cols-4" : "sm:grid-cols-3");
+        expect(strip.children).toHaveLength(rejected ? 2 : 1);
         expect(screen.getByTestId("checkin-kpi-registered")).toHaveTextContent("1 / 40");
+        expect(screen.queryByTestId("checkin-kpi-attended")).not.toBeInTheDocument();
+        expect(screen.queryByTestId("checkin-kpi-pending")).not.toBeInTheDocument();
         if (rejected) expect(screen.getByTestId("checkin-kpi-rejected")).toHaveTextContent(String(rejected));
-        else expect(strip).not.toHaveClass("lg:grid-cols-4");
+        else expect(strip).not.toHaveClass("sm:grid-cols-2");
     });
 
     it("keeps certificate issuance inside More and requires an event without adding a fourth control", async () => {
@@ -186,8 +184,6 @@ describe("registrar grouped controls", () => {
 
 describe("registrar confirmed operations", () => {
     const cases = [
-        { action: "withdraw", api: "post", path: "/admin/registrations/reg-1/withdraw", body: {} },
-        { action: "anonymize", api: "post", path: "/admin/registrations/reg-1/anonymize", body: {} },
         { action: "delete", api: "remove", path: "/admin/registrations/reg-1" },
         { action: "rejected", api: "patch", path: "/admin/registrations/reg-1", body: { status: "rejected" } },
     ] as const;
@@ -262,11 +258,11 @@ describe("registrar permissions and existing flows", () => {
         await screen.findByTestId("registration-row-reg-1");
         const canManage = role !== "editor";
         expect(Boolean(screen.queryByTestId("registrar-bulk-email-open"))).toBe(canManage);
-        expect(Boolean(screen.queryByTestId("registration-qr-reg-1"))).toBe(canManage);
+        expect(screen.queryByTestId("registration-qr-reg-1")).not.toBeInTheDocument();
         await openMenu(user, "registration-actions-reg-1");
         expect(Boolean(screen.queryByTestId("registration-delete-reg-1"))).toBe(canManage);
-        expect(Boolean(screen.queryByTestId("registration-withdraw-reg-1"))).toBe(canManage);
-        expect(Boolean(screen.queryByTestId("registration-anonymize-reg-1"))).toBe(canManage);
+        expect(screen.queryByTestId("registration-withdraw-reg-1")).not.toBeInTheDocument();
+        expect(screen.queryByTestId("registration-anonymize-reg-1")).not.toBeInTheDocument();
         expect(screen.getByTestId("registration-rejected-reg-1")).toBeInTheDocument();
         expect(screen.getByTestId("registration-attended-reg-1")).toBeInTheDocument();
         expect(screen.getByTestId("download-cert-reg-1")).toBeInTheDocument();
@@ -286,7 +282,7 @@ describe("registrar permissions and existing flows", () => {
             await openMenu(user, `registration-actions${suffix}-${id}`);
             expect(screen.queryByTestId(`registration-withdraw${suffix}-${id}`)).not.toBeInTheDocument();
             expect(screen.getByTestId(`registration-delete${suffix}-${id}`)).toBeInTheDocument();
-            expect(Boolean(screen.queryByTestId(`registration-anonymize${suffix}-${id}`))).toBe(id !== "anon");
+            expect(screen.queryByTestId(`registration-anonymize${suffix}-${id}`)).not.toBeInTheDocument();
             await user.keyboard("{Escape}");
         }
     });

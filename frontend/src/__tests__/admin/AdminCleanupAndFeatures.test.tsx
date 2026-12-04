@@ -145,8 +145,9 @@ describe("cleanup, reorganization, and missing CMS UI features", () => {
         });
 
         mount(<RegistrarPage />, { locale: "en" });
-        expect(await screen.findByTestId("registration-qr-reg-1")).toHaveAttribute("href", "/api/admin/registrations/reg-1/qr");
-        expect(screen.getByTestId("checkin-kpi-attended")).not.toHaveTextContent("hadir");
+        expect(await screen.findByTestId("registration-answers-reg-1")).toBeInTheDocument();
+        expect(screen.queryByTestId("registration-qr-reg-1")).not.toBeInTheDocument();
+        expect(screen.queryByTestId("checkin-kpi-attended")).not.toBeInTheDocument();
 
         // Bulk email
         fireEvent.click(screen.getByTestId("registrar-bulk-email-open"));
@@ -161,19 +162,11 @@ describe("cleanup, reorganization, and missing CMS UI features", () => {
             body: "Hello {name}",
         }));
 
-        // Withdraw
-        fireEvent.click(screen.getByTestId("registration-actions-reg-1"));
-        fireEvent.click(await screen.findByTestId("registration-withdraw-reg-1"));
-        fireEvent.click(await screen.findByTestId("registration-withdraw-reg-1-confirm"));
-        await waitFor(() => expect(mocks.post).toHaveBeenCalledWith("/admin/registrations/reg-1/withdraw", {}));
-        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-
-        // Anonymize
-        fireEvent.click(screen.getByTestId("registration-actions-reg-1"));
-        fireEvent.click(await screen.findByTestId("registration-anonymize-reg-1"));
-        fireEvent.click(await screen.findByTestId("registration-anonymize-reg-1-confirm"));
-        await waitFor(() => expect(mocks.post).toHaveBeenCalledWith("/admin/registrations/reg-1/anonymize", {}));
-        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        // Answers modal
+        fireEvent.click(screen.getByTestId("registration-answers-reg-1"));
+        expect(await screen.findByTestId("registration-answers-dialog")).toBeInTheDocument();
+        fireEvent.click(screen.getByLabelText("Cancel"));
+        await waitFor(() => expect(screen.queryByTestId("registration-answers-dialog")).not.toBeInTheDocument());
 
         // Retention sweep
         fireEvent.click(screen.getByTestId("registrar-more-menu"));

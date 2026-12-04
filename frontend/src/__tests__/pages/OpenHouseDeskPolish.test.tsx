@@ -76,9 +76,8 @@ describe("Open House check-in desk polish (flags enabled for regression coverage
 
     expect(await screen.findByTestId("checkin-kpi-registered")).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId("checkin-kpi-registered")).toHaveTextContent("2 / 30"));
-    expect(screen.getByTestId("checkin-kpi-attended")).toHaveTextContent("1");
-    expect(screen.getByTestId("checkin-kpi-attended")).toHaveTextContent("50%");
-    expect(screen.getByTestId("checkin-kpi-pending")).toHaveTextContent("1");
+    expect(screen.queryByTestId("checkin-kpi-attended")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("checkin-kpi-pending")).not.toBeInTheDocument();
     expect(screen.queryByTestId("checkin-kpi-rejected")).not.toBeInTheDocument();
   });
 

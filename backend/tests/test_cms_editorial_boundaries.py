@@ -848,3 +848,70 @@ async def test_active_publishers_cannot_starve_expired_publication_recovery(cms_
     assert "_capacity_publication" not in recovered and recovered["_cms_version"] == 2
     assert "capacity_transition" not in await cms_db.workflow_events.find_one({"_id": expired["id"]})
     assert (await cms_db.events.find_one({"id": active[0]["id"]}))["_capacity_publication"]["token"] == "owner-0"
+
+
+async def test_flexible_registrant_email_and_no_forced_student_its(async_client, cms_db):
+    from lib.consent import current_policy
+    policy = await current_policy()
+    event_id = uuid4().hex
+    await cms_db.events.insert_one({
+        "id": event_id, "slug": "open-event-" + event_id[:6], "title": "Flexible Event",
+        "status": "published", "capacity": 10, "registration_open": "2020-01-01",
+        "form_fields": [
+            {"type": "text", "label": "Nama Lengkap", "required": True, "options": []},
+            {"type": "nim", "label": "NRP", "required": True, "options": []},
+            {"type": "email", "label": "Email", "required": False, "options": []},
+        ],
+    })
+    res_gmail = await async_client.post(f"/registrations/{event_id}", data={
+        "f_nama-lengkap": "Registrant One", "f_nrp": "5022201001", "f_email": "alice@gmail.com",
+        "consent": "1", "consent_policy_revision": policy["revision"], "consent_locale": "en",
+    })
+    assert res_gmail.status_code == 200, res_gmail.text
+    res_no_email = await async_client.post(f"/registrations/{event_id}", data={
+        "f_nama-lengkap": "Registrant Two", "f_nrp": "5022201002",
+        "consent": "1", "consent_policy_revision": policy["revision"], "consent_locale": "en",
+    })
+    assert res_no_email.status_code == 200, res_no_email.text
+    stored_two = await cms_db.registrations.find_one({"nim": "5022201002"})
+    assert stored_two["email"] == ""
+    assert "@student.its.ac.id" not in stored_two["email"]
+
+
+async def test_audit_auto_prune_and_super_admin_bulk_delete_preserve_chain(async_client, cms_db):
+    from starlette.requests import Request
+    super_admin = await session(cms_db, role="super_admin")
+    editor = await session(cms_db, role="editor")
+    fake_req = Request({"type": "http", "headers": [], "client": ("127.0.0.1", 0), "state": {"user": {"id": "sa", "email": "sa@its.ac.id"}}})
+    await auth.audit(fake_req, "create", "posts", "p1")
+    await auth.audit(fake_req, "update", "posts", "p2")
+    await auth.audit(fake_req, "create", "events", "e1")
+    docs = await cms_db.audit_log.find({}).sort("seq", 1).to_list(10)
+    old_id, mid_id = docs[0]["id"], docs[1]["id"]
+    await cms_db.audit_log.update_one({"id": old_id}, {"$set": {"created_at": datetime.now(timezone.utc) - timedelta(days=45)}})
+
+    assert await auth.prune_old_audit_logs(days=30) == 1
+    assert (await auth.verify_audit_chain())["ok"] is True
+
+    forbidden = await async_client.post("/admin/audit/bulk-delete", cookies=editor, json={"ids": [mid_id]})
+    assert forbidden.status_code == 403
+    ok_res = await async_client.post("/admin/audit/bulk-delete", cookies=super_admin, json={"ids": [mid_id]})
+    assert ok_res.status_code == 200 and ok_res.json()["deleted"] == 1
+    assert (await auth.verify_audit_chain())["ok"] is True
+
+
+async def test_media_library_exposes_registrations_category_for_authorized_staff(async_client, cms_db):
+    super_admin = await session(cms_db, role="super_admin")
+    contributor = await session(cms_db, role="contributor")
+    await cms_db.registrations.insert_one({
+        "id": "reg-media-1", "event_id": "ev-1", "event_title": "Open House 2026",
+        "email": "test@gmail.com", "uploads_ready": True, "created_at": datetime.now(timezone.utc),
+        "data": {"f_nama-lengkap": "Budi", "f_bukti": {"url": "/api/media-files/uploads/reg_123_proof.png?sig=abc", "name": "proof.png"}},
+    })
+    res_sa = await async_client.get("/admin/media?folder=registrations", cookies=super_admin)
+    assert res_sa.status_code == 200
+    assert "registrations" in res_sa.json()["folders"]
+    assert len(res_sa.json()["items"]) == 1
+    assert res_sa.json()["items"][0]["filename"] == "proof.png"
+    res_contrib = await async_client.get("/admin/media?folder=registrations", cookies=contributor)
+    assert res_contrib.status_code == 403
