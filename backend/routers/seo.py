@@ -85,7 +85,8 @@ async def render_ssr_shell(request: Request, path: str = Query("/", max_length=2
     status_code = 200
     settings = {}
     locale = "id"
-    noindex = preview or clean_path.startswith(("/verify/", "/admin"))
+    admin_route = clean_path == "/admin" or clean_path.startswith("/admin/")
+    noindex = preview or admin_route or clean_path.startswith("/verify/")
 
     title, desc = STATIC_META["/"][locale]
     image_url = f"{base}/assets/brand/tnl-logo-badge.png"
@@ -150,7 +151,7 @@ async def render_ssr_shell(request: Request, path: str = Query("/", max_length=2
                 status_code = 404
                 title = "Aktivitas & Fasilitas — Laboratorium Jaringan Telekomunikasi ITS"
 
-        elif clean_path in STATIC_META or clean_path.startswith("/verify/"):
+        elif clean_path in STATIC_META or clean_path.startswith("/verify/") or admin_route:
             if clean_path.startswith("/verify/"):
                 title, desc = STATIC_META["/verify"][locale]
 

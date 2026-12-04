@@ -117,6 +117,16 @@ async def test_missing_public_routes_return_404_shell(async_client, seo_template
     )  # SPA can still show its helpful 404 screen.
 
 
+@pytest.mark.parametrize("path", ["/admin", "/admin/login", "/admin/theme", "/admin/reset-password", "/admin/invite/private-token"])
+async def test_admin_routes_keep_a_successful_private_spa_shell(async_client, seo_template, path):
+    res = await async_client.get("/seo/render", params={"path": path})
+    assert res.status_code == 200
+    assert "noindex" in res.headers["x-robots-tag"]
+    assert Head(res.text).values("meta", "name", "robots") == ["noindex, follow"]
+    assert "/assets/index-test.js" in res.text
+    assert "private-token" not in Head(res.text).values("meta", "property", "og:title")[0]
+
+
 async def test_cms_seo_overrides_are_honored_and_metadata_deduplicated(
     async_client, seo_template, seo_records
 ):
