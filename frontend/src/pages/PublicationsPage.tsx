@@ -1,225 +1,27 @@
-// Publications: filter by year and type, link out to DOI / publisher.
-
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { ExternalLink, FileText, Copy, Users } from "lucide-react";
-import { toast } from "sonner";
-import { usePage, usePublications } from "@/lib/api/hooks";
-import type { Publication } from "@/lib/types/types";
-import { useLocale } from "@/lib/i18n/i18n";
-import { EmptyState, SectionHeading } from "@/components/site/Primitives";
-import { PublicRequestError } from "@/components/site/PublicRequestError";
-
+// A dedicated route and CMS preview share this authored composition.
+import { usePage } from "@/lib/api/hooks";
+import { ApiError } from "@/lib/api/api";
+import { Spinner } from "@/components/site/Primitives";
 import { BlockRenderer } from "@/components/site/Blocks";
+import { PublicationsCatalogue } from "@/components/site/PublicationsCatalogue";
+import { PublicRequestError } from "@/components/site/PublicRequestError";
+import { useLocale } from "@/lib/i18n/i18n";
+import type { Block } from "@/lib/types/types";
 import "./editorial-content.css";
 
+export function PublicationsContent({ blocks }: { blocks?: Block[] }) {
+    return <div className="editorial-content editorial-publications" data-testid="publications-page">
+        {blocks ? <BlockRenderer blocks={blocks} renderers={{ publication_list: () => <PublicationsCatalogue /> }} /> : <PublicationsCatalogue />}
+    </div>;
+}
+
 export default function PublicationsPage() {
-    const { t, locale } = useLocale();
-    const { data: page } = usePage("publications");
-    const { data: publications, isLoading, isError, isFetching, refetch } = usePublications();
-    const [year, setYear] = useState<string>("");
-    const [ptype, setPtype] = useState<string>("");
-    const [search, setSearch] = useState<string>("");
-
-    const list = useMemo(() => publications ?? [], [publications]);
-    const years = useMemo(
-        () => Array.from(new Set(list.map((p) => p.year).filter(Boolean))).sort((a, b) => Number(b) - Number(a)),
-        [list],
-    );
-    const types = useMemo(() => Array.from(new Set(list.map((p) => p.ptype).filter(Boolean))), [list]);
-    const q = search.trim().toLowerCase();
-    const filtered = list.filter((p) => {
-        if (year && String(p.year) !== year) return false;
-        if (ptype && p.ptype !== ptype) return false;
-        if (!q) return true;
-        return [p.title, p.authors, p.venue, p.doi, ...(p.tags ?? [])].some((v) => String(v || "").toLowerCase().includes(q));
-    });
-
-    const heroBlocks = (page?.blocks ?? []).filter((b) => b.type === "inner_hero");
-    // Built as single strings: a multi-expression child inside <option> is invalid HTML.
-    const yearAllLabel = `${t("year")}: ${t("all_categories")}`;
-    const typeAllLabel = `${t("category")}: ${t("all_categories")}`;
-
-    const copyCitation = async (pub: Publication) => {
-        const authors = pub.authors?.trim() ? `${pub.authors.replace(/\.$/, "")}. ` : "";
-        const year = pub.year ? `(${pub.year}). ` : "";
-        const venue = pub.venue ? `${pub.venue.replace(/\.$/, "")}. ` : "";
-        const link = pub.doi ? `https://doi.org/${pub.doi}` : pub.url || "";
-        const citation = `${authors}${pub.title}. ${year}${venue}${link}`.replace(/\s+/g, " ").trim();
-        try {
-            await navigator.clipboard.writeText(citation);
-            toast.success(locale === "id" ? "Sitasi disalin ke papan klip." : "Citation copied to clipboard.");
-        } catch {
-            toast.error(locale === "id" ? "Gagal menyalin sitasi." : "Failed to copy citation.");
-        }
-    };
-
-    return (
-        <div className="editorial-content editorial-publications" data-testid="publications-page">
-            <BlockRenderer blocks={heroBlocks} />
-            <section className="tnl-section" style={{ background: "var(--tnl-surface)" }}>
-                <div className="tnl-container editorial-bibliography-layout">
-                    <SectionHeading
-                        title={t("nav_publications")}
-                        count={filtered.length}
-                        countLabel={t("nav_publications").toLowerCase()}
-                        testId="publications-heading"
-                    />
-
-                    {list.length ? (
-                        <div className="editorial-publication-filters" role="group" aria-label={locale === "id" ? "Filter publikasi" : "Publication filters"}>
-                            <input
-                                type="search"
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                placeholder={locale === "id" ? "Cari judul, penulis, DOI…" : "Search title, author, DOI…"}
-                                aria-label={locale === "id" ? "Cari publikasi" : "Search publications"}
-                                className="tnl-field"
-                                data-testid="publications-search-input"
-                            />
-                            <select
-                                value={year}
-                                onChange={(e) => setYear(e.target.value)}
-                                className="tnl-field sm:max-w-[180px]"
-                                aria-label={t("year")}
-                                data-testid="publications-year-filter"
-                            >
-                                <option value="">{yearAllLabel}</option>
-                                {years.map((y) => (
-                                    <option key={y} value={String(y)}>
-                                        {y}
-                                    </option>
-                                ))}
-                            </select>
-                            <select
-                                value={ptype}
-                                onChange={(e) => setPtype(e.target.value)}
-                                className="tnl-field sm:max-w-[200px]"
-                                aria-label={t("category")}
-                                data-testid="publications-type-filter"
-                            >
-                                <option value="">{typeAllLabel}</option>
-                                {types.map((p) => (
-                                    <option key={p} value={p}>
-                                        {p}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    ) : null}
-
-                    <div className="editorial-bibliography-results">
-                    {isError ? <PublicRequestError locale={locale} onRetry={() => void refetch()} retrying={isFetching} stale={Boolean(publications)} testId="publications-request-error" /> : null}
-                    {isLoading && !publications ? (
-                        <div className="space-y-4 pt-2" data-testid="publications-skeleton" aria-busy="true">
-                            {[1, 2, 3].map((i) => (
-                                <div key={i} className="tnl-skeleton-card">
-                                    <div className="flex gap-2">
-                                        <span className="tnl-skeleton h-5 w-20" />
-                                        <span className="tnl-skeleton h-5 w-12" />
-                                    </div>
-                                    <span className="tnl-skeleton h-6 w-3/4" />
-                                    <span className="tnl-skeleton h-4 w-1/2" />
-                                </div>
-                            ))}
-                        </div>
-                    ) : isError && !publications ? null : list.length > 0 && filtered.length === 0 ? (
-                        <div className="public-collection-empty" role="status" data-testid="publications-no-results">
-                            <h2>{locale === "id" ? "Tidak ada publikasi yang cocok" : "No matching publications"}</h2>
-                            <p>{locale === "id" ? "Coba kata kunci lain atau hapus filter untuk melihat seluruh katalog." : "Try another search or clear the filters to browse the catalogue."}</p>
-                            <button type="button" className="tnl-btn tnl-btn-outline" onClick={() => { setYear(""); setPtype(""); setSearch(""); }}>
-                                {locale === "id" ? "Hapus filter" : "Clear filters"}
-                            </button>
-                        </div>
-                    ) : filtered.length === 0 ? (
-                        <EmptyState
-                            title={t("coming_soon")}
-                            body={t("empty_publications")}
-                            testId="publications-empty-state"
-                            icon={<FileText className="h-7 w-7" style={{ color: "var(--tnl-tan-text)" }} />}
-                        />
-                    ) : (
-                        <ol className="editorial-bibliography" aria-label={t("nav_publications")}>
-                            {filtered.map((pub) => (
-                                <li key={pub.id}>
-                                <article
-                                    className="editorial-publication tnl-scroll-reveal"
-                                    data-testid={`publication-${pub.id}`}
-                                >
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <span className="tnl-count-chip">{pub.ptype}</span>
-                                        {pub.year ? (
-                                            <span className="text-sm" style={{ color: "var(--tnl-body)" }}>
-                                                {pub.year}
-                                            </span>
-                                        ) : null}
-                                    </div>
-                                    <h3 className="mt-3 text-[19px] font-bold leading-snug">{pub.title}</h3>
-                                    {pub.authors ? (
-                                        <p className="mt-1.5 text-sm" style={{ color: "var(--tnl-body)" }}>
-                                            {pub.authors}
-                                        </p>
-                                    ) : null}
-                                    {pub.linked_members && pub.linked_members.length > 0 ? (
-                                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5" data-testid={`publication-linked-members-${pub.id}`}>
-                                            <span className="text-xs font-semibold" style={{ color: "var(--tnl-tan-text)" }}>
-                                                {locale === "id" ? "Tim TNL:" : "TNL Team:"}
-                                            </span>
-                                            {pub.linked_members.map((m) => (
-                                                <Link
-                                                    key={m.id}
-                                                    to={`/member?highlight=${m.id}`}
-                                                    className="editorial-author-link"
-                                                    data-testid={`pub-author-link-${pub.id}-${m.id}`}
-                                                >
-                                                    <Users className="h-3 w-3" />
-                                                    {m.name}
-                                                </Link>
-                                            ))}
-                                        </div>
-                                    ) : null}
-                                    {pub.venue ? (
-                                        <p className="mt-0.5 text-sm italic" style={{ color: "var(--tnl-tan-text)" }}>
-                                            {pub.venue}
-                                        </p>
-                                    ) : null}
-                                    {pub.abstract ? <details className="publication-abstract">
-                                        <summary>{locale === "id" ? "Abstrak" : "Abstract"}</summary>
-                                        <p>{pub.abstract}</p>
-                                    </details> : null}
-                                    <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-                                        {pub.url || pub.doi ? (
-                                            <a
-                                                href={pub.url || `https://doi.org/${pub.doi}`}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold hover:underline"
-                                                style={{ color: "var(--tnl-link)" }}
-                                                data-testid={`publication-link-${pub.id}`}
-                                            >
-                                                {pub.doi ? `DOI ${pub.doi}` : t("read_more")}
-                                                <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                                            </a>
-                                        ) : null}
-                                        <button
-                                            type="button"
-                                            onClick={() => copyCitation(pub)}
-                                            className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold hover:underline"
-                                            style={{ color: "var(--tnl-link)" }}
-                                            data-testid={`publication-copy-citation-${pub.id}`}
-                                        >
-                                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                                            {locale === "id" ? "Salin sitasi" : "Copy citation"}
-                                        </button>
-                                    </div>
-                                </article>
-                                </li>
-                            ))}
-                        </ol>
-                    )}
-                    </div>
-                </div>
-            </section>
-        </div>
-    );
+    const query = usePage("publications");
+    const { locale, t } = useLocale();
+    if (query.isLoading && !query.data) return <div className="tnl-container tnl-section"><Spinner label={t("loading")} /></div>;
+    const unavailable = query.isError && !query.data && !(query.error instanceof ApiError && query.error.status === 404);
+    return <>
+        {query.isError ? <div className="tnl-container pt-4"><PublicRequestError locale={locale} onRetry={() => void query.refetch()} retrying={query.isFetching} stale={Boolean(query.data)} testId="publications-cms-error" /></div> : null}
+        {!unavailable ? <PublicationsContent blocks={query.data?.blocks} /> : null}
+    </>;
 }

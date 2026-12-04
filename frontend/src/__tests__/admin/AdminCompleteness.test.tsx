@@ -162,13 +162,14 @@ describe("audited admin data preservation", () => {
 
     it("updates bilingual page metadata and supports confirmed non-system deletion", async () => {
         const fixture = { ...page, meta_description: "Original description", meta_description_id: "Deskripsi asli" };
-        mocks.get.mockImplementation(async (url: string) => url === "/admin/pages" ? { items: [fixture] } : fixture); mocks.patch.mockResolvedValue(fixture);
+        mocks.get.mockImplementation(async (url: string) => url === "/admin/pages" ? { items: [fixture] } : fixture); mocks.patch.mockResolvedValue({ ...fixture, meta_description: "Updated description" });
         mount(<PagesList />); fireEvent.click(await screen.findByTestId("page-card-custom-path"));
         await screen.findByTestId("page-builder-custom-path");
-        fireEvent.click(screen.getByText("Page details"));
+        fireEvent.click(screen.getByText("Page details", { selector: "summary" }));
         fireEvent.change(screen.getByLabelText("Search description (English)"), { target: { value: "Updated description" } });
         fireEvent.submit(screen.getByRole("form", { name: "Page details" }));
         await waitFor(() => expect(mocks.patch).toHaveBeenCalledWith("/admin/pages/page-201", { title: page.title, title_id: "", meta_description: "Updated description", meta_description_id: "Deskripsi asli" }));
+        await waitFor(() => expect(screen.getByTestId("page-delete")).toBeEnabled());
         fireEvent.click(screen.getByTestId("page-delete")); fireEvent.click(await screen.findByTestId("page-delete-confirm"));
         await waitFor(() => expect(mocks.remove).toHaveBeenCalledWith("/admin/pages/page-201"));
     });

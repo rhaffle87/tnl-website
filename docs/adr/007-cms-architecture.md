@@ -29,6 +29,24 @@ history supports content recovery but is not a substitute for database/media
 backups or audit evidence. Flexible documents still need migration and
 compatibility decisions when stored shapes change.
 
+## Follow-up: 4 December 2026
+
+The block library, backend and public dispatcher now share 26 supported types.
+Reserved Contact, Activity and Publications routes and their Studio previews use
+the authored block order. Dynamic catalogues are explicit `activity_tabs` and
+`publication_list` markers and can also be placed on custom pages. Hiding or
+removing a marker suppresses its content; first visible catalogue/form markers
+are singletons to avoid duplicate region IDs and form state.
+
+Validate text, record-array, nested text-list, numeric and boolean properties
+before saving. Apply the same URL checks to localized properties, and require
+meaningful image alternatives or an explicit decorative flag before publication.
+Public projection omits malformed legacy blocks while preserving valid siblings.
+
+Unsaved editor changes are protected by confirmation and bounded per-user/page
+session recovery; recovery is distinct from a saved server draft. See the
+[audit and regression evidence](../audit/CMS-BLOCK-CONSISTENCY-2026-12-04.md).
+
 ## Evidence
 
 - [Page and block storage models](../../backend/models/content.py)

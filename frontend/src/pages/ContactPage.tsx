@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
@@ -14,11 +14,16 @@ import {
     ArrowUpRight,
 } from "lucide-react";
 import { apiPost, ApiError } from "@/lib/api/api";
-import { useLocale } from "@/lib/i18n/i18n";
+import { pickProp, useLocale } from "@/lib/i18n/i18n";
 import { usePage, useSettings } from "@/lib/api/hooks";
 import { getContactMapLinks } from "@/lib/utils/contact-map";
 import { parseInstagram } from "@/lib/utils/instagram";
 import { EASE_OUT_EXPO, SPRING_MICRO } from "@/lib/motion/presets";
+import { BlockRenderer } from "@/components/site/Blocks";
+import { Spinner } from "@/components/site/Primitives";
+import { PublicRequestError } from "@/components/site/PublicRequestError";
+import type { Block } from "@/lib/types/types";
+import { visibleCmsBlocks } from "@/lib/utils/cms-blocks";
 import "./editorial-content.css";
 
 interface ContactResponse {
@@ -33,20 +38,12 @@ const TOPIC_PILLS = [
     { id: "visit", label_id: "Kunjungan Lab / Umum", label_en: "Lab Visit / General Inquiry" },
 ] as const;
 
-export default function ContactPage() {
+export function ContactContent({ blocks }: { blocks?: Block[] }) {
     const { locale } = useLocale();
     const reducedMotion = useReducedMotion();
     const { data: settings } = useSettings();
-    const { data: contactPage } = usePage("contact");
     const isId = locale === "id";
     const mapLinks = getContactMapLinks(settings?.contact?.maps_url);
-    const heroProps = contactPage?.blocks.find((block) => !block.hidden && block.type === "inner_hero")?.props;
-    const mapProps = contactPage?.blocks.find((block) => !block.hidden && block.type === "map")?.props;
-    const pageTitle = isId ? heroProps?.title_id ?? heroProps?.title : heroProps?.title ?? heroProps?.title_id;
-    const pageDescription = isId
-        ? heroProps?.description_id ?? heroProps?.description
-        : heroProps?.description ?? heroProps?.description_id;
-    const mapLabel = typeof mapProps?.label === "string" ? mapProps.label : "";
 
     // Form state
     const [name, setName] = useState("");
@@ -198,9 +195,10 @@ export default function ContactPage() {
         setDone(false);
     };
 
-    return (
-        <div data-testid="contact-page" className="editorial-content editorial-contact min-h-svh">
-            {/* 1. Compact Technical Inner Hero */}
+    const renderHero = (props: Record<string, unknown>) => {
+        const pageTitle = pickProp(locale, props, "title");
+        const pageDescription = pickProp(locale, props, "description");
+        return (
             <header className="editorial-contact-masthead py-12 md:py-16">
                 <div className="tnl-container relative z-10">
                     <div className="max-w-3xl">
@@ -219,11 +217,9 @@ export default function ContactPage() {
                     </div>
                 </div>
             </header>
-
-            {/* 2. Main 2-Column Asymmetric Content */}
-            <div className="tnl-container tnl-section">
-                <div className="editorial-contact-layout">
-                    {/* Left Column (5 Cols): Direct Channels & Lab Desk Cards */}
+        );
+    };
+    const directory = (
                     <div className="editorial-contact-directory">
                         {/* Card 1: Laboratory Address */}
                         <div className="tnl-card tnl-scroll-reveal overflow-hidden flex flex-col" data-testid="contact-address-card">
@@ -420,8 +416,8 @@ export default function ContactPage() {
                             </div>
                         </div>
                     </div>
-
-                    {/* Right Column (7 Cols): Revamped Message Form Card */}
+    );
+    const compose = (
                     <div className="editorial-contact-compose">
                         <div className="tnl-card tnl-scroll-reveal overflow-hidden flex flex-col h-full" data-testid="contact-form-container">
                             {/* Header Strip */}
@@ -634,7 +630,7 @@ export default function ContactPage() {
 
                                             {/* Message */}
                                             <div>
-                                                <div className="mb-1.5 flex items-center justify-between">
+                                                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                                                     <label htmlFor="contact-message" className="block text-xs font-semibold tracking-wide text-[var(--foreground)]">
                                                         {isId ? "Isi Pesan" : "Message Body"}{" "}
                                                         <span className="text-[var(--gsm-accent)]">*</span>
@@ -741,10 +737,11 @@ export default function ContactPage() {
                             </div>
                         </div>
                     </div>
-                </div>
-
-                {/* 3. Interactive Laboratory Map Section (Full-Width) */}
-                <section className="mt-14" data-testid="contact-map-section">
+    );
+    const renderMap = (props: Record<string, unknown>) => {
+        const mapLabel = pickProp(locale, props, "label");
+        return (
+                <section className="tnl-container tnl-section" data-testid="contact-map-section">
                     <div className="tnl-card tnl-scroll-reveal overflow-hidden p-0">
                         {/* Map Header */}
                         <div className="tnl-card-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -807,7 +804,52 @@ export default function ContactPage() {
                         </div>
                     </div>
                 </section>
-            </div>
-        </div>
-    );
+        );
+    };
+
+    // Only a missing CMS record uses the default composition. An authored empty
+    // page or a removed/hidden marker must never recreate a contact form.
+    const authored: Block[] = blocks ?? [
+        { id: "contact-intro", type: "inner_hero", props: {}, hidden: false },
+        { id: "contact-directory", type: "contact_panel", props: {}, hidden: false },
+        { id: "contact-compose", type: "contact_form", props: {}, hidden: false },
+        { id: "contact-map", type: "map", props: {}, hidden: false },
+    ];
+    const seen = new Set<string>();
+    const visible = visibleCmsBlocks(authored).filter(block => {
+        if (!["contact_panel", "contact_form", "map"].includes(block.type)) return true;
+        if (seen.has(block.type)) return false;
+        seen.add(block.type);
+        return true;
+    });
+    const rendered = [];
+    for (let i = 0; i < visible.length; i++) {
+        const block = visible[i];
+        const props = block.props && typeof block.props === "object" && !Array.isArray(block.props) ? block.props : {};
+        if (block.type === "inner_hero") rendered.push(<Fragment key={block.id}>{renderHero(props)}</Fragment>);
+        else if (block.type === "map") rendered.push(<Fragment key={block.id}>{renderMap(props)}</Fragment>);
+        else if (block.type === "contact_panel" || block.type === "contact_form") {
+            const next = visible[i + 1];
+            const paired = next && ["contact_panel", "contact_form"].includes(next.type) && next.type !== block.type;
+            rendered.push(<section key={block.id} className="tnl-container tnl-section">
+                <div className={paired ? "editorial-contact-layout" : ""}>
+                    {block.type === "contact_panel" ? directory : compose}
+                    {paired ? next.type === "contact_panel" ? directory : compose : null}
+                </div>
+            </section>);
+            if (paired) i++;
+        } else rendered.push(<BlockRenderer key={block.id} blocks={[block]} />);
+    }
+    return <div data-testid="contact-page" className="editorial-content editorial-contact min-h-svh">{rendered}</div>;
+}
+
+export default function ContactPage() {
+    const query = usePage("contact");
+    const { locale, t } = useLocale();
+    if (query.isLoading && !query.data) return <div className="tnl-container tnl-section"><Spinner label={t("loading")} /></div>;
+    const unavailable = query.isError && !query.data && !(query.error instanceof ApiError && query.error.status === 404);
+    return <>
+        {query.isError ? <div className="tnl-container pt-4"><PublicRequestError locale={locale} onRetry={() => void query.refetch()} retrying={query.isFetching} stale={Boolean(query.data)} testId="contact-cms-error" /></div> : null}
+        {!unavailable ? <ContactContent blocks={query.data?.blocks} /> : null}
+    </>;
 }

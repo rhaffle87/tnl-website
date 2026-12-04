@@ -1,7 +1,7 @@
 // Block renderer: every public page is a list of blocks authored in TNL Studio.
 // Each block type here matches an entry in the admin's block library.
 
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { handleSpotlightPointerMove } from "@/components/site/SpotlightCard";
@@ -31,7 +31,10 @@ import { ContactForm } from "@/components/site/ContactForm";
 import { CountUp } from "@/components/site/CountUp";
 import { SignalHero } from "@/components/site/SignalHero";
 import { SignalGallery } from "@/components/site/SignalGallery";
+const ActivityCollection = lazy(() => import("@/components/site/ActivityCollection").then(module => ({ default: module.ActivityCollection })));
+const PublicationsCatalogue = lazy(() => import("@/components/site/PublicationsCatalogue").then(module => ({ default: module.PublicationsCatalogue })));
 import type { Block, CollectionField, CollectionItem } from "@/lib/types/types";
+import { visibleCmsBlocks } from "@/lib/utils/cms-blocks";
 
 const ICONS = [Radio, Wrench, GraduationCap, Users, ActivityIcon];
 
@@ -51,7 +54,31 @@ interface Tile {
 
 function tiles(props: Record<string, unknown>, key: string): Tile[] {
     const value = props[key];
-    return Array.isArray(value) ? (value as Tile[]) : [];
+    if (!Array.isArray(value)) return [];
+    // Published legacy documents can predate server-side shape validation.
+    // Keep readable siblings without passing untrusted objects to React or pick().
+    return value.filter(isRecord).map((entry) => ({
+        name: textValue(entry.name), name_id: textValue(entry.name_id),
+        title: textValue(entry.title), title_id: textValue(entry.title_id),
+        description: textValue(entry.description), description_id: textValue(entry.description_id),
+        eyebrow: textValue(entry.eyebrow), eyebrow_id: textValue(entry.eyebrow_id),
+        items: textList(entry.items), items_id: textList(entry.items_id),
+        url: textValue(entry.url),
+    })).filter((entry) => entry.name || entry.name_id || entry.title || entry.title_id ||
+        entry.description || entry.description_id || entry.eyebrow || entry.eyebrow_id ||
+        entry.url || entry.items.length || entry.items_id.length);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function textValue(value: unknown): string | undefined {
+    return typeof value === "string" ? value : undefined;
+}
+
+function textList(value: unknown): string[] {
+    return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }
 
 function str(props: Record<string, unknown>, key: string, fallback = ""): string {
@@ -61,7 +88,7 @@ function str(props: Record<string, unknown>, key: string, fallback = ""): string
 
 function num(props: Record<string, unknown>, key: string, fallback: number): number {
     const v = props[key];
-    return typeof v === "number" ? v : fallback;
+    return typeof v === "number" && Number.isFinite(v) ? v : fallback;
 }
 
 // ---------------------------------------------------------------- hero
@@ -720,8 +747,10 @@ function RichTextBlock({ props }: { props: Record<string, unknown> }) {
 }
 
 function ImageBlock({ props }: { props: Record<string, unknown> }) {
+    const { locale } = useLocale();
     const url = str(props, "url");
-    const alt = str(props, "alt");
+    const alt = props.decorative === true ? "" : pick(locale, str(props, "alt"), str(props, "alt_id"));
+    const caption = pick(locale, str(props, "caption"), str(props, "caption_id"));
     if (!url) return null;
     return (
         <section className="tnl-section" data-testid="block-image">
@@ -736,9 +765,9 @@ function ImageBlock({ props }: { props: Record<string, unknown> }) {
                         loading="lazy"
                     />
                 </div>
-                {str(props, "caption") ? (
+                {caption ? (
                     <p className="mt-3 text-center text-sm" style={{ color: "var(--tnl-body)" }}>
-                        {str(props, "caption")}
+                        {caption}
                     </p>
                 ) : null}
             </div>
@@ -861,7 +890,8 @@ function AccordionBlock({ props }: { props: Record<string, unknown> }) {
 
 function DownloadListBlock({ props }: { props: Record<string, unknown> }) {
     const { locale } = useLocale();
-    const files = Array.isArray(props.files) ? (props.files as { label: string; url: string }[]) : [];
+    const files = Array.isArray(props.files) ? props.files.filter(isRecord)
+        .filter((file) => typeof file.url === "string" && file.url.trim()) : [];
     if (!files.length) return null;
     return (
         <section className="tnl-section signal-downloads" data-testid="block-download-list">
@@ -871,11 +901,11 @@ function DownloadListBlock({ props }: { props: Record<string, unknown> }) {
                     {files.map((file, i) => (
                         <li key={i}>
                             <a
-                                href={file.url}
+                                href={str(file, "url")}
                                 className="tnl-card tnl-card-hover tnl-scroll-reveal flex items-center justify-between gap-4 px-6 py-4"
                                 data-testid={`download-item-${i}`}
                             >
-                                <span className="font-medium">{file.label}</span>
+                                <span className="font-medium">{pick(locale, str(file, "label"), str(file, "label_id")) || str(file, "url")}</span>
                                 <Download className="h-5 w-5 shrink-0" style={{ color: "var(--tnl-link)" }} aria-hidden="true" />
                             </a>
                         </li>
@@ -1046,20 +1076,22 @@ function CustomCollectionBlock({ props }: { props: Record<string, unknown> }) {
 }
 
 // ---------------------------------------------------------------- dispatcher
-export function BlockRenderer({ blocks }: { blocks: Block[] }) {
+export function BlockRenderer({ blocks, renderers }: { blocks: Block[]; renderers?: Partial<Record<string, () => ReactNode>> }) {
     return (
         <>
-            {blocks
-                .filter((b) => !b.hidden)
+            {visibleCmsBlocks(blocks)
                 .map((block) => (
-                    <BlockView key={block.id} block={block} />
+                    <BlockView key={block.id} block={block} renderers={renderers} />
                 ))}
         </>
     );
 }
 
-function BlockView({ block }: { block: Block }) {
-    const props = block.props ?? {};
+function BlockView({ block, renderers }: { block: Block; renderers?: Partial<Record<string, () => ReactNode>> }) {
+    const props = isRecord(block.props) ? block.props : {};
+    const { t } = useLocale();
+    const override = renderers?.[block.type];
+    if (override) return override();
     switch (block.type) {
         case "hero":
             return <HeroBlock props={props} />;
@@ -1108,6 +1140,10 @@ function BlockView({ block }: { block: Block }) {
             return <MemberSections />;
         case "collection_list":
             return <CustomCollectionBlock props={props} />;
+        case "activity_tabs":
+            return <Suspense fallback={<div className="tnl-container tnl-section"><Spinner label={t("loading")} /></div>}><ActivityCollection /></Suspense>;
+        case "publication_list":
+            return <Suspense fallback={<div className="tnl-container tnl-section"><Spinner label={t("loading")} /></div>}><PublicationsCatalogue /></Suspense>;
         default:
             return null;
     }

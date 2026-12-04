@@ -88,6 +88,7 @@
 .editorial-contact [data-testid="contact-form-container"] .tnl-card-header { border-top: 0; padding-top: 0; }
 .editorial-contact [data-testid="contact-form-container"] .tnl-card-header > div { color: var(--tnl-tan-text); }
 .editorial-contact [data-testid="contact-form-container"] .tnl-card-header h2 { font-weight: 500; font-size: var(--tnl-type-h2); margin-block: .75rem; }
+.editorial-contact [data-testid="contact-form-container"] :is(h2,h3) { min-inline-size: 0; max-inline-size: 100%; overflow-wrap: anywhere; }
 .editorial-contact [data-testid^="topic-pill-"] { position: relative; min-height: 44px; border-radius: 2px; box-shadow: none; background: transparent; border-color: var(--tnl-border); color: var(--foreground); transition: border-color .18s ease, color .18s ease; }
 .editorial-contact [data-testid^="topic-pill-"][aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
 .editorial-contact [data-testid^="topic-pill-"][aria-pressed="true"][data-motion-pill="true"] { background: transparent; }

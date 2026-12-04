@@ -55,7 +55,11 @@ export interface KeyValueMapEditorProps {
     testId?: string;
     keyPlaceholder?: string;
     valuePlaceholder?: string;
+    initialDraft?: PropertyEditorDraft;
+    onDraftChange?: (draft: PropertyEditorDraft) => void;
 }
+
+export interface PropertyEditorDraft { rawText?: string; fields: Record<string, string> }
 
 function renderPresetIcon(icon?: string) {
     switch (icon) {
@@ -88,16 +92,25 @@ export function KeyValueMapEditor({
     presetKeys,
     help,
     testId = "key-value-editor",
-    keyPlaceholder = "Property key",
-    valuePlaceholder = "Property value",
+    keyPlaceholder,
+    valuePlaceholder,
     onValidityChange,
+    initialDraft,
+    onDraftChange,
 }: KeyValueMapEditorProps) {
     const t = useAdminT();
-    const [rawMode, setRawMode] = useState(false);
-    const [rawJsonText, setRawJsonText] = useState("");
+    const keyHint = keyPlaceholder ?? t("adminPropsKeyPlaceholder");
+    const valueHint = valuePlaceholder ?? t("adminPropsValuePlaceholder");
+    const [rawMode, setRawMode] = useState(initialDraft?.rawText !== undefined);
+    const [rawJsonText, setRawJsonText] = useState(initialDraft?.rawText ?? "");
+    const [fieldDrafts, setFieldDrafts] = useState<Record<string, string>>(initialDraft?.fields ?? {});
     const [jsonError, setJsonError] = useState<string | null>(null);
 
-    const [invalidKeys, setInvalidKeys] = useState<string[]>([]);
+    const [invalidKeys, setInvalidKeys] = useState<string[]>(() => Object.entries(initialDraft?.fields ?? {}).filter(([key, text]) => {
+        const field = typeof value === "object" && value !== null ? (value as Record<string, unknown>)[key] : undefined;
+        if (typeof field === "number") return text.trim() === "" || !Number.isFinite(Number(text));
+        try { JSON.parse(text); return false; } catch { return true; }
+    }).map(([key]) => key));
     const normalizedMap: Record<string, unknown> = (() => {
         if (!value) return {};
         if (typeof value === "string") {
@@ -118,8 +131,7 @@ export function KeyValueMapEditor({
         : Object.keys(normalizedMap);
 
     const updateKey = (key: string, val: unknown) => {
-        const next = { ...normalizedMap };
-        next[key] = val;
+        const next = { ...normalizedMap, [key]: val };
         onChange(next);
     };
 
@@ -150,12 +162,18 @@ export function KeyValueMapEditor({
             return;
         }
         const next = Object.fromEntries(Object.entries(normalizedMap).map(([k, v]) => [k === oldKey ? newKey : k, v]));
+        setJsonError(null);
         onChange(next);
     };
 
     const toggleRawMode = () => {
         if (!rawMode) {
+            if (invalidKeys.length && !window.confirm(t("adminPagesDiscardChanges"))) return;
             setRawJsonText(JSON.stringify(normalizedMap, null, 2));
+            setFieldDrafts({});
+            onDraftChange?.({ rawText: JSON.stringify(normalizedMap, null, 2), fields: {} });
+            setInvalidKeys([]);
+            onValidityChange?.(true);
             setJsonError(null);
             setRawMode(true);
         } else {
@@ -163,22 +181,25 @@ export function KeyValueMapEditor({
             try {
                 const parsed = rawJsonText.trim() ? JSON.parse(rawJsonText) : {};
                 if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-                    setJsonError("Raw JSON must be an object (e.g. { ... })");
+                    setJsonError(t("adminPropsObject"));
                     return;
                 }
                 onChange(parsed);
                 onValidityChange?.(true);
                 setInvalidKeys([]);
+                setFieldDrafts({});
                 setJsonError(null);
                 setRawMode(false);
-            } catch (err: unknown) {
-                setJsonError((err as Error).message || "Invalid JSON syntax");
+                onDraftChange?.({ fields: {} });
+            } catch {
+                setJsonError(t("adminPagesInvalidJson"));
             }
         }
     };
 
     const handleRawTextChange = (text: string) => {
         setRawJsonText(text);
+        onDraftChange?.({ rawText: text, fields: {} });
         try {
             const parsed = text.trim() ? JSON.parse(text) : {};
             if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
@@ -186,11 +207,11 @@ export function KeyValueMapEditor({
                 onChange(parsed);
                 onValidityChange?.(true);
             } else {
-                setJsonError("Must be a JSON object");
+                setJsonError(t("adminPropsObject"));
                 onValidityChange?.(false);
             }
-        } catch (err: unknown) {
-            setJsonError((err as Error).message);
+        } catch {
+            setJsonError(t("adminPagesInvalidJson"));
             onValidityChange?.(false);
         }
     };
@@ -206,12 +227,12 @@ export function KeyValueMapEditor({
                 <button
                     type="button"
                     onClick={toggleRawMode}
-                    className="inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-mono font-medium transition-colors hover:bg-[var(--tnl-surface-2)]"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded px-2.5 py-1 text-xs font-mono font-medium transition-colors hover:bg-[var(--tnl-surface-2)]"
                     style={{ color: rawMode ? "var(--gsm-accent)" : "var(--tnl-tan-text)" }}
                     data-testid={`${testId}-raw-toggle`}
                 >
                     <Code className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{rawMode ? "Visual Editor" : "</> Raw JSON"}</span>
+                    <span>{t(rawMode ? "adminPropsVisualEditor" : "adminPropsRawJson")}</span>
                 </button>
             </div>
 
@@ -240,6 +261,7 @@ export function KeyValueMapEditor({
             ) : (
                 /* Visual Form View */
                 <div className="space-y-4">
+                    {jsonError ? <p role="alert" className="text-xs text-[var(--tnl-danger)]">{jsonError}</p> : null}
                     {/* Preset Keys Grid */}
                     {presetKeys && presetKeys.length > 0 && (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -269,7 +291,7 @@ export function KeyValueMapEditor({
                                             type="text"
                                             value={currentVal}
                                             onChange={(e) => updateKey(item.key, e.target.value)}
-                                            placeholder={item.placeholder || `Enter ${item.label}`}
+                                            placeholder={item.placeholder || t("adminPropsEnterValue").replace("{label}", item.label)}
                                             className="w-full rounded-lg border px-3 py-1.5 text-xs outline-none transition-colors focus:ring-2 focus:ring-[var(--gsm-emerald)]/30 focus:border-[var(--gsm-emerald)]"
                                             style={{
                                                 backgroundColor: "var(--tnl-surface-2)",
@@ -279,7 +301,7 @@ export function KeyValueMapEditor({
                                         />
                                         {isInvalidUrl && (
                                             <p className="text-xs text-[var(--tnl-warning)]">
-                                                Tip: URL sebaiknya diawali https://
+                                                {t("adminPropsUrlTip")}
                                             </p>
                                         )}
                                     </div>
@@ -292,23 +314,27 @@ export function KeyValueMapEditor({
                     {customKeys.length > 0 && (
                         <div className="space-y-2 border-t pt-3" style={{ borderColor: "var(--tnl-border)" }}>
                             <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--tnl-tan-text)" }}>
-                                {presetKeys ? "Custom Links / Additional Properties" : "Properties"}
+                                {t(presetKeys ? "adminPropsCustomProperties" : "adminPropsProperties")}
                             </div>
                             <div className="space-y-2">
                                 {customKeys.map((keyName) => (
-                                    <div key={keyName} className="flex items-center gap-2">
+                                    <div key={keyName} className="flex flex-wrap items-start gap-2 sm:flex-nowrap">
                                         <input
                                             type="text"
                                             defaultValue={keyName}
                                             onBlur={(e) => renameCustomKey(keyName, e.target.value)}
-                                            placeholder={keyPlaceholder}
-                                            aria-label={`${keyPlaceholder}: ${keyName}`}
-                                            className="w-1/3 rounded-lg border px-2.5 py-1.5 font-mono text-xs outline-none focus:ring-2 focus:ring-[var(--gsm-emerald)]/30 focus:border-[var(--gsm-emerald)]"
+                                            placeholder={keyHint}
+                                            aria-label={`${keyHint}: ${keyName}`}
+                                            className="min-h-11 w-full rounded-lg border px-2.5 py-1.5 font-mono text-sm outline-none focus:ring-2 focus:ring-[var(--gsm-emerald)]/30 focus:border-[var(--gsm-emerald)] sm:w-1/3"
                                             style={{ backgroundColor: "var(--tnl-surface-2)", borderColor: "var(--tnl-border)" }}
                                             data-testid={`${testId}-key-${keyName}`}
                                         />
                                         <div className="min-w-0 flex-1">
-                                            <JsonValueField value={normalizedMap[keyName]} onChange={(next) => updateKey(keyName, next)} label={`${valuePlaceholder}: ${keyName}`} testId={`${testId}-val-${keyName}`} onValidityChange={(valid) => {
+                                            <JsonValueField value={normalizedMap[keyName]} initialDraft={fieldDrafts[keyName]} onDraftChange={(text) => {
+                                                const fields = { ...fieldDrafts, [keyName]: text };
+                                                setFieldDrafts(fields);
+                                                onDraftChange?.({ fields });
+                                            }} onChange={(next) => updateKey(keyName, next)} label={`${valueHint}: ${keyName}`} testId={`${testId}-val-${keyName}`} onValidityChange={(valid) => {
                                                 const next = valid ? invalidKeys.filter((k) => k !== keyName) : [...new Set([...invalidKeys, keyName])];
                                                 setInvalidKeys(next);
                                                 onValidityChange?.(next.length === 0);
@@ -338,12 +364,12 @@ export function KeyValueMapEditor({
                     <button
                         type="button"
                         onClick={addCustomEntry}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-dashed px-3 py-1.5 text-xs font-medium transition-colors hover:border-[var(--gsm-emerald)] hover:text-[var(--tnl-link)]"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-dashed px-3 py-1.5 text-xs font-medium transition-colors hover:border-[var(--gsm-emerald)] hover:text-[var(--tnl-link)]"
                         style={{ borderColor: "var(--tnl-border)", color: "var(--foreground)" }}
                         data-testid={`${testId}-add-custom`}
                     >
                         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>{presetKeys ? "+ Add Custom Link" : "+ Add Property"}</span>
+                        <span>{t(presetKeys ? "adminPropsAddLink" : "adminPropsAddProperty")}</span>
                     </button>
                 </div>
             )}

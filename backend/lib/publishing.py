@@ -28,8 +28,14 @@ HTML_ATTRIBUTES = {
     "a": {"href", "title", "target"}, "img": {"src", "alt", "title", "width", "height", "loading"},
     "td": {"colspan", "rowspan"}, "th": {"colspan", "rowspan", "scope"},
 }
-ARRAY_PROPS = {"tiles", "slides", "images", "links", "steps", "items", "cards", "sections", "downloads"}
-TEXT_PROPS = {"title", "heading", "description", "label", "alt", "caption", "eyebrow", "text", "html", "body", "content", "url", "href", "link", "src", "image", "poster", "thumbnail", "website"}
+ARRAY_PROPS = {"tiles", "slides", "images", "links", "steps", "items", "cards", "sections", "downloads", "files"}
+URL_PROPS = {"url", "href", "link", "src", "image", "poster", "thumbnail", "website"}
+TEXT_PROPS = {
+    "name", "title", "heading", "description", "label", "alt", "caption", "eyebrow", "text",
+    "html", "body", "content", "badge", "intro", "location", "note", "collection_key",
+    "title_before", "title_accent", "title_after", "see_all_label", "primary_label",
+    "secondary_label", "button_label", "image_alt", "image_caption",
+} | URL_PROPS
 
 
 def sanitize_html(value: str) -> str:
@@ -62,6 +68,8 @@ def _clean_props(value, key: str = "", depth: int = 0):
     if depth > 12:
         raise HTTPException(422, detail="Block properties are nested too deeply.")
     base_key = key.removesuffix("_id")
+    if base_key == "decorative" and not isinstance(value, bool):
+        raise HTTPException(422, detail=f"Block property {key} must be a boolean.")
     if value is not None and (base_key in TEXT_PROPS or base_key.endswith(("_url", "_href"))) and not isinstance(value, str):
         raise HTTPException(422, detail=f"Block property {key} must be text.")
     if isinstance(value, dict):
@@ -77,7 +85,7 @@ def _clean_props(value, key: str = "", depth: int = 0):
             raise HTTPException(422, detail="Block text is too long.")
         if key in {"html", "body", "content", "html_id", "body_id", "content_id"}:
             return sanitize_html(value)
-        if key in {"url", "href", "link", "src", "image", "poster", "thumbnail", "website"} or key.endswith(("_url", "_href")):
+        if base_key in URL_PROPS or base_key.endswith(("_url", "_href")):
             return safe_url(value, key)
         return value
     if isinstance(value, float) and not isfinite(value):
@@ -88,16 +96,30 @@ def _clean_props(value, key: str = "", depth: int = 0):
 
 
 def sanitize_block(block: dict) -> dict:
-    if not isinstance(block, dict) or block.get("type") not in BLOCK_TYPES:
+    if not isinstance(block, dict) or not isinstance(block.get("type"), str) or block["type"] not in BLOCK_TYPES:
         raise HTTPException(422, detail="Choose a supported block type.")
     props = block.get("props", {})
     if not isinstance(props, dict):
         raise HTTPException(422, detail="Block properties must be an object.")
-    for name in ARRAY_PROPS:
-        if name in props and not isinstance(props[name], list):
-            raise HTTPException(422, detail=f"Block property {name} must be an array, not serialized text.")
-        if name in props and any(not isinstance(item, dict) for item in props[name]):
-            raise HTTPException(422, detail=f"Block property {name} must contain objects.")
+    for key, value in props.items():
+        if key.removesuffix("_id") in ARRAY_PROPS:
+            if not isinstance(value, list):
+                raise HTTPException(422, detail=f"Block property {key} must be an array, not serialized text.")
+            if any(not isinstance(item, dict) for item in value):
+                raise HTTPException(422, detail=f"Block property {key} must contain objects.")
+    if block["type"] == "about":
+        # These are text lists inside tile records, not the accordion's top-level
+        # `items` records. Keep their legacy EN/ID array format intact.
+        for tiles_key in ("tiles", "tiles_id"):
+            for tile in props.get(tiles_key, []):
+                for key in ("items", "items_id"):
+                    if key in tile and (not isinstance(tile[key], list) or any(not isinstance(item, str) for item in tile[key])):
+                        raise HTTPException(422, detail=f"About tile {key} must be an array of text.")
+    if block["type"] in {"news_feed", "collection_list"} and "count" in props:
+        if isinstance(props["count"], bool) or not isinstance(props["count"], (int, float)):
+            raise HTTPException(422, detail="Block property count must be a number.")
+    if "show_filters" in props and not isinstance(props["show_filters"], bool):
+        raise HTTPException(422, detail="Block property show_filters must be a boolean.")
     hidden = block.get("hidden", False)
     if not isinstance(hidden, bool):
         raise HTTPException(422, detail="Block hidden must be a boolean.")
@@ -106,10 +128,13 @@ def sanitize_block(block: dict) -> dict:
         for language in ("", "_id"):
             if not props.get("html" + language):
                 props["html" + language] = props.get("body" + language) or props.get("content" + language) or ""
-    if block["type"] == "video" and props.get("url"):
-        parsed = urlsplit(props["url"])
-        if parsed.scheme != "https" or parsed.hostname not in {"www.youtube.com", "youtube.com", "www.youtube-nocookie.com"} or not parsed.path.startswith("/embed/"):
-            raise HTTPException(422, detail="Video blocks require an HTTPS YouTube embed URL.")
+    if block["type"] == "video":
+        for key in ("url", "url_id"):
+            if not props.get(key):
+                continue
+            parsed = urlsplit(props[key])
+            if parsed.scheme != "https" or parsed.hostname not in {"www.youtube.com", "youtube.com", "www.youtube-nocookie.com"} or not parsed.path.startswith("/embed/"):
+                raise HTTPException(422, detail="Video blocks require an HTTPS YouTube embed URL.")
     return {"id": str(block.get("id") or uuid4()), "type": block["type"], "props": props, "hidden": hidden}
 
 
@@ -191,7 +216,8 @@ def public_page_projection(page: dict) -> dict:
     fields = {"id", "slug", "title", "title_id", "meta_description", "meta_description_id", "status", "created_at", "updated_at"}
     result = deepcopy({k: v for k, v in page.items() if k in fields})
     result["blocks"] = []
-    for block in page.get("blocks") or []:
+    blocks = page.get("blocks")
+    for block in blocks if isinstance(blocks, list) else []:
         if not isinstance(block, dict) or block.get("hidden"):
             continue
         try:

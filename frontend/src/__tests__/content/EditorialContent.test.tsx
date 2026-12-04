@@ -33,6 +33,7 @@ describe("editorial content pages", () => {
   expect(usePosts).toHaveBeenLastCalledWith(expect.objectContaining({ category: "Research" }));
  });
  it("renders publications as a semantic bibliography while retaining combined filters and DOI links", () => {
+  vi.mocked(usePage).mockReturnValue({ data: { blocks: [{ id: "catalogue", type: "publication_list", props: {}, hidden: false }] } } as never);
   vi.mocked(usePublications).mockReturnValue({ data: [{ id: "p1", title: "Cloud testbed", year: 2026, ptype: "Journal", doi: "10.1000/test", linked_members: [{ id: "m1", name: "CMS Author" }] }, { id: "p2", title: "Older proceedings", year: 2025, ptype: "Conference" }], isLoading: false } as never);
   renderWithProviders(<PublicationsPage />);
   expect(screen.getByRole("list", { name: /Publications/i })).toContainElement(screen.getByTestId("publication-p1"));
@@ -54,6 +55,7 @@ describe("editorial content pages", () => {
   expect(screen.getByTestId("related-article-next")).toHaveAttribute("href", "/news/next");
  });
  it("exposes contact topics and validation accessibly on the correspondence surface", () => {
+  vi.mocked(usePage).mockReturnValue({ data: { blocks: [{ id: "panel", type: "contact_panel", props: {}, hidden: false }, { id: "form", type: "contact_form", props: {}, hidden: false }] } } as never);
   renderWithProviders(<ContactPage />);
   const topic = screen.getByTestId("topic-pill-research");
   fireEvent.click(topic);

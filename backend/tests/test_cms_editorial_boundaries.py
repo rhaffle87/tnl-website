@@ -240,6 +240,60 @@ async def test_reusable_block_crud_apply_uses_independent_ids_and_stages_live(as
     assert (await async_client.delete(f"/admin/saved-blocks/{block_id}", cookies=editor)).status_code == 200
 
 
+@pytest.mark.parametrize("block", [
+    {"type": "download_list", "props": {"files": [None]}},
+    {"type": "about", "props": {"tiles": [{"name": {"invalid": "object"}}]}},
+    {"type": "about", "props": {"tiles": [{"title": "Hardware", "items": [{"invalid": "object"}]}]}},
+    {"type": "image", "props": {"url": "/router.webp", "url_id": "javascript:alert(1)"}},
+])
+async def test_invalid_block_shapes_cannot_enter_pages_or_reusable_templates(async_client, cms_db, block):
+    editor = await session(cms_db)
+    original = await page(cms_db, status="published", blocks=[{"id": "original", "type": block["type"], "props": {}}])
+    page_url = f"/admin/pages/{original['id']}"
+    added = await async_client.post(page_url + "/blocks", cookies=editor, json=block)
+    assert added.status_code == 422
+    patched = await async_client.patch(page_url + "/blocks/original", cookies=editor,
+                                       json={"props": block["props"]})
+    assert patched.status_code == 422
+    saved = await async_client.post("/admin/saved-blocks", cookies=editor,
+                                    json={"name": "Invalid template", "block": block})
+    assert saved.status_code == 422
+    stored = await cms_db.pages.find_one({"id": original["id"]})
+    assert stored["blocks"] == original["blocks"] and "draft" not in stored
+    assert not stored.get("revisions") and await cms_db.saved_blocks.count_documents({}) == 0
+
+
+@pytest.mark.parametrize("kind,props", [
+    ("image", {"url": "/router.webp"}),
+    ("hero", {"image_url": "/router.webp"}),
+    ("gallery", {"images": [{"url": "/router.webp"}]}),
+])
+async def test_image_alt_blocks_publication_until_fixed_but_draft_remains_private(async_client, cms_db, kind, props):
+    editor = await session(cms_db)
+    original = await page(cms_db, status="published")
+    page_url = f"/admin/pages/{original['id']}"
+    added = await async_client.post(page_url + "/blocks", cookies=editor,
+                                    json={"type": kind, "props": props})
+    assert added.status_code == 201 and added.json()["has_draft"] is True
+    assert any(issue["code"] == "missing_alt" for issue in added.json()["issues"])
+    blocked = await async_client.patch(page_url, cookies=editor, json={"status": "published"})
+    assert blocked.status_code == 422
+    stored = await cms_db.pages.find_one({"id": original["id"]})
+    assert stored["blocks"] == original["blocks"] and stored["status"] == "published"
+    block_id = added.json()["blocks"][-1]["id"]
+    if kind == "gallery":
+        fixed_props = {"images": [{"url": "/router.webp", "alt_id": "Router inti"}]}
+    else:
+        fixed_props = {**props, "image_alt_id" if kind == "hero" else "alt_id": "Router inti"}
+    fixed = await async_client.patch(page_url + "/blocks/" + block_id, cookies=editor,
+                                     json={"props": fixed_props})
+    assert fixed.status_code == 200
+    published = await async_client.patch(page_url, cookies=editor, json={"status": "published"})
+    assert published.status_code == 200 and published.json()["has_draft"] is False
+    visible = await async_client.get(f"/public/pages/{original['slug']}")
+    assert visible.status_code == 200 and visible.json()["blocks"][-1]["props"] == fixed_props
+
+
 async def test_event_editor_can_roundtrip_private_link_but_viewer_cannot_read(async_client, cms_db):
     editor, viewer = await session(cms_db, divisions=["event"]), await session(cms_db, "viewer")
     from models.content import Event
