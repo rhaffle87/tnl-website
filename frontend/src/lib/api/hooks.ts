@@ -115,10 +115,11 @@ export function usePost(slug: string | undefined): UseQueryResult<Post> {
   });
 }
 
-export function useEvents(type?: string): UseQueryResult<LabEvent[]> {
+export function useEvents(type?: string, options: { enabled?: boolean } = {}): UseQueryResult<LabEvent[]> {
   return useQuery({
     queryKey: ["public", "events", type ?? "all"],
     queryFn: () => apiGet<LabEvent[]>(`/public/events${type ? `?type=${type}` : ""}`),
+    enabled: options.enabled ?? true,
     retry: false,
     staleTime: STALE,
     placeholderData: (previousData) => previousData,
@@ -135,20 +136,22 @@ export function useEvent(slug: string | undefined): UseQueryResult<LabEvent> {
   });
 }
 
-export function useActivities(category?: string): UseQueryResult<Activity[]> {
+export function useActivities(category?: string, options: { enabled?: boolean } = {}): UseQueryResult<Activity[]> {
   return useQuery({
     queryKey: ["public", "activities", category ?? "all"],
     queryFn: () => apiGet<Activity[]>(`/public/activities${category ? `?category=${category}` : ""}`),
+    enabled: options.enabled ?? true,
     retry: false,
     staleTime: STALE,
     placeholderData: (previousData) => previousData,
   });
 }
 
-export function useProjects(kind?: string): UseQueryResult<Project[]> {
+export function useProjects(kind?: string, options: { enabled?: boolean } = {}): UseQueryResult<Project[]> {
   return useQuery({
     queryKey: ["public", "projects", kind ?? "all"],
     queryFn: () => apiGet<Project[]>(`/public/projects${kind ? `?kind=${kind}` : ""}`),
+    enabled: options.enabled ?? true,
     retry: false,
     staleTime: STALE,
   });
@@ -193,16 +196,17 @@ export function usePartners(): UseQueryResult<Partner[]> {
   });
 }
 
-export function usePracticum(): UseQueryResult<PracticumModule[]> {
+export function usePracticum(options: { enabled?: boolean } = {}): UseQueryResult<PracticumModule[]> {
   return useQuery({
     queryKey: ["public", "practicum"],
     queryFn: () => apiGet<Practicum[]>("/public/practicum"),
+    enabled: options.enabled ?? true,
     retry: false,
     staleTime: STALE,
   });
 }
 
-export function useEquipment(params?: { category?: string; status?: string }): UseQueryResult<Equipment[]> {
+export function useEquipment(params?: { category?: string; status?: string }, options: { enabled?: boolean } = {}): UseQueryResult<Equipment[]> {
   const query = new URLSearchParams();
   if (params?.category) query.set("category", params.category);
   if (params?.status) query.set("status", params.status);
@@ -210,6 +214,7 @@ export function useEquipment(params?: { category?: string; status?: string }): U
   return useQuery({
     queryKey: ["public", "equipment", params?.category ?? "", params?.status ?? ""],
     queryFn: () => apiGet<Equipment[]>(`/public/equipment${qs ? `?${qs}` : ""}`),
+    enabled: options.enabled ?? true,
     retry: false,
     staleTime: STALE,
   });

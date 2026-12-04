@@ -31,7 +31,6 @@ import { pick, useLocale } from "@/lib/i18n/i18n";
 import { BlockRenderer } from "@/components/site/Blocks";
 import { EmptyState, SectionHeading, Spinner, formatDate } from "@/components/site/Primitives";
 import { PublicRequestError } from "@/components/site/PublicRequestError";
-import { RegistrationDialog } from "@/components/site/RegistrationDialog";
 import { getRegistrationCopy, getRegistrationState } from "@/components/site/RegistrationForm";
 import { FadeCarousel, ImageLightboxModal, type CarouselImage } from "@/components/site/MediaCarousel";
 import type { Activity, Equipment, LabEvent, PracticumModule, Project } from "@/lib/types/types";
@@ -62,7 +61,6 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
     const sectionId = useId();
     const { locale, t } = useLocale();
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-    const [registerOpen, setRegisterOpen] = useState(false);
     const status = event.event_status ?? event.reg_status ?? "closed";
     const registration = getRegistrationState(event);
     const isClosed = registration.closed;
@@ -197,25 +195,15 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
                                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
                             </Link>
                         ) : null}
-                        {detail && canRegister ? (
-                            <a href="#form-section" className="tnl-btn tnl-btn-primary w-full sm:w-auto" data-testid={`event-register-button-${eventKey}`}>
+                        {detail ? canRegister ? (
+                            <a href="#form-section" className="tnl-btn tnl-btn-primary" data-testid={`event-register-button-${eventKey}`}>
                                 {registerBtnLabel}
                             </a>
-                        ) : (
-                            <button
-                                type="button"
-                                onClick={() => setRegisterOpen(true)}
-                                disabled={!canRegister}
-                                className="tnl-btn tnl-btn-primary w-full sm:w-auto disabled:opacity-60 disabled:cursor-not-allowed"
-                                data-testid={`event-register-button-${eventKey}`}
-                            >
-                                {registerBtnLabel}
-                            </button>
-                        )}
+                        ) : <button type="button" disabled className="tnl-btn tnl-btn-primary" data-testid={`event-register-button-${eventKey}`}>{registerBtnLabel}</button> : null}
                         {note && !canRegister ? <p className="event-registration-note" data-testid={`event-reg-note-${eventKey}`}>{note}</p> : null}
                     </div>
 
-                    {event.modules?.length ? (
+                    {detail && event.modules?.length ? (
                         <section className="event-program" aria-labelledby={`${sectionId}-program`}>
                             <Subheading id={`${sectionId}-program`} className="event-section-title">
                                 {t("modules")}
@@ -245,7 +233,7 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
                         </section>
                     ) : null}
 
-                    {event.contacts?.length ? (
+                    {detail && event.contacts?.length ? (
                         <div className="event-contacts">
                             {event.contacts.map((c, i) =>
                                 c.phone ? (
@@ -279,7 +267,7 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
                 </div>
             </div>
 
-            {event.documentation?.length ? (
+            {detail && event.documentation?.length ? (
                 <section className="event-documentation" aria-labelledby={`${sectionId}-documentation`}>
                     <Subheading id={`${sectionId}-documentation`} className="event-section-title">
                         {t("documentation")}
@@ -299,7 +287,6 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
                 </section>
             ) : null}
 
-            {registerOpen ? <RegistrationDialog event={event} onClose={() => setRegisterOpen(false)} /> : null}
         </article>
     );
 }
@@ -750,11 +737,11 @@ export default function ActivityPage() {
     const { data: page } = pageQuery;
     const pageBlocks = page?.blocks ?? [];
 
-    const projectsQuery = useProjects();
-    const practicumQuery = usePracticum();
-    const equipmentQuery = useEquipment();
-    const eventsQuery = useEvents();
-    const activitiesQuery = useActivities();
+    const projectsQuery = useProjects(undefined, { enabled: tab === "rd" });
+    const practicumQuery = usePracticum({ enabled: tab === "practicum" });
+    const equipmentQuery = useEquipment(undefined, { enabled: tab === "rd" });
+    const eventsQuery = useEvents(undefined, { enabled: tab === "events" });
+    const activitiesQuery = useActivities(undefined, { enabled: tab === "assistant" });
     const { data: projects, isLoading: projectsLoading, isError: projectsError, isFetching: projectsFetching, refetch: retryProjects } = projectsQuery;
     const { data: practicum, isLoading: practicumLoading, isError: practicumError, isFetching: practicumFetching, refetch: retryPracticum } = practicumQuery;
     const { data: equipment, isLoading: equipLoading, isError: equipError, isFetching: equipFetching, refetch: retryEquipment } = equipmentQuery;

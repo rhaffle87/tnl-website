@@ -31,8 +31,8 @@ describe("Editorial Open House", () => {
     renderWithProviders(<OpenHousePage />, { route: "/open-house" });
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Hari Riset Terbuka");
     expect(screen.getByText("Temui tim laboratorium.")).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Formulir Pendaftaran Peserta" })).toHaveAttribute("id", "form-section");
-    expect(screen.getByRole("link", { name: /Isi Formulir/ })).toHaveAttribute("href", "#form-section");
+    expect(screen.getByRole("heading", { name: "Formulir Pendaftaran" })).toHaveAttribute("id", "form-section");
+    expect(screen.getByRole("link", { name: /Daftar sekarang/ })).toHaveAttribute("href", "#form-section");
     expect(screen.getByRole("heading", { level: 1 }).closest(".utility-editorial")).not.toBeNull();
     expect(document.querySelector('img[src="/cms-lab.jpg"]')).not.toBeNull();
   });
@@ -65,7 +65,7 @@ describe("Editorial public utilities", () => {
   });
 
   it("presents an invalid deep link as an announced result and resets to the lookup desk", async () => {
-    vi.spyOn(api, "apiGet").mockRejectedValue(new Error("missing"));
+    vi.spyOn(api, "apiGet").mockRejectedValue(new ApiError(404, {}));
     renderWithProviders(<Routes><Route path="/verify/:code?" element={<VerifyPage />} /></Routes>, { route: "/verify/MISSING" });
     expect(await screen.findByTestId("verify-invalid")).toHaveAttribute("role", "status");
     fireEvent.click(screen.getByRole("button", { name: "Coba Kode Lain" }));
@@ -146,10 +146,10 @@ describe("Preserved public data flows", () => {
     expect(uploadedFile.name).toBe(file.name);
     expect(uploadedFile.type).toBe(file.type);
     expect(uploadedFile.size).toBe(file.size);
-    expect(screen.getByTestId("open-house-wa-group-join-button")).toHaveAttribute("href", "https://chat.whatsapp.com/test");
+    expect(screen.getByTestId("registration-wa-group-join-button")).toHaveAttribute("href", "https://chat.whatsapp.com/test");
     fireEvent.click(screen.getByRole("button", { name: "Daftar Lagi untuk Rekan" }));
     expect(screen.getByLabelText(/Nama Lengkap/)).toHaveValue("");
     expect(screen.getByLabelText(/Mengapa kamu/)).toHaveValue("");
-    expect(screen.queryByTestId("open-house-wa-group-card")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("registration-wa-group-card")).not.toBeInTheDocument();
   });
 });

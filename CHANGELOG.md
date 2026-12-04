@@ -8,6 +8,22 @@ commit, not a later documentation or infrastructure-only change.
 
 ## Unreleased
 
+### Public pages and search metadata
+
+- Reuse the shared event portal for event detail pages and the Open House alias.
+- Show catalogue excerpts on the homepage, load activity collections on demand,
+  and replace automatic gallery rotation with visitor-controlled navigation.
+- Keep contact form feedback accessible, prevent repeated submissions, and retain
+  readable contact/footer layouts on narrow screens and at enlarged text sizes.
+- Use native scrolling with immediate route restoration and deferred CMS anchors;
+  show reading progress only on news articles.
+- Deduplicate and escape server/client search metadata, preserve published
+  canonical slugs, and localize initial HTML using the configured site language.
+- Return noindex HTML shells with 404 for missing public content and 503 for
+  temporary lookup failures; keep previews and private certificate pages noindex.
+- Preserve escaped paths and preview queries through the SEO proxy, and keep
+  static administration pages out of search indexes with a private robots header.
+
 ### Responsive footer and CMS
 
 - Reserve the mobile registration bar's measured height so footer links and the

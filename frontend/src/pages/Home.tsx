@@ -8,6 +8,16 @@ import { useLocale } from "@/lib/i18n/i18n";
 import { BlockRenderer } from "@/components/site/Blocks";
 import { EmptyState, Spinner } from "@/components/site/Primitives";
 import { PublicRequestError } from "@/components/site/PublicRequestError";
+import { HomeEvidence } from "@/components/site/HomeEvidence";
+import type { Block } from "@/lib/types/types";
+
+function HomeContent({ blocks }: { blocks: Block[] }) {
+    // Keep every authored block in order; insert public catalogue excerpts before
+    // the closing affiliation/contact region, without editing the CMS document.
+    const closing = blocks.findIndex(block => !block.hidden && ["partners", "cta_band"].includes(block.type));
+    const split = closing < 0 ? blocks.length : closing;
+    return <><BlockRenderer blocks={blocks.slice(0, split)} /><HomeEvidence /><BlockRenderer blocks={blocks.slice(split)} /></>;
+}
 
 export function CmsPage({ slug, testId, missing = "coming-soon" }: {
     slug: string;
@@ -94,7 +104,7 @@ export function CmsPage({ slug, testId, missing = "coming-soon" }: {
                     <PublicRequestError onRetry={() => void refetch()} retrying={isFetching} locale={locale} testId={`${testId}-request-error`} stale />
                 </div>
             ) : null}
-            <BlockRenderer blocks={page.blocks ?? []} />
+            {slug === "home" ? <HomeContent blocks={page.blocks ?? []} /> : <BlockRenderer blocks={page.blocks ?? []} />}
         </div>
     );
 }

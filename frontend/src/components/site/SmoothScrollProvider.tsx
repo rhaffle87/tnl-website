@@ -1,6 +1,5 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
-import Lenis from "lenis";
 
 interface ScrollToOptions {
     offset?: number;
@@ -8,131 +7,42 @@ interface ScrollToOptions {
     duration?: number;
     easing?: (t: number) => number;
 }
-
 interface SmoothScrollContextValue {
-    lenis: Lenis | null;
     scrollTo: (target: string | number | HTMLElement, options?: ScrollToOptions) => void;
 }
+const SmoothScrollContext = createContext<SmoothScrollContextValue>({ scrollTo: () => {} });
+export function useSmoothScroll() { return useContext(SmoothScrollContext); }
 
-const SmoothScrollContext = createContext<SmoothScrollContextValue>({
-    lenis: null,
-    scrollTo: () => {},
-});
-
-export function useSmoothScroll() {
-    return useContext(SmoothScrollContext);
-}
-
+/** Keep wheel, touch, keyboard and browser Find under browser control. */
 export function SmoothScrollProvider({ children }: { children: ReactNode }) {
     const location = useLocation();
-    const lenisRef = useRef<Lenis | null>(null);
-    const [lenisState, setLenisState] = useState<Lenis | null>(null);
-
-    const isAdmin = location.pathname.startsWith("/admin");
-
+    const scrollTo = useCallback((target: string | number | HTMLElement, options?: ScrollToOptions) => {
+        const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+        const behavior: ScrollBehavior = options?.immediate || reduced ? "instant" : "smooth";
+        const element = typeof target === "string" ? document.getElementById(target.replace(/^#/, "")) : target;
+        if (typeof element === "number") window.scrollTo({ top: element, behavior });
+        else if (element instanceof HTMLElement) {
+            window.scrollTo({ top: element.getBoundingClientRect().top + window.scrollY + (options?.offset ?? -96), behavior });
+        }
+    }, []);
     useEffect(() => {
-        if (typeof window === "undefined") return;
-
-        // Guard: disable in admin routes, reduced-motion, and coarse pointer (touch / mobile)
-        const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-        const isTouchDevice = window.matchMedia?.("(pointer: coarse)").matches ?? false;
-
-        if (isAdmin || prefersReducedMotion || isTouchDevice) {
-            if (lenisRef.current) {
-                lenisRef.current.destroy();
-                lenisRef.current = null;
-                setLenisState(null);
-            }
-            return;
-        }
-
-        const lenis = new Lenis({
-            duration: 0.95,
-            easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-            smoothWheel: true,
-            wheelMultiplier: 0.95,
-            touchMultiplier: 1,
-            autoRaf: false,
-        });
-
-        lenisRef.current = lenis;
-        setLenisState(lenis);
-
-        let rafId: number;
-        function raf(time: number) {
-            lenis.raf(time);
-            rafId = requestAnimationFrame(raf);
-        }
-        rafId = requestAnimationFrame(raf);
-
-        // Body overflow observer: automatically pause Lenis when a modal / lightbox opens
-        const bodyObserver = new MutationObserver(() => {
-            const isLocked =
-                document.body.classList.contains("overflow-hidden") ||
-                document.body.style.overflow === "hidden" ||
-                document.documentElement.classList.contains("overflow-hidden");
-
-            if (isLocked) {
-                lenis.stop();
-            } else {
-                lenis.start();
-            }
-        });
-
-        bodyObserver.observe(document.body, { attributes: true, attributeFilter: ["class", "style"] });
-
-        return () => {
-            cancelAnimationFrame(rafId);
-            bodyObserver.disconnect();
-            lenis.destroy();
-            lenisRef.current = null;
-            setLenisState(null);
+        if (location.pathname.startsWith("/admin")) return;
+        if (!location.hash) { scrollTo(0, { immediate: true }); return; }
+        let id = location.hash.slice(1);
+        try { id = decodeURIComponent(id); } catch { /* Treat malformed escapes as a literal ID. */ }
+        const reveal = () => {
+            const target = document.getElementById(id);
+            if (!target) return false;
+            scrollTo(target, { immediate: true });
+            return true;
         };
-    }, [isAdmin]);
-
-    // Route change handling: reset to top if no hash, or smoothly scroll to anchor if hash present
-    useEffect(() => {
-        const lenis = lenisRef.current;
-        if (!lenis) return;
-
-        if (location.hash) {
-            const targetEl = document.querySelector(location.hash) as HTMLElement | null;
-            if (targetEl) {
-                lenis.scrollTo(targetEl, { offset: -96, duration: 0.8 });
-                return;
-            }
-        }
-
-        lenis.scrollTo(0, { immediate: true });
-    }, [location.pathname, location.hash]);
-
-    const scrollTo = (target: string | number | HTMLElement, options?: ScrollToOptions) => {
-        if (lenisRef.current) {
-            lenisRef.current.scrollTo(target, { offset: -96, ...options });
-        } else if (typeof window !== "undefined") {
-            // The fallback path serves reduced-motion / touch users: never animate.
-            const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-            const behavior: ScrollBehavior = options?.immediate || reduceMotion ? "auto" : "smooth";
-            if (typeof target === "number") {
-                window.scrollTo({ top: target, behavior });
-            } else if (typeof target === "string") {
-                const el = document.querySelector(target);
-                if (el) {
-                    const top = el.getBoundingClientRect().top + window.scrollY + (options?.offset ?? -96);
-                    window.scrollTo({ top, behavior });
-                }
-            } else if (target instanceof HTMLElement) {
-                const top = target.getBoundingClientRect().top + window.scrollY + (options?.offset ?? -96);
-                window.scrollTo({ top, behavior });
-            }
-        }
-    };
-
-    return (
-        <SmoothScrollContext.Provider value={{ lenis: lenisState, scrollTo }}>
-            {children}
-        </SmoothScrollContext.Provider>
-    );
+        if (reveal()) return;
+        // A CMS target can arrive after its route while its public query loads.
+        const observer = new MutationObserver(() => { if (reveal()) observer.disconnect(); });
+        observer.observe(document.body, { childList: true, subtree: true });
+        return () => observer.disconnect();
+    }, [location.pathname, location.hash, scrollTo]);
+    const value = useMemo(() => ({ scrollTo }), [scrollTo]);
+    return <SmoothScrollContext.Provider value={value}>{children}</SmoothScrollContext.Provider>;
 }
-
 export default SmoothScrollProvider;

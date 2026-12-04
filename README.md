@@ -22,9 +22,9 @@ runtime-only changes are recorded separately.
 ## Quick start (clean clone)
 
 ```bash
-cp backend/.env.example backend/.env     # then fill SEED_ADMIN_* and GOOGLE_ALLOWED_EMAILS
+cp backend/.env.example backend/.env     # then set local secrets and SEED_ADMIN_*
 docker compose up --build                # mongodb + backend + frontend
-docker compose exec backend python seed.py --reset
+docker compose exec backend python seed.py
 ```
 
 Open <http://localhost:3000> for the site, <http://localhost:3000/admin/login> for the CMS.
@@ -32,16 +32,20 @@ Open <http://localhost:3000> for the site, <http://localhost:3000/admin/login> f
 `backend/.env` is the **single source of truth** for backend settings: `docker-compose.yml`
 loads it with `env_file`. Do not re-declare those keys in the compose `environment:` block
 (variables already in the environment win over the file and would silently shadow it).
-Every secret in the example files is an **empty placeholder**: fill `SESSION_SECRET` and
-`UPLOAD_SIGNING_SECRET` locally before enabling uploads or deploying. Vite feature flags
+Configure the required backend secrets locally before enabling protected features or
+deploying. `UPLOAD_SIGNING_SECRET` may fall back to `SESSION_SECRET` and then `JWT_SECRET`
+as documented below. Vite feature flags
 (`VITE_FEATURE_*`) are read at **build time**, not runtime.
 Change `SEED_ADMIN_PASSWORD` from its empty placeholder before the first seed on any server
 reachable from outside your machine.
 
-> **`seed.py --reset` drops pages, news, members, events, registrations (personal data),
-> messages, media records, the audit log and API keys** (users and settings are kept). It now
-> refuses to run when `PUBLIC_SITE_URL` is not local unless you add `--force`. Never use it on a
-> live database.
+> **Seed safety:** even without `--reset`, `seed.py` replaces seeded CMS content and
+> refreshes the configured Super Admin password. `--reset` additionally drops application
+> collections, including registrations (personal data), messages, media, audit records and
+> API keys; users and settings are preserved. A non-local `PUBLIC_SITE_URL` requires
+> `--force` and `SEED_ADMIN_PASSWORD`. The local-site check is a URL-string guard, not
+> verification that `MONGO_URL` points to a disposable database. Use a dedicated local
+> database and never run either mode as routine production setup.
 
 ### Creating the first admin account
 
@@ -66,7 +70,7 @@ lock the laboratory out of its own site.
 ```bash
 cd backend  && uvicorn server:app --host 0.0.0.0 --port 8001 --reload
 cd frontend && npm install && npm run dev          # http://localhost:3000
-cd backend  && python seed.py --reset
+cd backend  && python seed.py                  # disposable local database only
 ```
 
 MongoDB must be reachable at `MONGO_URL`. The frontend dev server proxies `/api/*` to
@@ -166,13 +170,14 @@ division with colour-coded role chips and a detail modal, alumni filter), Activi
 (R&D projects, Practicum, Training/Events, Assistant Activity), News with article pages,
 Publications, Contact, Terms, Privacy — plus any page an admin creates.
 
-EN/ID toggle throughout. Sticky white header, black four-column footer. Every contact
-detail comes from **one** Settings record, so the footer and the contact page can never
-disagree. Every list has a designed "Coming soon" empty state.
+EN/ID toggle throughout, with responsive shared navigation and footer. The footer and
+Contact page read shared Settings, but use different field precedence and fallback values
+for some contact details. Verify the published contact information in both views after
+changing it. Content lists provide tailored empty states where implemented.
 
 ### TNL Studio (`/admin`)
 
-Block-based page builder (23 widget types) with reorder, duplicate, hide, draft vs
+Block-based page builder with reorder, duplicate, hide, draft vs
 published, preview links and one-click revision restore. Content types with search,
 filters and bulk actions. Media library with WebP derivatives, mandatory alt text,
 "used in N places" and delete protection. Theme editor with draft/published tokens and a
@@ -193,8 +198,9 @@ not marked verified. Plus an EN/ID typo hint.
 Two deterministic, offline decisions — no credentials, no network, no third-party SDK:
 draft substance/placeholder/claim review (`lib/advisor.py: review_draft`) merged into the
 publish issue list, and contact-inbox category + urgency + spam scoring (`triage_message`).
-Both keep the `ai_ok` contract and fail soft (empty input → `ai_ok: false`) so a save or
-a signup never blocks on an external service. The rulebook constants live in `lib/advisor.py`.
+Both keep the `ai_ok` contract and fail soft (empty input → `ai_ok: false`); these decisions
+run locally without an external service. The rulebook constants live in
+`backend/lib/advisor.py`.
 
 ### Temporarily hidden desks
 
@@ -206,9 +212,9 @@ certificate data is lost while the desks are hidden.
 
 #### Sunset note
 
-The temporary desks are removed on 2026-12-31 unless re-enabled earlier by setting
-the VITE_* flags in the frontend build environment. VITE_* values are build-time
-only: they are read when the bundle is created and cannot be changed at runtime.
+The original temporary-desk plan named 2026-12-31 as a sunset date. The current flags do
+not implement automatic removal on that date. VITE_* values are build-time only: they
+are read when the bundle is created and cannot be changed at runtime.
 
 ### Admin list hygiene
 
@@ -232,11 +238,14 @@ a public `/verify/{code}` page.
 
 bcrypt passwords, httpOnly cookie sessions, login rate limiting, optional TOTP for Super
 Admin, HTML sanitisation on every stored rich-text/custom-HTML block, security headers,
-and role + division authorization enforced server-side on every route.
+and role + division authorization enforced server-side on protected CMS routes.
 
-Registrant data follows Indonesia's **UU PDP**: explicit consent with a stated purpose,
-a configurable retention window, per-registrant delete *or* anonymise, a retention sweep,
-no personal data written to the audit log, and no public participant lists.
+Registration code records consent against an archived policy revision, supports
+configurable retention and per-registrant deletion/anonymisation, and provides a retention
+sweep. Public APIs do not expose participant lists. Audit entries include the acting staff
+account's email, so the audit log also contains personal data. These technical controls do
+not establish compliance with Indonesia's UU PDP; policy approval, actual operating
+practice and legal review remain separate.
 
 ---
 
@@ -340,7 +349,7 @@ cd frontend && npm run typecheck && npm run lint && npm test
 In production at `https://labtnl.site`, the application runs across an isolated Proxmox LXC cluster networked over Tailscale:
 - **CT 102 (`labtnl-web` / `100.102.105.77`)**: Public entry via Cloudflare Tunnel (`cloudflared`). Cloudflare terminates public HTTPS; the tunnel forwards origin HTTP to Nginx on CT 102. Nginx applies security headers, restores the client IP from `CF-Connecting-IP`, and reverse proxies to CT 103.
 - **CT 103 (`labtnl-app` / `100.65.129.8`)**: FastAPI backend uvicorn on port 8001 (configured with `--proxy-headers --forwarded-allow-ips "100.102.105.77,127.0.0.1"`), Nginx serving frontend dist on port 3000 with `@seo_shell` server-rendering, and loopback-only Redis for shared rate limits. Redis uses AOF with `appendfsync everysec`.
-- **CT 116 (`labtnl-db` / `100.111.32.102`)**: MongoDB database service. The read-only health check at 15:08 WIB on 2 December 2026 found MongoDB reachable but the latest database archive 99.4 hours old, beyond the 28-hour freshness limit. See the [backup runbook](docs/ops/BACKUP-AND-CI-RUNBOOK.md); do not treat the database backup as current until a fresh archive and restore verification are recorded.
+- **CT 116 (`labtnl-db` / `100.111.32.102`)**: MongoDB database service. The [3 December operational closeout](docs/ops/OPERATIONAL-CLOSEOUT-2026-12-03.md) records a successful scheduled dump using a dedicated read-only account, checksum-verified transfer and an isolated restore of 25 collections / 1,190 documents. Those results apply to that archive and validation run, not present backup freshness, point-in-time recovery or a full disaster-recovery rehearsal. Recheck the [backup runbook](docs/ops/BACKUP-AND-CI-RUNBOOK.md) and the relevant dated release report for later evidence.
 - **CT 117 (`labtnl-monitor` / `100.114.215.48`)**: Prometheus & Grafana (Grafana API on port 3000), with Alertmanager, blackbox exporter, and Redis-aware backend health probes. The ops runbook records the monitoring stack active and 12/12 targets healthy at the 28 November 2026 verification; recheck the live targets before relying on them.
 
 ### Registration file uploads
@@ -393,34 +402,35 @@ Submissions are never queued or replayed, and worker updates wait for old tabs t
 
 ## Seed content
 
-Real content from the current site: the lab name and B-301, the About text, Head of
-Laboratory **Dr. Ir. Achmad Affandi, DEA.** with his quote, the lecturers and researchers,
-the hero highlight tiles, the five focus areas, the eight assistant activities, the **real
-2025/2026 assistant roster** (24 people with their published portraits), partners (ZTE,
-Huawei, ITS), the contact record, and the **Cisco Packet Tracer training** as a sample open
-registration.
+Seed records are repository fixtures and may differ from live CMS content. They include
+the lab name and B-301, the About text, Head of Laboratory **Dr. Ir. Achmad Affandi, DEA.**
+with his quote, lecturers/researchers and assistant portrait fixtures, hero highlights,
+focus areas, assistant activities, partners (ZTE, Huawei, ITS), contact information, and
+**Cisco Packet Tracer training** as a sample registration event. Confirm current names,
+dates, capacity and registration state in the CMS/API before presenting them as live facts.
 
-R&D clusters, testbeds, hero statistics and any funder claim are seeded as **drafts
-flagged `TODO: verify`** — they are unverified and never published. Fake phone numbers,
-invented social links and placeholder articles are never seeded.
+Despite its opening comment and the function name `seed_unverified_drafts()`, the current
+`backend/seed.py` inserts several R&D cluster, testbed and community project fixtures with
+`status="published"` and `verified=True`. Those flags do not independently establish that
+the laboratory verified the claims. Review the fixtures before running the seed against
+any shared database. This documentation clarification does not change the seed behavior.
 
-Where the real content comes from:
+Recorded fixture provenance (not a fresh verification of each external source):
 
 | Content | Source |
 | --- | --- |
 | Lab description, Head's quote, hero tiles, partners | official page `riset.its.ac.id/lab-tnl` |
-| Head, lecturers/researchers, 24 assistants + portraits | lab member page `riset.its.ac.id/lab-tnl/member` |
+| Head, lecturers/researchers, assistants + portraits | lab member page `riset.its.ac.id/lab-tnl/member` |
 | Institutional e-mail addresses | department directory `its.ac.id/telektro` |
-| 9 publications (ISITIA, Sewagati, RESTI, IEEE ICCE, Zenodo) | citable published records |
+| Publication fixtures (ISITIA, Sewagati, RESTI, IEEE ICCE, Zenodo) | Current fixture metadata is in `backend/seed.py`; review evidence is recorded in [the operational safeguards release](docs/ops/OPERATIONAL-RELEASE-2026-12-03.md) |
 
-Member portraits are **downloaded into the local media library** at seed time (never
-hot-linked), so the site keeps working if the source page changes. Social fields stay empty
-because the lab publishes none. A publication shows a link **only when its DOI is
-confirmed** (2 of 9 today: Sewagati `10.12962/j26139960.v9i2.2416`, Jurnal RESTI
-`10.29207/resti.v8i5.5928`); the rest deliberately render no link rather than a guess.
+Member portrait fixtures are downloaded into the local media library at seed time, with
+a placeholder fallback if retrieval fails. Seeded social and publication fields are
+fixtures; confirm their current official status before publishing them. Publication links
+use each record's DOI/URL fields rather than a fixed count of confirmed links.
 
 Pages with no photograph of B-301 yet use **illustrative networking photography**, captioned
 in both languages as *"not a photo of Room B-301"* so no visitor mistakes it for the real
 room. Replace it from **Media** in the CMS once the lab supplies its own photos. The
-reference site's own lorem-ipsum news posts were deliberately **not** copied — the 3 seeded
-news posts each summarise an activity with a public record behind it.
+seeded news articles are fixtures too; consult `seed_posts()` and the relevant sources
+before using their names, dates or claims as current public content.

@@ -32,7 +32,7 @@
 }
 .event-portal .portal-masthead::before { content: none; }
 .event-portal .portal-masthead :is(p,.utility-title) { animation: none; }
-.event-portal .portal-topline { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding-block-end: 1.5rem; border-bottom: 1px solid var(--tnl-border); }
+.event-portal .portal-topline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem; padding-block-end: 1.5rem; border-bottom: 1px solid var(--tnl-border); }
 .event-portal .portal-back { display: inline-flex; align-items: center; gap: .75rem; min-block-size: 44px; font-size: .875rem; color: var(--tnl-inverse-foreground); }
 .event-portal .portal-back:hover { text-decoration: underline; text-underline-offset: .25em; }
 .event-portal :is(.portal-imprint,.portal-label,.portal-eyebrow,.portal-poster figcaption) { font: .75rem/1.6 var(--font-mono,monospace); color: var(--tnl-tan-text); }

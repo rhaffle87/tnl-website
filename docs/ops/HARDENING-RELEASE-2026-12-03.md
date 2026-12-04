@@ -2,10 +2,14 @@
 
 > Follow-up, 3 December 2026: CDN purge is complete and backup now uses a dedicated read-only account. See the [operational closeout](OPERATIONAL-CLOSEOUT-2026-12-03.md). Historical measurements below are preserved.
 
+> Historical release: this report does not identify the current installed application. The later [protected-main release](MAIN-RELEASE-2026-12-03.md) and [operational safeguards release](OPERATIONAL-RELEASE-2026-12-03.md) record subsequent deployments. See the [changelog](../../CHANGELOG.md) and the applicable dated deployment report for later releases.
+
 Subsequent frontend-only update: [event portal hero release](EVENT-PORTAL-RELEASE-2026-12-03.md).
 This report retains the original hardening application SHA and evidence.
 
-Application and operational changes are installed and verified. Legacy CDN purge remains blocked by token permission, including through the re-enabled MCP.
+The application and operational changes below were installed and verified at the time of
+this release. The CDN permission failure described below is historical; the later
+operational closeout records the successful purge and dedicated backup-account setup.
 
 ## Scope
 

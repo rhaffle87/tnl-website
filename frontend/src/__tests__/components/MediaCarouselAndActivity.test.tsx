@@ -37,35 +37,14 @@ describe("MediaCarousel & Activity Components", () => {
     vi.useRealTimers();
   });
 
-  it("FadeCarousel auto-advances every 3 seconds and pauses on hover", () => {
-    const images = [
-      { url: "/img1.jpg", caption: "Slide 1" },
-      { url: "/img2.jpg", caption: "Slide 2" },
-      { url: "/img3.jpg", caption: "Slide 3" },
-    ];
-
-    const { container } = render(<FadeCarousel images={images} intervalMs={3000} />);
-    expect(screen.getByText("Slide 1")).toBeInTheDocument();
-
-    // Advance timers by 3000ms
-    act(() => {
-      vi.advanceTimersByTime(3000);
-    });
-
-    // Hover over carousel container to pause
-    const carouselWrapper = container.firstChild as HTMLElement;
-    fireEvent.mouseEnter(carouselWrapper);
-
-    // Advance timers while paused; slide should NOT advance
-    act(() => {
-      vi.advanceTimersByTime(6000);
-    });
-
-    // Leave hover; timer resumes
-    fireEvent.mouseLeave(carouselWrapper);
-    act(() => {
-      vi.advanceTimersByTime(3000);
-    });
+  it("keeps the selected image still until the visitor advances it", () => {
+    render(<FadeCarousel images={[{ url: "/a.jpg", alt: "First" }, { url: "/b.jpg", alt: "Second" }]} />);
+    act(() => { vi.advanceTimersByTime(12000); });
+    expect(screen.getByAltText("First").closest("[hidden]")).toBeNull();
+    expect(screen.getByAltText("Second").closest("[hidden]")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /next|berikutnya/i }));
+    expect(screen.getByAltText("Second").closest("[hidden]")).toBeNull();
+    expect(screen.getByTestId("carousel-counter")).toHaveTextContent("02 / 02");
   });
 
   it("ImageLightboxModal supports Escape key to close", () => {

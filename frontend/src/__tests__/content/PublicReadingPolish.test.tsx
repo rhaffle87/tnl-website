@@ -67,4 +67,30 @@ describe("public reading copy affordances", () => {
     expect(citation).toContain("2026");
     expect(citation).toContain("10.1000/test");
   });
+  it("distinguishes a failed catalogue request and lets the visitor retry", () => {
+    const retry = vi.fn();
+    vi.mocked(usePublications).mockReturnValue({ isError: true, isLoading: false, refetch: retry } as never);
+    renderWithProviders(<PublicationsPage />);
+    expect(screen.getByTestId("publications-request-error")).toBeInTheDocument();
+    expect(screen.queryByTestId("publications-empty-state")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(retry).toHaveBeenCalledOnce();
+  });
+  it("explains empty search results and clears filters without discarding the catalogue", () => {
+    renderWithProviders(<PublicationsPage />);
+    fireEvent.change(screen.getByTestId("publications-search-input"), { target: { value: "No match" } });
+    expect(screen.getByTestId("publications-no-results")).toBeInTheDocument();
+    expect(screen.queryByTestId("publications-empty-state")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(screen.getByTestId("publication-p1")).toHaveTextContent("Cloud testbed");
+  });
+  it("keeps a full abstract behind a native disclosure", () => {
+    vi.mocked(usePublications).mockReturnValue({ data: [{ id: "a", title: "Paper", abstract: "A complete abstract", ptype: "Journal" }] } as never);
+    const { container } = renderWithProviders(<PublicationsPage />);
+    const details = container.querySelector("details")!;
+    expect(details).not.toHaveAttribute("open");
+    expect(details.querySelector("summary")).toHaveTextContent("Abstract");
+    expect(details).toHaveTextContent("A complete abstract");
+  });
+
 });

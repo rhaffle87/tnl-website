@@ -405,7 +405,7 @@ export function RegistrationForm({
                         key={`${event.registration_policy?.revision ?? "legacy"}:${locale}`}
                         data-testid="registration-consent-checkbox"
                     />
-                    <span className="py-1">
+                    <span className="min-w-0 break-words py-1">
                         <span className="font-medium">{event.registration_policy?.notice[locale].label ?? t("consent_label")}</span>
                         <span className="mt-1 block text-xs" style={{ color: "var(--tnl-body)" }}>
                             {event.registration_policy?.notice[locale].detail ?? t("consent_detail")}
