@@ -375,7 +375,8 @@ in this repository. The operator selected [Telegram Channel alerting](docs/ops/T
 for the team on 4 December 2026; [HTTPS webhook](docs/ops/WEBHOOK-ALERTING.md) remains
 an alternative. CT 117 activated `operator_telegram` with `send_resolved: true`
 at 12:37 UTC on 4 December. Native validation, runtime checksums and service health
-passed; channel-side acknowledgement of both test messages remains pending.
+passed. The operator confirmed receipt of both FIRING and RESOLVED test messages
+in the intended channel; no synthetic alert remains active.
 See the [activation evidence](docs/ops/TELEGRAM-ALERTING-2026-12-04.md).
 
 To deploy updates from the project root (the script is a **dry run by default**; add

@@ -42,9 +42,11 @@ active synthetic alerts. This includes the configured five-minute interval for
 the resolved notification. All four monitoring services remained active, and
 Prometheus reported **12/12 active targets up**.
 
-**Channel-side acknowledgement of FIRING and RESOLVED remains pending.**
-Counters are supporting evidence; no successful end-to-end channel receipt is
-claimed until both messages are confirmed in the intended channel.
+**The operator explicitly confirmed both FIRING and RESOLVED messages in the
+intended channel.** The private smoke record was then marked
+`channel_delivery_confirmed`, after rechecking that no synthetic alert was active.
+This completes the end-to-end channel delivery test; counters remain supporting
+evidence rather than the basis for the receipt claim.
 Sanitized machine-readable checks are recorded in the
 [activation evidence](../audit/2026-12-04/telegram-channel-activation.json).
 

@@ -3,8 +3,9 @@
 Selected channel on **4 December 2026**: a Telegram Channel for the TNL team,
 replacing the same day's HTTPS webhook selection. CT 117 activated the verified
 channel destination at **12:37 UTC** with `send_resolved: true`; native validation,
-runtime checksums and service health passed. Channel-side acknowledgement of both
-test messages remains pending. See the [activation evidence](TELEGRAM-ALERTING-2026-12-04.md).
+runtime checksums and service health passed. The operator confirmed receipt of
+both FIRING and RESOLVED test messages in the intended channel, with no active
+synthetic alert remaining. See the [activation evidence](TELEGRAM-ALERTING-2026-12-04.md).
 [HTTPS webhook](WEBHOOK-ALERTING.md) remains an alternative.
 
 A pre-activation 4 December CT 117 inspection confirmed an active service with the
@@ -99,9 +100,10 @@ Alertmanager integration test. No synthetic alert should remain firing afterward
 ## Current boundary
 
 The bot token and numeric channel ID are privately configured, and the latest
-verified route is `operator_telegram`. Configuration activation is complete;
-**channel-side delivery acknowledgement remains pending**. Notification counters
-support the test record but do not establish receipt of both messages by the team.
+verified route is `operator_telegram`. Configuration activation and the delivery
+test are complete: **the operator confirmed both channel-side messages**. This
+confirms delivery to the channel; each team member controls their device's
+notification settings.
 
 The installed-version configuration reference is the upstream
 [Alertmanager v0.26 Telegram configuration](https://github.com/prometheus/alertmanager/blob/v0.26.0/config/notifiers.go).

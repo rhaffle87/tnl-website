@@ -4,7 +4,7 @@
   "application_deployed": false,
   "source_commit": "51343be430fbd3730509bfcd6277c796b9af92ab",
   "activated_at": "2026-12-04T12:37:18.834150+00:00",
-  "checked_at": "2026-12-04T12:46:41.562648+00:00",
+  "checked_at": "2026-12-04T12:49:28.753542+00:00",
   "renderer_sha256": "07c37ec3351479e19bdd79707d6f3c0a4994832667c27958874724c51b2f114f",
   "route": "operator_telegram",
   "send_resolved": true,
@@ -21,18 +21,19 @@
   "delivery_test": {
     "alertname": "TNLDeliverySmoke",
     "active_smoke_alerts": 0,
-    "channel_acknowledgement": "pending_operator_confirmation",
-    "checked_at": "2026-12-04T12:46:41.562648+00:00",
+    "channel_acknowledgement": "confirmed",
+    "checked_at": "2026-12-04T12:49:28.753542+00:00",
     "counters_are_supplementary_only": true,
     "firing_api_status": 200,
     "firing_submitted_at": "2026-12-04T12:37:29.158671+00:00",
     "ok": true,
-    "operation": "check",
+    "operation": "acknowledge",
     "resolved_api_status": 200,
     "resolved_submitted_at": "2026-12-04T12:39:27.435903+00:00",
-    "state": "resolved_submitted",
+    "state": "channel_delivery_confirmed",
     "telegram_failure_delta": 0,
-    "telegram_notification_delta": 2
+    "telegram_notification_delta": 2,
+    "receipt_evidence": "Operator explicitly confirmed both messages in the intended channel"
   },
   "monitoring_health": {
     "alert_count": 0,
