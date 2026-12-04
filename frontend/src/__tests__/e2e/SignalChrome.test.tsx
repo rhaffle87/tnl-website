@@ -164,6 +164,21 @@ describe("Signal Editorial chrome", () => {
     expect(screen.getByRole("link", { name: "Lab Equipment (B-301)" })).toHaveAttribute("href", "/activity?tab=rd#equipment");
   });
 
+  it("leads with a collaboration CTA that routes to contact", () => {
+    renderWithProviders(<SiteFooter />, { route: "/" });
+    expect(screen.getByRole("heading", { level: 2, name: /Interested in collaborating/i })).toBeInTheDocument();
+    expect(screen.getByTestId("footer-collab-cta-button")).toHaveAttribute("href", "/contact");
+  });
+
+  it("avoids repeating the collaboration CTA when the dedicated band is enabled", () => {
+    const { container } = renderWithProviders(<SiteFooter showCollaborationBand />, { route: "/" });
+    expect(screen.getByTestId("section-collaboration-cta")).toBeInTheDocument();
+    expect(container.querySelector("[data-testid='footer-collaboration']")).toBeNull();
+    const actions = screen.getAllByTestId("footer-collab-cta-button");
+    expect(actions).toHaveLength(1);
+    expect(actions[0].closest("[data-testid='site-footer']")).toBeNull();
+  });
+
   it("retains bilingual CMS identity and contact details in the footer", async () => {
     vi.mocked(useSettings).mockReturnValue({
       data: {
@@ -207,7 +222,7 @@ describe("Signal Editorial chrome", () => {
     expect(brand.querySelector(".signal-footer-name")?.textContent?.trim()).not.toBe("");
     expect(brand.querySelectorAll("p")).toHaveLength(1);
     expect(brand.querySelector("p")).toHaveClass("signal-footer-description");
-    expect(footer.querySelectorAll("h2")).toHaveLength(1);
+    expect(footer.querySelectorAll("h2")).toHaveLength(2);
   });
 
   it("gives every footer group the same label level and link hook", () => {
@@ -246,14 +261,14 @@ describe("Signal Editorial chrome", () => {
     const footer = screen.getByTestId("site-footer");
     const wordmark = footer.querySelector('[data-testid="footer-wordmark"]')!;
     expect(wordmark).toHaveAttribute("aria-hidden", "true");
-    expect(wordmark.querySelector(".signal-footer-wordmark-text")).toHaveTextContent("Signal Research Studio");
+    expect(wordmark.querySelector(".signal-footer-wordmark-text")).toHaveTextContent("TNL");
     expect(wordmark.querySelector(".signal-footer-wordmark-meta")).toHaveTextContent("Surabaya");
     expect(wordmark.querySelector(".signal-footer-status-dot")).not.toBeNull();
     expect(wordmark.querySelector(".signal-footer-wordmark-meta")).toHaveTextContent(/WIB|UTC\+7/);
     for (const icon of Array.from(footer.querySelectorAll("nav a svg"))) {
       expect(icon).toHaveAttribute("aria-hidden", "true");
     }
-    expect(footer.querySelectorAll("h2")).toHaveLength(1);
+    expect(footer.querySelectorAll("h2")).toHaveLength(2);
     expect(footer.querySelectorAll("h3")).toHaveLength(3);
   });
 

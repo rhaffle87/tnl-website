@@ -50,15 +50,15 @@ describe("Chrome and Layout Components", () => {
     expect(screen.getByText(/Tertarik berkolaborasi|Interested in collaborating/i)).toBeInTheDocument();
   });
 
-  it("SiteFooter makes the lab identity the only brand headline and keeps both nav groups", () => {
+  it("SiteFooter presents a collaboration headline and keeps both nav groups", () => {
     const { container } = renderWithProviders(<SiteFooter />, { route: "/" });
     const footer = screen.getByTestId("site-footer");
 
-    expect(screen.getByText(/Ruang B-301|Room B-301/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Ruang B-301|Room B-301/i)).toHaveLength(2);
     expect(screen.getAllByText(/Departemen Teknik Elektro|Department of Electrical/i).length).toBeGreaterThan(0);
-    expect(footer.querySelectorAll("h2")).toHaveLength(1);
-    // The closing wordmark is decorative only: it must stay aria-hidden so the
-    // linked h2 remains the lab identity's single accessible name.
+    expect(footer.querySelectorAll("h2")).toHaveLength(2);
+    // The closing signature is decorative; identity and collaboration text stay
+    // available in semantic headings and links.
     expect(container.querySelector(".signal-footer-wordmark")).toHaveAttribute("aria-hidden", "true");
     expect(footer.querySelectorAll("svg text")).toHaveLength(0);
     expect(footer.querySelectorAll("nav")).toHaveLength(2);
