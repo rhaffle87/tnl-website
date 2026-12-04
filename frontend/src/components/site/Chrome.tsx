@@ -868,26 +868,52 @@ export function MobileRegistrationBar({ announcementOpen = false }: { announceme
             return false;
         }
     });
-
-    if (
+    const barRef = useRef<HTMLElement>(null);
+    const suppressed =
         dismissed ||
         announcementOpen ||
         location.pathname === "/open-house" ||
         location.pathname.startsWith("/activity/events/") ||
-        location.pathname.startsWith("/admin")
-    ) {
-        return null;
-    }
-
+        location.pathname.startsWith("/admin");
     const list = events ?? [];
     const openHouse = list.find((e) => e.slug === "open-house-tnl" && e.status === "published");
     const activeEvent = openHouse || list.find((e) => e.status === "published");
+    const visible = !suppressed && !!activeEvent && !getRegistrationState(activeEvent).closed;
+    const eventTitle = activeEvent ? pick(locale, activeEvent.title, activeEvent.title_id) || "Open House TNL" : "";
 
-    if (!activeEvent || getRegistrationState(activeEvent).closed) {
+    useLayoutEffect(() => {
+        const bar = barRef.current;
+        if (!visible || !bar) return;
+        const root = document.documentElement;
+        const property = "--tnl-registration-bar-height";
+        const previous = root.style.getPropertyValue(property);
+        const priority = root.style.getPropertyPriority(property);
+        let disposed = false;
+        // Include the real safe-area padding and enlarged/localized text. Hidden
+        // desktop bars measure zero, so they never leave an empty mobile spacer.
+        const measure = () => {
+            if (!disposed) root.style.setProperty(property, `${Math.ceil(bar.getBoundingClientRect().height)}px`);
+        };
+        measure();
+        const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
+        observer?.observe(bar);
+        window.addEventListener("resize", measure);
+        document.fonts?.addEventListener("loadingdone", measure);
+        void document.fonts?.ready.then(measure);
+        return () => {
+            disposed = true;
+            observer?.disconnect();
+            window.removeEventListener("resize", measure);
+            document.fonts?.removeEventListener("loadingdone", measure);
+            if (previous) root.style.setProperty(property, previous, priority);
+            else root.style.removeProperty(property);
+        };
+    }, [visible, locale, eventTitle]);
+
+    if (!visible || !activeEvent) {
         return null;
     }
 
-    const eventTitle = pick(locale, activeEvent.title, activeEvent.title_id) || "Open House TNL";
     const targetUrl = activeEvent.slug === "open-house-tnl"
         ? "/open-house"
         : `/activity/events/${encodeURIComponent(activeEvent.slug || activeEvent.id)}`;
@@ -901,12 +927,13 @@ export function MobileRegistrationBar({ announcementOpen = false }: { announceme
 
     return (
         <aside
+            ref={barRef}
             aria-label={t("registration_bar_aria")}
             className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--tnl-inverse-border)] bg-[var(--gsm-obsidian)] backdrop-blur-md px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl md:hidden animate-fade-up"
             data-testid="mobile-registration-bar"
         >
-            <div className="flex items-center justify-between gap-3">
-                <div className="flex flex-col min-w-0 pr-1">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex min-w-0 flex-1 basis-24 flex-col pr-1">
                     <span className="tnl-eyebrow text-xs text-[var(--tnl-inverse-muted)] flex items-center gap-1.5 font-bold">
                         <span className="h-2 w-2 rounded-full bg-[var(--gsm-emerald)] animate-pulse" aria-hidden="true" />
                         {getRegistrationState(activeEvent).waitlist
@@ -917,10 +944,10 @@ export function MobileRegistrationBar({ announcementOpen = false }: { announceme
                         {eventTitle}
                     </p>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex max-w-full flex-wrap items-center gap-2">
                     <Link
                         to={targetUrl}
-                        className="inline-flex h-11 min-h-[44px] items-center justify-center rounded-lg px-3.5 text-xs font-bold transition-transform active:scale-95 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-inverse-foreground)]"
+                        className="inline-flex min-h-[max(2.75rem,44px)] items-center justify-center rounded-lg px-3.5 py-2 text-xs font-bold transition-transform active:scale-95 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-inverse-foreground)]"
                         style={{
                             background: "var(--gsm-primary)",
                             color: "var(--tnl-inverse-foreground)",

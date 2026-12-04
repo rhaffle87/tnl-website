@@ -8,6 +8,17 @@ commit, not a later documentation or infrastructure-only change.
 
 ## Unreleased
 
+### Responsive footer and CMS
+
+- Reserve the mobile registration bar's measured height so footer links and the
+  back-to-top control remain reachable at 200% text size in English and Indonesian.
+- Let mobile registration actions and footer legal links wrap within narrow
+  viewports; clear the reserved space when the bar is hidden or dismissed.
+- Preserve the responsive gradient footer wordmark and deduplicate repeated CMS
+  tag/media-list entries when parsing editor input.
+- Make waitlist FIFO fixtures deterministic at BSON millisecond precision and
+  cover stable ID ordering when timestamps tie.
+
 ### Operations and repository maintenance
 
 - Add Telegram routing with a separate bot-token file, validated numeric chat ID,

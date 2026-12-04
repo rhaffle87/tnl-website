@@ -1,3 +1,8 @@
+/* Reserve only the mounted bar's measured border box, including safe-area
+   padding. The same clearance lets browser focus scrolling avoid the overlay. */
+html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
+.site-surface { padding-block-end: var(--tnl-registration-bar-height, 0px); }
+
 .signal-header,
 .signal-mobile-dialog,
 .signal-collaboration {
@@ -596,7 +601,7 @@
 }
 .signal-footer-top:is(:hover, :focus-visible) .signal-footer-top-icon { transform: translateY(-2px); }
 
-/* Large-type closing wordmark + live lab telemetry rail (footer.design editorial pattern). */
+/* Large-type closing wordmark + live lab telemetry rail, adapted from S4RAS's fade mark. */
 .signal-footer-wordmark {
     display: grid;
     gap: .85rem;
@@ -615,30 +620,26 @@
 }
 .signal-footer-wordmark-text {
     color: transparent;
-    -webkit-text-stroke: 1px color-mix(in srgb, var(--footer-ink) 34%, transparent);
     background-image: linear-gradient(
-        110deg,
-        color-mix(in srgb, var(--footer-ink) 22%, transparent) 30%,
-        color-mix(in srgb, var(--footer-accent) 80%, white) 50%,
-        color-mix(in srgb, var(--footer-ink) 22%, transparent) 70%
+        to bottom,
+        color-mix(in srgb, var(--footer-accent) 34%, var(--footer-ink)) 0%,
+        color-mix(in srgb, var(--footer-accent) 18%, transparent) 42%,
+        transparent 94%
     );
-    background-size: 240% 100%;
+    background-size: 100% 100%;
     -webkit-background-clip: text;
     background-clip: text;
-    font-size: clamp(2.25rem, 7.6vw, 7.25rem);
+    font-size: clamp(2rem, 8.8vw, 7.25rem);
     font-weight: 650;
     line-height: .96;
     letter-spacing: -.04em;
     text-transform: uppercase;
+    text-align: center;
     animation: none;
-    transition: -webkit-text-stroke-color 300ms ease;
-}
-.signal-footer-wordmark:hover .signal-footer-wordmark-text {
-    -webkit-text-stroke-color: color-mix(in srgb, var(--footer-accent) 55%, transparent);
 }
 @supports not (background-clip: text) {
     .signal-footer-wordmark-text {
-        color: color-mix(in srgb, var(--footer-ink) 30%, transparent);
+        color: color-mix(in srgb, var(--footer-accent) 28%, var(--footer-ink));
         background: none;
     }
 }
@@ -676,12 +677,12 @@
     .signal-footer-brand,
     .signal-footer-contact { grid-column: 1 / -1; }
     .signal-footer-utility {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
+        display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: .5rem 1.25rem;
     }
-    .signal-footer-institution { grid-column: 1 / -1; }
+    .signal-footer-institution { flex-basis: 100%; }
     .signal-footer-legal { gap: .25rem 1.25rem; }
 }
 @media (max-width: 379px) {

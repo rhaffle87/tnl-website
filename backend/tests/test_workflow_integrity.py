@@ -300,14 +300,44 @@ async def test_confirmation_is_cancelled_if_registration_changed(mock_db, monkey
 
 async def test_explicit_withdrawal_is_idempotent_and_promotes_once(mock_db, async_client, admin_cookies):
     ev = await event(mock_db)
-    first = await row(mock_db, ev["id"], "accepted")
-    waiting = await row(mock_db, ev["id"], "waitlisted")
-    last = await row(mock_db, ev["id"], "waitlisted")
+    created = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    prefix = uuid4().hex
+    # BSON retains milliseconds; make FIFO order explicit despite reverse ID order.
+    first = await row(mock_db, ev["id"], "accepted", id=f"{prefix}-first", created_at=created)
+    waiting = await row(mock_db, ev["id"], "waitlisted", id=f"{prefix}-z-waiting",
+                        created_at=created + timedelta(milliseconds=1))
+    last = await row(mock_db, ev["id"], "waitlisted", id=f"{prefix}-a-last",
+                     created_at=created + timedelta(milliseconds=2))
     for _ in range(2):
         response = await async_client.post(f"/admin/registrations/{first['id']}/withdraw", cookies=admin_cookies)
         assert response.status_code == 200 and response.json()["status"] == "rejected"
     assert (await mock_db.registrations.find_one({"id": waiting["id"]}))["status"] == "accepted"
     assert (await mock_db.registrations.find_one({"id": last["id"]}))["status"] == "waitlisted"
+
+
+async def test_legacy_waitlist_with_tied_bson_timestamps_uses_id_order(mock_db, async_client, admin_cookies):
+    ev = await event(mock_db)
+    created = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    prefix = uuid4().hex
+    first = await row(mock_db, ev["id"], "accepted", id=f"{prefix}-first",
+                      created_at=created - timedelta(seconds=1))
+    inserted_first = await row(mock_db, ev["id"], "waitlisted", id=f"{prefix}-z-waiting",
+                               created_at=created + timedelta(microseconds=100))
+    inserted_last = await row(mock_db, ev["id"], "waitlisted", id=f"{prefix}-a-waiting",
+                              created_at=created + timedelta(microseconds=900))
+    first_stored = await mock_db.registrations.find_one({"id": inserted_first["id"]})
+    last_stored = await mock_db.registrations.find_one({"id": inserted_last["id"]})
+    assert first_stored["created_at"] == last_stored["created_at"]
+    assert first_stored["created_at"].microsecond == 0
+    ledger = await workflow.event_ledger(ev["id"])
+    assert [entry["id"] for entry in ledger["entries"]] == [first["id"], inserted_last["id"], inserted_first["id"]]
+    for _ in range(2):
+        response = await async_client.post(f"/admin/registrations/{first['id']}/withdraw", cookies=admin_cookies)
+        assert response.status_code == 200 and response.json()["status"] == "rejected"
+        assert (await mock_db.registrations.find_one({"id": inserted_last["id"]}))["status"] == "accepted"
+        assert (await mock_db.registrations.find_one({"id": inserted_first["id"]}))["status"] == "waitlisted"
+        ledger = await workflow.event_ledger(ev["id"])
+        assert sum(entry["status"] in workflow.OCCUPIED for entry in ledger["entries"]) == 1
 
 
 async def test_expired_certificate_is_private_even_before_retention_worker_runs(mock_db, async_client):
