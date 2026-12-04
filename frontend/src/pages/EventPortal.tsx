@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Calendar, MapPin, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, Calendar, MapPin } from "lucide-react";
 import { useSubmitRegistration } from "@/lib/api/hooks";
 import { pick, useLocale } from "@/lib/i18n/i18n";
 import type { LabEvent } from "@/lib/types/types";
@@ -87,7 +87,6 @@ function EventPortalContent({ event, preview = false, submitRegistration }: {
                             {event.end_date && event.end_date !== event.start_date ? <> – <time dateTime={event.end_date}>{formatDate(event.end_date, locale)}</time></> : null}
                         </dd></div>
                         {event.location || event.location_id ? <div><dt><MapPin aria-hidden="true" className="size-4" />{t("location")}</dt><dd>{pick(locale, event.location, event.location_id)}</dd></div> : null}
-                        {event.capacity > 0 ? <div><dt><Users aria-hidden="true" className="size-4" />{locale === "id" ? "Kuota peserta" : "Participant capacity"}</dt><dd>{event.capacity}<span>{typeof event.seats_left === "number" ? `${event.seats_left} ${t("seats_left")}` : ""}</span></dd></div> : null}
                     </dl>
                 </div>
             </header>

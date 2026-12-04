@@ -93,6 +93,8 @@ describe("CMS event detail route", () => {
     state.data!.start_date = "2026-12-01";
     state.data!.end_date = "2026-12-03";
     state.data!.location = "B-301";
+    state.data!.capacity = 50;
+    state.data!.seats_left = 42;
     const { container } = renderDetail();
     const date = screen.getByTestId("event-date-cms-event");
     expect(date.tagName).toBe("DD");
@@ -100,6 +102,8 @@ describe("CMS event detail route", () => {
     expect(date.querySelectorAll("time")).toHaveLength(2);
     expect(date.querySelector("time")).toHaveAttribute("dateTime", "2026-12-01");
     expect(screen.getByText("B-301").tagName).toBe("DD");
+    expect(screen.queryByText(/Participant capacity|Kuota peserta/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/42\s*(places left|kuota tersisa)/i)).not.toBeInTheDocument();
     expect(screen.getByText("CMS session").closest("section")).toHaveAccessibleName();
     expect(container.querySelectorAll("h4")).toHaveLength(0);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
@@ -287,7 +291,8 @@ describe("CMS event detail route", () => {
     const { container } = renderDetail();
     expect(screen.getByTestId("event-date-cms-event")).toBeInTheDocument();
     expect(screen.getByText("B-301")).toBeInTheDocument();
-    expect(screen.getByText("40")).toBeInTheDocument();
+    expect(screen.queryByText("40")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Participant capacity|Kuota peserta/i)).not.toBeInTheDocument();
     expect(container.querySelector(".portal-registration .portal-section-grid")).toBeInTheDocument();
     expect(container.querySelector(".portal-registration .portal-form-fields")).toBeInTheDocument();
   });
