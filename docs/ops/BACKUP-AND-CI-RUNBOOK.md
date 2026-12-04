@@ -2,7 +2,7 @@
 
 > Current follow-up, 3 December 2026: [CDN purge and read-only backup-account closeout](OPERATIONAL-CLOSEOUT-2026-12-03.md); [Telegram setup and delivery test](TELEGRAM-ALERTING.md). Earlier statuses below are historical.
 
-> Production follow-up, 3 December 2026: see the [verified hardening release](HARDENING-RELEASE-2026-12-03.md). Earlier status below is retained as historical evidence; legacy CDN purge remains permission-blocked.
+> Historical follow-up: the [3 December operational closeout](OPERATIONAL-CLOSEOUT-2026-12-03.md) records the successful legacy CDN purge and backup/restore validation after the 2 December failures below. See the [protected-main release](MAIN-RELEASE-2026-12-03.md), [operational safeguards release](OPERATIONAL-RELEASE-2026-12-03.md), and [changelog](../../CHANGELOG.md) for later dated evidence. None of these snapshots establishes present service state or backup freshness.
 
 Scope: the TNL application guests CT 102, CT 103, CT 116, and CT 117. This runbook
 distinguishes checked-in procedures from what has actually been installed. A script,
@@ -11,10 +11,12 @@ production host has it enabled or that a backup has been restored successfully.
 
 Source update on **2 December 2026**: authentication, private staging, failed-attempt
 metrics, transfer verification and restore metadata parsing were hardened locally.
-These changes have **not** been installed. Historical pulls/restores below do not
-prove the scheduled job has recovered.
+The **3 December operational closeout** subsequently records installation of a dedicated
+read-only dump account, a successful scheduled archive, verified transfer and an isolated
+restore of 25 collections / 1,190 documents. That result applies to the recorded archive;
+it does not establish point-in-time recovery or a full disaster-recovery rehearsal.
 
-## Latest read-only host check
+## Historical read-only host check — 2 December 2026
 
 At **15:08 WIB on 2 December 2026**, `scripts/deploy/health-check.ps1` confirmed
 the CT 102/103 HTTP and API checks, CT 116 MongoDB port, CT 117 Prometheus/Grafana
@@ -22,8 +24,9 @@ ports, and CT 102 upload-temp permissions were healthy. The check exited nonzero
 because CT 116's latest database archive was **99.4 hours old**, beyond the 28-hour
 freshness limit. CT 103's media archive was 12.6 hours old. A reachable MongoDB
 port and a recent media archive do not establish a fresh, restorable database
-backup. Rerun the read-only check after the database job has produced a new archive;
-retain a restore result before declaring recovery.
+backup. The later 3 December operational closeout records successful backup and restore
+validation. Rerun the read-only checks for current state; neither dated observation
+establishes present backup freshness.
 
 ## Backup Jobs and Status
 
@@ -95,9 +98,11 @@ SHA-256 mismatch, then publishes the final uncompressed `.archive`. Remote clean
 is attempted in `finally`; a cleanup warning needs operator follow-up. Hashes prove
 transfer integrity, not recoverability, point-in-time consistency or a valid restore.
 
-Before release, an administrator still needs a real authenticated backup, integrity
-check, isolated restore and observed alert/recovery delivery. This audit did not
-provision credentials, grant roles, execute a backup/restore or reload a service.
+Each release needs a fresh authenticated backup and integrity/restore evidence appropriate
+to its scope. The 2 December source audit did not provision credentials, grant roles,
+execute a backup/restore or reload a service; later backup/restore results are recorded in
+the dated closeout and release reports above. External alert delivery remains a separate
+check and must not be inferred from a successful backup or healthy monitoring service.
 
 ## Legacy Container and Media-Migration Backup Paths
 

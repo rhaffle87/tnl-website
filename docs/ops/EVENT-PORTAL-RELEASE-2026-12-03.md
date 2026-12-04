@@ -2,6 +2,8 @@
 
 > Follow-up, 3 December 2026: the legacy CDN purge is now complete. See the [operational closeout](OPERATIONAL-CLOSEOUT-2026-12-03.md). Measurements and permission failures below retain their historical as-of status.
 
+> Historical release: this application was superseded by the [protected-main release](MAIN-RELEASE-2026-12-03.md), SHA `9e57a7f1a4450395840242652a24b15480c085f6`, and then the [operational safeguards release](OPERATIONAL-RELEASE-2026-12-03.md). See the [changelog](../../CHANGELOG.md) and the applicable dated deployment report for later releases. The deployment and browser results below remain specific to this event-portal release SHA.
+
 Application commit: `aacd54f9adc87f3d80fb240bf2b6c2ce433ea31c`.
 The preceding local hero commit ef0c49a is included without rewriting its history.
 
