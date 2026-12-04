@@ -54,7 +54,7 @@ fi
 test -s "$archive"
 sha256sum -- "$archive" | cut -d ' ' -f 1
 '@
-    $dumpCommand = $dumpTemplate.Replace('__CONFIG__', $RemoteConfig).Replace('__ARCHIVE__', $remoteArchive).Replace('__LOG__', "$remoteDirectory/dump.log").Replace('__DATABASE__', $Database)
+    $dumpCommand = ($dumpTemplate.Replace('__CONFIG__', $RemoteConfig).Replace('__ARCHIVE__', $remoteArchive).Replace('__LOG__', "$remoteDirectory/dump.log").Replace('__DATABASE__', $Database)) -replace "`r`n", "`n"
     $metadata = @(& ssh.exe @sshOptions "root@$DbNode" $dumpCommand 2>$null)
     if ($LASTEXITCODE -ne 0 -or $metadata.Count -eq 0) {
         throw "Remote database dump failed; verify the protected config and backup account privileges."
