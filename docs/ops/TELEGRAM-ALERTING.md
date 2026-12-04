@@ -1,19 +1,40 @@
-# Telegram operational alerts
+# Telegram Channel operational alerts
 
-> Superseded on 4 December 2026: the operator selected [HTTPS webhook alerting](WEBHOOK-ALERTING.md). The Telegram instructions and 3 December status below are historical; do not use them to activate the currently selected channel.
+Selected channel on **4 December 2026**: a Telegram Channel for the TNL team,
+replacing the same day's HTTPS webhook selection. Activation still requires the
+operator-owned bot token, confirmed numeric channel ID and firing/resolved
+delivery verification. [HTTPS webhook](WEBHOOK-ALERTING.md) remains an alternative.
 
-Status on 3 December 2026: Telegram is the selected operator channel. Renderer
-unit tests and native Alertmanager 0.26 configuration validation pass. No real
-bot token, target chat or delivery environment is configured; no real Telegram
-message has been sent by these checks.
+A 4 December CT 117 inspection confirmed an active service with the
+`no_delivery_configured` route, without the private environment or bot-token file.
+A numeric-channel fixture passed installed Alertmanager 0.26 configuration
+validation with `send_resolved: true`; it sent no notifications and does not
+establish real delivery.
+
+## Create the team channel and bot
+
+1. Create a private Telegram Channel, for example **TNL Ops Alerts**. Confirm its
+   intended team audience; this channel will receive operational alerts.
+2. Open the official [BotFather](https://t.me/BotFather)
+   and use `/newbot`. Choose a bot name and username, then store its token
+   privately on CT 117 as described below.
+3. Add the bot to the channel as an administrator with **Post messages**
+   (`can_post_messages`). Leave unrelated optional permissions off; alert posting
+   does not require promoting administrators or managing subscribers. See the
+   [Telegram administrator permissions](https://core.telegram.org/bots/api#chatadministratorrights).
+4. Invite all intended team members and ask them to enable channel notifications
+   on their devices. Channel membership does not ensure notifications are unmuted.
+5. Confirm the channel's numeric ID, commonly beginning with `-100`. A channel
+   name/link identifies the intended destination but is not the configured ID.
+   Once the private token is ready and the bot is added, the operator or agent can
+   use that bot's Telegram API access to resolve and verify the channel ID. A
+   third-party ID bot is not required; do not guess an ID from a name or link.
+
+The installed Alertmanager 0.26 `chat_id` field is an integer, so configure the
+verified numeric ID rather than an `@username`. Do not put bot tokens in Git,
+issues, release notes, chat transcripts or command-line arguments.
 
 ## Private configuration on the monitoring node
-
-Use an operator-owned Telegram bot created with BotFather. Start the bot in the
-intended chat (or add it to the intended group) and obtain that chat's numeric ID.
-Negative IDs are supported for groups. Verify that the chat is the intended
-operational audience before enabling delivery. Do not put bot tokens in Git,
-issues, release notes, chat transcripts or command-line arguments.
 
 Store the token as a regular file at
 `/etc/prometheus/secrets/telegram-bot-token`, owned by `root:prometheus`, mode
@@ -25,50 +46,61 @@ Create `/etc/tnl/alertmanager.env`, owned by root with mode `0600`, containing:
 
 ```dotenv
 TNL_ALERTMANAGER_TELEGRAM_BOT_TOKEN_FILE=/etc/prometheus/secrets/telegram-bot-token
-TNL_ALERTMANAGER_TELEGRAM_CHAT_ID=<operator-confirmed-numeric-chat-id>
+TNL_ALERTMANAGER_TELEGRAM_CHAT_ID=<operator-confirmed-numeric-channel-id>
 ```
 
-Replace the placeholder locally before validation. Do not configure the webhook
-variables at the same time: the renderer rejects ambiguous or incomplete routes.
-If `/etc/tnl` is missing, create it as a root-owned protected directory first.
-The environment file contains a token-file path, not the token value.
+Replace the placeholder locally before validation. Remove
+`TNL_ALERTMANAGER_WEBHOOK_URL` and `TNL_ALERTMANAGER_BEARER_TOKEN_FILE` from the
+active environment: the renderer rejects mixed channels. If `/etc/tnl` is missing,
+create it as a root-owned protected directory first. The environment file uses
+systemd `EnvironmentFile` syntax and contains a token-file path, not the token
+value; do not execute it as a shell script.
 
 ## Controlled activation
 
-1. Use the committed `scripts/monitoring/render-alertmanager-config.py`, snapshot
-   the installed renderer/unit/drop-in and current configuration, and compare
-   their baseline before changing anything. Do not reinstall the monitoring stack
-   merely to enable a recipient.
+1. Use the committed `scripts/monitoring/render-alertmanager-config.py`. Make a
+   new protected snapshot of the installed renderer/unit/drop-ins, private
+   environment if present, and current configuration; record absent files as
+   absent. Compare their baseline before changes and preserve older snapshots.
+   Do not reinstall the monitoring stack merely to enable a recipient.
 2. Render a candidate using the private environment and validate it with the
    installed `prometheus-amtool check-config`. Confirm token-file readability as
    the `prometheus` user. Do not print the complete private environment.
 3. Enable a systemd drop-in for `tnl-alertmanager.service` with
    `EnvironmentFile=/etc/tnl/alertmanager.env`, run `systemctl daemon-reload`, and
    restart only that service. Its startup commands render and validate config.
-4. Confirm readiness on loopback port 9093, the `operator_telegram` route, and
-   `alertmanager_config_last_reload_successful == 1`. If startup fails, restore
-   the previous renderer/drop-in and restart the previous configuration.
+4. Confirm readiness on loopback port 9093, the `operator_telegram` route,
+   `send_resolved: true` and `alertmanager_config_last_reload_successful == 1`.
+   If startup or verification fails, restore the captured renderer/unit/drop-ins
+   and environment, respecting previously absent files. Reload systemd, restart
+   the service, and verify the previous route and readiness. Record sanitized
+   results without token values or the private destination.
 
 ## Firing and resolved delivery test
 
 After the operator confirms the audience, submit one explicitly named
 `TNLDeliverySmoke` informational alert to the local `/api/v2/alerts` endpoint.
-Use a unique non-secret run label, a short future expiry and a plain summary;
-do not include participant data, credentials or arbitrary logs. Allow the
-configured 30-second group wait, confirm the firing message in the actual chat,
-then resolve that same alert and confirm the resolved message as well.
+Use a unique non-secret run label and `instance` value so the test has its own
+notification group. Set a bounded future expiry long enough for both checks and
+include only a plain summary, without participant data, credentials or logs.
+Allow the configured `group_wait: 30s` and confirm the firing message in the
+actual team channel. Resolve that same alert using identical labels and an
+`endsAt` in the past. Allow the configured `group_interval: 5m` and confirm the
+resolved message in the channel too.
 
 Record notification/failed-notification counter deltas, the API acceptance
-result and receiver-side acknowledgement without publishing the chat ID or bot
+result and channel-side acknowledgement without publishing the channel ID or bot
 token. API acceptance or a successful config check alone does not prove delivery.
 Do not bypass routing with a direct Telegram API call and describe that as an
 Alertmanager integration test. No synthetic alert should remain firing afterward.
 
 ## Current boundary
 
-Until the bot token and chat ID are privately configured and both messages are
-confirmed, alert delivery remains **awaiting operator configuration**. Existing
-Prometheus alert evaluation and the explicit no-delivery route remain unchanged.
+Until the bot token and numeric channel ID are privately configured and both
+messages are confirmed, alert delivery remains **awaiting channel configuration
+and delivery verification**. The latest recorded route was
+`no_delivery_configured`; this documentation update does not activate a receiver
+or establish delivery to the team channel.
 
 The installed-version configuration reference is the upstream
 [Alertmanager v0.26 Telegram configuration](https://github.com/prometheus/alertmanager/blob/v0.26.0/config/notifiers.go).

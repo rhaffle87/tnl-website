@@ -1,11 +1,14 @@
 # HTTPS webhook operational alerts
 
-Status on **4 December 2026**: HTTPS webhook is the selected operator channel,
-replacing the earlier Telegram selection. The existing renderer supports an
-`operator_webhook` receiver with firing and resolved notifications. Read-only
-inspection of CT 117 found Alertmanager ready on loopback port 9093, with the
-`no_delivery_configured` route and no `/etc/tnl/alertmanager.env`. No live route
-was changed and no delivery test was sent. Activation awaits a private endpoint.
+Alternative as of **4 December 2026**: the operator selected
+[Telegram Channel alerting](TELEGRAM-ALERTING.md) after briefly choosing HTTPS
+webhook. The instructions below describe the supported webhook alternative;
+they do not enable the currently selected channel.
+
+An earlier read-only inspection on 4 December found CT 117 Alertmanager ready on
+loopback port 9093, with the `no_delivery_configured` route and no
+`/etc/tnl/alertmanager.env`. No live route was changed or delivery test sent during
+that inspection. This is historical evidence, not a fresh health check.
 
 ## Receiver and private configuration
 
@@ -92,6 +95,6 @@ or bearer token. API acceptance, a configuration check or a notification counter
 alone does not prove the intended receiver processed the alert. A direct POST to
 the external receiver does not test Alertmanager routing.
 
-Until the private endpoint and both deliveries are verified, record the status
-as **awaiting webhook configuration and delivery verification**. The channel
-selection and checked-in support do not establish live activation.
+If webhook is selected again, activation requires the private endpoint and both
+deliveries to be verified. Keep it recorded as an alternative while Telegram
+Channel remains selected; checked-in support does not establish live activation.

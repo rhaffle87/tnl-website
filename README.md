@@ -371,11 +371,11 @@ section and that note for the current upload path and remediation status.
 The monitoring deployment hook is plan-only unless explicitly invoked with `-Execute`;
 optional Nginx exporter setup on CT 102 additionally requires `-InstallNginxExporter`.
 Alertmanager has no external receiver by default. No recipient or credential is stored
-in this repository. The operator selected [HTTPS webhook alerting](docs/ops/WEBHOOK-ALERTING.md)
-on 4 December 2026, replacing Telegram. At that read-only inspection, CT 117 was ready
-with `no_delivery_configured` and no private delivery environment. Endpoint setup and
-firing/resolved delivery verification remain pending; checked-in support is not proof
-of live delivery.
+in this repository. The operator selected [Telegram Channel alerting](docs/ops/TELEGRAM-ALERTING.md)
+for the team on 4 December 2026; [HTTPS webhook](docs/ops/WEBHOOK-ALERTING.md) remains
+an alternative. Private bot/channel configuration and firing/resolved delivery
+verification remain pending. The latest recorded route was `no_delivery_configured`;
+checked-in support does not establish live activation or delivery to the team.
 
 To deploy updates from the project root (the script is a **dry run by default**; add
 `-Execute` only when you intend to change the servers — it backs up the database first,
