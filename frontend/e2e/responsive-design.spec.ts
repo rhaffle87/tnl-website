@@ -166,6 +166,34 @@ for (const locale of ["en", "id"] as const) {
         await page.goto("");
         await expect(page.getByTestId("home-page")).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+        const footer = page.getByTestId("site-footer");
+        const footerCollaboration = footer.getByTestId("footer-collaboration");
+        const collaborationAction = footer.getByTestId("footer-collab-cta-button");
+        await expect(footerCollaboration).toBeVisible();
+        await expect(collaborationAction).toHaveAttribute("href", "/contact");
+        const footerGeometry = await page.evaluate(() => {
+            const grid = document.querySelector(".signal-footer-grid")!;
+            const navs = Array.from(grid.querySelectorAll(":scope > nav"));
+            const contact = grid.querySelector(":scope > .signal-footer-contact")!;
+            const action = document.querySelector(".signal-footer-collaboration-action")!;
+            const actionBox = action.getBoundingClientRect();
+            return {
+                columns: getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+                navTops: navs.map(node => node.getBoundingClientRect().top),
+                contactTop: contact.getBoundingClientRect().top,
+                actionLeft: actionBox.left,
+                actionRight: actionBox.right,
+                actionHeight: actionBox.height,
+                viewportWidth: innerWidth,
+            };
+        });
+        expect(footerGeometry.actionLeft).toBeGreaterThanOrEqual(0);
+        expect(footerGeometry.actionRight).toBeLessThanOrEqual(footerGeometry.viewportWidth + 1);
+        expect(footerGeometry.actionHeight).toBeGreaterThanOrEqual(44);
+        if (footerGeometry.viewportWidth >= 1024) {
+            expect(footerGeometry.columns).toBe(4);
+            expect(Math.max(...footerGeometry.navTops, footerGeometry.contactTop) - Math.min(...footerGeometry.navTops, footerGeometry.contactTop)).toBeLessThanOrEqual(2);
+        }
         await page.emulateMedia({ reducedMotion: "no-preference" });
         expect(await page.locator(".signal-hero").evaluate(node => node.getAnimations({ subtree: true }).every(animation => animation.effect?.getTiming().iterations !== Infinity))).toBe(true);
         await page.screenshot({ path: info.outputPath("home.png"), fullPage: true });

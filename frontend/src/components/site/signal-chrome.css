@@ -712,6 +712,7 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
     .signal-footer-grid {
         grid-template-columns: minmax(0, 1.25fr) minmax(0, .8fr) minmax(0, 1.05fr) minmax(0, 1.05fr);
     }
+    .signal-footer-group { grid-column: auto; }
     .signal-footer-brand,
     .signal-footer-contact { grid-column: auto; }
     .signal-footer-grid > *:not(:first-child) {
@@ -733,9 +734,6 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
     }
     .signal-footer-institution { flex-basis: 100%; }
     .signal-footer-legal { gap: .25rem 1.25rem; }
-    .site-surface:has(> [data-testid="mobile-registration-bar"]) .signal-footer > .tnl-container {
-        padding-bottom: calc(7.5rem + env(safe-area-inset-bottom));
-    }
 }
 @media (max-width: 379px) {
     .signal-footer-grid { grid-template-columns: minmax(0, 1fr); }
