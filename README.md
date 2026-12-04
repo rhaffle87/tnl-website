@@ -373,9 +373,10 @@ optional Nginx exporter setup on CT 102 additionally requires `-InstallNginxExpo
 Alertmanager has no external receiver by default. No recipient or credential is stored
 in this repository. The operator selected [Telegram Channel alerting](docs/ops/TELEGRAM-ALERTING.md)
 for the team on 4 December 2026; [HTTPS webhook](docs/ops/WEBHOOK-ALERTING.md) remains
-an alternative. Private bot/channel configuration and firing/resolved delivery
-verification remain pending. The latest recorded route was `no_delivery_configured`;
-checked-in support does not establish live activation or delivery to the team.
+an alternative. CT 117 activated `operator_telegram` with `send_resolved: true`
+at 12:37 UTC on 4 December. Native validation, runtime checksums and service health
+passed; channel-side acknowledgement of both test messages remains pending.
+See the [activation evidence](docs/ops/TELEGRAM-ALERTING-2026-12-04.md).
 
 To deploy updates from the project root (the script is a **dry run by default**; add
 `-Execute` only when you intend to change the servers — it backs up the database first,

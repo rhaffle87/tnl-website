@@ -289,8 +289,10 @@ and is not stored in this repository or passed as a command-line argument.
 
 Telegram Channel is the operator-selected team destination as of 4 December 2026.
 Follow the [channel setup, activation and rollback procedure](TELEGRAM-ALERTING.md)
-for a scoped change to an existing installation. HTTPS webhook remains an
-alternative; selection does not establish live delivery.
+for a scoped change to an existing installation. CT 117 activated
+`operator_telegram` at 12:37 UTC on 4 December; native validation and health passed.
+HTTPS webhook remains an alternative. Both channel-side test acknowledgements
+remain pending; see the [activation evidence](TELEGRAM-ALERTING-2026-12-04.md).
 
 The monitoring stack was installed on CT 117, and CT 102 exporter access was hardened
 on 2026-11-28. At verification, Prometheus reported 12/12 targets up; Prometheus,

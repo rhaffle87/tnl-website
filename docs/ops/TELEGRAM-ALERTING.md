@@ -1,11 +1,13 @@
 # Telegram Channel operational alerts
 
 Selected channel on **4 December 2026**: a Telegram Channel for the TNL team,
-replacing the same day's HTTPS webhook selection. Activation still requires the
-operator-owned bot token, confirmed numeric channel ID and firing/resolved
-delivery verification. [HTTPS webhook](WEBHOOK-ALERTING.md) remains an alternative.
+replacing the same day's HTTPS webhook selection. CT 117 activated the verified
+channel destination at **12:37 UTC** with `send_resolved: true`; native validation,
+runtime checksums and service health passed. Channel-side acknowledgement of both
+test messages remains pending. See the [activation evidence](TELEGRAM-ALERTING-2026-12-04.md).
+[HTTPS webhook](WEBHOOK-ALERTING.md) remains an alternative.
 
-A 4 December CT 117 inspection confirmed an active service with the
+A pre-activation 4 December CT 117 inspection confirmed an active service with the
 `no_delivery_configured` route, without the private environment or bot-token file.
 A numeric-channel fixture passed installed Alertmanager 0.26 configuration
 validation with `send_resolved: true`; it sent no notifications and does not
@@ -96,11 +98,10 @@ Alertmanager integration test. No synthetic alert should remain firing afterward
 
 ## Current boundary
 
-Until the bot token and numeric channel ID are privately configured and both
-messages are confirmed, alert delivery remains **awaiting channel configuration
-and delivery verification**. The latest recorded route was
-`no_delivery_configured`; this documentation update does not activate a receiver
-or establish delivery to the team channel.
+The bot token and numeric channel ID are privately configured, and the latest
+verified route is `operator_telegram`. Configuration activation is complete;
+**channel-side delivery acknowledgement remains pending**. Notification counters
+support the test record but do not establish receipt of both messages by the team.
 
 The installed-version configuration reference is the upstream
 [Alertmanager v0.26 Telegram configuration](https://github.com/prometheus/alertmanager/blob/v0.26.0/config/notifiers.go).
