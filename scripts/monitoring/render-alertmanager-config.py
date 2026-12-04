@@ -2,6 +2,7 @@
 """Render Alertmanager routing without exposing optional credentials."""
 
 import argparse
+import ipaddress
 import json
 import os
 import re
@@ -10,9 +11,56 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 
+def validate_webhook_url(url: str) -> None:
+    error = "Webhook URL must be a valid HTTPS URL without embedded credentials or fragments."
+    if any(char.isspace() or ord(char) < 32 or ord(char) == 127 for char in url):
+        raise ValueError(error)
+    try:
+        parsed = urlparse(url)
+        port = parsed.port
+    except ValueError:
+        # Parser diagnostics can contain credentials or a private endpoint.
+        raise ValueError(error) from None
+    if (
+        parsed.scheme != "https"
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or "#" in url
+        or parsed.netloc.endswith(":")
+        or (port is not None and not 1 <= port <= 65535)
+    ):
+        raise ValueError(error)
+    if re.search(r"%(?![0-9A-Fa-f]{2})", url):
+        raise ValueError(error)
+    # urllib parses URLs; it does not validate DNS labels or Go's URL authority
+    # syntax. Require an ASCII hostname (IDNs must use punycode) and ASCII port.
+    if parsed.netloc.startswith("["):
+        authority = re.fullmatch(r"\[([^\]]+)\](?::([0-9]+))?", parsed.netloc)
+        try:
+            if not authority or "%" in authority[1]:
+                raise ValueError(error)
+            ipaddress.IPv6Address(authority[1])
+        except ValueError:
+            raise ValueError(error) from None
+    else:
+        authority = re.fullmatch(r"([A-Za-z0-9.-]+)(?::([0-9]+))?", parsed.netloc)
+        if not authority:
+            raise ValueError(error)
+        host = authority[1].removesuffix(".")
+        labels = host.split(".")
+        if len(host) > 253 or any(
+            not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?", label)
+            for label in labels
+        ):
+            raise ValueError(error)
+
+
 def render_config() -> str:
-    url = os.environ.get("TNL_ALERTMANAGER_WEBHOOK_URL", "").strip()
-    token_file = os.environ.get("TNL_ALERTMANAGER_BEARER_TOKEN_FILE", "").strip()
+    raw_url = os.environ.get("TNL_ALERTMANAGER_WEBHOOK_URL", "")
+    url = raw_url.strip()
+    raw_token_file = os.environ.get("TNL_ALERTMANAGER_BEARER_TOKEN_FILE", "")
+    token_file = raw_token_file.strip()
     telegram_token_file = os.environ.get("TNL_ALERTMANAGER_TELEGRAM_BOT_TOKEN_FILE", "").strip()
     telegram_chat_id = os.environ.get("TNL_ALERTMANAGER_TELEGRAM_CHAT_ID", "").strip()
 
@@ -51,11 +99,12 @@ def render_config() -> str:
     if token_file and not url:
         raise ValueError("A bearer token file requires a configured webhook URL.")
     if url:
-        parsed = urlparse(url)
-        if parsed.scheme != "https" or not parsed.netloc or any(char in url for char in "\r\n"):
-            raise ValueError("Webhook URL must be a valid HTTPS URL.")
-        if token_file and not Path(token_file).is_absolute():
-            raise ValueError("Bearer token file path must be absolute.")
+        validate_webhook_url(raw_url)
+        if token_file and (
+            not Path(token_file).is_absolute()
+            or any(char in raw_token_file for char in "\r\n\0")
+        ):
+            raise ValueError("Bearer token file path must be absolute and single-line.")
         route_receiver = "operator_webhook"
         authorization = ""
         if token_file:

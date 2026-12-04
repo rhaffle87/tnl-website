@@ -371,8 +371,13 @@ section and that note for the current upload path and remediation status.
 The monitoring deployment hook is plan-only unless explicitly invoked with `-Execute`;
 optional Nginx exporter setup on CT 102 additionally requires `-InstallNginxExporter`.
 Alertmanager has no external receiver by default. No recipient or credential is stored
-in this repository. Guest installation, Tailscale ACL/firewall restriction, and optional
-delivery credentials remain operator-managed and unverified here.
+in this repository. The operator selected [Telegram Channel alerting](docs/ops/TELEGRAM-ALERTING.md)
+for the team on 4 December 2026; [HTTPS webhook](docs/ops/WEBHOOK-ALERTING.md) remains
+an alternative. CT 117 activated `operator_telegram` with `send_resolved: true`
+at 12:37 UTC on 4 December. Native validation, runtime checksums and service health
+passed. The operator confirmed receipt of both FIRING and RESOLVED test messages
+in the intended channel; no synthetic alert remains active.
+See the [activation evidence](docs/ops/TELEGRAM-ALERTING-2026-12-04.md).
 
 To deploy updates from the project root (the script is a **dry run by default**; add
 `-Execute` only when you intend to change the servers — it backs up the database first,

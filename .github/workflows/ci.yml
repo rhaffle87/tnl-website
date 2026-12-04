@@ -273,6 +273,30 @@ jobs:
             prom/alertmanager:v0.28.1@sha256:27c475db5fb156cab31d5c18a4251ac7ed567746a2483ff264516437a39b15ba \
             check-config /tmp/alertmanager.yml
 
+      - name: Check HTTPS webhook routing without sending a notification
+        run: |
+          printf '%s' 'validation-only' > "$RUNNER_TEMP/webhook-token"
+          chmod 644 "$RUNNER_TEMP/webhook-token"
+          for authentication in anonymous bearer; do
+            token_file=''
+            if [ "$authentication" = bearer ]; then
+              token_file=/tmp/webhook-token
+            fi
+            env -u TNL_ALERTMANAGER_TELEGRAM_BOT_TOKEN_FILE \
+              -u TNL_ALERTMANAGER_TELEGRAM_CHAT_ID \
+              TNL_ALERTMANAGER_WEBHOOK_URL=https://alerts.example.test/ingest \
+              TNL_ALERTMANAGER_BEARER_TOKEN_FILE="$token_file" \
+              python scripts/monitoring/render-alertmanager-config.py \
+              --output "$RUNNER_TEMP/alertmanager-webhook-$authentication.yml"
+            chmod 644 "$RUNNER_TEMP/alertmanager-webhook-$authentication.yml"
+            docker run --rm --network none \
+              -v "$RUNNER_TEMP/alertmanager-webhook-$authentication.yml:/tmp/alertmanager.yml:ro" \
+              -v "$RUNNER_TEMP/webhook-token:/tmp/webhook-token:ro" \
+              --entrypoint /bin/amtool \
+              prom/alertmanager:v0.28.1@sha256:27c475db5fb156cab31d5c18a4251ac7ed567746a2483ff264516437a39b15ba \
+              check-config /tmp/alertmanager.yml
+          done
+
       - name: Check Telegram routing without sending a notification
         run: |
           printf '%s' 'validation-only' > "$RUNNER_TEMP/telegram-token"
