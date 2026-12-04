@@ -8,6 +8,7 @@ import { usePage, usePublications } from "@/lib/api/hooks";
 import type { Publication } from "@/lib/types/types";
 import { useLocale } from "@/lib/i18n/i18n";
 import { EmptyState, SectionHeading } from "@/components/site/Primitives";
+import { PublicRequestError } from "@/components/site/PublicRequestError";
 
 import { BlockRenderer } from "@/components/site/Blocks";
 import "./editorial-content.css";
@@ -15,7 +16,7 @@ import "./editorial-content.css";
 export default function PublicationsPage() {
     const { t, locale } = useLocale();
     const { data: page } = usePage("publications");
-    const { data: publications, isLoading } = usePublications();
+    const { data: publications, isLoading, isError, isFetching, refetch } = usePublications();
     const [year, setYear] = useState<string>("");
     const [ptype, setPtype] = useState<string>("");
     const [search, setSearch] = useState<string>("");
@@ -107,7 +108,9 @@ export default function PublicationsPage() {
                         </div>
                     ) : null}
 
-                    {isLoading ? (
+                    <div className="editorial-bibliography-results">
+                    {isError ? <PublicRequestError locale={locale} onRetry={() => void refetch()} retrying={isFetching} stale={Boolean(publications)} testId="publications-request-error" /> : null}
+                    {isLoading && !publications ? (
                         <div className="space-y-4 pt-2" data-testid="publications-skeleton" aria-busy="true">
                             {[1, 2, 3].map((i) => (
                                 <div key={i} className="tnl-skeleton-card">
@@ -119,6 +122,14 @@ export default function PublicationsPage() {
                                     <span className="tnl-skeleton h-4 w-1/2" />
                                 </div>
                             ))}
+                        </div>
+                    ) : isError && !publications ? null : list.length > 0 && filtered.length === 0 ? (
+                        <div className="public-collection-empty" role="status" data-testid="publications-no-results">
+                            <h2>{locale === "id" ? "Tidak ada publikasi yang cocok" : "No matching publications"}</h2>
+                            <p>{locale === "id" ? "Coba kata kunci lain atau hapus filter untuk melihat seluruh katalog." : "Try another search or clear the filters to browse the catalogue."}</p>
+                            <button type="button" className="tnl-btn tnl-btn-outline" onClick={() => { setYear(""); setPtype(""); setSearch(""); }}>
+                                {locale === "id" ? "Hapus filter" : "Clear filters"}
+                            </button>
                         </div>
                     ) : filtered.length === 0 ? (
                         <EmptyState
@@ -172,9 +183,10 @@ export default function PublicationsPage() {
                                             {pub.venue}
                                         </p>
                                     ) : null}
-                                    {pub.abstract ? (
-                                        <p className="mt-3 text-sm leading-relaxed text-[var(--tnl-body)]">{pub.abstract}</p>
-                                    ) : null}
+                                    {pub.abstract ? <details className="publication-abstract">
+                                        <summary>{locale === "id" ? "Abstrak" : "Abstract"}</summary>
+                                        <p>{pub.abstract}</p>
+                                    </details> : null}
                                     <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
                                         {pub.url || pub.doi ? (
                                             <a
@@ -205,6 +217,7 @@ export default function PublicationsPage() {
                             ))}
                         </ol>
                     )}
+                    </div>
                 </div>
             </section>
         </div>

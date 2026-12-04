@@ -16,7 +16,7 @@
 .signal-timeline ol { max-width: 52rem; }
 .signal-timeline li h3 { font-size: clamp(1.25rem,2vw,1.75rem); font-weight: 500; letter-spacing: -.025em; }
 .signal-inner-hero { position: relative; overflow: clip; background: var(--tnl-surface); color: var(--foreground); border-bottom: 1px solid var(--tnl-border); }
-.signal-inner-hero::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 80% at 88% 15%, color-mix(in srgb, var(--gsm-primary) 10%, transparent), transparent 68%); pointer-events: none; }
+.signal-inner-hero::before { content: ""; position: absolute; inset: 0; background: none; pointer-events: none; }
 .signal-inner-hero > .tnl-container { position: relative; z-index: 1; }
 .signal-inner-hero h1 { max-width: 19ch; font-weight: 500; letter-spacing: -.055em; text-wrap: balance; }
 @media (prefers-reduced-motion: no-preference) {
@@ -115,12 +115,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background-image:
-    radial-gradient(62% 72% at 80% 35%, color-mix(in srgb, var(--gsm-primary) 34%, transparent), transparent 68%),
-    radial-gradient(38% 55% at 15% 15%, color-mix(in srgb, var(--gsm-emerald) 18%, transparent), transparent 70%),
-    linear-gradient(to right, color-mix(in srgb, var(--tnl-inverse-foreground) 4%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--tnl-inverse-foreground) 4%, transparent) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 56px 56px, 56px 56px;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb,var(--gsm-primary) 12%,transparent));
   pointer-events: none;
   z-index: 0;
 }
@@ -137,11 +132,11 @@
 .signal-kicker { display: flex; align-items: center; gap: .75rem; font: var(--tnl-type-label)/1.6 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--tnl-tan); }
 .signal-kicker > span { width: 7px; height: 7px; background: currentColor; border-radius: 50%; }
 /* Contrast contract (legacy literal, now tokenized): .signal-hero h1, .editorial-content .signal-hero h1 { color: #F1F3EE } becomes var(--tnl-inverse-foreground). */
-.signal-hero h1, .editorial-content .signal-hero h1 { color: var(--tnl-inverse-foreground); margin-block: 1.8rem; font-size: var(--tnl-type-h1); line-height: 1.07; letter-spacing: -.05em; font-weight: 500; text-wrap: balance; }
+.signal-hero h1, .editorial-content .signal-hero h1 { color: var(--tnl-inverse-foreground); margin-block: 1.8rem; font-family: var(--font-quote,Georgia,serif); font-size: var(--tnl-type-h1); line-height: 1.07; letter-spacing: -.035em; font-weight: 500; text-wrap: balance; overflow-wrap: anywhere; }
 .signal-hero h1 em { font-style: normal; color: var(--tnl-tan); }
-.signal-hero-intro { max-width: 37rem; font-size: clamp(1rem,1.3vw,1.125rem); line-height: 1.8; color: var(--gsm-accent-glow); }
+.signal-hero-intro { max-width: 37rem; font-size: clamp(1rem,1.3vw,1.125rem); line-height: 1.8; color: var(--tnl-inverse-muted); }
 .signal-hero-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
-.signal-cta-arrow { transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+.signal-cta-arrow { transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1); }
 .signal-hero-actions a:is(:hover, :focus-visible) .signal-cta-arrow { transform: translateX(3px); }
 .signal-stats-cell { position: relative; overflow: hidden; }
 .signal-stats-cell::after {
@@ -159,10 +154,11 @@
 .signal-stats-index { display: block; margin-bottom: .5rem; font: var(--tnl-type-label)/1.4 var(--font-mono); letter-spacing: .12em; color: color-mix(in srgb, var(--tnl-inverse-muted) 68%, transparent); }
 .signal-stats-value [data-ticking="true"] { text-shadow: 0 0 22px color-mix(in srgb, var(--gsm-accent) 32%, transparent); }
 .signal-hero-figure { min-width: 0; margin: 0; }
-.signal-hero-figure figcaption { font: var(--tnl-type-label)/1.6 var(--font-mono); color: var(--gsm-accent-glow); margin-top: .9rem; letter-spacing: .04em; }
+.signal-hero-figure figcaption { font: var(--tnl-type-label)/1.6 var(--font-mono); color: var(--tnl-inverse-muted); margin-top: .9rem; letter-spacing: .04em; }
 .signal-hero-photo { display: block; width: 100%; aspect-ratio: 4/4.5; max-height: 560px; object-fit: cover; border-radius: 2px; }
 .signal-network { background: color-mix(in srgb,var(--tnl-green) 78%,black); border: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 14%, transparent); color: var(--tnl-tan); padding: 1.25rem; }
-.signal-network-top,.signal-network-bottom { display: flex; justify-content: space-between; gap: 1rem; font: var(--tnl-type-label)/1.7 var(--font-mono); letter-spacing: .08em; }
+.signal-network-top,.signal-network-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; font: var(--tnl-type-label)/1.7 var(--font-mono); letter-spacing: .08em; }
+.signal-network-top > span,.signal-network-bottom > span { min-inline-size: 0; overflow-wrap: anywhere; }
 .signal-network-top { padding-bottom: 1rem; border-bottom: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 12%, transparent); }
 .signal-network-bottom { align-items: end; border-top: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 12%, transparent); padding-top: 1rem; }
 .signal-network-bottom > :last-child { font-size: 2rem; line-height: 1; }
@@ -217,9 +213,18 @@
 @media (min-width: 48rem) and (max-width: 68rem) {
   .signal-hero-layout { grid-template-columns: minmax(0,1.25fr) minmax(0,.85fr); gap: 2rem; }
   .signal-network { padding: 1rem; }
-  .signal-network-top, .signal-network-bottom { flex-wrap: wrap; }
 }
 @media (max-width: 47.99rem) {
   .signal-hero-layout { padding-block: 3rem; }
   .signal-hero-actions { gap: .75rem; }
 }
+
+/* Affiliations are a finite directory, with no duplicated links or inferred roles. */
+.signal-partner-list { list-style: none; padding: 0; margin: 2rem 0 0; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); gap: 1rem 2rem; }
+.signal-partner-list li { min-inline-size: 0; }
+.signal-partner-list :is(a,li > div) { display: grid; align-content: start; justify-items: start; gap: 1rem; min-block-size: 44px; padding-block: 1.5rem; border-block-start: 1px solid var(--tnl-border); color: var(--tnl-heading); font-size: .875rem; line-height: 1.6; }
+.signal-partner-list img { inline-size: auto; max-inline-size: 100%; block-size: 4rem; object-fit: contain; object-position: left; padding: .5rem; background: white; }
+.signal-partner-list a:hover { text-decoration: underline; text-underline-offset: .3em; }
+.signal-partner-list a:focus-visible { outline: 2px solid var(--tnl-link); outline-offset: 4px; }
+
+.signal-inner-hero h1, .signal-about .tnl-h2, [data-testid="block-partners"] .tnl-h2 { font-family: var(--font-quote); }

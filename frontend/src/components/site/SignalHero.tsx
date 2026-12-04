@@ -8,7 +8,8 @@ const text = (props: Record<string, unknown>, key: string, fallback = "") => typ
 export function SignalHero({ props }: { props: Record<string, unknown> }) {
     const { locale, t } = useLocale();
     const image = text(props, "image_url");
-    const caption = pickProp(locale, props, "image_caption");
+    const caption = pickProp(locale, props, "image_caption") || (image.includes("/illustrative/")
+        ? (locale === "id" ? "Ilustrasi infrastruktur jaringan" : "Network infrastructure illustration") : "");
     return (
         <section className="signal-hero" data-testid="block-hero">
             <div className="tnl-container signal-hero-layout">

@@ -33,6 +33,9 @@ for (const locale of ["en", "id"] as const) {
             }, textScale);
             await expect.poll(() => bar.evaluate(node => Math.ceil(node.getBoundingClientRect().height) ===
                 Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tnl-registration-bar-height")))).toBe(true);
+            // Mobile layout overflow can enlarge innerWidth/innerHeight, making an
+            // overflowed document appear to fit its own expanded layout viewport.
+            await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
             await page.evaluate(() => {
                 const scroller = document.scrollingElement!;
                 scroller.scrollTop = scroller.scrollHeight;

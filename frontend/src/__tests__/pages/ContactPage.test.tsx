@@ -14,13 +14,14 @@ describe("ContactPage Component", () => {
     });
   });
 
-  it("renders compact technical hero with quick info strip", () => {
+  it("renders a compact contact introduction without a duplicate information strip", () => {
     renderWithProviders(<ContactPage />, { route: "/contact" });
 
     expect(screen.getByText(/ROOM B-301 · SURABAYA/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: /Hubungi Kami|Contact the Lab/i })).toBeInTheDocument();
     expect(screen.getAllByText(/Gedung B, Ruang B-301/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Departemen Teknik Elektro ITS/i).length).toBeGreaterThan(0);
+    expect(screen.queryByTestId("contact-quick-info-strip")).not.toBeInTheDocument();
+    expect(screen.queryByText(/1.2 hari|1.2 business days/i)).not.toBeInTheDocument();
   });
 
   it("renders laboratory address card with coordinates and copy address button", async () => {
@@ -174,4 +175,23 @@ describe("ContactPage Component", () => {
     expect(iframe).toHaveAttribute("loading", "lazy");
     expect(iframe).toHaveAttribute("referrerPolicy", "no-referrer-when-downgrade");
   });
+  it("announces a failed request, retains input, and prevents duplicate submissions", async () => {
+    let reject!: (reason: Error) => void;
+    const request = new Promise((_, fail) => { reject = fail; });
+    const post = vi.spyOn(api, "apiPost").mockReturnValue(request as never);
+    renderWithProviders(<ContactPage />, { route: "/contact" });
+    for (const [id, value] of [["name", "Test visitor"], ["email", "visitor@example.test"], ["subject", "Research visit"], ["message", "May we arrange a laboratory visit?"]]) {
+      fireEvent.change(screen.getByTestId(`contact-${id}-input`), { target: { value } });
+    }
+    fireEvent.click(screen.getByTestId("contact-pdp-consent-checkbox"));
+    fireEvent.submit(screen.getByTestId("contact-form"));
+    fireEvent.submit(screen.getByTestId("contact-form"));
+    expect(post).toHaveBeenCalledOnce();
+    reject(new Error("Unavailable"));
+    const summary = await screen.findByTestId("contact-error-summary");
+    await waitFor(() => expect(summary).toHaveFocus());
+    expect(screen.getByTestId("contact-message-input")).toHaveValue("May we arrange a laboratory visit?");
+    expect(screen.getByTestId("contact-submit-button")).toBeEnabled();
+  });
+
 });

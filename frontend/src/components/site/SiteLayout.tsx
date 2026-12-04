@@ -341,10 +341,6 @@ export default function SiteLayout() {
     // surface on small screens; only one of them may be mounted at a time.
     const [announcementOpen, setAnnouncementOpen] = useState(false);
 
-    useEffect(() => {
-        window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
-    }, [location.pathname]);
-
     useApplyThemeTokens();
     useThemeMode();
 
@@ -354,7 +350,7 @@ export default function SiteLayout() {
                 <a href="#main-content" className="tnl-skip-link">{t("skip_to_content")}</a>
                 <MaintenanceNotice />
                 <SiteHeader />
-                <ReadingProgressBar />
+                {/^\/news\/[^/]+\/?$/.test(location.pathname) ? <ReadingProgressBar /> : null}
                 <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
                     <Outlet />
                 </main>

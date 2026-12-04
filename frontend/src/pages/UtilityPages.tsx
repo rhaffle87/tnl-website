@@ -1,10 +1,11 @@
 // Utility public pages: legal pages (CMS-driven), certificate verification, 404.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import "./utility-editorial.css";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { BadgeCheck, Download, QrCode, RotateCcw, Search, ShieldAlert, ShieldCheck } from "lucide-react";
-import { apiGet, apiUrl } from "@/lib/api/api";
+import { apiGet, apiUrl, ApiError } from "@/lib/api/api";
+import { PublicRequestError } from "@/components/site/PublicRequestError";
 import { useLocale } from "@/lib/i18n/i18n";
 import { Spinner } from "@/components/site/Primitives";
 import { TnlLogo } from "@/components/site/TnlLogo";
@@ -52,17 +53,27 @@ export function VerifyPage() {
     const [data, setData] = useState<VerifyResponse | null>(null);
     const [loading, setLoading] = useState(Boolean(code));
     const [searched, setSearched] = useState(Boolean(code));
+    const [requestFailed, setRequestFailed] = useState(false);
+    const requestVersion = useRef(0);
 
     const runVerification = useCallback((targetCode: string) => {
         const clean = targetCode.trim();
         if (!clean) return;
+        const version = ++requestVersion.current;
         setLoading(true);
         setSearched(true);
+        setRequestFailed(false);
+        setData(null);
         apiGet<VerifyResponse>(`/verify/${encodeURIComponent(clean)}`)
             .then((res) => {
-                setData(res);
+                if (version === requestVersion.current) setData(res);
             })
-            .catch(() => {
+            .catch((error: unknown) => {
+                if (version !== requestVersion.current) return;
+                if (!(error instanceof ApiError && error.status === 404)) {
+                    setRequestFailed(true);
+                    return;
+                }
                 setData({
                     valid: false,
                     message: locale === "id"
@@ -71,7 +82,7 @@ export function VerifyPage() {
                 });
             })
             .finally(() => {
-                setLoading(false);
+                if (version === requestVersion.current) setLoading(false);
             });
     }, [locale]);
 
@@ -83,7 +94,9 @@ export function VerifyPage() {
             setData(null);
             setLoading(false);
             setSearched(false);
+            setRequestFailed(false);
         }
+        return () => { requestVersion.current++; };
     }, [code, runVerification]);
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -133,11 +146,13 @@ export function VerifyPage() {
                                         id="verify-code"
                                         aria-describedby="verify-code-help"
                                         type="text"
+                                        name="code"
+                                        autoCapitalize="none"
+                                        spellCheck={false}
                                         value={inputCode}
                                         onChange={(e) => setInputCode(e.target.value)}
                                         placeholder="cth: TNL-2026-A1B2C3D4"
                                         className="tnl-field pr-10 font-mono text-sm uppercase"
-                                        aria-label="Certificate Code"
                                         data-testid="verify-input-code"
                                     />
                                     <QrCode className="absolute right-3 top-3 h-5 w-5 text-[var(--tnl-body)] pointer-events-none" />
@@ -167,6 +182,10 @@ export function VerifyPage() {
                     {loading ? (
                         <div role="status" aria-live="polite" className="verify-result">
                             <Spinner label={t("loading")} />
+                        </div>
+                    ) : requestFailed ? (
+                        <div className="verify-result" data-testid="verify-request-error">
+                            <PublicRequestError locale={locale} onRetry={() => runVerification(code || inputCode)} retrying={loading} testId="verify-retry-error" />
                         </div>
                     ) : searched && data ? (
                         data.valid ? (

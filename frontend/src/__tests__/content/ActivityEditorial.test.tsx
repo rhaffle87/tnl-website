@@ -4,6 +4,7 @@ import { fireEvent, screen } from "@testing-library/react";
 import ActivityPage from "@/pages/ActivityPage";
 import { SiteHeader } from "@/components/site/Chrome";
 import { renderWithProviders } from "./test-utils";
+import { useActivities, useEquipment, useEvents, usePracticum, useProjects } from "@/lib/api/hooks";
 
 vi.mock("@/components/site/Blocks", () => ({ BlockRenderer: ({ blocks }: { blocks: { id: string }[] }) => <>{blocks.map((block) => <p key={block.id}>CMS {block.id}</p>)}</> }));
 vi.mock("@/lib/api/hooks", async (original) => ({
@@ -18,6 +19,19 @@ vi.mock("@/lib/api/hooks", async (original) => ({
 }));
 
 describe("Activity editorial collection", () => {
+  it.each([
+    ["rd", [true, false, true, false, false]],
+    ["practicum", [false, true, false, false, false]],
+    ["events", [false, false, false, true, false]],
+    ["assistant", [false, false, false, false, true]],
+  ] as const)("fetches only the public collection needed by the %s tab", (tab, enabled) => {
+    renderWithProviders(<ActivityPage />, { route: `/activity?tab=${tab}` });
+    expect(useProjects).toHaveBeenCalledWith(undefined, { enabled: enabled[0] });
+    expect(usePracticum).toHaveBeenCalledWith({ enabled: enabled[1] });
+    expect(useEquipment).toHaveBeenCalledWith(undefined, { enabled: enabled[2] });
+    expect(useEvents).toHaveBeenCalledWith(undefined, { enabled: enabled[3] });
+    expect(useActivities).toHaveBeenCalledWith(undefined, { enabled: enabled[4] });
+  });
   it("uses semantic theme tokens rather than fixed colors or dark-green link text", () => {
     for (const file of ["pages/ActivityPage.tsx", "components/site/MemberSections.tsx", "pages/activity-editorial.css"]) {
       const source = readFileSync(`src/${file}`, "utf8");
@@ -28,8 +42,8 @@ describe("Activity editorial collection", () => {
     renderWithProviders(<ActivityPage />, { route: "/activity?tab=events" });
     expect(screen.getByRole("link", { name: /CMS workshop/ })).toHaveAttribute("href", "/activity/events/cms-workshop");
     expect(screen.getByRole("link", { name: /CMS no slug/ })).toHaveAttribute("href", "/activity/events/event-without-slug");
-    expect(screen.getByTestId("event-register-button-cms-workshop")).toBeEnabled();
-    expect(screen.getByTestId("event-register-button-event-without-slug")).toBeDisabled();
+    expect(screen.queryByTestId("event-register-button-cms-workshop")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
   it("offers an event portal for every CMS event, including closed events and records without slugs", () => {
     renderWithProviders(<ActivityPage />, { route: "/activity?tab=events" });

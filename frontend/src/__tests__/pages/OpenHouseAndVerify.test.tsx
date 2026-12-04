@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
-import { screen, fireEvent, waitFor } from "@testing-library/react";
+import { screen, fireEvent, waitFor, act } from "@testing-library/react";
 import { Routes, Route } from "react-router-dom";
 import OpenHousePage from "@/pages/OpenHousePage";
 import { VerifyPage } from "@/pages/UtilityPages";
@@ -126,15 +126,15 @@ describe("OpenHouse & Certificate Verification", () => {
     fireEvent.submit(fileInput.closest("form")!);
 
     // Verify WhatsApp card renders with join link and copy button
-    const waCard = await screen.findByTestId("open-house-wa-group-card");
+    const waCard = await screen.findByTestId("registration-wa-group-card");
     expect(waCard).toBeInTheDocument();
 
-    const joinBtn = screen.getByTestId("open-house-wa-group-join-button");
+    const joinBtn = screen.getByTestId("registration-wa-group-join-button");
     expect(joinBtn).toHaveAttribute("href", "https://chat.whatsapp.com/EXAMPLE_TEST_GROUP");
     expect(joinBtn).toHaveAttribute("target", "_blank");
     expect(joinBtn).toHaveAttribute("rel", "noopener noreferrer");
 
-    const copyBtn = screen.getByTestId("open-house-wa-group-copy-button");
+    const copyBtn = screen.getByTestId("registration-wa-group-copy-button");
     expect(copyBtn).toBeInTheDocument();
     fireEvent.click(copyBtn);
     expect(fetchMock).toHaveBeenCalledWith("/api/registrations/open-house-event-1", expect.objectContaining({ method: "POST" }));
@@ -167,6 +167,41 @@ describe("OpenHouse & Certificate Verification", () => {
     fireEvent.submit(fileInput.closest("form")!);
 
     await screen.findByText(/Pendaftaran Berhasil Diterima/i);
-    expect(screen.queryByTestId("open-house-wa-group-card")).toBeNull();
+    expect(screen.queryByTestId("registration-wa-group-card")).toBeNull();
   });
+  it("retries a certificate service failure without declaring the certificate invalid", async () => {
+    vi.restoreAllMocks();
+    let verificationAttempts = 0;
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      if (String(input).includes("/api/verify/RETRY")) {
+        verificationAttempts++;
+        return Promise.resolve(verificationAttempts === 1
+          ? { ok: false, status: 503, json: async () => ({ detail: "Unavailable" }) }
+          : { ok: true, status: 200, json: async () => ({ valid: true, name: "Fixture owner", code: "RETRY", message: "Valid" }) });
+      }
+      return Promise.resolve({ ok: true, status: 200, json: async () => ({}) });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderWithProviders(<Routes><Route path="/verify/:code" element={<VerifyPage />} /></Routes>, { route: "/verify/RETRY" });
+    expect(await screen.findByTestId("verify-request-error")).toBeInTheDocument();
+    expect(screen.queryByTestId("verify-invalid")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Try again|Coba lagi/ }));
+    expect(await screen.findByText("Fixture owner")).toBeInTheDocument();
+    expect(verificationAttempts).toBe(2);
+  });
+
+  it("ignores a delayed verification after navigating to another code", async () => {
+    let resolveOld!: (data: unknown) => void;
+    const old = new Promise(resolve => { resolveOld = resolve; });
+    vi.spyOn(api, "apiGet").mockImplementation((path) => path === "/verify/OLD" ? old as never : Promise.resolve({ valid: true, name: "Current owner", message: "Valid" }) as never);
+    const { useNavigate } = await import("react-router-dom");
+    function Switch() { const navigate = useNavigate(); return <><button onClick={() => navigate("/verify/NEW")}>New code</button><VerifyPage /></>; }
+    renderWithProviders(<Routes><Route path="/verify/:code" element={<Switch />} /></Routes>, { route: "/verify/OLD" });
+    fireEvent.click(screen.getByRole("button", { name: "New code" }));
+    expect(await screen.findByText("Current owner")).toBeInTheDocument();
+    await act(async () => resolveOld({ valid: true, name: "Stale owner", message: "Valid" }));
+    expect(screen.queryByText("Stale owner")).not.toBeInTheDocument();
+    expect(screen.getByText("Current owner")).toBeInTheDocument();
+  });
+
 });

@@ -1,8 +1,8 @@
 /* Public service and policy surfaces share the site's semantic theme tokens. */
-.utility-editorial { min-height: 60vh; background: var(--gsm-bg-page); color: var(--tnl-body); }
+.utility-editorial { min-height: 60svh; background: var(--gsm-bg-page); color: var(--tnl-body); }
 .utility-editorial :is(h1,h2,h3,h4,strong,label) { color: var(--tnl-heading); }
 .utility-masthead { position: relative; overflow: clip; border-bottom: 1px solid var(--tnl-border); padding-block: clamp(3rem,7vw,6rem); background: var(--tnl-surface); }
-.utility-masthead::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 80% at 88% 15%, color-mix(in srgb, var(--gsm-primary) 10%, transparent), transparent 68%); pointer-events: none; }
+.utility-masthead::before { content: ""; position: absolute; inset: 0; background: none; pointer-events: none; }
 .utility-masthead > .tnl-container { position: relative; z-index: 1; }
 @keyframes utilityRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: no-preference) {
@@ -16,7 +16,7 @@
   .utility-masthead p { animation-delay: 120ms; }
 }
 .utility-masthead p { color: var(--tnl-body); }
-.utility-editorial .utility-title { font-family: var(--font-heading, var(--font-sans)); font-size: var(--tnl-type-h1); font-weight: 500; line-height: 1.08; letter-spacing: -.045em; text-wrap: balance; color: var(--tnl-heading); }
+.utility-editorial .utility-title { font-family: var(--font-heading, var(--font-sans)); font-size: clamp(2.25rem,1.5rem + 2.5vw,4.5rem); font-weight: 500; line-height: 1.08; letter-spacing: -.045em; text-wrap: balance; color: var(--tnl-heading); }
 .utility-kicker { font: var(--tnl-type-label)/1.6 var(--font-mono, monospace); letter-spacing: .12em; text-transform: uppercase; color: var(--tnl-tan-text); }
 .utility-section { padding-block: clamp(2.5rem,6vw,5rem); scroll-margin-top: 7rem; }
 .utility-button { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-height: 46px; padding: .75rem 1.1rem; border: 1px solid var(--tnl-border); border-radius: 3px; color: var(--tnl-heading); font-size: .875rem; font-weight: 600; cursor: pointer; background: transparent; }

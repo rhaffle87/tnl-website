@@ -4,24 +4,15 @@ import { useLocation } from "react-router-dom";
 export function ReadingProgressBar() {
     const location = useLocation();
     const [progress, setProgress] = useState(0);
-    const [supportsCssScroll, setSupportsCssScroll] = useState(true);
+    const supportsCssScroll = typeof CSS !== "undefined" && typeof CSS.supports === "function"
+        && CSS.supports("animation-timeline: scroll()");
 
-    const isReadingPage =
-        location.pathname === "/privacy" ||
-        location.pathname === "/terms" ||
-        (location.pathname.startsWith("/news/") && location.pathname !== "/news");
+    const isReadingPage = /^\/news\/[^/]+\/?$/.test(location.pathname);
 
     useEffect(() => {
         if (!isReadingPage) return;
 
-        const hasCssScroll =
-            typeof CSS !== "undefined" &&
-            typeof CSS.supports === "function" &&
-            CSS.supports("animation-timeline: scroll()");
-
-        setSupportsCssScroll(hasCssScroll);
-
-        if (hasCssScroll) return;
+        if (supportsCssScroll) return;
 
         let ticking = false;
         const handleScroll = () => {
@@ -39,7 +30,7 @@ export function ReadingProgressBar() {
         window.addEventListener("scroll", handleScroll, { passive: true });
         handleScroll();
         return () => window.removeEventListener("scroll", handleScroll);
-    }, [isReadingPage]);
+    }, [isReadingPage, supportsCssScroll]);
 
     if (!isReadingPage) return null;
 
