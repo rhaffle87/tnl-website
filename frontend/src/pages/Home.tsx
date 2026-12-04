@@ -1,6 +1,7 @@
 // Block-driven public pages. Each reads its page record from the CMS and renders
 // the authored blocks; static chrome renders even when the fetch fails.
 
+import { lazy, Suspense } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ApiError } from "@/lib/api/api";
 import { usePage, usePagePreview } from "@/lib/api/hooks";
@@ -10,13 +11,18 @@ import { EmptyState, Spinner } from "@/components/site/Primitives";
 import { PublicRequestError } from "@/components/site/PublicRequestError";
 import { HomeEvidence } from "@/components/site/HomeEvidence";
 import type { Block } from "@/lib/types/types";
+import { visibleCmsBlocks } from "@/lib/utils/cms-blocks";
+const ContactContent = lazy(() => import("@/pages/ContactPage").then(module => ({ default: module.ContactContent })));
+const PublicationsContent = lazy(() => import("@/pages/PublicationsPage").then(module => ({ default: module.PublicationsContent })));
+const ActivityContent = lazy(() => import("@/pages/ActivityPage").then(module => ({ default: module.ActivityContent })));
 
 function HomeContent({ blocks }: { blocks: Block[] }) {
     // Keep every authored block in order; insert public catalogue excerpts before
     // the closing affiliation/contact region, without editing the CMS document.
-    const closing = blocks.findIndex(block => !block.hidden && ["partners", "cta_band"].includes(block.type));
-    const split = closing < 0 ? blocks.length : closing;
-    return <><BlockRenderer blocks={blocks.slice(0, split)} /><HomeEvidence /><BlockRenderer blocks={blocks.slice(split)} /></>;
+    const authored = visibleCmsBlocks(blocks);
+    const closing = authored.findIndex(block => !block.hidden && ["partners", "cta_band"].includes(block.type));
+    const split = closing < 0 ? authored.length : closing;
+    return <><BlockRenderer blocks={authored.slice(0, split)} /><HomeEvidence /><BlockRenderer blocks={authored.slice(split)} /></>;
 }
 
 export function CmsPage({ slug, testId, missing = "coming-soon" }: {
@@ -104,7 +110,13 @@ export function CmsPage({ slug, testId, missing = "coming-soon" }: {
                     <PublicRequestError onRetry={() => void refetch()} retrying={isFetching} locale={locale} testId={`${testId}-request-error`} stale />
                 </div>
             ) : null}
-            {slug === "home" ? <HomeContent blocks={page.blocks ?? []} /> : <BlockRenderer blocks={page.blocks ?? []} />}
+            <Suspense fallback={<div className="tnl-container tnl-section"><Spinner label={t("loading")} /></div>}>
+            {slug === "home" ? <HomeContent blocks={page.blocks ?? []} />
+                : slug === "contact" ? <ContactContent blocks={page.blocks ?? []} />
+                : slug === "publications" ? <PublicationsContent blocks={page.blocks ?? []} />
+                : slug === "activity" ? <ActivityContent blocks={page.blocks ?? []} />
+                : <BlockRenderer blocks={page.blocks ?? []} />}
+            </Suspense>
         </div>
     );
 }

@@ -15,6 +15,8 @@ import {
     Save,
 } from "lucide-react";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api";
+import { useMe } from "@/lib/api/hooks";
+import type { PropertyEditorDraft } from "@/components/admin/repeaters/KeyValueMapEditor";
 import { AdminErrorBanner, AdminPageHeader, AdminSectionHeader, AdminStatusBadge, ConfirmButton, IssueList, Panel, adminError, issuesFromError } from "@/pages/admin/AdminUI";
 import { AdminActionMenu } from "@/components/admin/AdminActions";
 import { Spinner } from "@/components/site/Primitives";
@@ -51,6 +53,8 @@ const BLOCK_LIBRARY: { type: string; label: AdminStringKey; description: AdminSt
     { type: "download_list", label: "adminPagesWidgetDownloadList", description: "adminPagesWidgetDownloadListDescription" },
     { type: "html", label: "adminPagesWidgetHtml", description: "adminPagesWidgetHtmlDescription" },
     { type: "collection_list", label: "adminCollectionWidget", description: "adminCollectionWidgetDescription" },
+    { type: "activity_tabs", label: "adminPagesWidgetActivityTabs", description: "adminPagesWidgetActivityTabsDescription" },
+    { type: "publication_list", label: "adminPagesWidgetPublicationList", description: "adminPagesWidgetPublicationListDescription" },
 ];
 
 export default function PagesList() {
@@ -156,15 +160,30 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
     const t = useAdminT();
     const invalidJson = t("adminPagesInvalidJson");
     const qc = useQueryClient();
+    const { data: me } = useMe();
     const [showLibrary, setShowLibrary] = useState(false);
     const [showRevisions, setShowRevisions] = useState(false);
     const [editingBlock, setEditingBlock] = useState<string | null>(null);
     const [propsText, setPropsText] = useState("");
+    const [propsBaseline, setPropsBaseline] = useState("");
+    const [metadataDirty, setMetadataDirty] = useState(false);
+    const [metadataGeneration, setMetadataGeneration] = useState(0);
+    const [blockGeneration, setBlockGeneration] = useState(0);
+    const [metadataDraft, setMetadataDraft] = useState<PageMetadata | null>(null);
+    const [initialMetadata, setInitialMetadata] = useState<PageMetadata | null>(null);
+    const [propertyDraft, setPropertyDraft] = useState<PropertyEditorDraft>({ fields: {} });
+    const [recovery, setRecovery] = useState<PageRecovery | null>(null);
+    const [recoveryError, setRecoveryError] = useState(false);
+    const checkedRecovery = useRef<string | null>(null);
+    const [loadedRecovery, setLoadedRecovery] = useState<string | null>(null);
     const [propsError, setPropsError] = useState<string | null>(null);
     const [visualPropsValid, setVisualPropsValid] = useState(true);
     const [issues, setIssues] = useState<QualityIssue[]>([]);
     const [busy, setBusy] = useState(false);
     const busyRef = useRef(false);
+    const blockDirty = editingBlock !== null && (propsText !== propsBaseline || !visualPropsValid);
+    const dirty = blockDirty || metadataDirty;
+    const recoveryKey = me?.id && me.role ? `tnl-page-recovery:${encodeURIComponent(me.id)}:${encodeURIComponent(pageId)}` : null;
 
     const { data: page, isLoading, isError, error, refetch } = useQuery({
         queryKey: ["admin", "page", pageId],
@@ -178,6 +197,99 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
         retry: false,
         enabled: showRevisions,
     });
+
+    const serverBlockText = editingBlock === null ? null : JSON.stringify(page?.blocks?.find((block) => block.id === editingBlock)?.props ?? {}, null, 2);
+    useEffect(() => {
+        if (serverBlockText === null || blockDirty) return;
+        if (serverBlockText !== propsBaseline) {
+            setPropertyDraft({ fields: {} });
+            setBlockGeneration((value) => value + 1);
+        }
+        setPropsText(serverBlockText);
+        setPropsBaseline(serverBlockText);
+    }, [serverBlockText, blockDirty, propsBaseline]);
+
+    useEffect(() => {
+        if (!recoveryKey || !page || checkedRecovery.current === recoveryKey) return;
+        if (checkedRecovery.current && checkedRecovery.current !== recoveryKey) {
+            setEditingBlock(null);
+            setPropsText("");
+            setPropsBaseline("");
+            setVisualPropsValid(true);
+            setPropertyDraft({ fields: {} });
+            setBlockGeneration((value) => value + 1);
+            setMetadataDirty(false);
+            setInitialMetadata(null);
+            setMetadataDraft(null);
+            setMetadataGeneration((value) => value + 1);
+        }
+        checkedRecovery.current = recoveryKey;
+        setRecovery(null);
+        try {
+            const raw = sessionStorage.getItem(recoveryKey);
+            if (!raw) return;
+            const found = readRecovery(raw, me!.id, pageId);
+            if (found) setRecovery(found);
+            else sessionStorage.removeItem(recoveryKey);
+        } catch { setRecoveryError(true); }
+        finally { setLoadedRecovery(recoveryKey); }
+    }, [recoveryKey, page, me, pageId]);
+
+    useEffect(() => {
+        if (!recoveryKey || loadedRecovery !== recoveryKey || recovery) return;
+        try {
+            if (!dirty) { sessionStorage.removeItem(recoveryKey); return; }
+            const copy: PageRecovery = {
+                version: 1, owner: me!.id, pageId, timestamp: Date.now(),
+                metadata: metadataDirty ? metadataDraft : null,
+                block: blockDirty && editingBlock ? { id: editingBlock, text: propsText, valid: visualPropsValid, editor: propertyDraft } : null,
+            };
+            const serialized = JSON.stringify(copy);
+            if (serialized.length > MAX_RECOVERY_SIZE) throw new Error("Recovery limit");
+            sessionStorage.setItem(recoveryKey, serialized);
+            setRecoveryError(false);
+        } catch { setRecoveryError(true); }
+    }, [recoveryKey, loadedRecovery, recovery, dirty, metadataDirty, metadataDraft, blockDirty, editingBlock, propsText, visualPropsValid, propertyDraft, me, pageId]);
+
+    const discardRecovery = () => {
+        if (recoveryKey) {
+            try { sessionStorage.removeItem(recoveryKey); } catch { setRecoveryError(true); }
+        }
+        setRecovery(null);
+    };
+
+    // Closing/reloading and explicit in-app navigation must not silently drop edits.
+    useEffect(() => {
+        if (!dirty) return;
+        const beforeUnload = (event: BeforeUnloadEvent) => {
+            event.preventDefault();
+            event.returnValue = "";
+        };
+        window.addEventListener("beforeunload", beforeUnload);
+        return () => window.removeEventListener("beforeunload", beforeUnload);
+    }, [dirty]);
+
+    useEffect(() => {
+        if (!dirty && !busy) return;
+        const guardLink = (event: MouseEvent) => {
+            if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
+            if (!link || link.target === "_blank" || link.hasAttribute("download")) return;
+            const destination = new URL(link.href, window.location.href);
+            if (destination.pathname === window.location.pathname && destination.search === window.location.search) return;
+            if (busyRef.current || (dirty && !window.confirm(t("adminPagesDiscardChanges")))) {
+                event.preventDefault();
+                event.stopPropagation();
+            } else if (recoveryKey) {
+                try { sessionStorage.removeItem(recoveryKey); } catch { /* Leaving is explicitly approved. */ }
+            }
+        };
+        document.addEventListener("click", guardLink, true);
+        return () => document.removeEventListener("click", guardLink, true);
+    }, [dirty, busy, t, recoveryKey]);
+
+    const confirmDiscard = () => !dirty || window.confirm(t("adminPagesDiscardChanges"));
+    const leave = () => { if (!busyRef.current && confirmDiscard()) { discardRecovery(); onBack(); } };
 
     // Invalid JSON must be reported inline instead of silently discarded.
     useEffect(() => {
@@ -199,13 +311,16 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
         void qc.invalidateQueries({ queryKey: ["admin", "pages"] });
     };
 
-    const mutate = <T,>(fn: () => Promise<T>, success: string): Promise<void> => {
+    const mutate = <T,>(fn: () => Promise<T>, success: string, onSuccess?: (result: T) => void): Promise<void> => {
         if (busyRef.current) return Promise.resolve();
         busyRef.current = true;
         setBusy(true);
-        return fn()
+        // Cancel in-flight query writes so an old GET cannot overwrite this mutation.
+        return qc.cancelQueries({ queryKey: ["admin", "page", pageId], exact: true })
+            .then(fn)
             .then((res) => {
                 refresh(res as unknown as PageDoc);
+                onSuccess?.(res);
                 toast.success(success);
             })
             .catch((err) => {
@@ -220,7 +335,7 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
             });
     };
 
-    if (isError) {
+    if (isError && !page) {
         return (
             <AdminErrorBanner
                 message={adminError(error, t("adminPagesLoadError"))}
@@ -233,6 +348,7 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
     }
 
     const blocks = page.blocks ?? [];
+    const missingRecoveryBlock = Boolean(recovery?.block && !blocks.some((block) => block.id === recovery.block!.id));
 
     const move = (index: number, delta: number) => {
         const next = [...blocks];
@@ -256,11 +372,27 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
             setPropsError(invalidJson);
             return;
         }
-        mutate(() => apiPatch<PageDoc>(`/admin/pages/${pageId}/blocks/${block.id}`, { props: parsed }), t("adminPagesWidgetUpdated"));
+        mutate(() => apiPatch<PageDoc>(`/admin/pages/${pageId}/blocks/${block.id}`, { props: parsed }), t("adminPagesWidgetUpdated"), (updated) => {
+            const text = JSON.stringify(updated.blocks?.find((item) => item.id === block.id)?.props ?? parsed, null, 2);
+            setPropsText(text);
+            setPropsBaseline(text);
+            setVisualPropsValid(true);
+            setPropertyDraft({ fields: {} });
+            setBlockGeneration((value) => value + 1);
+        });
+    };
+
+    const replacePropsText = (text: string) => {
+        if (!visualPropsValid && !window.confirm(t("adminPagesDiscardChanges"))) return;
+        // The outer JSON/media source becomes authoritative; remount local visual/raw drafts.
+        setPropsText(text);
+        setPropertyDraft({ fields: {} });
+        setVisualPropsValid(true);
+        setBlockGeneration((value) => value + 1);
     };
 
     const publish = (status: string) => {
-        if (busyRef.current) return;
+        if (busyRef.current || dirty) return;
         setIssues([]);
         qc.setQueryData<WorkingPage>(["admin", "page", pageId], (old) => (old ? { ...old, status } : old));
         mutate(() => apiPatch<PageDoc>(`/admin/pages/${pageId}`, { status }), status === "published" ? t("adminPagesPublished") : t("adminPagesUnpublished"));
@@ -268,6 +400,33 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
 
     return (
         <div data-testid={`page-builder-${page.slug}`}>
+            {isError ? <AdminErrorBanner message={adminError(error, t("adminPagesLoadError"))} onRetry={() => void refetch()} /> : null}
+            {recovery ? <Panel className="mb-4">
+                <p className="text-sm">{t("adminEditorRecoveryFound").replace("{time}", new Date(recovery.timestamp).toLocaleString())}</p>
+                {missingRecoveryBlock ? <div className="mt-3 space-y-2">
+                    <p role="alert" className="text-sm">{t("adminPagesRecoveryMissingBlock")}</p>
+                    <label htmlFor="missing-widget-recovery" className="block text-sm">{t("adminPagesRecoverySettings")}</label>
+                    <textarea id="missing-widget-recovery" className="tnl-field min-h-32 font-mono" readOnly value={JSON.stringify(recovery.block, null, 2)} />
+                </div> : null}
+                <div className="mt-3 flex flex-wrap gap-2">
+                    <button type="button" disabled={missingRecoveryBlock || busy} className="tnl-btn tnl-btn-primary" data-testid="page-recovery-restore" onClick={() => {
+                        if (!confirmDiscard()) return;
+                        const saved = recovery;
+                        setInitialMetadata(saved.metadata);
+                        setMetadataGeneration((value) => value + 1);
+                        if (saved.block && blocks.some((block) => block.id === saved.block!.id)) {
+                            setEditingBlock(saved.block.id);
+                            setPropsText(saved.block.text);
+                            setPropsBaseline(JSON.stringify(blocks.find((block) => block.id === saved.block!.id)!.props ?? {}, null, 2));
+                            setVisualPropsValid(saved.block.valid);
+                            setPropertyDraft(saved.block.editor);
+                        }
+                        setRecovery(null);
+                    }}>{t("adminEditorRecoveryRestore")}</button>
+                    <button type="button" className="tnl-btn tnl-btn-outline" data-testid="page-recovery-discard" onClick={discardRecovery}>{t("adminEditorRecoveryDiscard")}</button>
+                </div>
+            </Panel> : null}
+            {recoveryError ? <p role="alert" className="mb-4 text-sm">{t("adminEditorBrowserCopyError")}</p> : null}
             {/* Sticky Action Bar */}
             <div
                 className="sticky top-0 z-20 -mx-4 -mt-4 mb-4 border-b px-4 py-3 lg:-mx-6 lg:-mt-6 lg:px-6"
@@ -289,15 +448,15 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                     </div>
 
                     <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
-                        <button type="button" onClick={onBack} className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="page-back-button">
+                        <button type="button" onClick={leave} disabled={busy} className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="page-back-button">
                             {t("adminPagesAllPages")}
                         </button>
                         {page.status === "published" ? (
                             <>
-                            {page.has_draft ? <button type="button" onClick={() => publish("published")} disabled={busy} aria-busy={busy} className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm disabled:opacity-60" data-testid="page-publish-button">{t("adminDraftPublish")}</button> : null}
+                            {page.has_draft ? <button type="button" onClick={() => publish("published")} disabled={busy || dirty} aria-busy={busy} className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm disabled:opacity-60" data-testid="page-publish-button">{t("adminDraftPublish")}</button> : null}
                             </>
                         ) : (
-                            <button type="button" onClick={() => publish("published")} disabled={busy} aria-busy={busy} className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm disabled:opacity-60" data-testid="page-publish-button">
+                            <button type="button" onClick={() => publish("published")} disabled={busy || dirty} aria-busy={busy} className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm disabled:opacity-60" data-testid="page-publish-button">
                                 {t("adminPublish")}
                             </button>
                         )}
@@ -323,7 +482,7 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                                 ...(page.status === "published" ? [{
                                     id: "unpublish",
                                     label: t("adminUnpublish"),
-                                    disabled: busy,
+                                    disabled: busy || dirty,
                                     onSelect: () => publish("draft"),
                                     testId: "page-unpublish-button",
                                 }] : []),
@@ -334,7 +493,13 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
             </div>
 
             {page.has_draft ? <p className="mb-4 text-sm" role="status">{t("adminDraftStaged")}</p> : null}
-            <PageDetails key={page.id} page={page} onSave={(values) => mutate(() => apiPatch<PageDoc>(`/admin/pages/${pageId}`, values), t("adminPagesWidgetUpdated"))} onDelete={() => apiDelete(`/admin/pages/${pageId}`).then(() => { void qc.invalidateQueries({ queryKey: ["admin", "pages"] }); onBack(); }, (err) => { toast.error(adminError(err, t("adminPagesSaveError"))); })} />
+            {dirty ? <p className="mb-4 text-sm" role="status" data-testid="page-local-unsaved">{t("adminEditorUnsavedServer")}</p> : null}
+            <PageDetails key={`${page.id}:${metadataGeneration}`} page={page} initialValues={initialMetadata} busy={busy} onValuesChange={setMetadataDraft} onDirtyChange={setMetadataDirty} onSave={(values) => mutate(() => apiPatch<PageDoc>(`/admin/pages/${pageId}`, values), t("adminPagesWidgetUpdated"))} onDelete={() => {
+                if (busyRef.current || !confirmDiscard()) return;
+                busyRef.current = true;
+                setBusy(true);
+                return apiDelete(`/admin/pages/${pageId}`).then(() => { void qc.invalidateQueries({ queryKey: ["admin", "pages"] }); onBack(); }, (err) => { toast.error(adminError(err, t("adminPagesSaveError"))); }).finally(() => { busyRef.current = false; setBusy(false); });
+            }} />
 
             {issues.length ? (
                 <Panel className="mb-5">
@@ -359,7 +524,20 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                                 <span>
                                     {new Date(rev.saved_at).toLocaleString()} · {rev.saved_by || t("adminPagesUnknownAuthor")} · {rev.block_count} {t("adminPagesWidgetCount")}
                                 </span>
-                                <ConfirmButton label={t("adminPagesRestore")} confirmLabel={t("adminPagesRestore")} question={t("adminRestoreRevisionQuestion")} variant="primary" disabled={busy} onConfirm={() => mutate(() => apiPost<PageDoc>(`/admin/pages/${pageId}/revisions/${rev.id}/restore`), t("adminPagesRestored"))} testId={`revision-restore-${rev.id}`} />
+                                <ConfirmButton label={t("adminPagesRestore")} confirmLabel={t("adminPagesRestore")} question={t("adminRestoreRevisionQuestion")} variant="primary" disabled={busy} onConfirm={() => {
+                                    if (!confirmDiscard()) return;
+                                    return mutate(() => apiPost<PageDoc>(`/admin/pages/${pageId}/revisions/${rev.id}/restore`), t("adminPagesRestored"), () => {
+                                        setEditingBlock(null);
+                                        setPropsText("");
+                                        setPropsBaseline("");
+                                        setVisualPropsValid(true);
+                                        setMetadataDirty(false);
+                                        setInitialMetadata(null);
+                                        setPropertyDraft({ fields: {} });
+                                        discardRecovery();
+                                        setMetadataGeneration((value) => value + 1);
+                                    });
+                                }} testId={`revision-restore-${rev.id}`} />
                             </li>
                         ))}
                         {!(revisions?.items ?? []).length ? (
@@ -419,10 +597,16 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                                     <button
                                         type="button"
                                         onClick={() => {
-                                             setEditingBlock(editingBlock === block.id ? null : block.id);
-                                             setVisualPropsValid(true);
-                                            setPropsText(JSON.stringify(block.props ?? {}, null, 2));
+                                            if (busyRef.current || (blockDirty && !window.confirm(t("adminPagesDiscardChanges")))) return;
+                                            setEditingBlock(editingBlock === block.id ? null : block.id);
+                                            setVisualPropsValid(true);
+                                            setPropertyDraft({ fields: {} });
+                                            const text = JSON.stringify(block.props ?? {}, null, 2);
+                                            setPropsText(text);
+                                            setPropsBaseline(text);
                                         }}
+                                        disabled={busy}
+                                        aria-expanded={editingBlock === block.id}
                                         className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm"
                                         style={{ borderColor: "var(--tnl-border)" }}
                                         data-testid={`block-edit-${block.id}`}
@@ -439,14 +623,20 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                                             { id: "down", label: t("adminPagesMoveDown"), icon: ArrowDown, disabled: index === blocks.length - 1 || busy, onSelect: () => move(index, 1), testId: `block-down-${block.id}` },
                                             { id: "toggle", label: block.hidden ? t("adminPagesShowWidget") : t("adminPagesHideWidget"), icon: block.hidden ? EyeOff : Eye, disabled: busy, onSelect: () => mutate(() => apiPatch<PageDoc>(`/admin/pages/${pageId}/blocks/${block.id}`, { hidden: !block.hidden }), block.hidden ? t("adminPagesWidgetShown") : t("adminPagesWidgetHidden")), testId: `block-toggle-${block.id}` },
                                             { id: "duplicate", label: t("adminPagesDuplicateWidget"), icon: Copy, disabled: busy, onSelect: () => mutate(() => apiPost<PageDoc>(`/admin/pages/${pageId}/blocks/${block.id}/duplicate`), t("adminPagesWidgetDuplicated")), testId: `block-duplicate-${block.id}` },
-                                            { id: "delete", label: t("adminRemove"), danger: true, separatorBefore: true, disabled: busy, onSelect: () => mutate(() => apiDelete<PageDoc>(`/admin/pages/${pageId}/blocks/${block.id}`), t("adminPagesWidgetRemoved")), confirm: { question: t("adminPagesRemoveQuestion"), confirmLabel: t("adminPagesRemoveConfirm") }, testId: `block-delete-${block.id}` },
+                                            { id: "delete", label: t("adminRemove"), danger: true, separatorBefore: true, disabled: busy, onSelect: () => {
+                                                if (editingBlock === block.id && blockDirty && !window.confirm(t("adminPagesDiscardChanges"))) return;
+                                                return mutate(() => apiDelete<PageDoc>(`/admin/pages/${pageId}/blocks/${block.id}`), t("adminPagesWidgetRemoved"), () => {
+                                                    if (editingBlock === block.id) { setEditingBlock(null); setVisualPropsValid(true); }
+                                                });
+                                            }, confirm: { question: t("adminPagesRemoveQuestion"), confirmLabel: t("adminPagesRemoveConfirm") }, testId: `block-delete-${block.id}` },
                                         ]}
                                     />
                                 </div>
                             </div>
 
                             {editingBlock === block.id ? (
-                                <div className="mt-4 space-y-3">
+                                <fieldset disabled={busy} className="mt-4 min-w-0 space-y-3">
+                                    <legend className="sr-only">{t("adminPagesWidgetSettings")}</legend>
                                     {block.type === "image" && (
                                         <InlineMediaField
                                             label={t("adminPagesBlockImage")}
@@ -462,7 +652,7 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                                                 try {
                                                     const p = JSON.parse(propsText);
                                                     p.url = newUrl;
-                                                    setPropsText(JSON.stringify(p, null, 2));
+                                                    replacePropsText(JSON.stringify(p, null, 2));
                                                 } catch {
                                                     setPropsError(invalidJson);
                                                 }
@@ -495,7 +685,7 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                                                         const existing = remaining.findIndex((item) => typeof item === "string" ? item === url : item !== null && typeof item === "object" && "url" in item && item.url === url);
                                                         return existing < 0 ? { url, alt: "" } : remaining.splice(existing, 1)[0];
                                                     });
-                                                    setPropsText(JSON.stringify(p, null, 2));
+                                                    replacePropsText(JSON.stringify(p, null, 2));
                                                 } catch {
                                                     setPropsError(invalidJson);
                                                 }
@@ -515,13 +705,17 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                                             rows={4}
                                             value={propsText}
                                             aria-invalid={Boolean(propsError)}
-                                            onChange={(e) => setPropsText(e.target.value)}
+                                            aria-describedby={propsError ? `props-error-${block.id}` : undefined}
+                                            onChange={(e) => replacePropsText(e.target.value)}
                                             className="w-full rounded-lg border p-2.5 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-[var(--tnl-link)]"
                                             style={{ borderColor: propsError ? "var(--tnl-danger)" : "var(--tnl-border)" }}
                                         />
                                     </div>
                                     <div className="pt-1">
                                         {!propsError ? <KeyValueMapEditor
+                                            key={`${block.id}:${metadataGeneration}:${blockGeneration}`}
+                                            initialDraft={propertyDraft}
+                                            onDraftChange={setPropertyDraft}
                                             label={t("adminPagesWidgetSettings")}
                                             value={(() => {
                                                 try {
@@ -539,7 +733,7 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                                         /> : null}
                                     </div>
                                     {propsError ? (
-                                        <p role="alert" data-testid="pages-json-error" className="mt-2 text-xs" style={{ color: "var(--tnl-danger)" }}>
+                                        <p id={`props-error-${block.id}`} role="alert" data-testid="pages-json-error" className="mt-2 text-xs" style={{ color: "var(--tnl-danger)" }}>
                                             {propsError}
                                         </p>
                                     ) : null}
@@ -547,7 +741,7 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                                         <Save className="h-4 w-4" aria-hidden="true" />
                                         {t("adminPagesSaveSettings")}
                                     </button>
-                                </div>
+                                </fieldset>
                             ) : null}
                         </Panel>
                     );
@@ -564,25 +758,50 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
     );
 }
 
-function PageDetails({ page, onSave, onDelete }: { page: WorkingPage; onSave: (values: { title: string; title_id: string; meta_description: string; meta_description_id: string }) => void; onDelete: () => void | Promise<void> }) {
+type PageMetadata = { title: string; title_id: string; meta_description: string; meta_description_id: string };
+const pageMetadata = (page: WorkingPage): PageMetadata => ({ title: page.title, title_id: page.title_id ?? "", meta_description: page.meta_description ?? "", meta_description_id: page.meta_description_id ?? "" });
+const MAX_RECOVERY_SIZE = 750_000;
+type PageRecovery = { version: 1; owner: string; pageId: string; timestamp: number; metadata: PageMetadata | null; block: { id: string; text: string; valid: boolean; editor: PropertyEditorDraft } | null };
+function readRecovery(raw: string, owner: string, pageId: string): PageRecovery | null {
+    if (raw.length > MAX_RECOVERY_SIZE) return null;
+    const value = JSON.parse(raw) as PageRecovery;
+    if (!value || value.version !== 1 || value.owner !== owner || value.pageId !== pageId || !Number.isFinite(value.timestamp) || Date.now() - value.timestamp > 86_400_000 || value.timestamp > Date.now() + 60_000) return null;
+    if (value.metadata && Object.keys(pageMetadata({} as WorkingPage)).some((key) => typeof value.metadata![key as keyof PageMetadata] !== "string")) return null;
+    if (value.block && (typeof value.block.id !== "string" || typeof value.block.text !== "string" || typeof value.block.valid !== "boolean" || !value.block.editor || typeof value.block.editor.fields !== "object" || !value.block.editor.fields || Array.isArray(value.block.editor.fields) || Object.values(value.block.editor.fields).some((text) => typeof text !== "string") || (value.block.editor.rawText !== undefined && typeof value.block.editor.rawText !== "string"))) return null;
+    return value;
+}
+
+function PageDetails({ page, onSave, onDelete, busy, onDirtyChange, onValuesChange, initialValues }: { page: WorkingPage; onSave: (values: PageMetadata) => void; onDelete: () => void | Promise<void>; busy: boolean; onDirtyChange: (dirty: boolean) => void; onValuesChange: (values: PageMetadata) => void; initialValues: PageMetadata | null }) {
     const t = useAdminT();
-    const [title, setTitle] = useState(page.title);
-    const [titleId, setTitleId] = useState(page.title_id ?? "");
-    const [description, setDescription] = useState(page.meta_description ?? "");
-    const [descriptionId, setDescriptionId] = useState(page.meta_description_id ?? "");
+    const [values, setValues] = useState(() => initialValues ?? pageMetadata(page));
+    const serverSnapshot = JSON.stringify(pageMetadata(page));
+    const previousServer = useRef(serverSnapshot);
+    const dirty = JSON.stringify(values) !== serverSnapshot;
+    useEffect(() => {
+        // Only clean fields follow ordinary refetches. A deliberate restore remounts this form.
+        const previous = previousServer.current;
+        previousServer.current = serverSnapshot;
+        setValues((current) => JSON.stringify(current) === previous ? JSON.parse(serverSnapshot) as PageMetadata : current);
+    }, [serverSnapshot]);
+    useEffect(() => { onDirtyChange(dirty); }, [dirty, onDirtyChange]);
+    useEffect(() => { onValuesChange(values); }, [values, onValuesChange]);
+    const update = (key: keyof PageMetadata, value: string) => setValues((current) => ({ ...current, [key]: value }));
     return <details className="mb-5 rounded-xl border border-[var(--tnl-border)] p-4">
         <summary className="cursor-pointer text-sm font-semibold">{t("adminPageMetadata")}</summary>
-        <form className="mt-3 space-y-3" aria-label={t("adminPageMetadata")} onSubmit={(event) => { event.preventDefault(); onSave({ title, title_id: titleId, meta_description: description, meta_description_id: descriptionId }); }}>
+        <form className="mt-3" aria-label={t("adminPageMetadata")} aria-busy={busy} onSubmit={(event) => { event.preventDefault(); if (!busy) onSave(values); }}>
+            <fieldset disabled={busy} className="min-w-0 space-y-3">
+            <legend className="sr-only">{t("adminPageMetadata")}</legend>
             <label htmlFor="page-title-en" className="block text-sm">{t("adminTitle")} (English)</label>
-            <input id="page-title-en" name="title" className="tnl-field" value={title} onChange={(event) => setTitle(event.target.value)} required />
+            <input id="page-title-en" name="title" className="tnl-field" value={values.title} onChange={(event) => update("title", event.target.value)} required />
             <label htmlFor="page-title-id" className="block text-sm">{t("adminTitle")} (Bahasa Indonesia)</label>
-            <input id="page-title-id" name="title_id" className="tnl-field" value={titleId} onChange={(event) => setTitleId(event.target.value)} />
+            <input id="page-title-id" name="title_id" className="tnl-field" value={values.title_id} onChange={(event) => update("title_id", event.target.value)} />
             <label htmlFor="page-description-en" className="block text-sm">{t("adminPageDescriptionEn")}</label>
-            <textarea id="page-description-en" name="meta_description" className="tnl-field" value={description} onChange={(event) => setDescription(event.target.value)} />
+            <textarea id="page-description-en" name="meta_description" className="tnl-field" value={values.meta_description} onChange={(event) => update("meta_description", event.target.value)} />
             <label htmlFor="page-description-id" className="block text-sm">{t("adminPageDescriptionId")}</label>
-            <textarea id="page-description-id" name="meta_description_id" className="tnl-field" value={descriptionId} onChange={(event) => setDescriptionId(event.target.value)} />
+            <textarea id="page-description-id" name="meta_description_id" className="tnl-field" value={values.meta_description_id} onChange={(event) => update("meta_description_id", event.target.value)} />
             <button type="submit" className="tnl-btn tnl-btn-outline">{t("adminSave")}</button>
             {!page.is_system ? <ConfirmButton label={t("adminDelete")} question={t("adminPageDeleteQuestion")} confirmLabel={t("adminConfirm")} onConfirm={onDelete} testId="page-delete" /> : null}
+            </fieldset>
         </form>
     </details>;
 }

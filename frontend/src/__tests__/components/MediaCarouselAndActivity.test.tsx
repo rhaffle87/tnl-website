@@ -8,7 +8,7 @@ vi.mock("@/lib/api/hooks", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/hooks")>();
   return {
     ...actual,
-    usePage: vi.fn().mockReturnValue({ data: { blocks: [] }, isLoading: false }),
+    usePage: vi.fn().mockReturnValue({ data: { blocks: [{ id: "collection", type: "activity_tabs", props: {}, hidden: false }] }, isLoading: false }),
     useProjects: vi.fn().mockReturnValue({ data: [], isLoading: false }),
     usePracticum: vi.fn().mockReturnValue({
       data: [

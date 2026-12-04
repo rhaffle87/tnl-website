@@ -6,11 +6,10 @@ import { SiteHeader } from "@/components/site/Chrome";
 import { renderWithProviders } from "./test-utils";
 import { useActivities, useEquipment, useEvents, usePracticum, useProjects } from "@/lib/api/hooks";
 
-vi.mock("@/components/site/Blocks", () => ({ BlockRenderer: ({ blocks }: { blocks: { id: string }[] }) => <>{blocks.map((block) => <p key={block.id}>CMS {block.id}</p>)}</> }));
 vi.mock("@/lib/api/hooks", async (original) => ({
   ...await original<typeof import("@/lib/api/hooks")>(),
   useSettings: vi.fn(() => ({ data: {} })),
-  usePage: vi.fn(() => ({ data: { blocks: [{ id: "intro", type: "inner_hero" }, { id: "notice", type: "rich_text" }] } })),
+  usePage: vi.fn(() => ({ data: { blocks: [{ id: "intro", type: "inner_hero", props: { title: "CMS intro" } }, { id: "notice", type: "rich_text", props: { html: "<p>CMS notice</p>" } }, { id: "collection", type: "activity_tabs", props: {} }] } })),
   useProjects: vi.fn(() => ({ data: [{ id: "rd1", title: "CMS research", kind: "rd" }, { id: "tb1", title: "CMS testbed", is_testbed: true }, { id: "soc1", title: "CMS outreach", kind: "social" }] })),
   useEquipment: vi.fn(() => ({ data: [{ id: "eq1", name: "CMS radio", category: "sdr", status: "available" }] })),
   usePracticum: vi.fn(() => ({ data: [{ id: "p1", name: "CMS practicum", resources: [{ title: "CMS module", file_url: "/uploads/module.pdf" }], shifts: [{ day: "Monday", time_slot: "09:00", coordinator_name: "CMS coordinator", room: "CMS room" }] }] })),
@@ -33,7 +32,7 @@ describe("Activity editorial collection", () => {
     expect(useActivities).toHaveBeenCalledWith(undefined, { enabled: enabled[4] });
   });
   it("uses semantic theme tokens rather than fixed colors or dark-green link text", () => {
-    for (const file of ["pages/ActivityPage.tsx", "components/site/MemberSections.tsx", "pages/activity-editorial.css"]) {
+    for (const file of ["pages/ActivityPage.tsx", "components/site/ActivityCollection.tsx", "components/site/MemberSections.tsx", "pages/activity-editorial.css"]) {
       const source = readFileSync(`src/${file}`, "utf8");
       expect(source.match(/#[0-9a-fA-F]{3,8}\b|(?:hover:)?text-\[var\(--tnl-green\)\]/), file).toBeNull();
     }

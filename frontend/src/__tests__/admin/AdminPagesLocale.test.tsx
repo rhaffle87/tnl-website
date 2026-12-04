@@ -162,7 +162,7 @@ describe("page builder controls and settings locale", () => {
         expect(screen.getByTestId("block-edit-image-1")).toHaveTextContent(id ? "Pengaturan" : "Settings");
         fireEvent.click(screen.getByTestId("block-edit-image-1"));
         expect(screen.getByText(id ? "Gambar Blok" : "Block Image")).toBeInTheDocument();
-        expect(screen.getByText(id ? "Pengaturan & Properti Widget" : "Widget Settings & Properties")).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: id ? "Pengaturan & Properti Widget" : "Widget Settings & Properties" })).toBeInTheDocument();
         expect(screen.getByText(id
             ? "Properti teks berakhiran _id berisi versi bahasa Indonesia. Gunakan </> JSON Mentah untuk struktur bertingkat atau tampilan mentah."
             : "Text properties ending in _id hold the Indonesian version. Use </> Raw JSON for nested structures or raw view.")).toBeInTheDocument();
@@ -209,6 +209,8 @@ describe("page builder controls and settings locale", () => {
         expect(screen.getByTestId("widget-option-html")).toHaveTextContent(id
             ? "Lanjutan: HTML mentah yang dibersihkan otomatis."
             : "Advanced: raw HTML, cleaned automatically.");
+        expect(screen.getByTestId("widget-option-activity_tabs")).toHaveTextContent(id ? "Katalog aktivitas" : "Activity catalogue");
+        expect(screen.getByTestId("widget-option-publication_list")).toHaveTextContent(id ? "Katalog publikasi" : "Publication catalogue");
         fireEvent.click(screen.getByTestId("widget-option-rich_text"));
         await waitFor(() => expect(mocks.apiPost).toHaveBeenCalledWith("/admin/pages/p1/blocks", { type: "rich_text", props: {} }));
     });

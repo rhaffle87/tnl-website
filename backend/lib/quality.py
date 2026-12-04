@@ -54,6 +54,17 @@ def run_scan(resource: str, doc: dict) -> list[dict]:
     def add(field: str, severity: str, code: str, message: str, hint: str = "") -> None:
         issues.append({"field": field, "severity": severity, "code": code, "message": message, "hint": hint})
 
+    checked_images: set[str] = set()
+
+    def check_image(node: dict, path: str, *, url_key: str = "url", alt_key: str = "alt") -> None:
+        field = f"{path}.{alt_key}" if path else alt_key
+        if field in checked_images or not node.get(url_key) or node.get("decorative") is True:
+            return
+        checked_images.add(field)
+        alternatives = (node.get(alt_key), node.get(f"{alt_key}_id"))
+        if not any(isinstance(value, str) and value.strip() for value in alternatives):
+            add(field, "error", "missing_alt", "Every image needs descriptive alt text or an explicit decorative setting.")
+
     for path, key, text in _walk(doc):
         if not text:
             continue
@@ -81,11 +92,22 @@ def run_scan(resource: str, doc: dict) -> list[dict]:
             if bad in lower:
                 add(path, "info", "typo_hint", f"Possible typo: “{bad}” — did you mean “{good}”?")
 
-    # Alt text on media items: every {url, alt} pair must describe its image.
+    # Preserve media-object checks, and recognize block image locations even if
+    # the author omitted the alt key entirely. Download/video URLs are not images.
     for path, key, node in _walk_nodes(doc):
         if isinstance(node, dict) and "url" in node and "alt" in node:
-            if node.get("url") and not (node.get("alt") or "").strip():
-                add(f"{path}.alt", "error", "missing_alt", "Every image needs alt text that describes it.")
+            check_image(node, path)
+        if isinstance(node, dict) and isinstance(node.get("props"), dict):
+            props = node["props"]
+            props_path = f"{path}.props" if path else "props"
+            if node.get("type") == "image":
+                check_image(props, props_path)
+            elif node.get("type") == "hero":
+                check_image(props, props_path, url_key="image_url", alt_key="image_alt")
+            elif node.get("type") == "gallery" and isinstance(props.get("images"), list):
+                for index, image in enumerate(props["images"]):
+                    if isinstance(image, dict):
+                        check_image(image, f"{props_path}.images[{index}]")
         # Unverified statistics / funding claims.
         if isinstance(node, dict):
             has_stat = any(k in node for k in STAT_VALUE_KEYS) and any(k in node for k in ("label", "title"))
@@ -99,7 +121,7 @@ def run_scan(resource: str, doc: dict) -> list[dict]:
     # EN/ID bilingual hint: identical EN and ID text usually means one language was left untranslated.
     for base in ("title", "name", "excerpt", "description", "bio"):
         en, idn = doc.get(base), doc.get(f"{base}_id")
-        if en and idn and en.strip() == idn.strip():
+        if isinstance(en, str) and isinstance(idn, str) and en.strip() and en.strip() == idn.strip():
             add(base, "info", "untranslated_hint", "The English and Indonesian texts are identical — check that both are translated.")
 
     return issues

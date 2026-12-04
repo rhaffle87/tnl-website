@@ -29,7 +29,7 @@ describe("public reading copy affordances", () => {
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
     vi.mocked(usePost).mockReturnValue({ data: post, isLoading: false } as never);
     vi.mocked(useSettings).mockReturnValue({ data: {}, isLoading: false } as never);
-    vi.mocked(usePage).mockReturnValue({ data: { blocks: [] }, isLoading: false } as never);
+    vi.mocked(usePage).mockReturnValue({ data: { blocks: [{ id: "catalogue", type: "publication_list", props: {}, hidden: false }] }, isLoading: false } as never);
     vi.mocked(usePublications).mockReturnValue({
       data: [
         {

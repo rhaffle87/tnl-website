@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import { pickProp, useLocale } from "@/lib/i18n/i18n";
+import { pick, pickProp, useLocale } from "@/lib/i18n/i18n";
 import "./signal-editorial.css";
 
 const text = (props: Record<string, unknown>, key: string, fallback = "") => typeof props[key] === "string" ? props[key] as string : fallback;
@@ -30,7 +30,7 @@ export function SignalHero({ props }: { props: Record<string, unknown> }) {
                 </div>
                 <figure className="signal-hero-figure" data-testid="hero-emblem-container">
                     {image ? <>
-                        <img className="signal-hero-photo" src={image} alt={pickProp(locale, props, "image_alt")} fetchPriority="high" width="960" height="1080" />
+                        <img className="signal-hero-photo" src={image} alt={props.decorative === true ? "" : pick(locale, text(props, "image_alt"), text(props, "image_alt_id"))} fetchPriority="high" width="960" height="1080" />
                         {caption && <figcaption>{caption}</figcaption>}
                     </> : <>
                         <div className="signal-network" data-testid="hero-network-illustration" aria-hidden="true">

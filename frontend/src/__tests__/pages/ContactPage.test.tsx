@@ -4,6 +4,16 @@ import ContactPage from "@/pages/ContactPage";
 import { createTestQueryClient, renderWithProviders } from "./test-utils";
 import * as api from "@/lib/api/api";
 
+vi.mock("@/lib/api/hooks", async (original) => ({
+  ...await original<typeof import("@/lib/api/hooks")>(),
+  usePage: vi.fn(() => ({ data: { blocks: [
+    { id: "intro", type: "inner_hero", props: {}, hidden: false },
+    { id: "panel", type: "contact_panel", props: {}, hidden: false },
+    { id: "form", type: "contact_form", props: {}, hidden: false },
+    { id: "map", type: "map", props: {}, hidden: false },
+  ] }, isLoading: false })),
+}));
+
 describe("ContactPage Component", () => {
   beforeEach(() => {
     vi.clearAllMocks();

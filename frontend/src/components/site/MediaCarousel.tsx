@@ -8,6 +8,7 @@ export interface CarouselImage {
     url: string;
     alt?: string;
     caption?: string;
+    decorative?: boolean;
 }
 
 /** A manual gallery: images never advance while visitors read the page. */
@@ -208,7 +209,7 @@ export function ImageLightboxModal({
                 >
                     <img
                         src={currentImg.url}
-                        alt={currentImg.alt || "Enlarged activity photo"}
+                        alt={currentImg.decorative ? "" : currentImg.alt || `${t("carousel_slide")} ${currentIndex + 1}`}
                         className="max-h-[72vh] max-w-full rounded-[var(--tnl-radius-card)] object-contain"
                         data-testid={imageTestId}
                     />
@@ -252,7 +253,7 @@ export function ImageLightboxModal({
                                     : "border-transparent opacity-50 hover:opacity-100"
                             )}
                         >
-                            <img src={img.url} alt={img.alt || `${t("carousel_slide")} ${idx + 1}`} className="h-full w-full object-cover" />
+                            <img src={img.url} alt={img.decorative ? "" : img.alt || `${t("carousel_slide")} ${idx + 1}`} className="h-full w-full object-cover" />
                         </button>
                     ))}
                 </div>
