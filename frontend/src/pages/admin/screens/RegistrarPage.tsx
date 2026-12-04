@@ -187,6 +187,7 @@ export function RegistrarPage() {
     const [bulkResult, setBulkResult] = useState<string | null>(null);
     const [inspectReg, setInspectReg] = useState<Registration | null>(null);
     const [previewFile, setPreviewFile] = useState<AttachmentValue | null>(null);
+    const [expandedCell, setExpandedCell] = useState<{ label: string; value: string; reg: Registration } | null>(null);
 
     const { data: events } = useQuery({
         queryKey: ["admin", "content", "events", "all"],
@@ -343,7 +344,7 @@ export function RegistrarPage() {
         });
     }
 
-    const renderAnswerCell = (value: unknown, regId: string, colKey: string) => {
+    const renderAnswerCell = (value: unknown, regId: string, colKey: string, label?: string, reg?: Registration) => {
         const attachment = asAttachment(value);
         if (attachment) {
             return (
@@ -353,7 +354,7 @@ export function RegistrarPage() {
                     className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--tnl-border)] px-2.5 py-1 text-xs font-medium text-[var(--tnl-link)] hover:bg-[var(--tnl-surface-2)]"
                     data-testid={`registration-attachment-${regId}-${colKey}`}
                 >
-                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span className="max-w-[140px] truncate">{attachment.name || "Attachment"}</span>
                 </button>
             );
@@ -361,7 +362,26 @@ export function RegistrarPage() {
         if (value === undefined || value === null || value === "") {
             return <span className="text-xs text-[var(--tnl-tan-text)]">—</span>;
         }
-        return <span className="block max-w-[210px] whitespace-normal break-words line-clamp-3 text-xs leading-relaxed text-[var(--tnl-body)]" title={String(value)}>{String(value)}</span>;
+        const text = String(value);
+        if (reg && text.length > 60) {
+            return (
+                <button
+                    type="button"
+                    onClick={() => setExpandedCell({ label: label ?? formatKeyLabel(colKey), value: text, reg })}
+                    className="group -mx-1.5 -my-1 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-[var(--tnl-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tnl-focus)]"
+                    title="Click to read full answer"
+                >
+                    <span className="line-clamp-3 max-w-[200px] whitespace-normal break-words text-xs leading-relaxed text-[var(--tnl-body)] group-hover:text-[var(--tnl-heading)]">
+                        {text}
+                    </span>
+                </button>
+            );
+        }
+        return (
+            <span className="line-clamp-3 max-w-[200px] whitespace-normal break-words text-xs leading-relaxed text-[var(--tnl-body)]" title={text}>
+                {text}
+            </span>
+        );
     };
 
     const renderRegistrationActions = (reg: Registration, mobile = false) => {
@@ -717,9 +737,10 @@ export function RegistrarPage() {
                                     <th
                                         key={fieldKey(f.label)}
                                         scope="col"
-                                        className="pb-2 pr-4 font-semibold min-w-[130px] max-w-[210px] whitespace-normal break-words align-bottom leading-snug"
+                                        className="pb-2.5 pr-4 align-bottom font-semibold min-w-[120px] max-w-[190px]"
+                                        title={f.label}
                                     >
-                                        {f.label}
+                                        <span className="line-clamp-2 whitespace-normal break-words leading-snug">{f.label}</span>
                                     </th>
                                 ))}
                                 {FEATURES.certificates ? <th scope="col" className="pb-2 pr-4 font-semibold">{t("adminRegistrarColCert")}</th> : null}
@@ -746,8 +767,8 @@ export function RegistrarPage() {
                                     {eventColumns.map((f) => {
                                         const k = fieldKey(f.label);
                                         return (
-                                            <td key={k} className="py-3 pr-4 align-top max-w-[210px] whitespace-normal break-words">
-                                                {renderAnswerCell(reg.data?.[k], reg.id, k)}
+                                            <td key={k} className="py-3 pr-4 align-top max-w-[200px]">
+                                                {renderAnswerCell(reg.data?.[k], reg.id, k, f.label, reg)}
                                             </td>
                                         );
                                     })}
@@ -775,6 +796,52 @@ export function RegistrarPage() {
             </>
             )}
             <PrivacyJobs />
+
+            <Dialog open={Boolean(expandedCell)} onOpenChange={(open) => { if (!open) setExpandedCell(null); }}>
+                <DialogContent
+                    size="md"
+                    showCloseButton={false}
+                    data-testid="registration-cell-dialog"
+                    className="border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-5 shadow-2xl"
+                >
+                    {expandedCell ? (
+                        <>
+                            <DialogHeader className="border-b border-[var(--tnl-border)] pb-3">
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <p className="text-xs font-mono uppercase tracking-wider text-[var(--tnl-tan-text)]">{displayNameFor(expandedCell.reg)}</p>
+                                        <DialogTitle className="mt-1 text-sm font-semibold text-[var(--tnl-heading)] leading-snug">{expandedCell.label}</DialogTitle>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setExpandedCell(null)}
+                                        className="tnl-btn tnl-btn-outline h-11 min-h-11 px-3 shrink-0"
+                                        aria-label={t("adminCancel")}
+                                    >
+                                        <X className="h-4 w-4" aria-hidden="true" />
+                                    </button>
+                                </div>
+                            </DialogHeader>
+                            <div className="max-h-[55vh] overflow-y-auto rounded-xl border border-[var(--tnl-border)] bg-[var(--card)] p-4 text-sm leading-relaxed text-[var(--tnl-body)] whitespace-pre-wrap break-words">
+                                {expandedCell.value}
+                            </div>
+                            <div className="flex justify-end gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const target = expandedCell.reg;
+                                        setExpandedCell(null);
+                                        setInspectReg(target);
+                                    }}
+                                    className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm"
+                                >
+                                    View all answers
+                                </button>
+                            </div>
+                        </>
+                    ) : null}
+                </DialogContent>
+            </Dialog>
 
             <Dialog open={Boolean(inspectReg)} onOpenChange={(open) => { if (!open) setInspectReg(null); }}>
                 <DialogContent
