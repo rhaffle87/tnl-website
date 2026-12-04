@@ -76,13 +76,16 @@ def test_initial_html_through_real_nginx(tmp_path, monkeypatch):
     (tmp_path / "www/index.html").write_text('<!doctype html><html><head><title>TNL</title></head><body><div id="root"></div></body></html>', encoding="utf-8")
     config_path = tmp_path / "nginx.conf"
     config_path.write_text(
-        "daemon off;\npid nginx.pid;\nevents {}\nhttp {\n" + config + "\n}\n",
+        "daemon off;\nerror_log logs/error.log;\npid nginx.pid;\nevents {}\n"
+        "http {\naccess_log off;\n" + config + "\n}\n",
         encoding="utf-8",
     )
     command = [
         str(executable),
         "-p",
         tmp_path.as_posix() + "/",
+        "-e",
+        (tmp_path / "logs/error.log").as_posix(),
         "-c",
         config_path.as_posix(),
     ]
