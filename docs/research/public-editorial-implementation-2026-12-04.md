@@ -152,22 +152,29 @@ browser assertions compare document width to the configured viewport rather than
 44px targets and overlay-clearance assertions retained. Native immediate and
 reduced-motion scrolling explicitly use `instant`, avoiding inherited CSS smooth
 scrolling on route changes.
+The stronger public width guard also reproduced a 320px/200% overflow in Open
+House's shared registration consent row. Give the consent text a shrinkable flex
+item with word wrapping and let the portal imprint row wrap. Both EN/ID regressions
+then pass with document width exactly 320px and no element extending past it.
 
 - Production bundle build and TypeScript checks pass on the final source.
 - Oxlint exits successfully. It reports existing project-wide React compiler
   warnings; no warnings are suppressed by this change.
 - Full integrated Vitest: 982/982 passed in 71 files; exit code 0, no unhandled
   errors. The four focused integration files also pass 41/41 tests. After the
-  final native-scroll correction, 15/15 motion/footer tests pass; a full repeat
-  is running against the frozen candidate.
+  final native-scroll correction, 15/15 motion/footer tests pass and the full repeat
+  also passes 982/982 in 71 files. The two registration-focused files pass 45/45
+  after the final consent-layout correction.
 - First browser pass caught an opaque external map-frame error in the fixture.
   Replacing only the third-party frame response with a local fixture stopped outbound
   calls while preserving the page layout and accessibility checks.
 - The final existing responsive suite passes 40 tests with 8 deliberate viewport
   skips, including footer overlay clearance at 100%/200%, enlarged portal heroes,
   and CMS previews. The final comprehensive public suite is running against the
-  frozen candidate and must pass before release. An earlier integrated run passed
-  34 tests with 14 viewport skips; this does not replace final-source verification.
+  frozen candidate and must pass before release. The preceding run passed 32 with
+  14 skips and exposed the two 320px consent-layout failures described above; both
+  targeted browser regressions pass after correction. An earlier integrated run
+  passed 34 tests with 14 viewport skips; these do not replace final-source verification.
   The focused new geometry checks pass 10 tests, with 14 deliberate skips for
   inapplicable viewport sizes: Contact at 320px/390px and 100%/200% text, plus
   enlarged footer navigation at 1024px/1440px. These are browser viewport profiles,
