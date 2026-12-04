@@ -38,6 +38,12 @@ const pageBlocks = {
     home: [block("hero", { title: "Telecommunication Network Laboratory", intro: "A local fixture for teaching and research.", primary_label: "View activities", secondary_label: "Contact the lab" }), block("news_feed", { heading: "Laboratory news" })],
     member: [block("inner_hero", { title: "People & Researchers", description: "Laboratory profiles" }), block("member_sections", {})],
     news: [block("inner_hero", { title: "News & Announcements", description: "Laboratory updates" }), block("news_feed", { heading: "Latest news", show_filters: true })],
+    activity: [block("inner_hero", { title: "Laboratory activities", title_id: "Kegiatan laboratorium" }), block("activity_tabs", {})],
+    publications: [block("inner_hero", { title: "Publications", title_id: "Publikasi" }), block("publication_list", {})],
+    contact: [
+        block("inner_hero", { title: "Contact the laboratory", title_id: "Hubungi laboratorium" }),
+        block("contact_panel", {}), block("contact_form", {}), block("map", {}),
+    ],
 };
 const json = (response, value, status = 200) => {
     response.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });

@@ -26,7 +26,12 @@ for (const locale of ["en", "id"] as const) {
         };
         await page.route("**/api/public/events", route => route.fulfill({ json: [event] }));
         await page.route("**/api/public/events/ux-followup", route => route.fulfill({ json: event }));
-        await page.route("**/api/public/pages/activity", route => route.fulfill({ json: { slug: "activity", status: "published", blocks: [] } }));
+        await page.route("**/api/public/pages/activity", route => route.fulfill({ json: {
+            slug: "activity", status: "published", blocks: [
+                { id: "activity-intro", type: "inner_hero", props: { title: "Laboratory activities", title_id: "Kegiatan laboratorium" }, hidden: false },
+                { id: "activity-collection", type: "activity_tabs", props: {}, hidden: false },
+            ],
+        } }));
         for (const resource of ["activities", "projects", "practicum", "equipment"]) {
             await page.route(`**/api/public/${resource}*`, route => route.fulfill({ json: [] }));
         }

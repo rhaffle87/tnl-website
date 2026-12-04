@@ -109,6 +109,20 @@ Final independent diff review found no material release blocker. Machine-readabl
 frontend and browser reports remain ignored local artifacts under
 `frontend/test-results`.
 
+The first PR CI run exposed 20 existing browser scenarios whose fixtures still
+omitted Contact/Activity CMS records or supplied an empty Activity composition.
+Those fixtures are updated to contain the published dynamic markers; the
+assertions remain intact. An empty authored composition continues to suppress
+its catalogue. All 20 affected browser cases passed under the existing a11y
+configuration after this fixture correction, without skips or flaky results.
+Release readiness requires the replacement CI run to pass.
+
+A read-only compatibility check against the current public API verified eight
+published CMS pages and all 23 returned blocks against the new validator and
+projection: zero blocks omitted, source inputs unchanged. Settings and sitemap
+reads found no additional custom page slugs. This covers currently public
+records, not private drafts or historical revisions.
+
 ## Operational status
 
 These repairs require a frontend and backend release. Commit, PR, merge and
