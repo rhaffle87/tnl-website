@@ -58,6 +58,23 @@ Scope live tambahan `TNL_PUBLIC_LIVE_SCOPE=announcement` hanya memeriksa Home da
 
 Pemeriksaan produksi menemukan alias lama `/open-house` mengarah ke event `open-house-tnl` yang API publiknya mengembalikan 404. Suite memverifikasi tampilan unavailable hanya setelah status API tersebut dikonfirmasi; halaman publik lain tetap wajib memiliki satu H1. Data CMS/event tidak dibuat atau diganti. Elipsis eksplisit pada merek header dengan atribut title dibedakan dari clipping isi dan kontrol.
 
+## Rilis produksi akhir dan bukti live
+
+Artefak aplikasi dari commit `2cede855334a84a3742ddd3e3262949390e4f53d` berhasil dirilis pada 5 Desember 2026 sebagai `responsive-20261205-2cede85` ke `labtnl.site` melalui SSH/SCP lewat Tailscale. Manifest memverifikasi seluruh 97 file distribusi. Sebanyak 58 file backend/environment/konfigurasi tetap identik; PID backend dan Nginx tidak berubah. Aset lama dengan nama hash dipertahankan. Pemeriksaan health dan shell SEO dinamis lulus; verifikasi publik terpisah mengonfirmasi status API `ok` serta hash JS/CSS yang tepat.
+
+- Shell SHA-256: `f4cd647c63343a18ede587fc0d832fde82478121a8c4143cdd9a734a006283ec`.
+- JS `/assets/index-Cxan54Gi.js`: `04ad56b3a2e7e2fc365c4ded9d9b0398a8484135370b8657a468c1f875096345`.
+- CSS `/assets/index-6tW6xL55.css`: `5921f3d6c5119217237b45100e01c463239b375364697704ed76c5f878b5ec1b`.
+- Snapshot rollback: `/opt/tnl/.deploy-rollback/responsive-20261205-2cede85`.
+
+Gate live pengumuman pada artefak akhir dimulai `2026-12-05T03:36:53.834Z`, selesai dalam 69,055 detik, dan lulus 12/12 tes dengan 48 sampel Home/Contact. Tidak ada temuan geometri, overflow dokumen, error JavaScript, atau attachment yang gagal dibaca. Bukti eksplisit overlay mencatat 976 range teks dan 144 kontrol; seluruh 48 sampel utama memiliki pengukuran teks serta kontrol pengumuman. Total halaman/overlay/footer pada gate ini mencakup 8.003 range teks dan 2.388 kontrol. Screenshot 320 px/200% ditinjau: badge membungkus, tombol tutup berada dalam panel, dan isi panjang dapat digulir vertikal.
+
+Guard read-only memblokir 24 request bermetode nonbaca pada gate pengumuman dan 180 pada gate konten sebelumnya. Request tersebut tidak dikirim; formulir publik tidak disubmit. Gate 360 sampel konten tetap diatribusikan pada artefak `63847c8`, sedangkan gate 48 sampel pengumuman diatribusikan pada artefak akhir `2cede85`; angka tersebut bukan klaim pengulangan seluruh rute pada commit akhir.
+
+Sumber perbaikan telah digabung ke `main` lokal melalui merge aplikasi `73410a0fee13b214db2bb068526b82f92e72a049`, sambil mempertahankan perubahan CMS/admin yang berjalan bersamaan. Build main dan 34 tes chrome/pengumuman dalam dua file lulus setelah merge. Dokumentasi rilis ini disimpan sebagai commit terpisah. Tidak dibuat PR atau push ke origin; artefak produksi tetap berasal dari kandidat yang dibekukan dan diverifikasi, bukan perubahan main lain yang tidak termasuk lingkup rilis.
+
+Bukti angka disimpan dalam `public-responsive-layout.results.json`. Manifest, hasil deployment, verifikasi publik, laporan browser, log, dan screenshot lengkap tetap disimpan pada folder artefak operator di luar Git. Hasil merupakan verifikasi operator lokal dan live, bukan CI remote.
+
 ### Modern Web Guidance
 
 - **`css-layout`**: Saya mengizinkan baris kontrol membungkus mengikuti aturan “Use `flex-wrap: wrap` whenever overflow is a possibility”, sehingga ukuran teks yang membesar tidak mendorong kontrol ke luar kolom.
