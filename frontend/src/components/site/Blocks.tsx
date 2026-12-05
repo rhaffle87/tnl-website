@@ -525,8 +525,11 @@ export function NewsFeedBlock({ props }: { props: Record<string, unknown> }) {
                         key={`news-empty-${category}-${debouncedSearch}`}
                         initial={reducedMotion ? false : { opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
-                        exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
-                        transition={{ duration: reducedMotion ? 0 : 0.22, ease: SIGNAL_EASE, exit: { duration: reducedMotion ? 0 : 0.14, ease: SIGNAL_EASE_LEAVE } }}
+                        exit={{
+                            ...(reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }),
+                            transition: { duration: reducedMotion ? 0 : 0.14, ease: SIGNAL_EASE_LEAVE },
+                        }}
+                        transition={{ duration: reducedMotion ? 0 : 0.22, ease: SIGNAL_EASE }}
                     >
                         <EmptyState
                             title={category || debouncedSearch
@@ -543,8 +546,11 @@ export function NewsFeedBlock({ props }: { props: Record<string, unknown> }) {
                         key={`news-grid-${category}-${debouncedSearch}-${page}`}
                         initial={reducedMotion ? false : { opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
-                        exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
-                        transition={{ duration: reducedMotion ? 0 : 0.22, ease: SIGNAL_EASE, exit: { duration: reducedMotion ? 0 : 0.14, ease: SIGNAL_EASE_LEAVE } }}
+                        exit={{
+                            ...(reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }),
+                            transition: { duration: reducedMotion ? 0 : 0.14, ease: SIGNAL_EASE_LEAVE },
+                        }}
+                        transition={{ duration: reducedMotion ? 0 : 0.22, ease: SIGNAL_EASE }}
                         className={`${showFilters ? "grid gap-5 md:grid-cols-2 lg:grid-cols-3" : "signal-news-grid"} ${isFetching && !isLoading ? "opacity-80 transition-opacity" : "transition-opacity"}`}
                     >
                         {posts.map((post) => (

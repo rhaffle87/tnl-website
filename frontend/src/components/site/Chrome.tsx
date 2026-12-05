@@ -873,8 +873,8 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
         <m.div
             initial={reducedMotion ? false : { opacity: 0, y: SIGNAL_RISE, scale: 0.985 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.985 }}
-            transition={{ ...enterTransition, exit: exitTransition }}
+            exit={{ ...(reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.985 }), transition: exitTransition }}
+            transition={enterTransition}
             className={`tnl-announcement-panel relative z-10 w-full max-w-[460px] rounded-2xl border border-[var(--tnl-border)] bg-[var(--tnl-surface)] shadow-2xl ${asCard ? "tnl-announcement-card-panel" : "tnl-announcement-modal-panel"}`}
             data-lenis-prevent
             // The shared focus trap suppresses native focus scrolling.
@@ -971,8 +971,8 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
                         <m.div
                             initial={reducedMotion ? false : { opacity: 0 }}
                             animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ ...backdropTransition, exit: exitTransition }}
+                            exit={{ opacity: 0, transition: exitTransition }}
+                            transition={backdropTransition}
                             className="absolute inset-0 bg-black/45 backdrop-blur-[3px]"
                             onClick={dismiss}
                             aria-hidden="true"
@@ -1060,11 +1060,11 @@ export function MobileRegistrationBar({ announcementOpen = false }: { announceme
                     ref={barRef}
                     initial={reducedMotion ? false : { opacity: 0, y: SIGNAL_RISE }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: SIGNAL_RISE }}
-                    transition={{
-                        ...(reducedMotion ? { duration: 0 } : { duration: 0.28, ease: SIGNAL_EASE }),
-                        exit: reducedMotion ? { duration: 0 } : { duration: SIGNAL_DUR_LEAVE, ease: SIGNAL_EASE_LEAVE },
+                    exit={{
+                        ...(reducedMotion ? { opacity: 0 } : { opacity: 0, y: SIGNAL_RISE }),
+                        transition: reducedMotion ? { duration: 0 } : { duration: SIGNAL_DUR_LEAVE, ease: SIGNAL_EASE_LEAVE },
                     }}
+                    transition={reducedMotion ? { duration: 0 } : { duration: 0.28, ease: SIGNAL_EASE }}
                     aria-label={t("registration_bar_aria")}
                     className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--tnl-inverse-border)] bg-[var(--gsm-obsidian)] backdrop-blur-md px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl md:hidden"
                     data-testid="mobile-registration-bar"
