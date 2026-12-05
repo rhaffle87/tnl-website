@@ -5,7 +5,7 @@ import pytest
 
 from lib.publishing import sanitize_block
 from models.content import PageDoc
-from scripts.migrate_cta_band import PUBLIC_CTA_SLUGS, migrate_cta_band_pages
+from scripts.migrate_cta_band import PUBLIC_CTA_SLUGS, _parse_args, migrate_cta_band_pages
 from seed import DEFAULT_CTA_BAND_PROPS
 
 
@@ -38,6 +38,16 @@ def test_cta_band_validation_accepts_bilingual_split_fields_and_rejects_bad_urls
             "props": {"eyebrow": 12345},
         })
     assert bad_type.value.status_code == 422
+
+
+def test_migration_apply_requires_explicit_process_authorization(monkeypatch):
+    monkeypatch.delenv("ALLOW_CTA_MIGRATION", raising=False)
+    with pytest.raises(SystemExit) as blocked:
+        _parse_args(["--apply"])
+    assert blocked.value.code == 2
+
+    monkeypatch.setenv("ALLOW_CTA_MIGRATION", "1")
+    assert _parse_args(["--apply"]).apply is True
 
 
 async def test_migrate_cta_band_pages_is_idempotent(mock_db):

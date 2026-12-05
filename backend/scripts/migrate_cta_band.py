@@ -88,11 +88,15 @@ async def _main(args: argparse.Namespace) -> int:
     return 0
 
 
-if __name__ == "__main__":
+def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Idempotently seed default cta_band blocks onto public CMS pages.")
     parser.add_argument("--apply", action="store_true", help="Write changes to MongoDB (default is dry-run).")
-    parsed = parser.parse_args()
+    parsed = parser.parse_args(argv)
     if parsed.apply and os.environ.get("ALLOW_CTA_MIGRATION") != "1":
-        # Allow operator intentional execution directly while still warning clearly in help/logs.
-        pass
+        parser.error("--apply requires ALLOW_CTA_MIGRATION=1 in the process environment")
+    return parsed
+
+
+if __name__ == "__main__":
+    parsed = _parse_args()
     raise SystemExit(asyncio.run(_main(parsed)))
