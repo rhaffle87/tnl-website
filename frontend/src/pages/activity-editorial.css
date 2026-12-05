@@ -10,10 +10,6 @@
 .member-directory-card h3 { font-size: 1.125rem; transition: color .2s ease; }
 .member-directory-card:hover { border-color: var(--tnl-link); }
 .member-directory-card:hover h3 { color: var(--tnl-link); }
-@media (hover: hover) and (pointer: fine) {
-  .member-directory-card img { transition: transform .36s cubic-bezier(0.16, 1, 0.3, 1); }
-  .member-directory-card:hover img { transform: scale(1.03); }
-}
 .member-profile-action { display: inline-flex; align-items: center; justify-content: flex-start; gap: .5rem; min-height: 44px; font-size: .875rem; font-weight: 600; color: var(--tnl-link); text-align: left; }
 .member-profile-action svg { transition: transform .22s cubic-bezier(0.16, 1, 0.3, 1); }
 .member-directory-card:hover .member-profile-action svg,

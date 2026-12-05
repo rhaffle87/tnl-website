@@ -1,0 +1,41 @@
+/* Unified media hover across editorial cards, galleries, carousels, facilities, and image blocks.
+   Base transition keeps enter and exit symmetric; scoped to fine pointer hover devices. */
+
+.signal-media-hover {
+  overflow: clip;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .signal-media-hover > img,
+  .signal-media-hover > picture > img,
+  .signal-media-hover .tnl-carousel-slide > img {
+    scale: 1;
+    filter: brightness(1) saturate(1);
+    transition:
+      scale 580ms var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1)),
+      filter 580ms var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1));
+  }
+
+  .signal-media-hover:hover > img,
+  .signal-media-hover:hover > picture > img,
+  .signal-media-hover:hover .tnl-carousel-slide-active > img,
+  .tnl-card-hover:hover .signal-media-hover > img,
+  .tnl-card-hover:hover .signal-media-hover > picture > img,
+  .signal-gallery-item:is(:hover, :focus-visible) .signal-media-hover > img,
+  .member-directory-card:hover .signal-media-hover > img,
+  .member-head-feature:hover .signal-media-hover > img,
+  .home-facility-grid article:hover .signal-media-hover > img {
+    scale: 1.03;
+    filter: brightness(1.02) saturate(1.03);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signal-media-hover > img,
+  .signal-media-hover > picture > img,
+  .signal-media-hover .tnl-carousel-slide > img {
+    scale: 1 !important;
+    filter: none !important;
+    transition: none !important;
+  }
+}

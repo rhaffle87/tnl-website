@@ -6,6 +6,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import "@/pages/activity-editorial.css";
 import "@/components/site/member-profile.css";
+import "@/components/site/signal-media-hover.css";
 import { useSearchParams } from "react-router-dom";
 import { m, AnimatePresence, useReducedMotion } from "motion/react";
 import { DIALOG_EXIT_TRANSITION, DIALOG_TRANSITION, SIGNAL_DUR_LEAVE } from "@/lib/motion/presets";
@@ -156,7 +157,7 @@ function HeadBanner({ member, onOpen }: { member: Member; onOpen: (portrait: HTM
             <div className="tnl-container">
                 <div className="member-head-feature tnl-scroll-reveal overflow-hidden">
                     <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-8 items-center">
-                        <div ref={portraitRef} className="signal-reveal-clip w-full max-w-[260px] mx-auto md:mx-0 aspect-[3/4] overflow-hidden bg-[var(--muted)]">
+                        <div ref={portraitRef} className="signal-reveal-clip signal-media-hover w-full max-w-[260px] mx-auto md:mx-0 aspect-[3/4] bg-[var(--muted)]">
                             {member.photo_url ? (
                                 <img
                                     src={member.photo_url}
@@ -231,7 +232,7 @@ function MemberCard({ member, onOpen, testId }: { member: Member; onOpen: (portr
             className="member-directory-card tnl-scroll-reveal flex h-full flex-col overflow-hidden text-left"
             data-testid={testId}
         >
-            <div ref={portraitRef} className="tnl-parallax-media relative aspect-[3/4] w-full shrink-0 overflow-hidden bg-[var(--muted)]">
+            <div ref={portraitRef} className="tnl-parallax-media signal-media-hover relative aspect-[3/4] w-full shrink-0 bg-[var(--muted)]">
                 {member.photo_url && failedPhoto !== member.photo_url ? (
                     <img
                         src={member.photo_url}
@@ -239,7 +240,7 @@ function MemberCard({ member, onOpen, testId }: { member: Member; onOpen: (portr
                         alt={member.photo_alt || `Portrait of ${member.name}`}
                         width="600"
                         height="800"
-                        className="h-full w-full object-cover object-top transition-transform duration-300 hover:scale-105"
+                        className="h-full w-full object-cover object-top"
                         loading="lazy"
                     />
                 ) : (

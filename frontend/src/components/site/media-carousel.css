@@ -80,6 +80,28 @@
     display: flex;
 }
 
+.tnl-lightbox-thumb {
+    transition: opacity 520ms var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1)), border-color 520ms var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+.tnl-lightbox-thumb > img {
+    scale: 1;
+    transition: scale 520ms var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+.tnl-lightbox-thumb-active > img {
+    scale: 1.03;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .tnl-lightbox-thumb:hover {
+        opacity: 1;
+    }
+    .tnl-lightbox-thumb:hover > img {
+        scale: 1.035;
+    }
+}
+
 @media (prefers-reduced-motion: no-preference) {
     .tnl-carousel-slide-active .tnl-carousel-caption {
         animation: tnlCarouselCaptionIn 340ms var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1)) 120ms both;

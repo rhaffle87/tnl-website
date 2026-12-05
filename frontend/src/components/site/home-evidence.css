@@ -11,7 +11,8 @@
 .home-evidence a:focus-visible { outline: 2px solid var(--tnl-link); outline-offset: 4px; }
 .home-facility-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 2rem; }
 .home-facility-grid article { min-inline-size: 0; }
-.home-facility-grid img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 4 / 3; object-fit: contain; background: var(--tnl-surface); margin-block-end: 1.5rem; }
+.home-facility-media { aspect-ratio: 4 / 3; background: var(--tnl-surface); margin-block-end: 1.5rem; }
+.home-facility-grid img { display: block; inline-size: 100%; block-size: 100%; object-fit: contain; background: var(--tnl-surface); }
 .home-facility-grid p { margin-block-start: .75rem; max-inline-size: 55ch; white-space: pre-line; }
 .home-publications { background: var(--tnl-surface); }
 .home-publications-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.65fr); gap: 3rem; }

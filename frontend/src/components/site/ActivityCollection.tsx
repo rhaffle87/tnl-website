@@ -272,14 +272,15 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
                     </Subheading>
                     <div className="event-documentation-grid">
                         {event.documentation.map((doc, i) => (
-                            <img
-                                key={i}
-                                src={doc.url}
-                                alt={doc.alt}
-                                className="event-documentation-image"
-                                loading="lazy"
-                                data-testid={`event-doc-${eventKey}-${i}`}
-                            />
+                            <span key={i} className="signal-media-hover block aspect-[4/3] rounded-[2px]">
+                                <img
+                                    src={doc.url}
+                                    alt={doc.alt}
+                                    className="event-documentation-image"
+                                    loading="lazy"
+                                    data-testid={`event-doc-${eventKey}-${i}`}
+                                />
+                            </span>
                         ))}
                     </div>
                 </section>

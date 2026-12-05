@@ -350,4 +350,20 @@ describe("Precision Engineering Motion Suite", () => {
             }
         });
     });
+
+    describe("Stage 7: Smooth Pointer-Scoped Media Hover", () => {
+        it("defines shared .signal-media-hover with 500-700ms base transition, scale 1.02-1.04 inside overflow: clip, and no translateY or shadow", () => {
+            const hoverCss = readFileSync(path.resolve(process.cwd(), "src/components/site/signal-media-hover.css"), "utf8");
+            expect(hoverCss).toContain("overflow: clip;");
+            expect(hoverCss).toContain("@media (hover: hover) and (pointer: fine)");
+            expect(hoverCss).toMatch(/scale\s+580ms\s+var\(--signal-ease/);
+            expect(hoverCss).toMatch(/scale:\s*1\.03;/);
+            expect(hoverCss).not.toContain("translateY");
+            expect(hoverCss).not.toContain("box-shadow");
+            expect(hoverCss).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*transition:\s*none\s*!important/);
+
+            const memberTsx = readFileSync(path.resolve(process.cwd(), "src/components/site/MemberSections.tsx"), "utf8");
+            expect(memberTsx).not.toContain("hover:scale-105");
+        });
+    });
 });

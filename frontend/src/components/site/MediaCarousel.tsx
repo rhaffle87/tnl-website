@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut, Maximize2 } from "lucide
 import { cn } from "@/lib/utils/utils";
 import { useLocale } from "@/lib/i18n/i18n";
 import "./media-carousel.css";
+import "./signal-media-hover.css";
 
 export interface CarouselImage {
     url: string;
@@ -28,7 +29,7 @@ export function FadeCarousel({ images, aspectRatio = "aspect-video", className, 
     const current = count ? index % count : 0;
     const select = (next: number) => { setIndex((next + count) % count); setAnnounced(true); };
     if (!count) return null;
-    return <div className={cn("group relative overflow-hidden rounded-2xl bg-[var(--gsm-obsidian)]", aspectRatio, className)}
+    return <div className={cn("group signal-media-hover relative overflow-clip rounded-2xl bg-[var(--gsm-obsidian)]", aspectRatio, className)}
         role="group" aria-roledescription="carousel" aria-label={locale === "id" ? "Galeri foto" : "Photo gallery"}
         onPointerDown={event => { if (!(event.target as HTMLElement).closest(".tnl-carousel-control")) pointerStartX.current = event.clientX; }}
         onPointerUp={event => {
@@ -261,10 +262,10 @@ export function ImageLightboxModal({
                             aria-label={`${t("carousel_slide")} ${idx + 1}`}
                             aria-current={idx === safeIndex ? "true" : undefined}
                             className={cn(
-                                "tnl-carousel-control h-14 w-20 shrink-0 overflow-hidden rounded-lg border-2 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-tan)]",
+                                "tnl-carousel-control tnl-lightbox-thumb h-14 w-20 shrink-0 overflow-clip rounded-lg border-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-tan)]",
                                 idx === safeIndex
-                                    ? "border-[var(--tnl-tan)] scale-105 shadow-md"
-                                    : "border-transparent opacity-50 hover:opacity-100"
+                                    ? "tnl-lightbox-thumb-active border-[var(--tnl-tan)] opacity-100"
+                                    : "border-transparent opacity-55"
                             )}
                         >
                             <img src={img.url} alt={img.decorative ? "" : img.alt || `${t("carousel_slide")} ${idx + 1}`} className="h-full w-full object-cover" />

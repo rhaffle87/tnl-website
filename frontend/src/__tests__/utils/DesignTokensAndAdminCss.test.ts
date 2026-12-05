@@ -75,6 +75,7 @@ describe("colour literals live only in token declarations", () => {
         "pages/editorial-content.css",
         "pages/utility-editorial.css",
         "components/site/member-profile.css",
+        "components/site/signal-media-hover.css",
     ];
 
     it("keeps hex/rgba literals out of index.css outside :root/.dark", () => {
@@ -93,6 +94,7 @@ describe("mono label scale", () => {
         "pages/editorial-content.css",
         "pages/utility-editorial.css",
         "components/site/member-profile.css",
+        "components/site/signal-media-hover.css",
     ];
 
     it.each(ownedCss)("uses --tnl-type-label for mono shorthands in %s", (file) => {

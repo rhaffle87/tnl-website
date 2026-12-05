@@ -4,6 +4,7 @@ import { useEquipment, useEvents, usePublications } from "@/lib/api/hooks";
 import { pick, useLocale } from "@/lib/i18n/i18n";
 import { formatDate } from "@/components/site/Primitives";
 import "./home-evidence.css";
+import "./signal-media-hover.css";
 
 /** Public catalogue excerpts. Missing collections never create placeholder sections. */
 export function HomeEvidence() {
@@ -30,7 +31,7 @@ export function HomeEvidence() {
                 <div className="home-evidence-heading signal-scroll-exit"><h2 id="home-facilities-title">{locale === "id" ? "Di dalam laboratorium" : "Inside the laboratory"}</h2>
                     <Link to="/activity?tab=rd#equipment" viewTransition>{locale === "id" ? "Jelajahi fasilitas" : "Explore the facilities"}<ArrowRight aria-hidden="true" /></Link></div>
                 <div className="home-facility-grid signal-scroll-exit">{facilities.map(item => <article key={item.id} className="tnl-scroll-reveal">
-                    {item.photo_url ? <img src={item.photo_url} alt={item.photo_alt || pick(locale, item.name, item.name_id)} loading="lazy" width={900} height={675} className="signal-reveal-clip" /> : null}
+                    {item.photo_url ? <div className="home-facility-media signal-media-hover"><img src={item.photo_url} alt={item.photo_alt || pick(locale, item.name, item.name_id)} loading="lazy" width={900} height={675} className="signal-reveal-clip" /></div> : null}
                     <h3>{pick(locale, item.name, item.name_id)}</h3>
                     <p>{pick(locale, item.specs, item.specs_id)}</p>
                 </article>)}</div>

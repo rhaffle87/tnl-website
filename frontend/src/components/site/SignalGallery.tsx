@@ -3,6 +3,7 @@ import { SectionHeading } from "./Primitives";
 import { ImageLightboxModal } from "@/components/site/MediaCarousel";
 import { pick, pickProp, useLocale } from "@/lib/i18n/i18n";
 import "./signal-editorial.css";
+import "./signal-media-hover.css";
 
 type Photo = { url: string; alt?: string; alt_id?: string; caption?: string; caption_id?: string; decorative?: boolean };
 const text = (value: unknown) => typeof value === "string" ? value : "";
@@ -27,7 +28,7 @@ export function SignalGallery({ props }: { props: Record<string, unknown> }) {
                 <div className="signal-gallery-grid signal-scroll-exit">
                     {images.map((image, index) => (
                         <button key={`${image.url}-${index}`} type="button" className="signal-gallery-item tnl-scroll-reveal inline-flex min-h-[44px] w-full flex-col" data-testid={`gallery-item-${index}`} onClick={() => setSelected(index)}>
-                            <span className="signal-gallery-media block w-full overflow-hidden" style={{ aspectRatio: "16 / 9" }}><img src={image.url} alt={alt(image)} width="1600" height="900" className="h-full w-full object-cover" loading="lazy" /></span>
+                            <span className="signal-gallery-media signal-media-hover block w-full" style={{ aspectRatio: "16 / 9" }}><img src={image.url} alt={alt(image)} width="1600" height="900" className="h-full w-full object-cover" loading="lazy" /></span>
                             <span className="signal-gallery-caption"><span><span className="signal-photo-index">{String(index + 1).padStart(2, "0")} / </span>{label(image)}</span><span aria-hidden="true">↗</span></span>
                         </button>
                     ))}

@@ -163,6 +163,67 @@ test.describe("Signal hero motion", () => {
     });
 });
 
+test.describe("Editorial motion visibility", () => {
+    test("keeps section content readable during scroll and disables exit motion on request", async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        await page.goto("/geom.html?only=member-modal");
+        const section = page.getByTestId("head-of-lab-banner");
+        await expect(section).toBeVisible();
+        // Allow the real section to pass the viewport edge without changing its geometry.
+        await page.evaluate(() => {
+            const spacer = document.createElement("div");
+            spacer.style.height = "300vh";
+            document.body.appendChild(spacer);
+            window.scrollTo({ top: 0, behavior: "instant" });
+        });
+        await expect.poll(() => section.evaluate(el => Number(getComputedStyle(el).opacity))).toBe(1);
+        const supportsExit = await page.evaluate(() => CSS.supports("animation-timeline", "view()") && CSS.supports("animation-range", "exit"));
+        await section.evaluate(el => {
+            const box = el.getBoundingClientRect();
+            window.scrollTo({ top: window.scrollY + box.top + box.height * .8, behavior: "instant" });
+        });
+        if (supportsExit) {
+            await expect.poll(() => section.evaluate(el => Number(getComputedStyle(el).opacity))).toBeLessThan(.99);
+        }
+        expect(await section.evaluate(el => Number(getComputedStyle(el).opacity))).toBeGreaterThanOrEqual(.59);
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await expect.poll(() => section.evaluate(el => ({
+            opacity: getComputedStyle(el).opacity,
+            animation: getComputedStyle(el).animationName,
+            translate: getComputedStyle(el).translate,
+        }))).toEqual({ opacity: "1", animation: "none", translate: "none" });
+    });
+
+    test("clips media hover without moving layout and honors touch and reduced motion", async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        await page.goto("/geom.html?only=member-modal");
+        const frame = page.getByTestId("head-of-lab-banner").locator(".signal-media-hover");
+        const image = frame.locator("img");
+        await expect(image).toBeVisible();
+        const before = await frame.boundingBox();
+        const fineHover = await page.evaluate(() => matchMedia("(hover: hover) and (pointer: fine)").matches);
+        await frame.hover();
+        const imageScale = () => image.evaluate(el => {
+            const scale = getComputedStyle(el).scale;
+            return scale === "none" ? 1 : Number(scale);
+        });
+        await expect.poll(imageScale).toBeCloseTo(fineHover ? 1.03 : 1, 2);
+        expect(await frame.evaluate(el => getComputedStyle(el).overflow)).toBe("clip");
+        const after = await frame.boundingBox();
+        expect(after?.width).toBeCloseTo(before!.width, 1);
+        expect(after?.height).toBeCloseTo(before!.height, 1);
+        await page.mouse.move(0, 0);
+        await expect.poll(imageScale).toBeCloseTo(1, 2);
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await frame.hover();
+        await expect.poll(() => image.evaluate(el => ({
+            scale: getComputedStyle(el).scale,
+            duration: getComputedStyle(el).transitionDuration,
+        }))).toEqual({ scale: "1", duration: "0s" });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+    });
+});
+
 test.describe("Media picker geometry", () => {
     test("desktop: widescreen modal, thumbnail cards stay >= 120px, nothing is clipped", async ({ page }, testInfo) => {
         test.skip(testInfo.project.name !== "desktop", "desktop project only");

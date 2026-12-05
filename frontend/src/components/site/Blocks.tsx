@@ -31,6 +31,7 @@ import { ContactForm } from "@/components/site/ContactForm";
 import { CountUp } from "@/components/site/CountUp";
 import { SignalHero } from "@/components/site/SignalHero";
 import { SignalGallery } from "@/components/site/SignalGallery";
+import "./signal-media-hover.css";
 const ActivityCollection = lazy(() => import("@/components/site/ActivityCollection").then(module => ({ default: module.ActivityCollection })));
 const PublicationsCatalogue = lazy(() => import("@/components/site/PublicationsCatalogue").then(module => ({ default: module.PublicationsCatalogue })));
 import type { Block, CollectionField, CollectionItem } from "@/lib/types/types";
@@ -563,7 +564,7 @@ export function NewsFeedBlock({ props }: { props: Record<string, unknown> }) {
                                 data-testid={`news-card-${post.slug}`}
                             >
                                 {post.cover_url ? (
-                                    <div className="tnl-parallax-media h-44 w-full">
+                                    <div className="tnl-parallax-media signal-media-hover h-44 w-full">
                                         <img
                                             src={post.cover_url}
                                             alt={post.cover_alt ?? pick(locale, post.title, post.title_id)}
@@ -856,7 +857,7 @@ function ImageBlock({ props }: { props: Record<string, unknown> }) {
     return (
         <section className="tnl-section signal-scroll-exit" data-testid="block-image">
             <div className="tnl-container">
-                <div className="signal-reveal-clip w-full overflow-hidden rounded-[var(--tnl-radius-card)]" style={{ aspectRatio: "16 / 9" }}>
+                <div className="signal-reveal-clip signal-media-hover w-full rounded-[var(--tnl-radius-card)]" style={{ aspectRatio: "16 / 9" }}>
                     <img
                         src={url}
                         alt={alt}
