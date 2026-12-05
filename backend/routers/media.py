@@ -179,19 +179,21 @@ async def usage_count(url: str) -> int:
     return (await _media_usage_counts([asset or {"url": url}]))[0]
 
 
-async def _registrant_upload_assets(q: str | None, kind: str | None) -> list[dict]:
-    """Read-only projection of servable registration attachments for authorized staff."""
-    from lib.privacy import private_upload_key, registration_data_is_servable
+async def _registrant_upload_assets(q: str | None, kind: str | None, *, offset: int, limit: int) -> tuple[list[dict], int]:
+    """Stream all matches, retaining only the requested attachment page in memory."""
+    from lib.privacy import private_upload_key, registration_data_is_servable, servable_upload_keys
 
     needle = (q or "").strip().lower()
-    docs = await db.registrations.find({
+    servable_keys = await servable_upload_keys()
+    docs = db.registrations.find({
         "privacy_pending": {"$ne": True},
         "anonymized": {"$ne": True},
         "uploads_ready": {"$ne": False},
-    }).sort("created_at", -1).to_list(500)
+    }).sort([("created_at", -1), ("id", 1)])
 
     out: list[dict] = []
-    for reg in docs:
+    total = 0
+    async for reg in docs:
         if not await registration_data_is_servable(reg):
             continue
         data = reg.get("data") or {}
@@ -202,7 +204,7 @@ async def _registrant_upload_assets(q: str | None, kind: str | None) -> list[dic
                 continue
             url = str(value["url"])
             key = private_upload_key(url)
-            if not key:
+            if not key or key not in servable_keys:
                 continue
             name = str(value.get("name") or key.rsplit("/", 1)[-1])
             ext = os.path.splitext(name)[1].lower()
@@ -212,6 +214,9 @@ async def _registrant_upload_assets(q: str | None, kind: str | None) -> list[dic
             field_label = field_key.removeprefix("f_").replace("-", " ").title()
             alt = f"{who} · {event_title} ({field_label})"
             if needle and needle not in name.lower() and needle not in alt.lower() and needle not in who.lower():
+                continue
+            total += 1
+            if total <= offset or len(out) >= limit:
                 continue
             out.append({
                 "id": f"reg::{reg['id']}::{field_key}",
@@ -231,7 +236,7 @@ async def _registrant_upload_assets(q: str | None, kind: str | None) -> list[dic
                 "event_title": event_title,
                 "created_at": reg.get("created_at"),
             })
-    return out
+    return out, total
 
 
 @router.get("/admin/media")
@@ -254,9 +259,7 @@ async def list_media(
     if folder == "registrations":
         if not can_view_regs:
             raise HTTPException(status_code=403, detail="Registrations access required to browse registrant uploads.")
-        reg_items = await _registrant_upload_assets(q, kind)
-        total = len(reg_items)
-        page_items = reg_items[offset:offset + limit]
+        page_items, total = await _registrant_upload_assets(q, kind, offset=offset, limit=limit)
         return {
             "items": jsonable(page_items),
             "folders": clean_folders,

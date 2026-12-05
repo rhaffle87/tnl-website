@@ -123,6 +123,30 @@ describe("cleanup, reorganization, and missing CMS UI features", () => {
         expect(banner).toHaveTextContent("hash_mismatch");
     });
 
+    it.each(["en", "id"] as const)("archives audit rows with accurate %s copy and aligned evidence export", async (locale) => {
+        const entry = { id: "audit-1", actor_email: "editor@example.test", action: "publish", resource: "posts", created_at: "2026-12-01T00:00:00Z" };
+        let archived = false;
+        mocks.get.mockImplementation(async (url: string) => {
+            const includeArchived = url.includes("include_archived=true");
+            const items = archived && !includeArchived ? [] : [{ ...entry, ...(archived ? { archived_at: "2026-12-05T00:00:00Z" } : {}) }];
+            return { items, total: items.length };
+        });
+        mocks.post.mockImplementation(async () => { archived = true; return { ok: true, archived: 1, deleted: 0 }; });
+        mount(<AuditLogPage />, { locale });
+        fireEvent.click(await screen.findByTestId("audit-select-audit-1"));
+        const archive = screen.getByTestId("audit-bulk-archive-button");
+        expect(archive).toHaveTextContent(locale === "id" ? "Arsipkan pilihan (1)" : "Archive selected (1)");
+        fireEvent.click(archive);
+        expect(await screen.findByRole("dialog")).toHaveTextContent(locale === "id" ? "pemeriksaan integritas" : "integrity checks");
+        fireEvent.click(screen.getByTestId("audit-bulk-archive-button-confirm"));
+        await waitFor(() => expect(mocks.post).toHaveBeenCalledWith("/admin/audit/bulk-archive", { ids: ["audit-1"] }));
+        await waitFor(() => expect(screen.queryByTestId("audit-select-audit-1")).not.toBeInTheDocument());
+        fireEvent.click(screen.getByLabelText(locale === "id" ? "Sertakan entri arsip" : "Include archived entries"));
+        expect(await screen.findByTestId("audit-select-audit-1")).toBeDisabled();
+        expect(screen.getByTestId("audit-export-button")).toHaveAttribute("href", "/api/admin/audit/export?limit=50&include_archived=true");
+        expect(screen.getByTestId("audit-retention-badge")).toHaveTextContent(locale === "id" ? "Bukti audit dipertahankan" : "Audit evidence retained");
+    });
+
     it("supports bulk email, withdraw, anonymize, retention sweep, and QR link on RegistrarPage", async () => {
         const reg = {
             id: "reg-1",

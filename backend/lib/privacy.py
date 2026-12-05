@@ -72,6 +72,35 @@ async def registration_data_is_servable(row: dict) -> bool:
     return created >= cutoff
 
 
+async def servable_upload_keys() -> set[str]:
+    """Request-local batch equivalent of private upload servability checks.
+
+    Keep only upload keys, never registrant records or file bytes. A shared key
+    is blocked if any reference has expired or awaits erasure, or if a durable
+    privacy tombstone names the key/hash. No cross-request cache may outlive an
+    erasure request. This avoids a complete registration scan per media item.
+    """
+    found: set[str] = set()
+    blocked: set[str] = set()
+    blocked_hashes: set[str] = set()
+    async for row in database.db.registrations.find({}, {
+        "data": 1, "created_at": 1, "privacy_pending": 1, "anonymized": 1,
+    }):
+        keys = upload_keys(row)
+        found.update(keys)
+        if keys and not await registration_data_is_servable(row):
+            blocked.update(keys)
+    async for job in database.db.privacy_jobs.find({}, {"keys": 1, "key_hashes": 1}):
+        for field, target in (("keys", blocked), ("key_hashes", blocked_hashes)):
+            values = job.get(field) or []
+            if isinstance(values, str):
+                target.add(values)
+            elif isinstance(values, list):
+                target.update(value for value in values if isinstance(value, str))
+    return {key for key in found if key not in blocked
+            and hashlib.sha256(key.encode()).hexdigest() not in blocked_hashes}
+
+
 async def upload_is_servable(key: str) -> bool:
     if private_upload_key(key) != key:
         return False

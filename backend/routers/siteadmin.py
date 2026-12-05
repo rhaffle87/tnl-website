@@ -447,8 +447,8 @@ AUDIT_RANGES = {
 }
 
 
-def _audit_query(action: str | None, period: str | None) -> dict:
-    q: dict = {}
+def _audit_query(action: str | None, period: str | None, include_archived: bool = False) -> dict:
+    q: dict = {} if include_archived else {"archived_at": {"$exists": False}}
     if action:
         q["action"] = action
     if period:
@@ -459,8 +459,9 @@ def _audit_query(action: str | None, period: str | None) -> dict:
 
 
 @router.get("/audit", dependencies=[Depends(require("audit:read"))])
-async def list_audit(limit: int = 100, offset: int = 0, action: str | None = None, period: str | None = None):
-    q = _audit_query(action, period)
+async def list_audit(limit: int = 100, offset: int = 0, action: str | None = None,
+                     period: str | None = None, include_archived: bool = False):
+    q = _audit_query(action, period, include_archived)
     total = await db.audit_log.count_documents(q)
     docs = await db.audit_log.find(q).sort("created_at", -1).skip(offset).limit(min(limit, 500)).to_list(500)
     items = []
@@ -478,28 +479,30 @@ async def verify_audit(limit: int | None = None):
     return await verify_audit_chain(limit)
 
 
-@router.post("/audit/bulk-delete", dependencies=[Depends(require("users:manage"))])
-async def bulk_delete_audit(payload: dict, request: Request):
-    """Super Admin batch removal of selected audit log rows with hash-chain relinking."""
-    from lib.auth import delete_audit_entries
+@router.post("/audit/bulk-delete", dependencies=[Depends(require("users:manage"))], include_in_schema=False)
+@router.post("/audit/bulk-archive", dependencies=[Depends(require("users:manage"))])
+async def bulk_archive_audit(payload: dict, request: Request):
+    """Archive selected rows from the active view; retain immutable chain evidence."""
+    from lib.auth import archive_audit_entries
     ids = payload.get("ids") if isinstance(payload, dict) else None
-    if not isinstance(ids, list) or not ids:
-        raise HTTPException(422, detail="Provide at least one audit entry ID to delete.")
+    if not isinstance(ids, list) or not ids or any(not isinstance(item, str) or not item.strip() for item in ids):
+        raise HTTPException(422, detail="Provide at least one non-empty audit entry ID to archive.")
     if len(ids) > 500:
-        raise HTTPException(422, detail="Delete at most 500 audit entries per request.")
-    deleted = await delete_audit_entries(ids)
-    await audit(request, "bulk-delete", "audit_log", None, {"deleted": deleted})
-    return {"ok": True, "deleted": deleted}
+        raise HTTPException(422, detail="Archive at most 500 audit entries per request.")
+    archived = await archive_audit_entries(ids)
+    await audit(request, "bulk-archive", "audit_log", None, {"archived": archived, "ids": ids})
+    return {"ok": True, "archived": archived, "deleted": 0}
 
 
 @router.get("/audit/export", dependencies=[Depends(require("audit:read"))])
-async def export_audit(period: str | None = None, limit: int = 1000, offset: int = 0):
+async def export_audit(period: str | None = None, limit: int = 1000, offset: int = 0,
+                       include_archived: bool = False):
     import csv
     import io
     from fastapi.responses import Response
     if limit < 1 or limit > 5000 or offset < 0:
         raise HTTPException(status_code=422, detail="limit must be 1..5000 and offset must be non-negative.")
-    docs = await db.audit_log.find(_audit_query(None, period)).sort("created_at", -1).skip(offset).limit(limit).to_list(limit)
+    docs = await db.audit_log.find(_audit_query(None, period, include_archived)).sort("created_at", -1).skip(offset).limit(limit).to_list(limit)
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(["when", "who", "action", "resource", "target", "detail"])

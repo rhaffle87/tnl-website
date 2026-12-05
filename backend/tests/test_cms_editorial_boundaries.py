@@ -878,7 +878,7 @@ async def test_flexible_registrant_email_and_no_forced_student_its(async_client,
     assert "@student.its.ac.id" not in stored_two["email"]
 
 
-async def test_audit_auto_prune_and_super_admin_bulk_delete_preserve_chain(async_client, cms_db):
+async def test_audit_archive_preserves_evidence_and_export_filters(async_client, cms_db):
     from starlette.requests import Request
     super_admin = await session(cms_db, role="super_admin")
     editor = await session(cms_db, role="editor")
@@ -887,17 +887,76 @@ async def test_audit_auto_prune_and_super_admin_bulk_delete_preserve_chain(async
     await auth.audit(fake_req, "update", "posts", "p2")
     await auth.audit(fake_req, "create", "events", "e1")
     docs = await cms_db.audit_log.find({}).sort("seq", 1).to_list(10)
-    old_id, mid_id = docs[0]["id"], docs[1]["id"]
-    await cms_db.audit_log.update_one({"id": old_id}, {"$set": {"created_at": datetime.now(timezone.utc) - timedelta(days=45)}})
-
-    assert await auth.prune_old_audit_logs(days=30) == 1
-    assert (await auth.verify_audit_chain())["ok"] is True
-
-    forbidden = await async_client.post("/admin/audit/bulk-delete", cookies=editor, json={"ids": [mid_id]})
+    mid_id = docs[1]["id"]
+    forbidden = await async_client.post("/admin/audit/bulk-archive", cookies=editor, json={"ids": [mid_id]})
     assert forbidden.status_code == 403
-    ok_res = await async_client.post("/admin/audit/bulk-delete", cookies=super_admin, json={"ids": [mid_id]})
-    assert ok_res.status_code == 200 and ok_res.json()["deleted"] == 1
+    ok_res = await async_client.post("/admin/audit/bulk-archive", cookies=super_admin, json={"ids": [mid_id]})
+    assert ok_res.status_code == 200 and ok_res.json()["archived"] == 1
+    assert ok_res.json()["deleted"] == 0
+    after = await cms_db.audit_log.find({}).sort("seq", 1).to_list(10)
+    assert len(after) == len(docs)
+    for before, current in zip(docs, after, strict=True):
+        assert {k: v for k, v in current.items() if k != "archived_at"} == before
     assert (await auth.verify_audit_chain())["ok"] is True
+    active = await async_client.get("/admin/audit", cookies=super_admin)
+    assert mid_id not in {item["id"] for item in active.json()["items"]}
+    archive = await async_client.get("/admin/audit?include_archived=true", cookies=super_admin)
+    assert mid_id in {item["id"] for item in archive.json()["items"]}
+    visible_export = await async_client.get("/admin/audit/export", cookies=super_admin)
+    evidence_export = await async_client.get("/admin/audit/export?include_archived=true", cookies=super_admin)
+    assert "p2" not in visible_export.text and "p2" in evidence_export.text
+    repeated = await async_client.post("/admin/audit/bulk-archive", cookies=super_admin, json={"ids": [mid_id]})
+    assert repeated.json()["archived"] == 0
+    legacy_url = await async_client.post("/admin/audit/bulk-delete", cookies=super_admin, json={"ids": [mid_id]})
+    assert legacy_url.json() == {"ok": True, "archived": 0, "deleted": 0}
+    assert await cms_db.audit_log.count_documents({}) == len(docs)
+
+
+async def test_archiving_does_not_launder_tampered_audit_rows(async_client, cms_db):
+    from starlette.requests import Request
+    cookie = await session(cms_db, role="super_admin")
+    request = Request({"type": "http", "headers": []})
+    await auth.audit(request, "create", "posts", "authored")
+    row = await cms_db.audit_log.find_one({})
+    await cms_db.audit_log.update_one({"id": row["id"]}, {"$set": {"target_id": "tampered"}})
+    response = await async_client.post("/admin/audit/bulk-archive", cookies=cookie, json={"ids": [row["id"]]})
+    assert response.status_code == 200
+    archived = await cms_db.audit_log.find_one({"id": row["id"]})
+    assert archived["hash"] == row["hash"] and archived["prev_hash"] == row["prev_hash"]
+    assert (await auth.verify_audit_chain())["ok"] is False
+
+
+async def test_archiving_preserves_legacy_links_and_concurrent_append(cms_db, monkeypatch):
+    from starlette.requests import Request
+    created = datetime(2026, 11, 1, tzinfo=timezone.utc)
+    legacy_hash = auth.audit_hash("", "u1", "legacy", "posts", "legacy", created, hash_version=1)
+    await cms_db.audit_log.insert_one({"id": "legacy", "actor_id": "u1", "action": "legacy",
+                                      "resource": "posts", "target_id": "legacy", "created_at": created,
+                                      "hash": legacy_hash, "prev_hash": ""})
+    request = Request({"type": "http", "headers": []})
+    await auth.audit(request, "create", "posts", "modern")
+    before = await cms_db.audit_log.find({}).to_list(None)
+    # Archiving only adds display metadata. It must be safe even when an append's
+    # optional database lease cannot be acquired, without rewriting either link.
+    monkeypatch.setattr(auth, "_acquire_chain_lock", AsyncMock(return_value=False))
+    await asyncio.gather(auth.archive_audit_entries([row["id"] for row in before]),
+                         auth.audit(request, "update", "posts", "concurrent"))
+    for row in before:
+        current = await cms_db.audit_log.find_one({"id": row["id"]})
+        assert current["hash"] == row["hash"] and current["prev_hash"] == row["prev_hash"]
+        assert current.get("archived_at") is not None
+    assert (await auth.verify_audit_chain())["ok"] is True
+
+
+async def test_workflow_tick_never_prunes_audit_rows(cms_db, monkeypatch):
+    from lib import workflow_worker
+    monkeypatch.setenv("AUDIT_RETENTION_DAYS", "30")
+    for name in ("reconcile_registrations", "run_retention_sweep", "deliver_pending", "reconcile_reply_delivery"):
+        monkeypatch.setattr(workflow_worker, name, AsyncMock(return_value={}))
+    await cms_db.audit_log.insert_one({"id": "old-evidence", "created_at": datetime.now(timezone.utc) - timedelta(days=365)})
+    before = await cms_db.audit_log.find_one({"id": "old-evidence"})
+    await workflow_worker.workflow_tick()
+    assert await cms_db.audit_log.find_one({"id": "old-evidence"}) == before
 
 
 async def test_media_library_exposes_registrations_category_for_authorized_staff(async_client, cms_db):
@@ -915,3 +974,63 @@ async def test_media_library_exposes_registrations_category_for_authorized_staff
     assert res_sa.json()["items"][0]["filename"] == "proof.png"
     res_contrib = await async_client.get("/admin/media?folder=registrations", cookies=contributor)
     assert res_contrib.status_code == 403
+
+
+async def test_media_library_hides_privacy_tombstoned_uploads(async_client, cms_db):
+    cookie = await session(cms_db, role="super_admin")
+    key = "uploads/reg_private_proof.png"
+    await cms_db.registrations.insert_one({
+        "id": "tombstoned-media", "event_id": "ev-1", "created_at": datetime.now(timezone.utc),
+        "data": {"f_name": "Participant", "f_proof": {"url": "/api/media-files/" + key, "name": "proof.png"}},
+    })
+    await cms_db.privacy_jobs.insert_one({"id": "erase-proof", "keys": [key]})
+    response = await async_client.get("/admin/media?folder=registrations", cookies=cookie)
+    assert response.status_code == 200
+    assert response.json()["items"] == [] and response.json()["total"] == 0
+
+
+@pytest.mark.parametrize("case", ["current", "missing_date", "pending", "anonymized", "expired",
+                                  "shared_pending", "tombstone", "hashed_tombstone", "unknown"])
+async def test_batch_upload_visibility_matches_individual_serve_check(cms_db, case):
+    import hashlib
+    from lib.privacy import servable_upload_keys, upload_is_servable
+    key = "uploads/batch-proof.png"
+    row = {"id": "batch-reg", "created_at": datetime.now(timezone.utc),
+           "data": {"f_proof": {"url": "/api/media-files/" + key}}}
+    if case == "missing_date":
+        row.pop("created_at")
+    if case in ("pending", "anonymized"):
+        row["privacy_pending" if case == "pending" else "anonymized"] = True
+    if case == "expired":
+        row["created_at"] -= timedelta(days=365)
+    if case != "unknown":
+        await cms_db.registrations.insert_one(row)
+    if case == "shared_pending":
+        await cms_db.registrations.insert_one({**{k: v for k, v in row.items() if k != "_id"},
+                                              "id": "shared-reg", "privacy_pending": True})
+    if case in ("tombstone", "hashed_tombstone"):
+        field, value = ("keys", key) if case == "tombstone" else ("key_hashes", hashlib.sha256(key.encode()).hexdigest())
+        await cms_db.privacy_jobs.insert_one({"id": "batch-erasure", field: [value]})
+    batch = await servable_upload_keys()
+    assert (key in batch) == await upload_is_servable(key)
+    assert (key in batch) is (case in ("current", "missing_date"))
+
+
+async def test_registration_media_search_and_pagination_include_records_beyond_500(async_client, cms_db):
+    cookie = await session(cms_db, role="super_admin")
+    created = datetime.now(timezone.utc)
+    await cms_db.registrations.insert_many([
+        {"id": f"page-reg-{i}", "created_at": created + timedelta(seconds=i),
+         "data": {"f_name": f"Participant {i}", "f_proof": {
+             "url": f"/api/media-files/uploads/page-proof-{i}.png", "name": f"proof-{i}.png"}}}
+        for i in range(501)
+    ] + [{"id": "older-match", "created_at": created - timedelta(days=1),
+          "data": {"f_name": "Older Searchable Participant", "f_proof": {
+              "url": "/api/media-files/uploads/older-proof.png", "name": "older-proof.png"}}}])
+    page = await async_client.get("/admin/media?folder=registrations&offset=500&limit=48", cookies=cookie)
+    assert page.status_code == 200
+    assert page.json()["total"] == 502 and len(page.json()["items"]) == 2
+    assert page.json()["items"][-1]["id"] == "reg::older-match::f_proof"
+    search = await async_client.get("/admin/media?folder=registrations&q=Older%20Searchable", cookies=cookie)
+    assert search.json()["total"] == 1
+    assert search.json()["items"][0]["filename"] == "older-proof.png"

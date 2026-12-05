@@ -534,70 +534,22 @@ async def verify_audit_chain(limit: int | None = None) -> dict:
     return {"checked": checked, "skipped": skipped, "ok": True, "broken_at": None}
 
 
-async def _relink_audit_chain_locked() -> int:
-    """Re-anchor prev_hash and hash for surviving sequenced entries after pruning/deletion."""
-    rows = await db.audit_log.find({"seq": {"$exists": True}}).sort([("seq", 1), ("created_at", 1)]).to_list(None)
-    prev = ""
-    relinked = 0
-    for doc in rows:
-        hv = doc.get("hash_version") or 3
-        if hv < 2:
-            hv = 3
-        created = doc.get("created_at") or datetime.now(timezone.utc)
-        if created.tzinfo is None:
-            created = created.replace(tzinfo=timezone.utc)
-        expected_hash = audit_hash(
-            prev,
-            doc.get("actor_id") or "",
-            doc.get("action", ""),
-            doc.get("resource", ""),
-            doc.get("target_id"),
-            created,
-            doc.get("detail") or {},
-            hash_version=hv,
-        )
-        if doc.get("prev_hash") != prev or doc.get("hash") != expected_hash or doc.get("hash_version") != hv:
-            await db.audit_log.update_one(
-                {"_id": doc["_id"]},
-                {"$set": {"prev_hash": prev, "hash": expected_hash, "hash_version": hv}},
-            )
-            relinked += 1
-        prev = expected_hash
-    return relinked
+async def archive_audit_entries(ids: list[str]) -> int:
+    """Hide selected rows from the active view without changing audit evidence.
 
-
-async def prune_old_audit_logs(days: int = 30) -> int:
-    """Delete audit_log rows older than ``days`` and re-link the remaining chain."""
-    cutoff = datetime.now(timezone.utc) - timedelta(days=max(1, days))
-    async with _get_audit_lock():
-        token = __import__("secrets").token_hex(16)
-        claimed = await _acquire_chain_lock(token)
-        try:
-            res = await db.audit_log.delete_many({"created_at": {"$lt": cutoff}})
-            if res.deleted_count:
-                await _relink_audit_chain_locked()
-            return int(res.deleted_count or 0)
-        finally:
-            if claimed:
-                await _release_chain_lock(token)
-
-
-async def delete_audit_entries(ids: list[str]) -> int:
-    """Delete selected audit_log entries and re-link the remaining chain."""
+    Archived rows remain in full-chain verification and can be listed/exported
+    explicitly. Only un-hashed display metadata changes, so concurrent appends
+    need no chain lease and tampered content cannot acquire a fresh honest hash.
+    Physical retention requires a separately designed evidence retention policy.
+    """
     clean_ids = [item.strip() for item in ids if isinstance(item, str) and item.strip()]
     if not clean_ids:
         return 0
-    async with _get_audit_lock():
-        token = __import__("secrets").token_hex(16)
-        claimed = await _acquire_chain_lock(token)
-        try:
-            res = await db.audit_log.delete_many({"id": {"$in": clean_ids}})
-            if res.deleted_count:
-                await _relink_audit_chain_locked()
-            return int(res.deleted_count or 0)
-        finally:
-            if claimed:
-                await _release_chain_lock(token)
+    result = await db.audit_log.update_many(
+        {"id": {"$in": clean_ids}, "archived_at": {"$exists": False}},
+        {"$set": {"archived_at": datetime.now(timezone.utc)}},
+    )
+    return int(result.modified_count or 0)
 
 
 # ---------------------------------------------------------------- signed uploads

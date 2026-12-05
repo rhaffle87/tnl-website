@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowUpRight, BookOpen, Calendar, ClipboardList, Image, Layers, Palette, Plus, Search, ShieldCheck, Trash2, UserPlus } from "lucide-react";
+import { ArrowUpRight, BookOpen, Calendar, ClipboardList, Image, Layers, Palette, Plus, Search, ShieldCheck, UserPlus } from "lucide-react";
 import { AdminActionMenu, ADMIN_ACTION_BUTTON_CLASS } from "@/components/admin/AdminActions";
 import { apiGet, apiPost } from "@/lib/api/api";
 import { useMe } from "@/lib/api/hooks";
@@ -277,35 +277,38 @@ export function AuditLogPage() {
     const { data: me } = useMe();
     const isSuperAdmin = me?.role === "super_admin";
     const [period, setPeriod] = useState("");
+    const [includeArchived, setIncludeArchived] = useState(false);
     // Keep the UI's existing 200-row ceiling; the API accepts up to 500.
     const [limit, setLimit] = useState(50);
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const { data, isLoading, error, refetch } = useQuery({
-        queryKey: ["admin", "audit", period, limit],
-        queryFn: () => apiGet<{ items: AuditEntry[]; total: number }>(`/admin/audit?limit=${limit}${period ? `&period=${period}` : ""}`),
+        queryKey: ["admin", "audit", period, limit, includeArchived],
+        queryFn: () => apiGet<{ items: (AuditEntry & { archived_at?: string })[]; total: number }>(`/admin/audit?limit=${limit}${period ? `&period=${period}` : ""}${includeArchived ? "&include_archived=true" : ""}`),
         retry: false,
     });
     const verify = useMutation({
         mutationFn: () => apiGet<AuditVerifyResult>("/admin/audit/verify"),
     });
-    const bulkDelete = useMutation({
-        mutationFn: (ids: string[]) => apiPost<{ ok: boolean; deleted: number }>("/admin/audit/bulk-delete", { ids }),
+    const bulkArchive = useMutation({
+        mutationFn: (ids: string[]) => apiPost<{ ok: boolean; archived: number }>("/admin/audit/bulk-archive", { ids }),
         onSuccess: (res) => {
             setSelectedIds([]);
             void qc.invalidateQueries({ queryKey: ["admin", "audit"] });
-            toast.success(`Deleted ${res.deleted} log ${res.deleted === 1 ? "entry" : "entries"}`);
+            void qc.invalidateQueries({ queryKey: ["admin", "recent-audit"] });
+            verify.reset();
+            toast.success(t("adminAuditArchiveSuccess").replace("{count}", String(res.archived)));
         },
-        onError: (err) => toast.error(adminError(err, "Failed to delete selected audit entries.")),
+        onError: (err) => toast.error(adminError(err, t("adminAuditArchiveError"))),
     });
     useEffect(() => {
         setLimit(50);
         setSelectedIds([]);
-    }, [period]);
+    }, [period, includeArchived]);
     const items = data?.items ?? [];
     const total = data?.total ?? items.length;
     const canLoadMore = limit < 200 && items.length < total;
     const canExport = !isLoading && !error && data !== undefined;
-    const visibleIds = items.map((e) => e.id);
+    const visibleIds = items.filter((entry) => !entry.archived_at).map((e) => e.id);
     const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
     // The anchor download cannot read response headers, so the truncation flag the
     // endpoint sets (X-Audit-Truncated) never reaches the browser. Surface the gap in
@@ -357,11 +360,13 @@ export function AuditLogPage() {
                     <div className="flex flex-wrap items-center gap-2">
                         {isSuperAdmin && selectedIds.length > 0 ? (
                             <ConfirmButton
-                                label={`Delete selected (${selectedIds.length})`}
+                                label={t("adminAuditArchiveSelected").replace("{count}", String(selectedIds.length))}
                                 confirmLabel={t("adminConfirm")}
-                                question={`Delete ${selectedIds.length} selected audit entries? Remaining hash links will be re-anchored.`}
-                                onConfirm={async () => { await bulkDelete.mutateAsync(selectedIds); }}
-                                testId="audit-bulk-delete-button"
+                                question={t("adminAuditArchiveQuestion").replace("{count}", String(selectedIds.length))}
+                                onConfirm={async () => { await bulkArchive.mutateAsync(selectedIds); }}
+                                disabled={bulkArchive.isPending}
+                                variant="primary"
+                                testId="audit-bulk-archive-button"
                             />
                         ) : null}
                         <button
@@ -374,7 +379,7 @@ export function AuditLogPage() {
                             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                             {t(verify.isPending ? "adminAuditVerifying" : "adminAuditVerify")}
                         </button>
-                        <a href={canExport ? `/api/admin/audit/export?${period ? `period=${period}&` : ""}limit=${limit}` : undefined} aria-disabled={!canExport} className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="audit-export-button">
+                        <a href={canExport ? `/api/admin/audit/export?${period ? `period=${period}&` : ""}limit=${limit}${includeArchived ? "&include_archived=true" : ""}` : undefined} aria-disabled={!canExport} className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="audit-export-button">
                             {t("adminAuditExport")}
                         </a>
                     </div>
@@ -416,9 +421,14 @@ export function AuditLogPage() {
                             {items.length} {t("adminOf")} {total} {total === 1 ? t("adminEventWord") : t("adminEventsWord")}
                         </span>
                     </div>
+                    <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+                        <input type="checkbox" checked={includeArchived} onChange={(event) => setIncludeArchived(event.target.checked)}
+                            disabled={bulkArchive.isPending} data-testid="audit-include-archived" />
+                        {t("adminAuditIncludeArchived")}
+                    </label>
                     <AdminStatusBadge variant="neutral" testId="audit-retention-badge">
-                        <Trash2 className="mr-1 inline h-3 w-3" aria-hidden="true" />
-                        Auto-erase: 30 days
+                        <ShieldCheck className="mr-1 inline h-3 w-3" aria-hidden="true" />
+                        {t("adminAuditEvidenceRetained")}
                     </AdminStatusBadge>
                 </div>
                 {truncated ? (
@@ -465,6 +475,7 @@ export function AuditLogPage() {
                                         <td className="py-2.5 pr-3">
                                             <input
                                                 type="checkbox"
+                                                disabled={Boolean(entry.archived_at) || bulkArchive.isPending}
                                                 checked={selectedIds.includes(entry.id)}
                                                 onChange={() => toggleRow(entry.id)}
                                                 aria-label={`Select audit entry ${entry.id}`}
@@ -475,7 +486,7 @@ export function AuditLogPage() {
                                     ) : null}
                                     <td className="py-2.5 pr-4 whitespace-nowrap">{new Date(entry.created_at).toLocaleString()}</td>
                                     <td className="py-2.5 pr-4">{entry.actor_email}</td>
-                                    <td className="py-2.5 pr-4 font-medium">{entry.action}</td>
+                                    <td className="py-2.5 pr-4 font-medium">{entry.action}{entry.archived_at ? <span className="ml-2 text-xs text-[var(--tnl-muted)]">{t("adminArchived")}</span> : null}</td>
                                     <td className="py-2.5">{entry.resource}</td>
                                 </tr>
                             ))}
@@ -598,10 +609,10 @@ const GUIDE: GuideCardSpec[] = [
         title: "Activity log & SMTP mail",
         category: "operations",
         role: "Super Admin",
-        summary: "Tamper-evident audit trail, 30-day auto-purge, and outbound SMTP setup.",
+        summary: "Tamper-evident audit trail, evidence-preserving archives, and outbound SMTP setup.",
         steps: [
-            "Activity log automatically erases entries older than 30 days while re-anchoring the cryptographic hash chain.",
-            "Super Admins can select multiple audit rows and click Delete selected to remove entries cleanly.",
+            "Audit evidence is retained: integrity verification always includes archived records and never rewrites historical hashes.",
+            "Super Admins can select audit rows and choose Archive selected. Use Include archived entries to view or export the retained evidence.",
             "Configure outbound mail in backend/.env using SMTP_HOST, SMTP_PORT=587, SMTP_USER, SMTP_PASS (Gmail App Password), and SMTP_FROM, then restart tnl-backend.",
         ],
     },
