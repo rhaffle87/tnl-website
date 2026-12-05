@@ -213,6 +213,14 @@
     --tnl-tactile-ring: color-mix(in srgb, var(--gsm-accent) 20%, transparent);
     --tnl-tactile-wash: color-mix(in srgb, var(--gsm-accent) 5%, transparent);
 
+    /* Unified public motion system (tokens for enter, leave, and reveal variants). */
+    --signal-ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --signal-ease-leave: cubic-bezier(0.4, 0, 1, 1);
+    --signal-dur-enter: 680ms;
+    --signal-dur-leave: 280ms;
+    --signal-rise: 12px;
+    --signal-stagger: 65ms;
+
     --background: var(--gsm-bg-page);
     --foreground: var(--gsm-text-primary);
     --card: var(--gsm-bg-surface);
@@ -682,25 +690,89 @@
     to { transform: scaleX(1); }
   }
 
-  /* 2. Scroll-Over Card & Section Reveal */
-  @keyframes tnlRevealUp {
+  /* 2. Once-Only Motion Primitives (rise, clip, rule) */
+  @keyframes signal-reveal-rise {
     from {
       opacity: 0;
-      transform: translateY(24px) scale(0.985);
+      transform: translateY(var(--signal-rise));
     }
     to {
       opacity: 1;
-      transform: translateY(0) scale(1);
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes signal-reveal-clip {
+    from {
+      opacity: 0;
+      clip-path: inset(10% 0 0 0);
+      transform: scale(1.02);
+    }
+    to {
+      opacity: 1;
+      clip-path: inset(0);
+      transform: scale(1);
+    }
+  }
+
+  @keyframes signal-reveal-rule {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  .signal-reveal-rule {
+    transform-origin: left center;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :where(.tnl-scroll-reveal, .signal-reveal-rise)[data-reveal-state="pending"] {
+      opacity: 0;
+      transform: translateY(var(--signal-rise));
+    }
+    :where(.tnl-scroll-reveal, .signal-reveal-rise)[data-reveal-state="revealed"] {
+      animation: signal-reveal-rise var(--signal-dur-enter) var(--signal-ease) calc(min(var(--reveal-i, 0), 5) * var(--signal-stagger)) backwards;
+    }
+
+    .signal-reveal-clip[data-reveal-state="pending"] {
+      opacity: 0;
+      clip-path: inset(10% 0 0 0);
+      transform: scale(1.02);
+    }
+    .signal-reveal-clip[data-reveal-state="revealed"] {
+      animation: signal-reveal-clip var(--signal-dur-enter) var(--signal-ease) calc(min(var(--reveal-i, 0), 5) * var(--signal-stagger)) backwards;
+    }
+
+    .signal-reveal-rule[data-reveal-state="pending"] {
+      transform: scaleX(0);
+    }
+    .signal-reveal-rule[data-reveal-state="revealed"] {
+      animation: signal-reveal-rule var(--signal-dur-enter) var(--signal-ease) calc(min(var(--reveal-i, 0), 5) * var(--signal-stagger)) backwards;
     }
   }
 
   @supports ((animation-timeline: view()) and (animation-range: entry)) {
     @media (prefers-reduced-motion: no-preference) {
-      .tnl-scroll-reveal {
-        animation: tnlRevealUp linear both;
+      :where(.tnl-scroll-reveal, .signal-reveal-rise):not([data-reveal-state]) {
+        animation: signal-reveal-rise linear both;
         animation-timeline: view();
-        animation-range: entry 0% cover 22%;
+        animation-range: entry 0% cover 20%;
       }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tnl-scroll-reveal,
+    .signal-reveal-rise,
+    .signal-reveal-clip,
+    .signal-reveal-rule {
+      opacity: 1 !important;
+      transform: none !important;
+      clip-path: none !important;
+      animation: none !important;
     }
   }
 

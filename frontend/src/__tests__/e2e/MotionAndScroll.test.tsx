@@ -2,6 +2,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { LazyMotion, domAnimation } from "motion/react";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { observeSignalReveals } from "@/lib/motion/reveal";
 import { ReadingProgressBar } from "@/components/site/ReadingProgressBar";
 import { SmoothScrollProvider, useSmoothScroll } from "@/components/site/SmoothScrollProvider";
 import { SpotlightCard, handleSpotlightPointerMove } from "@/components/site/SpotlightCard";
@@ -148,6 +151,95 @@ describe("Precision Engineering Motion Suite", () => {
 
             expect(card.style.getPropertyValue("--spot-x")).toBe("75px");
             expect(card.style.getPropertyValue("--spot-y")).toBe("45px");
+        });
+    });
+
+    describe("Stage 1: Signal Motion Tokens & Once-Only Reveal", () => {
+        it("declares --signal-ease, --signal-dur-enter, --signal-dur-leave, and --signal-rise in :root", () => {
+            const css = readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+            const rootBlock = css.slice(css.indexOf(":root {"), css.indexOf("\n.dark {"));
+            expect(rootBlock).toContain("--signal-ease:");
+            expect(rootBlock).toContain("--signal-dur-enter:");
+            expect(rootBlock).toContain("--signal-dur-leave:");
+            expect(rootBlock).toContain("--signal-rise:");
+        });
+
+        it("keeps above-fold elements visible, reveals below-fold once with max 6 stagger items, and honors reduced-motion", () => {
+            const OriginalIO = globalThis.IntersectionObserver;
+            let capturedCb: IntersectionObserverCallback | null = null;
+            const observeSpy = vi.fn();
+            const unobserveSpy = vi.fn();
+            const disconnectSpy = vi.fn();
+
+            class MockIO {
+                constructor(cb: IntersectionObserverCallback) { capturedCb = cb; }
+                observe = observeSpy;
+                unobserve = unobserveSpy;
+                disconnect = disconnectSpy;
+                takeRecords = () => [];
+                root = null;
+                rootMargin = "";
+                thresholds = [];
+            }
+            globalThis.IntersectionObserver = MockIO as unknown as typeof IntersectionObserver;
+
+            const host = document.createElement("div");
+            try {
+                const above = document.createElement("div");
+                above.className = "tnl-scroll-reveal";
+                above.getBoundingClientRect = () => ({ top: 40, height: 100 } as DOMRect);
+                host.appendChild(above);
+
+                const belowItems: HTMLElement[] = [];
+                for (let i = 0; i < 8; i++) {
+                    const el = document.createElement("div");
+                    el.className = i === 0 ? "signal-reveal-clip" : "tnl-scroll-reveal";
+                    el.getBoundingClientRect = () => ({ top: 1400 + i * 50, height: 120 } as DOMRect);
+                    host.appendChild(el);
+                    belowItems.push(el);
+                }
+
+                const stop = observeSignalReveals(host);
+                expect(above.dataset.revealState).toBe("visible");
+                expect(observeSpy).toHaveBeenCalledTimes(8);
+                belowItems.forEach((el) => expect(el.dataset.revealState).toBe("pending"));
+
+                capturedCb!(
+                    belowItems.map((target) => ({ isIntersecting: true, intersectionRatio: 1, target }) as unknown as IntersectionObserverEntry),
+                    {} as IntersectionObserver,
+                );
+
+                belowItems.forEach((el, idx) => {
+                    expect(el.dataset.revealState).toBe("revealed");
+                    expect(el.style.getPropertyValue("--reveal-i")).toBe(String(Math.min(idx, 5)));
+                    expect(unobserveSpy).toHaveBeenCalledWith(el);
+                });
+                stop();
+                expect(disconnectSpy).toHaveBeenCalled();
+
+                // Reduced motion marks elements visible immediately without observing
+                window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+                    matches: query === "(prefers-reduced-motion: reduce)",
+                    media: query,
+                    onchange: null,
+                    addListener: vi.fn(),
+                    removeListener: vi.fn(),
+                    addEventListener: vi.fn(),
+                    removeEventListener: vi.fn(),
+                    dispatchEvent: vi.fn(),
+                }));
+                const rmEl = document.createElement("div");
+                rmEl.className = "tnl-scroll-reveal";
+                rmEl.getBoundingClientRect = () => ({ top: 2000, height: 120 } as DOMRect);
+                host.appendChild(rmEl);
+                observeSpy.mockClear();
+                const stopRm = observeSignalReveals(host);
+                expect(rmEl.dataset.revealState).toBe("visible");
+                expect(observeSpy).not.toHaveBeenCalled();
+                stopRm();
+            } finally {
+                globalThis.IntersectionObserver = OriginalIO;
+            }
         });
     });
 });

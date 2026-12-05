@@ -6,6 +6,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import { AnnouncementPopup, MobileRegistrationBar, SiteFooter, SiteHeader } from "@/components/site/Chrome";
 import { ReadingProgressBar } from "@/components/site/ReadingProgressBar";
 import { SmoothScrollProvider } from "@/components/site/SmoothScrollProvider";
+import { useSignalScrollReveal } from "@/lib/motion/reveal";
 import { LOCALE_STORAGE_KEY, LocaleContext, STRINGS, pick, useLocale, type Locale, type StringKey } from "@/lib/i18n/i18n";
 import { useApplyThemeTokens, useThemeMode } from "@/lib/theme/theme";
 import { useEvent, usePage, usePagePreview, usePost, useSettings } from "@/lib/api/hooks";
@@ -77,6 +78,7 @@ const ROUTE_META: Record<string, { titleId: string; titleEn: string; descId: str
 function useHeadTags() {
     const { data: settings } = useSettings();
     const location = useLocation();
+    useSignalScrollReveal(`${location.pathname}${location.search}`);
     const { locale } = useLocale();
     const postSlug = routeSlug(location.pathname, /^\/news\/([^/]+)\/?$/);
     const eventSlug = routeSlug(location.pathname, /^\/activity\/events\/([^/]+)\/?$/);
@@ -337,6 +339,7 @@ export default function SiteLayout() {
         return () => { disposed = true; stop?.(); };
     }, [settings?.web_vitals_enabled]);
     const location = useLocation();
+    useSignalScrollReveal(`${location.pathname}${location.search}`);
     // The announcement card and registration bar share the same fixed bottom
     // surface on small screens; only one of them may be mounted at a time.
     const [announcementOpen, setAnnouncementOpen] = useState(false);
