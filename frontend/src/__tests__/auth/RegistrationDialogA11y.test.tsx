@@ -248,4 +248,25 @@ describe("RegistrationDialog accessibility", () => {
     expect(document.body.style.overflow).toBe("");
     opener.remove();
   });
+
+  it("closes on Escape keydown and restores focus to invoking trigger when closed via open prop", () => {
+    function ControlledHost() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>Trigger registration</button>
+          <RegistrationDialog event={event} open={open} onClose={() => setOpen(false)} />
+        </>
+      );
+    }
+    renderWithProviders(<ControlledHost />);
+    const trigger = screen.getByRole("button", { name: "Trigger registration" });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const dialog = screen.getByTestId("registration-dialog");
+    expect(dialog).toHaveAttribute("open");
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
 });

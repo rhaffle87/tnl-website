@@ -8,7 +8,7 @@ import "@/pages/activity-editorial.css";
 import "@/components/site/member-profile.css";
 import { useSearchParams } from "react-router-dom";
 import { m, AnimatePresence, useReducedMotion } from "motion/react";
-import { DIALOG_TRANSITION } from "@/lib/motion/presets";
+import { DIALOG_EXIT_TRANSITION, DIALOG_TRANSITION, SIGNAL_DUR_LEAVE } from "@/lib/motion/presets";
 import { ArrowRight, BookOpen, Briefcase, ExternalLink, FileText, Github, Instagram, Linkedin, Mail, Users, X } from "lucide-react";
 import { pick, useLocale } from "@/lib/i18n/i18n";
 import { useMembers, usePublications } from "@/lib/api/hooks";
@@ -358,22 +358,25 @@ function MemberModal({ member, onClose, portraitTransition }: { member: Member; 
     }, []);
 
     return (
-        <div
+        <m.div
+            initial={instant ? false : { opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 1, transition: { duration: instant ? 0 : SIGNAL_DUR_LEAVE } }}
             className="member-profile-overlay"
         >
             <m.div
                 initial={instant ? false : { opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: instant ? 0 : 0.18 }}
+                transition={{ duration: instant ? 0 : SIGNAL_DUR_LEAVE }}
                 className="member-profile-backdrop"
                 onClick={onClose}
                 aria-hidden="true"
             />
             <m.div
-                initial={instant ? false : { opacity: 0, scale: 0.97 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={instant ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+                initial={instant ? false : { opacity: 0, y: 12, scale: 0.985 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={instant ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.985, transition: DIALOG_EXIT_TRANSITION }}
                 transition={instant ? { duration: 0 } : DIALOG_TRANSITION}
                 ref={dialogRef}
                 role="dialog"
@@ -567,7 +570,7 @@ function MemberModal({ member, onClose, portraitTransition }: { member: Member; 
                         <SocialLinks member={member} />
                 </div>
             </m.div>
-        </div>
+        </m.div>
     );
 }
 
@@ -817,7 +820,7 @@ export function MemberSections() {
             </section>
 
             <AnimatePresence>
-                {selected ? <MemberModal member={selected} portraitTransition={portraitTransition} onClose={() => { transitionRef.current?.skipTransition(); setSelected(null); }} /> : null}
+                {selected ? <MemberModal key={selected.id} member={selected} portraitTransition={portraitTransition} onClose={() => { transitionRef.current?.skipTransition(); setSelected(null); }} /> : null}
             </AnimatePresence>
         </div>
     );

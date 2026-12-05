@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
 import { FadeCarousel, ImageLightboxModal } from "@/components/site/MediaCarousel";
@@ -80,5 +81,26 @@ describe("MediaCarousel accessibility", () => {
       }
     }
     expect(container.innerHTML).not.toContain("#C4B393");
+  });
+
+  it("closes on Escape key and returns focus to the invoking trigger", () => {
+    setLocale("en");
+    function LightboxHost() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>Open gallery image</button>
+          <ImageLightboxModal images={images} isOpen={open} onClose={() => setOpen(false)} />
+        </>
+      );
+    }
+    renderWithProviders(<LightboxHost />);
+    const trigger = screen.getByRole("button", { name: "Open gallery image" });
+    trigger.focus();
+    fireEvent.click(trigger);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
   });
 });

@@ -179,19 +179,24 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
     background: var(--gsm-bg-page);
 }
 
-@keyframes signalMobileIn {
-    from { opacity: 0; transform: translateY(-10px); }
-    to { opacity: 1; transform: translateY(0); }
-}
 @keyframes signalMobileItemIn {
-    from { opacity: 0; transform: translateY(12px); }
+    from { opacity: 0; transform: translateY(var(--signal-rise, 12px)); }
     to { opacity: 1; transform: translateY(0); }
 }
-.signal-mobile-dialog[open] {
-    animation: signalMobileIn 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+.signal-mobile-dialog.signal-native-dialog {
+    transform: translateY(-8px);
+}
+.signal-mobile-dialog[open].signal-native-dialog {
+    transform: translateY(0);
+}
+@starting-style {
+    .signal-mobile-dialog[open].signal-native-dialog {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
 }
 .signal-mobile-dialog[open] .signal-mobile-primary li {
-    animation: signalMobileItemIn 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: signalMobileItemIn 320ms var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1)) both;
     animation-delay: calc(40ms + var(--stagger-i, 0) * 42ms);
 }
 

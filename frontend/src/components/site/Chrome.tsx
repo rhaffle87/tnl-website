@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router-dom";
-import { m, useReducedMotion } from "motion/react";
+import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import {
     ArrowRight,
     ArrowUp,
@@ -25,7 +25,7 @@ import { TnlLogo } from "@/components/site/TnlLogo";
 import { useSmoothScroll } from "@/components/site/SmoothScrollProvider";
 import { getRegistrationCopy, getRegistrationState } from "@/components/site/RegistrationForm";
 import { parseInstagram } from "@/lib/utils/instagram";
-import { SPRING_MICRO } from "@/lib/motion/presets";
+import { SIGNAL_DUR_LEAVE, SIGNAL_EASE, SIGNAL_EASE_LEAVE, SIGNAL_RISE, SPRING_MICRO } from "@/lib/motion/presets";
 import type { LabEvent, SiteSettings } from "@/lib/types/types";
 import "./signal-chrome.css";
 import "./signal-footer.css";
@@ -58,7 +58,8 @@ function activityTab(location: ReturnType<typeof useLocation>) {
     return tab === "training" ? "practicum" : tab || "rd";
 }
 
-function MobileNav({ id, title, onClose, triggerRef, desktopFocusRef }: {
+function MobileNav({ open, id, title, onClose, triggerRef, desktopFocusRef }: {
+    open: boolean;
     id: string;
     title: string;
     onClose: () => void;
@@ -72,6 +73,7 @@ function MobileNav({ id, title, onClose, triggerRef, desktopFocusRef }: {
     const closeRef = useRef<HTMLButtonElement>(null);
 
     useLayoutEffect(() => {
+        if (!open) return;
         const dialog = dialogRef.current!;
         const { body } = document;
         const overflow = body.style.getPropertyValue("overflow");
@@ -79,7 +81,10 @@ function MobileNav({ id, title, onClose, triggerRef, desktopFocusRef }: {
         const trigger = triggerRef.current;
         const desktopFocus = desktopFocusRef.current;
 
-        dialog.showModal();
+        if (!dialog.open) {
+            if (typeof dialog.showModal === "function") dialog.showModal();
+            else dialog.setAttribute("open", "");
+        }
         closeRef.current?.focus();
         // Native modality also covers nodes added to the background while open.
         const background = Array.from(body.children).filter(
@@ -91,11 +96,14 @@ function MobileNav({ id, title, onClose, triggerRef, desktopFocusRef }: {
         return () => {
             background.forEach((element) => element.removeAttribute("inert"));
             body.style.setProperty("overflow", overflow, priority);
-            if (dialog.open) dialog.close();
+            if (dialog.open) {
+                if (typeof dialog.close === "function") dialog.close();
+                else dialog.removeAttribute("open");
+            }
             const focusTarget = window.innerWidth >= DESKTOP_NAV_WIDTH ? desktopFocus : trigger;
             focusTarget?.focus({ preventScroll: true });
         };
-    }, [desktopFocusRef, triggerRef]);
+    }, [open, desktopFocusRef, triggerRef]);
 
     function handleKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
         if (event.key === "Escape") {
@@ -116,7 +124,7 @@ function MobileNav({ id, title, onClose, triggerRef, desktopFocusRef }: {
         <dialog
             ref={dialogRef}
             id={id}
-            className="signal-mobile-dialog"
+            className="signal-mobile-dialog signal-native-dialog"
             aria-modal="true"
             aria-labelledby={`${id}-title`}
             onCancel={(event) => { event.preventDefault(); onClose(); }}
@@ -201,6 +209,7 @@ export function SiteHeader() {
     const triggerRef = useRef<HTMLButtonElement>(null);
     const logoRef = useRef<HTMLAnchorElement>(null);
     const [mobileOpen, setMobileOpen] = useState(false);
+    const [hasOpenedMobile, setHasOpenedMobile] = useState(false);
     const [scrolled, setScrolled] = useState(false);
     const [hoveredNav, setHoveredNav] = useState<string | null>(null);
     const [hoveredSubnav, setHoveredSubnav] = useState<string | null>(null);
@@ -318,7 +327,12 @@ export function SiteHeader() {
                         <button
                             ref={triggerRef}
                             type="button"
-                            onClick={() => { if (window.innerWidth < DESKTOP_NAV_WIDTH) setMobileOpen(true); }}
+                            onClick={() => {
+                                if (window.innerWidth < DESKTOP_NAV_WIDTH) {
+                                    setHasOpenedMobile(true);
+                                    setMobileOpen(true);
+                                }
+                            }}
                             className="signal-control signal-menu-trigger"
                             aria-label={locale === "id" ? "Buka menu navigasi" : "Open navigation menu"}
                             aria-haspopup="dialog"
@@ -374,7 +388,16 @@ export function SiteHeader() {
                     })}
                 </nav>
             </header>
-            {mobileOpen && <MobileNav id={dialogId} title={title} onClose={() => setMobileOpen(false)} triggerRef={triggerRef} desktopFocusRef={logoRef} />}
+            {(mobileOpen || hasOpenedMobile) && (
+                <MobileNav
+                    open={mobileOpen}
+                    id={dialogId}
+                    title={title}
+                    onClose={() => setMobileOpen(false)}
+                    triggerRef={triggerRef}
+                    desktopFocusRef={logoRef}
+                />
+            )}
         </>
     );
 }
@@ -765,6 +788,7 @@ export function getLatestPublishedEvent(events: LabEvent[] | undefined): LabEven
 
 export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: boolean) => void } = {}) {
     const { t, locale } = useLocale();
+    const reducedMotion = useReducedMotion();
     const { data: settings } = useSettings();
     const { data: events } = useEvents();
     const announcement = settings?.announcement;
@@ -810,11 +834,9 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
     // page behind it.
     useFocusTrap(open && !asCard && Boolean(announcement?.enabled), dialogRef, { onEscape: dismiss });
 
-    if (!announcement?.enabled || !open) return null;
-
     const ctaTarget = latestEvent
         ? `/activity/events/${encodeURIComponent(latestEvent.slug || latestEvent.id)}`
-        : announcement.url || "/activity?tab=events";
+        : announcement?.url || "/activity?tab=events";
     const registrationTarget = isRegistrationTarget(ctaTarget);
     const targetPath = ctaTarget.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
     const eventSlug = targetPath.match(/^\/(?:activity\/events|events)\/([^/]+)$/i)?.[1];
@@ -835,17 +857,25 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
     const registration = selectedEvent ? getRegistrationState(selectedEvent) : undefined;
     const closedRegistration = registrationTarget && (!registration || registration.closed);
     const ctaLabel =
-        (!automatic && pick(locale, announcement.cta_label, announcement.cta_label_id)) ||
+        (!automatic && announcement && pick(locale, announcement.cta_label, announcement.cta_label_id)) ||
         (!registrationTarget || closedRegistration ? t("read_more") : registration?.waitlist
             ? (locale === "id" ? "Daftar Tunggu" : "Join Waitlist")
             : t("register_now"));
-    const title = latestEvent ? pick(locale, latestEvent.title, latestEvent.title_id) : pick(locale, announcement.title, announcement.title_id);
-    const body = latestEvent ? pick(locale, latestEvent.description, latestEvent.description_id) : pick(locale, announcement.body, announcement.body_id);
+    const title = latestEvent ? pick(locale, latestEvent.title, latestEvent.title_id) : (announcement ? pick(locale, announcement.title, announcement.title_id) : "");
+    const body = latestEvent ? pick(locale, latestEvent.description, latestEvent.description_id) : (announcement ? pick(locale, announcement.body, announcement.body_id) : "");
+
+    const enterTransition = reducedMotion ? { duration: 0 } : { duration: 0.28, ease: SIGNAL_EASE };
+    const exitTransition = reducedMotion ? { duration: 0 } : { duration: SIGNAL_DUR_LEAVE, ease: SIGNAL_EASE_LEAVE };
+    const backdropTransition = reducedMotion ? { duration: 0 } : { duration: 0.22, ease: SIGNAL_EASE };
 
     // One continuous editorial surface — no hard two-tone split, one accent rule.
     const panel = (
-        <div
-            className={`tnl-announcement-panel relative z-10 w-full max-w-[460px] rounded-2xl border border-[var(--tnl-border)] bg-[var(--tnl-surface)] shadow-2xl animate-pop ${asCard ? "tnl-announcement-card-panel" : "tnl-announcement-modal-panel"}`}
+        <m.div
+            initial={reducedMotion ? false : { opacity: 0, y: SIGNAL_RISE, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.985 }}
+            transition={{ ...enterTransition, exit: exitTransition }}
+            className={`tnl-announcement-panel relative z-10 w-full max-w-[460px] rounded-2xl border border-[var(--tnl-border)] bg-[var(--tnl-surface)] shadow-2xl ${asCard ? "tnl-announcement-card-panel" : "tnl-announcement-modal-panel"}`}
             data-lenis-prevent
             // The shared focus trap suppresses native focus scrolling.
             onFocusCapture={(event) => event.target.scrollIntoView?.({ block: "nearest", inline: "nearest" })}
@@ -906,44 +936,59 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
                     </Link>
                 </div>
             </div>
-        </div>
+        </m.div>
     );
 
-    if (asCard) {
-        return (
-            <aside
-                className="pointer-events-none fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[95] flex justify-end sm:inset-x-auto sm:right-6 sm:bottom-6"
-                aria-live="polite"
-                data-testid="announcement-popup"
-                data-announcement-style="card"
-            >
-                <div className="tnl-announcement-card-wrapper pointer-events-auto w-full max-w-[360px] animate-fade-up sm:max-w-[400px]">
-                    {panel}
-                </div>
-            </aside>
-        );
-    }
+    const shown = Boolean(announcement?.enabled && open);
 
     return (
-        <div
-            ref={dialogRef}
-            className="tnl-announcement-modal fixed inset-0 z-[100] flex items-end justify-center p-4 sm:items-center"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="announcement-title"
-            data-testid="announcement-popup"
-            data-announcement-style="modal"
-            data-lenis-prevent
-        >
-            <div className="absolute inset-0 bg-black/45 backdrop-blur-[3px] animate-fade-in" onClick={dismiss} aria-hidden="true" />
-            {panel}
-        </div>
+        <AnimatePresence>
+            {shown ? (
+                asCard ? (
+                    <aside
+                        key="announcement-card"
+                        className="pointer-events-none fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[95] flex justify-end sm:inset-x-auto sm:right-6 sm:bottom-6"
+                        aria-live="polite"
+                        data-testid="announcement-popup"
+                        data-announcement-style="card"
+                    >
+                        <div className="tnl-announcement-card-wrapper pointer-events-auto w-full max-w-[360px] sm:max-w-[400px]">
+                            {panel}
+                        </div>
+                    </aside>
+                ) : (
+                    <div
+                        key="announcement-modal"
+                        ref={dialogRef}
+                        className="tnl-announcement-modal fixed inset-0 z-[100] flex items-end justify-center p-4 sm:items-center"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="announcement-title"
+                        data-testid="announcement-popup"
+                        data-announcement-style="modal"
+                        data-lenis-prevent
+                    >
+                        <m.div
+                            initial={reducedMotion ? false : { opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ ...backdropTransition, exit: exitTransition }}
+                            className="absolute inset-0 bg-black/45 backdrop-blur-[3px]"
+                            onClick={dismiss}
+                            aria-hidden="true"
+                        />
+                        {panel}
+                    </div>
+                )
+            ) : null}
+        </AnimatePresence>
     );
 }
 
 export function MobileRegistrationBar({ announcementOpen = false }: { announcementOpen?: boolean } = {}) {
     const location = useLocation();
     const { t, locale } = useLocale();
+    const reducedMotion = useReducedMotion();
     const { data: events } = useEvents();
     const [dismissed, setDismissed] = useState(() => {
         try {
@@ -994,13 +1039,11 @@ export function MobileRegistrationBar({ announcementOpen = false }: { announceme
         };
     }, [visible, locale, eventTitle]);
 
-    if (!visible || !activeEvent) {
-        return null;
-    }
-
-    const targetUrl = activeEvent.slug === "open-house-tnl"
-        ? "/open-house"
-        : `/activity/events/${encodeURIComponent(activeEvent.slug || activeEvent.id)}`;
+    const targetUrl = activeEvent
+        ? (activeEvent.slug === "open-house-tnl"
+            ? "/open-house"
+            : `/activity/events/${encodeURIComponent(activeEvent.slug || activeEvent.id)}`)
+        : "/open-house";
 
     const handleDismiss = () => {
         setDismissed(true);
@@ -1010,47 +1053,59 @@ export function MobileRegistrationBar({ announcementOpen = false }: { announceme
     };
 
     return (
-        <aside
-            ref={barRef}
-            aria-label={t("registration_bar_aria")}
-            className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--tnl-inverse-border)] bg-[var(--gsm-obsidian)] backdrop-blur-md px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl md:hidden animate-fade-up"
-            data-testid="mobile-registration-bar"
-        >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex min-w-0 flex-1 basis-24 flex-col pr-1">
-                    <span className="tnl-eyebrow text-xs text-[var(--tnl-inverse-muted)] flex items-center gap-1.5 font-bold">
-                        <span className="h-2 w-2 rounded-full bg-[var(--gsm-emerald)] animate-pulse" aria-hidden="true" />
-                        {getRegistrationState(activeEvent).waitlist
-                            ? (locale === "id" ? "Daftar tunggu terbuka" : "Waitlist open")
-                            : t("reg_open")}
-                    </span>
-                    <p className="truncate text-xs font-semibold text-[var(--tnl-inverse-foreground)] mt-0.5">
-                        {eventTitle}
-                    </p>
-                </div>
-                <div className="flex max-w-full flex-wrap items-center gap-2">
-                    <Link
-                        to={targetUrl}
-                        className="inline-flex min-h-[max(2.75rem,44px)] items-center justify-center rounded-lg px-3.5 py-2 text-xs font-bold transition-transform active:scale-95 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-inverse-foreground)]"
-                        style={{
-                            background: "var(--gsm-primary)",
-                            color: "var(--tnl-inverse-foreground)",
-                        }}
-                        data-testid="mobile-reg-cta-button"
-                    >
-                        {getRegistrationCopy(activeEvent, locale).label} →
-                    </Link>
-                    <button
-                        type="button"
-                        onClick={handleDismiss}
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--tnl-inverse-muted)] hover:text-[var(--tnl-inverse-foreground)] hover:bg-[var(--tnl-inverse-border)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-inverse-foreground)]"
-                        aria-label={t("registration_bar_close")}
-                        data-testid="mobile-reg-close-button"
-                    >
-                        <X className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                </div>
-            </div>
-        </aside>
+        <AnimatePresence>
+            {visible && activeEvent ? (
+                <m.aside
+                    key="mobile-registration-bar"
+                    ref={barRef}
+                    initial={reducedMotion ? false : { opacity: 0, y: SIGNAL_RISE }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: SIGNAL_RISE }}
+                    transition={{
+                        ...(reducedMotion ? { duration: 0 } : { duration: 0.28, ease: SIGNAL_EASE }),
+                        exit: reducedMotion ? { duration: 0 } : { duration: SIGNAL_DUR_LEAVE, ease: SIGNAL_EASE_LEAVE },
+                    }}
+                    aria-label={t("registration_bar_aria")}
+                    className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--tnl-inverse-border)] bg-[var(--gsm-obsidian)] backdrop-blur-md px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl md:hidden"
+                    data-testid="mobile-registration-bar"
+                >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex min-w-0 flex-1 basis-24 flex-col pr-1">
+                            <span className="tnl-eyebrow text-xs text-[var(--tnl-inverse-muted)] flex items-center gap-1.5 font-bold">
+                                <span className="h-2 w-2 rounded-full bg-[var(--gsm-emerald)] animate-pulse" aria-hidden="true" />
+                                {getRegistrationState(activeEvent).waitlist
+                                    ? (locale === "id" ? "Daftar tunggu terbuka" : "Waitlist open")
+                                    : t("reg_open")}
+                            </span>
+                            <p className="truncate text-xs font-semibold text-[var(--tnl-inverse-foreground)] mt-0.5">
+                                {eventTitle}
+                            </p>
+                        </div>
+                        <div className="flex max-w-full flex-wrap items-center gap-2">
+                            <Link
+                                to={targetUrl}
+                                className="inline-flex min-h-[max(2.75rem,44px)] items-center justify-center rounded-lg px-3.5 py-2 text-xs font-bold transition-transform active:scale-95 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-inverse-foreground)]"
+                                style={{
+                                    background: "var(--gsm-primary)",
+                                    color: "var(--tnl-inverse-foreground)",
+                                }}
+                                data-testid="mobile-reg-cta-button"
+                            >
+                                {getRegistrationCopy(activeEvent, locale).label} →
+                            </Link>
+                            <button
+                                type="button"
+                                onClick={handleDismiss}
+                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--tnl-inverse-muted)] hover:text-[var(--tnl-inverse-foreground)] hover:bg-[var(--tnl-inverse-border)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-inverse-foreground)]"
+                                aria-label={t("registration_bar_close")}
+                                data-testid="mobile-reg-close-button"
+                            >
+                                <X className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                        </div>
+                    </div>
+                </m.aside>
+            ) : null}
+        </AnimatePresence>
     );
 }

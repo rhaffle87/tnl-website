@@ -19,6 +19,21 @@
     backdrop-filter: blur(6px);
     overflow: hidden;
     overscroll-behavior: contain;
+    opacity: 0;
+    transition:
+        opacity var(--signal-dur-leave, 280ms) var(--signal-ease-leave, cubic-bezier(0.4, 0, 1, 1)),
+        overlay var(--signal-dur-leave, 280ms) allow-discrete,
+        display var(--signal-dur-leave, 280ms) allow-discrete;
+}
+.registration-dialog[open]::backdrop {
+    opacity: 1;
+    transition:
+        opacity 240ms var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1)),
+        overlay 240ms allow-discrete,
+        display 240ms allow-discrete;
+}
+@starting-style {
+    .registration-dialog[open]::backdrop { opacity: 0; }
 }
 .registration-dialog-panel {
     display: flex;

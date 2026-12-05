@@ -7,16 +7,21 @@ import type { LabEvent } from "@/lib/types/types";
 import { RegistrationForm } from "@/components/site/RegistrationForm";
 import "./registration-dialog.css";
 
-export function RegistrationDialog({ event, onClose }: { event: LabEvent; onClose: () => void }) {
+export function RegistrationDialog({ event, onClose, open = true }: { event: LabEvent; onClose: () => void; open?: boolean }) {
     const { locale, t } = useLocale();
     const dialogRef = useRef<HTMLDialogElement>(null);
     const titleRef = useRef<HTMLHeadingElement>(null);
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
 
     useEffect(() => {
+        if (!open) return;
         const dialog = dialogRef.current;
         const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        if (dialog && typeof dialog.showModal === "function") dialog.showModal();
-        else dialog?.setAttribute("open", "");
+        if (dialog && !dialog.open) {
+            if (typeof dialog.showModal === "function") dialog.showModal();
+            else dialog.setAttribute("open", "");
+        }
         titleRef.current?.focus();
         return () => {
             if (dialog?.open) {
@@ -27,17 +32,24 @@ export function RegistrationDialog({ event, onClose }: { event: LabEvent; onClos
             // close alone cannot reliably restore its previously focused node.
             if (returnFocus?.isConnected) returnFocus.focus();
         };
-    }, []);
+    }, [open]);
 
     return (
         <dialog
             ref={dialogRef}
-            className="registration-dialog"
+            className="registration-dialog signal-native-dialog"
             data-lenis-prevent
             aria-labelledby="registration-dialog-title"
             data-testid="registration-dialog"
-            onCancel={(event) => { event.preventDefault(); onClose(); }}
-            onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
+            onCancel={(event) => { event.preventDefault(); onCloseRef.current(); }}
+            onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    onCloseRef.current();
+                }
+            }}
+            onClick={(event) => { if (event.target === event.currentTarget) onCloseRef.current(); }}
         >
             <div className="registration-dialog-panel tnl-card" onClick={(event) => event.stopPropagation()}>
                 <div className="registration-dialog-header tnl-hero-gradient">

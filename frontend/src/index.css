@@ -776,6 +776,70 @@
     }
   }
 
+  /* 2a. Native top-layer dialog enter & leave (@starting-style + allow-discrete) */
+  dialog.signal-native-dialog:not([open]) {
+    display: none;
+  }
+
+  dialog.signal-native-dialog {
+    opacity: 0;
+    transform: translateY(var(--signal-rise)) scale(0.985);
+    transition:
+      opacity var(--signal-dur-leave) var(--signal-ease-leave),
+      transform var(--signal-dur-leave) var(--signal-ease-leave),
+      overlay var(--signal-dur-leave) allow-discrete,
+      display var(--signal-dur-leave) allow-discrete;
+  }
+
+  dialog.signal-native-dialog[open] {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    transition:
+      opacity 260ms var(--signal-ease),
+      transform 260ms var(--signal-ease),
+      overlay 260ms allow-discrete,
+      display 260ms allow-discrete;
+  }
+
+  @starting-style {
+    dialog.signal-native-dialog[open] {
+      opacity: 0;
+      transform: translateY(var(--signal-rise)) scale(0.985);
+    }
+  }
+
+  dialog.signal-native-dialog::backdrop {
+    opacity: 0;
+    transition:
+      opacity var(--signal-dur-leave) var(--signal-ease-leave),
+      overlay var(--signal-dur-leave) allow-discrete,
+      display var(--signal-dur-leave) allow-discrete;
+  }
+
+  dialog.signal-native-dialog[open]::backdrop {
+    opacity: 1;
+    transition:
+      opacity 240ms var(--signal-ease),
+      overlay 240ms allow-discrete,
+      display 240ms allow-discrete;
+  }
+
+  @starting-style {
+    dialog.signal-native-dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    dialog.signal-native-dialog,
+    dialog.signal-native-dialog[open],
+    dialog.signal-native-dialog::backdrop,
+    dialog.signal-native-dialog[open]::backdrop {
+      transition: none;
+      transform: none;
+    }
+  }
+
   /* 2b. Accordion panel: short fade-and-drop on open (replaced by the global reduced-motion override) */
   @keyframes tnlAccordionOpen {
     from {

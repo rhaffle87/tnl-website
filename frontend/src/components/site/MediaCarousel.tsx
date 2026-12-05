@@ -80,11 +80,22 @@ export function ImageLightboxModal({
         typeof img === "string" ? { url: img, alt: "Activity full preview" } : img
     );
 
+    const lastImagesRef = useRef<CarouselImage[]>(normalized);
+    if (isOpen && normalized.length > 0) {
+        lastImagesRef.current = normalized;
+    }
+    const renderedImages = isOpen && normalized.length > 0 ? normalized : lastImagesRef.current;
+
+    const [hasOpened, setHasOpened] = useState(isOpen);
+    if (isOpen && !hasOpened) setHasOpened(true);
+
     const [currentIndex, setCurrentIndex] = useState(initialIndex);
     const [zoomed, setZoomed] = useState(false);
     const { t } = useLocale();
     const dialogRef = useRef<HTMLDialogElement>(null);
     const closeButtonRef = useRef<HTMLButtonElement>(null);
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
 
     useEffect(() => {
         setCurrentIndex(initialIndex);
@@ -93,24 +104,26 @@ export function ImageLightboxModal({
 
     // Handle ESC and arrows
     useEffect(() => {
-        if (!isOpen) return;
+        if (!isOpen || !renderedImages.length) return;
         const dialog = dialogRef.current;
         const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         const previousOverflow = document.body.style.overflow;
-        if (dialog && typeof dialog.showModal === "function") dialog.showModal();
-        else dialog?.setAttribute("open", "");
+        if (dialog && !dialog.open) {
+            if (typeof dialog.showModal === "function") dialog.showModal();
+            else dialog.setAttribute("open", "");
+        }
         closeButtonRef.current?.focus();
         document.body.style.overflow = "hidden";
 
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === "Escape") {
                 e.preventDefault();
-                onClose();
+                onCloseRef.current();
             } else if (e.key === "ArrowLeft") {
-                setCurrentIndex((prev) => (prev > 0 ? prev - 1 : normalized.length - 1));
+                setCurrentIndex((prev) => (prev > 0 ? prev - 1 : renderedImages.length - 1));
                 setZoomed(false);
             } else if (e.key === "ArrowRight") {
-                setCurrentIndex((prev) => (prev < normalized.length - 1 ? prev + 1 : 0));
+                setCurrentIndex((prev) => (prev < renderedImages.length - 1 ? prev + 1 : 0));
                 setZoomed(false);
             }
         };
@@ -124,23 +137,24 @@ export function ImageLightboxModal({
                 else dialog.removeAttribute("open");
             }
             document.body.style.overflow = previousOverflow;
-            opener?.focus();
+            if (opener?.isConnected) opener.focus();
         };
-    }, [isOpen, onClose, normalized.length]);
+    }, [isOpen, renderedImages.length]);
 
-    if (!isOpen || normalized.length === 0) return null;
+    if ((!isOpen && !hasOpened) || renderedImages.length === 0) return null;
 
-    const currentImg = normalized[currentIndex];
+    const safeIndex = currentIndex % renderedImages.length;
+    const currentImg = renderedImages[safeIndex];
 
     return (
         <dialog
             ref={dialogRef}
-            className="fixed inset-0 z-[200] m-0 flex h-dvh w-screen max-h-none max-w-none flex-col items-center justify-between border-0 bg-black/90 p-4 text-white backdrop-blur-xl animate-fade-in select-none"
+            className="tnl-lightbox-dialog signal-native-dialog fixed inset-0 z-[200] m-0 h-dvh w-screen max-h-none max-w-none flex-col items-center justify-between border-0 bg-black/90 p-4 text-white backdrop-blur-xl select-none"
             aria-label={ariaLabel || t("carousel_lightbox")}
             data-lenis-prevent
             data-testid={testId}
-            onCancel={(event) => { event.preventDefault(); onClose(); }}
-            onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
+            onCancel={(event) => { event.preventDefault(); onCloseRef.current(); }}
+            onClick={(event) => { if (event.target === event.currentTarget) onCloseRef.current(); }}
         >
             {/* Top Bar */}
             <div
@@ -149,7 +163,7 @@ export function ImageLightboxModal({
             >
                 <div className="flex items-center gap-3">
                     <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tracking-wider text-[var(--tnl-tan)]">
-                        {currentIndex + 1} / {normalized.length}
+                        {safeIndex + 1} / {renderedImages.length}
                     </span>
                     {currentImg.caption && (
                         <p className="text-sm font-medium text-white/90 line-clamp-1">
@@ -170,7 +184,7 @@ export function ImageLightboxModal({
                     <button
                         ref={closeButtonRef}
                         type="button"
-                        onClick={onClose}
+                        onClick={() => onCloseRef.current()}
                         aria-label={t("carousel_close")}
                         data-testid={closeTestId}
                         className="tnl-carousel-control flex h-11 w-11 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-white/80 transition-colors hover:bg-[var(--tnl-danger)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-tan)]"
@@ -185,11 +199,11 @@ export function ImageLightboxModal({
                 className="relative flex flex-1 w-full max-w-7xl items-center justify-center overflow-hidden py-2"
                 onClick={(e) => e.stopPropagation()}
             >
-                {normalized.length > 1 && (
+                {renderedImages.length > 1 && (
                     <button
                         type="button"
                         onClick={() => {
-                            setCurrentIndex((prev) => (prev > 0 ? prev - 1 : normalized.length - 1));
+                            setCurrentIndex((prev) => (prev > 0 ? prev - 1 : renderedImages.length - 1));
                             setZoomed(false);
                         }}
                         aria-label={t("carousel_previous")}
@@ -200,7 +214,7 @@ export function ImageLightboxModal({
                 )}
 
                 <div
-                    key={currentIndex}
+                    key={safeIndex}
                     className={cn(
                         "tnl-lightbox-image flex items-center justify-center transition-transform duration-300",
                         zoomed ? "scale-150 cursor-zoom-out overflow-auto" : "scale-100 cursor-zoom-in"
@@ -209,17 +223,17 @@ export function ImageLightboxModal({
                 >
                     <img
                         src={currentImg.url}
-                        alt={currentImg.decorative ? "" : currentImg.alt || `${t("carousel_slide")} ${currentIndex + 1}`}
+                        alt={currentImg.decorative ? "" : currentImg.alt || `${t("carousel_slide")} ${safeIndex + 1}`}
                         className="max-h-[72vh] max-w-full rounded-[var(--tnl-radius-card)] object-contain"
                         data-testid={imageTestId}
                     />
                 </div>
 
-                {normalized.length > 1 && (
+                {renderedImages.length > 1 && (
                     <button
                         type="button"
                         onClick={() => {
-                            setCurrentIndex((prev) => (prev < normalized.length - 1 ? prev + 1 : 0));
+                            setCurrentIndex((prev) => (prev < renderedImages.length - 1 ? prev + 1 : 0));
                             setZoomed(false);
                         }}
                         aria-label={t("carousel_next")}
@@ -231,12 +245,12 @@ export function ImageLightboxModal({
             </div>
 
             {/* Thumbnail Strip */}
-            {normalized.length > 1 && (
+            {renderedImages.length > 1 && (
                 <div
                     className="flex max-w-full items-center gap-2 overflow-x-auto py-3 px-4"
                     onClick={(e) => e.stopPropagation()}
                 >
-                    {normalized.map((img, idx) => (
+                    {renderedImages.map((img, idx) => (
                         <button
                             key={img.url + idx}
                             type="button"
@@ -245,10 +259,10 @@ export function ImageLightboxModal({
                                 setZoomed(false);
                             }}
                             aria-label={`${t("carousel_slide")} ${idx + 1}`}
-                            aria-current={idx === currentIndex ? "true" : undefined}
+                            aria-current={idx === safeIndex ? "true" : undefined}
                             className={cn(
                                 "tnl-carousel-control h-14 w-20 shrink-0 overflow-hidden rounded-lg border-2 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-tan)]",
-                                idx === currentIndex
+                                idx === safeIndex
                                     ? "border-[var(--tnl-tan)] scale-105 shadow-md"
                                     : "border-transparent opacity-50 hover:opacity-100"
                             )}

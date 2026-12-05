@@ -146,13 +146,12 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
                                 className="h-full w-full"
                                 onImageClick={(idx) => setLightboxIndex(idx)}
                             />
-                            {lightboxIndex !== null ? (
-                                <ImageLightboxModal
-                                    images={eventImages}
-                                    initialIndex={lightboxIndex}
-                                    onClose={() => setLightboxIndex(null)}
-                                />
-                            ) : null}
+                            <ImageLightboxModal
+                                images={eventImages}
+                                initialIndex={lightboxIndex ?? 0}
+                                isOpen={lightboxIndex !== null}
+                                onClose={() => setLightboxIndex(null)}
+                            />
                         </>
                 </div> : null}
 
@@ -349,13 +348,12 @@ function ActivityRow({ activity, index }: { activity: Activity; index: number })
                                 className="h-64 w-full"
                                 onImageClick={(idx) => setLightboxIndex(idx)}
                             />
-                            {lightboxIndex !== null ? (
-                                <ImageLightboxModal
-                                    images={activityImages}
-                                    initialIndex={lightboxIndex}
-                                    onClose={() => setLightboxIndex(null)}
-                                />
-                            ) : null}
+                            <ImageLightboxModal
+                                images={activityImages}
+                                initialIndex={lightboxIndex ?? 0}
+                                isOpen={lightboxIndex !== null}
+                                onClose={() => setLightboxIndex(null)}
+                            />
                         </>
                     ) : (
                         <div className="activity-placeholder flex h-64 items-center justify-center" aria-hidden="true">
@@ -490,13 +488,12 @@ function EquipmentCard({ item }: { item: Equipment }) {
                             className="rounded-xl border border-[var(--tnl-border)] overflow-hidden"
                             onImageClick={(idx) => setLightboxIndex(idx)}
                         />
-                        {lightboxIndex !== null ? (
-                            <ImageLightboxModal
-                                images={images}
-                                initialIndex={lightboxIndex}
-                                onClose={() => setLightboxIndex(null)}
-                            />
-                        ) : null}
+                        <ImageLightboxModal
+                            images={images}
+                            initialIndex={lightboxIndex ?? 0}
+                            isOpen={lightboxIndex !== null}
+                            onClose={() => setLightboxIndex(null)}
+                        />
                     </div>
                 ) : (
                     <div className="mb-4 flex aspect-[16/10] w-full items-center justify-center rounded-xl border border-dashed border-[var(--tnl-border)] bg-[var(--tnl-surface)]/50">
@@ -591,13 +588,12 @@ function PracticumCard({ mod, index }: { mod: PracticumModule; index: number }) 
                             className="rounded-xl border border-[var(--tnl-border)] overflow-hidden"
                             onImageClick={(idx) => setLightboxIndex(idx)}
                         />
-                        {lightboxIndex !== null ? (
-                            <ImageLightboxModal
-                                images={images}
-                                initialIndex={lightboxIndex}
-                                onClose={() => setLightboxIndex(null)}
-                            />
-                        ) : null}
+                        <ImageLightboxModal
+                            images={images}
+                            initialIndex={lightboxIndex ?? 0}
+                            isOpen={lightboxIndex !== null}
+                            onClose={() => setLightboxIndex(null)}
+                        />
                     </div>
                 ) : null}
 

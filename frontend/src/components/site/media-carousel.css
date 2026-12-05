@@ -61,12 +61,16 @@
 .tnl-carousel-slide[hidden] { display: none; }
 .tnl-carousel-caption > span { display: inline-block; max-inline-size: min(32rem, calc(100% - 10rem)); padding: .5rem .75rem; color: var(--tnl-inverse-foreground); background: var(--gsm-obsidian); font-size: .8125rem; }
 
+.tnl-lightbox-dialog[open] {
+    display: flex;
+}
+
 @media (prefers-reduced-motion: no-preference) {
     .tnl-carousel-slide-active .tnl-carousel-caption {
-        animation: tnlCarouselCaptionIn 340ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+        animation: tnlCarouselCaptionIn 340ms var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1)) 120ms both;
     }
     .tnl-lightbox-image {
-        animation: tnlLightboxSwap 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+        animation: tnlLightboxSwap var(--signal-dur-leave, 240ms) var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1)) both;
     }
 }
 

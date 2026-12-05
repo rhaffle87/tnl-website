@@ -300,6 +300,22 @@ describe("latest event popup", () => {
     ])?.id).toBe("recent");
     expect(getLatestPublishedEvent([eventFixture({ status: "draft" })])).toBeUndefined();
   });
+
+  it("closes modal popup on Escape and restores focus to the opener element", () => {
+    const opener = document.createElement("button");
+    opener.textContent = "Opener";
+    document.body.appendChild(opener);
+    opener.focus();
+    try {
+      showPopup({ enabled: true, style: "modal", title: "Modal Esc", version: 99 });
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(screen.queryByTestId("announcement-popup")).not.toBeInTheDocument();
+      expect(opener).toHaveFocus();
+    } finally {
+      opener.remove();
+    }
+  });
 });
 
 describe("isRegistrationTarget", () => {
