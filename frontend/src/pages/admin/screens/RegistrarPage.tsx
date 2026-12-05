@@ -85,69 +85,72 @@ function toDayKey(raw?: string | null): string | null {
     if (!raw) return null;
     const d = new Date(raw);
     if (Number.isNaN(d.getTime())) return null;
-    return d.toISOString().slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+    // Registration instants are grouped by the same WIB calendar as admission.
+    const parts = new Intl.DateTimeFormat("en", {
+        timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit",
+    }).formatToParts(d);
+    const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((entry) => entry.type === type)?.value;
+    return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
-function RegistrationTimelineChart({ event, items }: { event: LabEvent; items: Registration[] }) {
+export function RegistrationTimelineChart({ event, items }: { event: LabEvent; items: Registration[] }) {
+    const t = useAdminT();
     const dayCounts = new Map<string, number>();
-    const regDays: string[] = [];
     for (const reg of items) {
         const key = toDayKey(reg.created_at);
-        if (key) {
-            dayCounts.set(key, (dayCounts.get(key) ?? 0) + 1);
-            regDays.push(key);
-        }
+        if (key) dayCounts.set(key, (dayCounts.get(key) ?? 0) + 1);
     }
-    regDays.sort();
-    const startKey = toDayKey(typeof event.registration_open === "string" ? event.registration_open : null) ?? regDays[0] ?? new Date().toISOString().slice(0, 10);
-    const endKey = toDayKey(event.reg_close_date || event.registration_deadline) ?? regDays[regDays.length - 1] ?? startKey;
+    const regDays = [...dayCounts.keys()].sort();
+    const declaredStart = toDayKey(event.reg_open_date) ?? regDays[0] ?? toDayKey(event.server_today) ?? toDayKey(new Date().toISOString())!;
+    const declaredEnd = toDayKey(event.reg_close_date || event.registration_deadline) ?? regDays[regDays.length - 1] ?? declaredStart;
+    // Include actual submissions outside the configured window, and bucket the full
+    // range into at most 24 bars instead of silently truncating after 90 days.
+    const startKey = [declaredStart, regDays[0]].filter(Boolean).sort()[0];
+    const endKey = [declaredEnd, regDays[regDays.length - 1], startKey].filter(Boolean).sort().at(-1)!;
     const startMs = new Date(startKey).getTime();
-    const endMs = Math.max(startMs, new Date(endKey).getTime());
-    const totalDays = Math.min(90, Math.max(1, Math.round((endMs - startMs) / 86_400_000) + 1));
-
-    const days: { date: string; count: number; cumulative: number }[] = [];
-    let running = 0;
-    for (let i = 0; i < totalDays; i++) {
-        const d = new Date(startMs + i * 86_400_000).toISOString().slice(0, 10);
-        const c = dayCounts.get(d) ?? 0;
-        running += c;
-        days.push({ date: d, count: c, cumulative: running });
-    }
-    // Group into <= 24 bars if the window spans more than 24 days so bars stay legible
-    const step = Math.max(1, Math.ceil(days.length / 24));
+    const totalDays = Math.max(1, Math.round((new Date(endKey).getTime() - startMs) / 86_400_000) + 1);
+    const step = Math.max(1, Math.ceil(totalDays / 24));
     const buckets: { label: string; count: number; cumulative: number }[] = [];
-    for (let i = 0; i < days.length; i += step) {
-        const slice = days.slice(i, i + step);
-        const label = step === 1 ? slice[0].date.slice(5) : `${slice[0].date.slice(5)}..${slice[slice.length - 1].date.slice(5)}`;
-        buckets.push({
-            label,
-            count: slice.reduce((s, d) => s + d.count, 0),
-            cumulative: slice[slice.length - 1].cumulative,
-        });
+    for (let i = 0; i < totalDays; i += step) {
+        const first = new Date(startMs + i * 86_400_000).toISOString().slice(5, 10);
+        const last = new Date(startMs + Math.min(totalDays - 1, i + step - 1) * 86_400_000).toISOString().slice(5, 10);
+        buckets.push({ label: first === last ? first : `${first}..${last}`, count: 0, cumulative: 0 });
     }
-    const maxCount = Math.max(1, ...buckets.map((b) => b.count));
+    for (const [date, count] of dayCounts) {
+        const index = Math.floor((new Date(date).getTime() - startMs) / 86_400_000 / step);
+        buckets[index].count += count;
+    }
+    let running = 0;
+    for (const bucket of buckets) {
+        running += bucket.count;
+        bucket.cumulative = running;
+    }
+    const peakCount = Math.max(0, ...buckets.map((b) => b.count));
+    const maxCount = Math.max(1, peakCount);
 
     return (
         <AdminCard className="mb-5 !p-4" testId="registration-timeline-chart">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--tnl-border)]">
                 <div>
                     <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--tnl-tan-text)" }}>
-                        Registration Timeline
+                        {t("adminRegistrarTimelineTitle")}
                     </p>
                     <p className="text-xs text-[var(--tnl-body)]">
                         {event.title} · {startKey} → {endKey}
                     </p>
+                    <p className="text-xs text-[var(--tnl-body)]">{t("adminRegistrarTimelineScope")}</p>
                 </div>
                 <div className="flex items-center gap-3 text-xs tabular-nums">
                     <span className="rounded-full border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] px-2.5 py-1 font-semibold">
-                        Total: {items.length}
+                        {t("adminRegistrarTimelineLoaded").replace("{count}", String(items.length))}
                     </span>
                     <span className="text-[var(--tnl-tan-text)]">
-                        Peak: {maxCount} / {step === 1 ? "day" : `${step}d`}
+                        {t("adminRegistrarTimelinePeak").replace("{count}", String(peakCount))} / {step === 1 ? t("adminRegistrarTimelineDay") : t("adminRegistrarTimelineDays").replace("{days}", String(step))}
                     </span>
                 </div>
             </div>
-            <div className="mt-4 flex h-28 items-end gap-1.5" role="img" aria-label={`Registration timeline for ${event.title}`}>
+            <div className="mt-4 flex h-28 items-end gap-1.5" role="img" aria-label={`${t("adminRegistrarTimelineLabel").replace("{event}", event.title)}. ${t("adminRegistrarTimelineScope")}`}>
                 {buckets.map((b) => {
                     const heightPct = Math.max(b.count > 0 ? 12 : 4, Math.round((b.count / maxCount) * 100));
                     return (
@@ -155,7 +158,7 @@ function RegistrationTimelineChart({ event, items }: { event: LabEvent; items: R
                             <div
                                 className={`w-full rounded-t transition-all ${b.count > 0 ? "bg-[var(--gsm-primary)] group-hover:bg-[var(--gsm-emerald)]" : "bg-[var(--tnl-border)]/50"}`}
                                 style={{ height: `${heightPct}%` }}
-                                title={`${b.label}: ${b.count} registrations (cumulative ${b.cumulative})`}
+                                title={t("adminRegistrarTimelineBucket").replace("{date}", b.label).replace("{count}", String(b.count)).replace("{total}", String(b.cumulative))}
                             />
                         </div>
                     );
@@ -802,7 +805,7 @@ export function RegistrarPage() {
                     size="md"
                     showCloseButton={false}
                     data-testid="registration-cell-dialog"
-                    className="border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-5 shadow-2xl"
+                    className="max-h-[85dvh] overflow-y-auto border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-5 shadow-2xl"
                 >
                     {expandedCell ? (
                         <>
@@ -930,13 +933,13 @@ export function RegistrarPage() {
                     size="xl"
                     showCloseButton={false}
                     data-testid="registration-attachment-preview"
-                    className="border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-5 shadow-2xl"
+                    className="max-h-[85dvh] overflow-y-auto border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-5 shadow-2xl"
                 >
                     {previewFile ? (
                         <>
                             <DialogHeader className="border-b border-[var(--tnl-border)] pb-3">
                                 <div className="flex flex-wrap items-center justify-between gap-3">
-                                    <DialogTitle className="truncate text-sm font-semibold">{previewFile.name || "Attachment"}</DialogTitle>
+                                    <DialogTitle className="min-w-0 truncate text-sm font-semibold">{previewFile.name || "Attachment"}</DialogTitle>
                                     <div className="flex items-center gap-2 shrink-0">
                                         <a
                                             href={previewFile.url}
@@ -958,6 +961,7 @@ export function RegistrarPage() {
                                     </div>
                                 </div>
                             </DialogHeader>
+                            <DialogDescription className="sr-only">{previewFile.name || "Document attachment"}</DialogDescription>
                             <div className="mt-2 flex max-h-[70vh] items-center justify-center overflow-auto rounded-xl bg-black/5 p-3">
                                 {isImageUrl(previewFile.url, previewFile.name) ? (
                                     <img src={previewFile.url} alt={previewFile.name || "Preview"} className="max-h-[64vh] w-auto rounded-lg object-contain" />

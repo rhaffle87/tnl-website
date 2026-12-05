@@ -290,7 +290,7 @@ export function MediaLibrary() {
                     size="xl"
                     showCloseButton={false}
                     data-testid="media-preview-dialog"
-                    className="border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-5 shadow-2xl"
+                    className="max-h-[85dvh] overflow-y-auto border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-5 shadow-2xl"
                 >
                     {previewAsset ? (
                         <>

@@ -560,22 +560,39 @@ export function SiteFooter({
             setFooterRevealed(true);
             return;
         }
-        let pending = targets.length;
-        const observer = new IntersectionObserver(
-            (entries) => {
-                for (const entry of entries) {
-                    if (!entry.isIntersecting) continue;
-                    show(entry.target);
-                    observer.unobserve(entry.target);
-                    pending -= 1;
-                }
-                if (pending <= 0) setFooterRevealed(true);
-            },
-            { threshold: 0.14, rootMargin: "0px 0px -8% 0px" },
-        );
-        targets.forEach((element) => observer.observe(element));
-        return () => observer.disconnect();
-    }, [reducedMotion]);
+        const pending = new Set<Element>(targets);
+        let observer: IntersectionObserver | undefined;
+        const reveal = (element: Element) => {
+            show(element);
+            observer?.unobserve(element);
+            pending.delete(element);
+            if (pending.size === 0) setFooterRevealed(true);
+        };
+        const focus = (event: FocusEvent) => {
+            if (!(event.target instanceof Element)) return;
+            const block = event.target.closest("[data-reveal]");
+            if (block && root.contains(block)) reveal(block);
+        };
+        try {
+            observer = new IntersectionObserver(
+                (entries) => entries.forEach((entry) => { if (entry.isIntersecting) reveal(entry.target); }),
+                { threshold: 0.14, rootMargin: "0px 0px -8% 0px" },
+            );
+            targets.forEach((element) => observer!.observe(element));
+            // Content is visible unless observation has actually started successfully.
+            root.dataset.footerRevealReady = "true";
+            root.addEventListener("focus", focus, true);
+        } catch {
+            observer?.disconnect();
+            targets.forEach(show);
+            setFooterRevealed(true);
+        }
+        return () => {
+            observer?.disconnect();
+            root.removeEventListener("focus", focus, true);
+            delete root.dataset.footerRevealReady;
+        };
+    }, [reducedMotion, showCollaborationBand]);
 
     return (
         <>

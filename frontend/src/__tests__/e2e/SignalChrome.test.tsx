@@ -170,6 +170,34 @@ describe("Signal Editorial chrome", () => {
     expect(screen.getByTestId("footer-collab-cta-button")).toHaveAttribute("href", "/contact");
   });
 
+  it("reveals footer links immediately when reached by keyboard before an intersection", () => {
+    const disconnect = vi.fn();
+    vi.stubGlobal("IntersectionObserver", class {
+      observe() {}
+      unobserve() {}
+      disconnect = disconnect;
+    });
+    const { unmount } = renderWithProviders(<SiteFooter />);
+    const link = screen.getByTestId("footer-privacy-link");
+    expect(link.closest("[data-reveal]")).not.toHaveAttribute("data-revealed", "true");
+    fireEvent.focus(link);
+    expect(link.closest("[data-reveal]")).toHaveAttribute("data-revealed", "true");
+    unmount();
+    expect(disconnect).toHaveBeenCalled();
+  });
+
+  it("keeps every footer block visible when observation cannot start", () => {
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor() { throw new Error("Observer unavailable"); }
+    });
+    renderWithProviders(<SiteFooter />);
+    const footer = screen.getByTestId("site-footer");
+    expect(footer).toHaveAttribute("data-footer-revealed", "true");
+    for (const block of footer.querySelectorAll("[data-reveal]")) {
+      expect(block).toHaveAttribute("data-revealed", "true");
+    }
+  });
+
   it("avoids repeating the collaboration CTA when the dedicated band is enabled", () => {
     const { container } = renderWithProviders(<SiteFooter showCollaborationBand />, { route: "/" });
     expect(screen.getByTestId("section-collaboration-cta")).toBeInTheDocument();
@@ -262,7 +290,7 @@ describe("Signal Editorial chrome", () => {
     const wordmark = footer.querySelector('[data-testid="footer-wordmark"]')!;
     expect(wordmark).toHaveAttribute("aria-hidden", "true");
     expect(wordmark.querySelector(".signal-footer-wordmark-text")).toHaveTextContent("TNL");
-    expect(wordmark.querySelector(".signal-footer-wordmark-meta")).toHaveTextContent("Surabaya");
+    expect(wordmark.querySelector(".signal-footer-wordmark-meta")).toHaveTextContent(/Surabaya/i);
     expect(wordmark.querySelector(".signal-footer-status-dot")).not.toBeNull();
     expect(wordmark.querySelector(".signal-footer-wordmark-meta")).toHaveTextContent(/WIB|UTC\+7/);
     for (const icon of Array.from(footer.querySelectorAll("nav a svg"))) {

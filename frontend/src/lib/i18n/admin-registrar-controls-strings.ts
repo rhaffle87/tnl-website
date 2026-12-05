@@ -1,5 +1,13 @@
 export const ADMIN_REGISTRAR_CONTROL_STRINGS = {
     en: {
+        adminRegistrarTimelineTitle: "Registration timeline",
+        adminRegistrarTimelineScope: "Current result page only. Filters apply.",
+        adminRegistrarTimelineLoaded: "Loaded registrations: {count}",
+        adminRegistrarTimelinePeak: "Peak: {count}",
+        adminRegistrarTimelineDay: "day",
+        adminRegistrarTimelineDays: "{days} days",
+        adminRegistrarTimelineLabel: "Registration timeline for {event}",
+        adminRegistrarTimelineBucket: "{date}: {count} registrations (cumulative {total})",
         adminRegistrarExport: "Export",
         adminRegistrarMore: "More",
         adminRegistrarActions: "Actions",
@@ -7,6 +15,14 @@ export const ADMIN_REGISTRAR_CONTROL_STRINGS = {
         adminRegistrarRejectQuestion: "Reject the registration for {email} and return its seat to the quota?",
     },
     id: {
+        adminRegistrarTimelineTitle: "Linimasa pendaftaran",
+        adminRegistrarTimelineScope: "Hanya halaman hasil saat ini. Filter berlaku.",
+        adminRegistrarTimelineLoaded: "Pendaftaran dimuat: {count}",
+        adminRegistrarTimelinePeak: "Puncak: {count}",
+        adminRegistrarTimelineDay: "hari",
+        adminRegistrarTimelineDays: "{days} hari",
+        adminRegistrarTimelineLabel: "Linimasa pendaftaran untuk {event}",
+        adminRegistrarTimelineBucket: "{date}: {count} pendaftaran (kumulatif {total})",
         adminRegistrarExport: "Ekspor",
         adminRegistrarMore: "Lainnya",
         adminRegistrarActions: "Tindakan",

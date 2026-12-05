@@ -79,6 +79,24 @@ afterEach(() => {
 });
 
 describe("registrar grouped controls", () => {
+    it("bounds the nested attachment preview and returns focus to the answers dialog", async () => {
+        registrations = [{ ...registration, data: { f_proof: { url: "/api/media-files/registrations/proof.png", name: "proof.png" } } }];
+        const { user } = mount();
+        await user.click(await screen.findByTestId("registration-answers-reg-1"));
+        const answers = await screen.findByTestId("registration-answers-dialog");
+        const trigger = within(answers).getByRole("button", { name: "proof.png" });
+        await user.click(trigger);
+        const preview = await screen.findByTestId("registration-attachment-preview");
+        expect(preview).toHaveClass("max-h-[85dvh]", "overflow-y-auto");
+        expect(preview).toHaveAccessibleDescription("proof.png");
+        await user.keyboard("{Escape}");
+        await waitFor(() => expect(screen.queryByTestId("registration-attachment-preview")).not.toBeInTheDocument());
+        expect(answers).toBeInTheDocument();
+        expect(trigger).toHaveFocus();
+        expect(mocks.patch).not.toHaveBeenCalled();
+        expect(mocks.remove).not.toHaveBeenCalled();
+    });
+
     it("keeps the new controls translated with complete EN/ID key parity", async () => {
         expect(Object.keys(ADMIN_REGISTRAR_CONTROL_STRINGS.en).sort()).toEqual(Object.keys(ADMIN_REGISTRAR_CONTROL_STRINGS.id).sort());
         for (const strings of Object.values(ADMIN_REGISTRAR_CONTROL_STRINGS)) expect(Object.values(strings).every((value) => value.trim())).toBe(true);

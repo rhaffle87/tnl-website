@@ -1,10 +1,9 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api";
 import { useMe } from "@/lib/api/hooks";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { JsonValueField } from "@/components/admin/JsonValueField";
 import { InlineMediaField } from "@/components/admin/media";
 import { AdminCard, AdminErrorBanner, AdminPageHeader, AdminSelect, AdminSwitch, ConfirmButton, Panel, adminError } from "@/pages/admin/AdminUI";
 import { AdminActionMenu } from "@/components/admin/AdminActions";
@@ -16,31 +15,38 @@ interface CollectionItem { id: string; values: Record<string, unknown>; status: 
 const COLLECTION_FIELD_TYPES = [
     { value: "text", label: "Short text" },
     { value: "textarea", label: "Long text" },
+    { value: "html", label: "HTML content" },
     { value: "number", label: "Number" },
     { value: "boolean", label: "Yes / No toggle" },
+    { value: "checkbox", label: "Checkbox" },
     { value: "select", label: "Dropdown choices" },
     { value: "date", label: "Date" },
     { value: "url", label: "Link / URL" },
-    { value: "image", label: "Image" },
+    { value: "media", label: "Media" },
     { value: "tags", label: "Tags (comma-separated)" },
-    { value: "json", label: "Structured data (JSON)" },
 ];
 
 function slugFieldKey(label: string): string {
     return label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "field";
 }
 
-function parseFieldsSafe(raw: string): CollectionField[] {
+function parseFieldsSafe(raw: string): CollectionField[] | null {
     try {
         const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? (parsed as CollectionField[]) : [];
+        if (!Array.isArray(parsed) || !parsed.every((field) => field && typeof field === "object" &&
+            !Array.isArray(field) && typeof field.key === "string" && typeof field.label === "string" &&
+            COLLECTION_FIELD_TYPES.some((type) => type.value === field.type) &&
+            (field.required === undefined || typeof field.required === "boolean") &&
+            (field.options === undefined || (Array.isArray(field.options) && field.options.every((option: unknown) => typeof option === "string"))))) return null;
+        return parsed as CollectionField[];
     } catch {
-        return [];
+        return null;
     }
 }
 
 export function CollectionsManager() {
     const t = useAdminT();
+    const schemaId = useId();
     const qc = useQueryClient();
     const { data: me } = useMe();
     const canDefine = me?.role === "super_admin";
@@ -56,15 +62,19 @@ export function CollectionsManager() {
     const [editing, setEditing] = useState<CollectionItem | null>(null);
     const [showItem, setShowItem] = useState(false);
     const [values, setValues] = useState<Record<string, unknown>>({});
-    const [invalidKeys, setInvalidKeys] = useState<string[]>([]);
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
+    const [optionDrafts, setOptionDrafts] = useState<Record<number, string>>({});
+    const [tagDrafts, setTagDrafts] = useState<Record<string, string>>({});
     const { data, error: listError, refetch } = useQuery({ queryKey: ["admin", "collections"], queryFn: () => apiGet<{ items: Collection[] }>("/admin/collections"), retry: false });
     const definition = data?.items.find((entry) => entry.key === selected);
     const { data: itemData, error: itemError, refetch: refetchItems } = useQuery({ queryKey: ["admin", "collection-items", selected, offset], queryFn: () => apiGet<{ items: CollectionItem[]; total: number }>(`/admin/collections/${encodeURIComponent(selected)}/items?limit=50&offset=${offset}`), enabled: Boolean(selected), retry: false });
 
-    const visualFields = parseFieldsSafe(fields);
-    const updateVisualFields = (next: CollectionField[]) => {
+    const parsedFields = parseFieldsSafe(fields);
+    const schemaValid = parsedFields !== null;
+    const visualFields = parsedFields ?? [];
+    const updateVisualFields = (next: CollectionField[], resetOptions = true) => {
+        if (resetOptions) setOptionDrafts({});
         setFields(JSON.stringify(next, null, 2));
     };
 
@@ -84,12 +94,14 @@ export function CollectionsManager() {
     };
 
     const editDefinition = (entry?: Collection) => {
+        setOptionDrafts({});
         setDefinitionId(entry?.id ?? null); setName(entry?.name ?? ""); setKey(entry?.key ?? "");
         setFields(JSON.stringify(entry?.fields ?? [], null, 2)); setTemplate(entry?.template ?? "cards");
     };
 
     const editItem = (item?: CollectionItem) => {
-        setEditing(item ?? null); setValues(item?.values ?? {}); setInvalidKeys([]); setShowItem(true);
+        setTagDrafts({});
+        setEditing(item ?? null); setValues(item?.values ?? {}); setShowItem(true);
     };
 
     return (
@@ -144,7 +156,7 @@ export function CollectionsManager() {
                                 <input id="collection-name" name="name" className="tnl-field" placeholder="e.g. Lab Awards" value={name} onChange={(e) => {
                                     const nextName = e.target.value;
                                     setName(nextName);
-                                    if (!definitionId && !key) setKey(slugFieldKey(nextName));
+                                    if (!definitionId && (!key || key === slugFieldKey(name))) setKey(slugFieldKey(nextName));
                                 }} required />
                             </div>
                             <div>
@@ -161,8 +173,13 @@ export function CollectionsManager() {
                                 </div>
                                 <button
                                     type="button"
-                                    onClick={() => updateVisualFields([...visualFields, { key: `field_${visualFields.length + 1}`, label: `Field ${visualFields.length + 1}`, type: "text", required: false }])}
-                                    className="tnl-btn tnl-btn-outline h-9 min-h-[36px] text-xs"
+                                    disabled={busy || !schemaValid}
+                                    onClick={() => {
+                                        let number = visualFields.length + 1;
+                                        while (visualFields.some((field) => field.key === `field_${number}`)) number += 1;
+                                        updateVisualFields([...visualFields, { key: `field_${number}`, label: `Field ${number}`, type: "text", required: false }]);
+                                    }}
+                                    className="tnl-btn tnl-btn-outline h-11 min-h-11 text-xs"
                                     data-testid="collection-add-field-button"
                                 >
                                     <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -170,6 +187,7 @@ export function CollectionsManager() {
                                 </button>
                             </div>
 
+                            {!schemaValid ? <p role="alert" id={`${schemaId}-error`} data-testid="collection-schema-error" className="text-sm text-[var(--tnl-danger)]">{t("adminCollectionFields")}: {t("adminInvalidJsonValue")}</p> : null}
                             {visualFields.length === 0 ? (
                                 <p className="rounded-lg border border-dashed border-[var(--tnl-border)] py-5 text-center text-xs text-[var(--tnl-body)]">
                                     No fields yet. Click “Add field” to define what each item stores.
@@ -180,10 +198,11 @@ export function CollectionsManager() {
                                         <AdminCard key={idx} className="!p-3 space-y-2.5">
                                             <div className="grid gap-2.5 sm:grid-cols-[1.2fr_1fr_1fr_auto] sm:items-end">
                                                 <div>
-                                                    <label className="mb-1 block text-xs font-medium text-[var(--tnl-tan-text)]">Label</label>
+                                                    <label htmlFor={`${schemaId}-${idx}-label`} className="mb-1 block text-xs font-medium text-[var(--tnl-tan-text)]">Label</label>
                                                     <input
                                                         type="text"
-                                                        className="tnl-field h-9 text-xs"
+                                                        className="tnl-field h-11 min-h-11 text-xs"
+                                                        id={`${schemaId}-${idx}-label`}
                                                         value={f.label}
                                                         onChange={(e) => {
                                                             const label = e.target.value;
@@ -196,10 +215,11 @@ export function CollectionsManager() {
                                                     />
                                                 </div>
                                                 <div>
-                                                    <label className="mb-1 block text-xs font-medium text-[var(--tnl-tan-text)]">Field ID</label>
+                                                    <label htmlFor={`${schemaId}-${idx}-key`} className="mb-1 block text-xs font-medium text-[var(--tnl-tan-text)]">Field ID</label>
                                                     <input
                                                         type="text"
-                                                        className="tnl-field h-9 font-mono text-xs"
+                                                        className="tnl-field h-11 min-h-11 font-mono text-xs"
+                                                        id={`${schemaId}-${idx}-key`}
                                                         value={f.key}
                                                         onChange={(e) => {
                                                             const next = [...visualFields];
@@ -209,9 +229,10 @@ export function CollectionsManager() {
                                                     />
                                                 </div>
                                                 <div>
-                                                    <label className="mb-1 block text-xs font-medium text-[var(--tnl-tan-text)]">Type</label>
+                                                    <label htmlFor={`${schemaId}-${idx}-type`} className="mb-1 block text-xs font-medium text-[var(--tnl-tan-text)]">Type</label>
                                                     <AdminSelect
-                                                        className="h-9 min-h-[36px] text-xs"
+                                                        className="h-11 min-h-11 text-xs"
+                                                        id={`${schemaId}-${idx}-type`}
                                                         value={f.type}
                                                         onChange={(e) => {
                                                             const next = [...visualFields];
@@ -225,19 +246,19 @@ export function CollectionsManager() {
                                                     </AdminSelect>
                                                 </div>
                                                 <div className="flex items-center gap-1">
-                                                    <button type="button" disabled={idx === 0} onClick={() => { const next = [...visualFields]; [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]]; updateVisualFields(next); }} className="tnl-btn tnl-btn-outline h-9 min-h-[36px] px-2 disabled:opacity-40" aria-label="Move field up">
+                                                    <button type="button" disabled={idx === 0} onClick={() => { const next = [...visualFields]; [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]]; updateVisualFields(next); }} className="tnl-btn tnl-btn-outline h-11 min-h-11 min-w-11 px-2 disabled:opacity-40" aria-label="Move field up">
                                                         <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                                                     </button>
-                                                    <button type="button" disabled={idx === visualFields.length - 1} onClick={() => { const next = [...visualFields]; [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]]; updateVisualFields(next); }} className="tnl-btn tnl-btn-outline h-9 min-h-[36px] px-2 disabled:opacity-40" aria-label="Move field down">
+                                                    <button type="button" disabled={idx === visualFields.length - 1} onClick={() => { const next = [...visualFields]; [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]]; updateVisualFields(next); }} className="tnl-btn tnl-btn-outline h-11 min-h-11 min-w-11 px-2 disabled:opacity-40" aria-label="Move field down">
                                                         <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
                                                     </button>
-                                                    <button type="button" onClick={() => updateVisualFields(visualFields.filter((_, i) => i !== idx))} className="tnl-btn tnl-btn-outline h-9 min-h-[36px] px-2 text-[var(--tnl-danger)]" aria-label="Remove field">
+                                                    <button type="button" onClick={() => updateVisualFields(visualFields.filter((_, i) => i !== idx))} className="tnl-btn tnl-btn-outline h-11 min-h-11 min-w-11 px-2 text-[var(--tnl-danger)]" aria-label="Remove field">
                                                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                                                     </button>
                                                 </div>
                                             </div>
                                             <div className="flex flex-wrap items-center justify-between gap-3">
-                                                <label className="inline-flex items-center gap-2 text-xs text-[var(--tnl-body)]">
+                                                <label className="inline-flex min-h-11 items-center gap-2 text-xs text-[var(--tnl-body)]">
                                                     <input
                                                         type="checkbox"
                                                         checked={Boolean(f.required)}
@@ -253,13 +274,15 @@ export function CollectionsManager() {
                                                     <div className="flex-1 min-w-[200px]">
                                                         <input
                                                             type="text"
-                                                            className="tnl-field h-8 text-xs"
+                                                            className="tnl-field h-11 min-h-11 text-xs"
+                                                            aria-label={`Options: ${f.label}`}
                                                             placeholder="Dropdown options (comma-separated)"
-                                                            value={(f.options ?? []).join(", ")}
+                                                            value={optionDrafts[idx] ?? (f.options ?? []).join(", ")}
                                                             onChange={(e) => {
+                                                                setOptionDrafts((old) => ({ ...old, [idx]: e.target.value }));
                                                                 const next = [...visualFields];
                                                                 next[idx] = { ...f, options: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) };
-                                                                updateVisualFields(next);
+                                                                updateVisualFields(next, false);
                                                             }}
                                                         />
                                                     </div>
@@ -271,12 +294,12 @@ export function CollectionsManager() {
                             )}
 
                             <details className="pt-1">
-                                <summary className="cursor-pointer text-xs font-medium text-[var(--tnl-tan-text)]">
+                                <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium text-[var(--tnl-tan-text)]">
                                     Advanced: Edit schema as JSON
                                 </summary>
                                 <div className="mt-2">
                                     <label htmlFor="collection-fields" className="mb-1 block text-xs font-medium">{t("adminCollectionFields")}</label>
-                                    <textarea id="collection-fields" name="fields" rows={4} className="tnl-field font-mono text-xs" value={fields} onChange={(e) => setFields(e.target.value)} required />
+                                    <textarea id="collection-fields" name="fields" rows={4} className="tnl-field font-mono text-xs" value={fields} aria-invalid={!schemaValid} aria-describedby={!schemaValid ? `${schemaId}-error` : undefined} onChange={(e) => { setOptionDrafts({}); setFields(e.target.value); }} required />
                                 </div>
                             </details>
                         </div>
@@ -287,7 +310,7 @@ export function CollectionsManager() {
                                 {["cards", "list", "table"].map((item) => <option key={item}>{item}</option>)}
                             </AdminSelect>
                         </div>
-                        <button type="submit" className="tnl-btn tnl-btn-primary" disabled={busy}>{t(definitionId ? "adminSave" : "adminCreate")}</button>
+                        <button type="submit" className="tnl-btn tnl-btn-primary" disabled={busy || !schemaValid}>{t(definitionId ? "adminSave" : "adminCreate")}</button>
                     </form>
                 </Panel>
             ) : null}
@@ -351,7 +374,6 @@ export function CollectionsManager() {
                             aria-label={t("adminCollectionData")}
                             onSubmit={(e) => {
                                 e.preventDefault();
-                                if (invalidKeys.length) return;
                                 void act(async () => {
                                     const payload = { values, ...(editing ? { save_as_draft: true } : { status: "draft" }) };
                                     if (editing) await apiPatch(`/admin/collections/${selected}/items/${editing.id}`, payload);
@@ -397,7 +419,7 @@ export function CollectionsManager() {
                                             value={typeof values[field.key] === "string" ? values[field.key] as string : ""}
                                             onChange={(e) => setValues((old) => ({ ...old, [field.key]: e.target.value }))}
                                         />
-                                    ) : field.type === "image" ? (
+                                    ) : field.type === "media" ? (
                                         <InlineMediaField
                                             label={field.label}
                                             value={typeof values[field.key] === "string" ? values[field.key] as string : ""}
@@ -412,11 +434,9 @@ export function CollectionsManager() {
                                             type="text"
                                             className="tnl-field"
                                             placeholder="Comma-separated tags"
-                                            value={Array.isArray(values[field.key]) ? (values[field.key] as string[]).join(", ") : String(values[field.key] ?? "")}
-                                            onChange={(e) => setValues((old) => ({ ...old, [field.key]: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) }))}
+                                            value={tagDrafts[field.key] ?? (Array.isArray(values[field.key]) ? (values[field.key] as string[]).join(", ") : String(values[field.key] ?? ""))}
+                                            onChange={(e) => { setTagDrafts((old) => ({ ...old, [field.key]: e.target.value })); setValues((old) => ({ ...old, [field.key]: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })); }}
                                         />
-                                    ) : field.type === "json" ? (
-                                        <JsonValueField label={field.label} testId={`collection-value-${field.key}`} value={values[field.key] ?? {}} onChange={(next) => setValues((old) => ({ ...old, [field.key]: next }))} onValidityChange={(valid) => setInvalidKeys((old) => valid ? old.filter((item) => item !== field.key) : [...new Set([...old, field.key])])} />
                                     ) : (
                                         <input
                                             id={`collection-value-${field.key}`}
@@ -430,7 +450,7 @@ export function CollectionsManager() {
                                     )}
                                 </div>
                             ))}
-                            <button type="submit" className="tnl-btn tnl-btn-primary" disabled={busy || invalidKeys.length > 0}>{t("adminDraftSave")}</button>
+                            <button type="submit" className="tnl-btn tnl-btn-primary" disabled={busy}>{t("adminDraftSave")}</button>
                             <button type="button" className="tnl-btn tnl-btn-outline ml-2" onClick={() => setShowItem(false)}>{t("adminCancel")}</button>
                         </form>
                     ) : null}

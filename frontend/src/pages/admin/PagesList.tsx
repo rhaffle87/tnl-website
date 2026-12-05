@@ -167,7 +167,6 @@ export default function PagesList() {
 }
 
 function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void }) {
-    const inRouter = useInRouterContext();
     const t = useAdminT();
     const invalidJson = t("adminPagesInvalidJson");
     const qc = useQueryClient();
@@ -788,7 +787,6 @@ function readRecovery(raw: string, owner: string, pageId: string): PageRecovery 
 }
 
 function PageDetails({ page, onSave, onDelete, busy, onDirtyChange, onValuesChange, initialValues }: { page: WorkingPage; onSave: (values: PageMetadata) => void; onDelete: () => void | Promise<void>; busy: boolean; onDirtyChange: (dirty: boolean) => void; onValuesChange: (values: PageMetadata) => void; initialValues: PageMetadata | null }) {
-    const inRouter = useInRouterContext();
     const t = useAdminT();
     const [values, setValues] = useState(() => initialValues ?? pageMetadata(page));
     const serverSnapshot = JSON.stringify(pageMetadata(page));

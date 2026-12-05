@@ -102,8 +102,8 @@ for (const locale of ["en", "id"] as const) {
       await page.addStyleTag({ content: `html { font-size: ${scale}% !important; }` });
       await page.evaluate(() => document.fonts.ready);
       const geometry = await page.evaluate(() => {
-        const title = document.querySelector<HTMLElement>(".editorial-contact-title")!;
-        const intro = document.querySelector<HTMLElement>(".editorial-contact-intro")!;
+        const title = document.querySelector<HTMLElement>('.signal-inner-hero [data-testid="inner-hero-title"]')!;
+        const intro = document.querySelector<HTMLElement>('.signal-inner-hero [data-testid="inner-hero-description"]')!;
         const layout = document.querySelector<HTMLElement>(".editorial-contact-layout")!;
         const directory = document.querySelector<HTMLElement>(".editorial-contact-directory")!;
         const compose = document.querySelector<HTMLElement>(".editorial-contact-compose")!;
