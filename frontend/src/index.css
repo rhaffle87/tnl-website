@@ -764,13 +764,37 @@
     }
   }
 
+  /* 2b. Scroll-linked exit for section headings, card/grid blocks, and large media */
+  @keyframes signal-scroll-exit {
+    from {
+      opacity: 1;
+      translate: 0 0;
+    }
+    to {
+      opacity: 0.6;
+      translate: 0 calc(var(--signal-rise) * -1);
+    }
+  }
+
+  @supports ((animation-timeline: view()) and (animation-range: exit)) {
+    @media (prefers-reduced-motion: no-preference) {
+      .signal-scroll-exit {
+        animation: signal-scroll-exit linear both;
+        animation-timeline: view();
+        animation-range: exit 0% exit 70%;
+      }
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .tnl-scroll-reveal,
     .signal-reveal-rise,
     .signal-reveal-clip,
-    .signal-reveal-rule {
+    .signal-reveal-rule,
+    .signal-scroll-exit {
       opacity: 1 !important;
       transform: none !important;
+      translate: none !important;
       clip-path: none !important;
       animation: none !important;
     }

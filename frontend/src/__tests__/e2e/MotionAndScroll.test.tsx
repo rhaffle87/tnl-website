@@ -306,4 +306,48 @@ describe("Precision Engineering Motion Suite", () => {
             }
         });
     });
+
+    describe("Stage 6: Scroll-Linked Exit Animation", () => {
+        it("defines .signal-scroll-exit inside view()/exit range with gentle opacity and translate and honors reduced-motion", () => {
+            const css = readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+            expect(css).toMatch(/@keyframes signal-scroll-exit\s*\{[\s\S]*?from\s*\{[\s\S]*?opacity:\s*1;[\s\S]*?translate:\s*0\s+0;/);
+            expect(css).toMatch(/@keyframes signal-scroll-exit\s*\{[\s\S]*?to\s*\{[\s\S]*?opacity:\s*0\.[56]\d*;[\s\S]*?translate:\s*0\s+calc\(var\(--signal-rise\)\s*\*\s*-1\);/);
+            expect(css).toMatch(/@supports\s*\(\(animation-timeline:\s*view\(\)\)\s+and\s+\(animation-range:\s*exit\)\)\s*\{[\s\S]*?\.signal-scroll-exit\s*\{[\s\S]*?animation:\s*signal-scroll-exit linear both;[\s\S]*?animation-range:\s*exit 0% exit 70%;/);
+            expect(css).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?\.signal-scroll-exit[\s\S]*?opacity:\s*1\s*!important;/);
+        });
+
+        it("keeps exit separate from reveal-state nodes so revealed elements in the viewport remain fully visible", () => {
+            const OriginalIO = globalThis.IntersectionObserver;
+            let callback: IntersectionObserverCallback | undefined;
+            class MockIO {
+                constructor(cb: IntersectionObserverCallback) { callback = cb; }
+                observe = vi.fn();
+                unobserve = vi.fn();
+                disconnect = vi.fn();
+            }
+            globalThis.IntersectionObserver = MockIO as unknown as typeof IntersectionObserver;
+
+            const host = document.createElement("div");
+            const exitGrid = document.createElement("div");
+            exitGrid.className = "signal-scroll-exit";
+            const revealedCard = document.createElement("article");
+            revealedCard.className = "tnl-scroll-reveal";
+            revealedCard.getBoundingClientRect = () => ({ top: 1400, height: 220 } as DOMRect);
+            exitGrid.appendChild(revealedCard);
+            host.appendChild(exitGrid);
+
+            try {
+                const stop = observeSignalReveals(host);
+                expect(exitGrid.dataset.revealState).toBeUndefined();
+                expect(revealedCard.dataset.revealState).toBe("pending");
+                callback!([{ isIntersecting: true, intersectionRatio: 1, target: revealedCard } as unknown as IntersectionObserverEntry], {} as IntersectionObserver);
+                expect(revealedCard.dataset.revealState).toBe("revealed");
+                expect(revealedCard.classList.contains("signal-scroll-exit")).toBe(false);
+                stop();
+                expect(revealedCard.dataset.revealState).toBe("revealed");
+            } finally {
+                globalThis.IntersectionObserver = OriginalIO;
+            }
+        });
+    });
 });

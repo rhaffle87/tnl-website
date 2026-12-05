@@ -51,7 +51,7 @@ export function SectionHeading({
     light?: boolean;
 }) {
     return (
-        <div className="mb-8 sm:mb-10" data-testid={testId}>
+        <div className="signal-scroll-exit mb-8 sm:mb-10" data-testid={testId}>
             <div className="flex items-stretch gap-3">
                 <span className={cn("tnl-accent-bar", light && "bg-[var(--tnl-tan)]")} aria-hidden="true" />
                 <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">

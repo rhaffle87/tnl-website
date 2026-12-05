@@ -138,7 +138,7 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
             ) : null}
 
             <div className={`event-record-layout${eventImages.length ? " has-media" : ""}`}>
-                {eventImages.length ? <div className="event-record-media">
+                {eventImages.length ? <div className="event-record-media signal-scroll-exit">
                         <>
                             <FadeCarousel
                                 images={eventImages}
@@ -790,7 +790,7 @@ export function ActivityCollection() {
                                     icon={<FlaskConical className="h-7 w-7" style={{ color: "var(--tnl-tan-text)" }} />}
                                 />
                             ) : (
-                                <div className="research-collection">
+                                <div className="research-collection signal-scroll-exit">
                                     {clusters.map((p) => (
                                         <ProjectCard key={p.id} project={p} />
                                     ))}
@@ -800,7 +800,7 @@ export function ActivityCollection() {
                             {testbeds.length ? (
                                 <div className="mt-14">
                                     <SectionHeading title={t("testbeds")} count={testbeds.length} countLabel={t("testbeds").toLowerCase()} testId="testbeds-heading" />
-                                    <div className="research-collection research-testbeds">
+                                    <div className="research-collection research-testbeds signal-scroll-exit">
                                         {testbeds.map((p) => (
                                             <ProjectCard key={p.id} project={p} />
                                         ))}
@@ -811,7 +811,7 @@ export function ActivityCollection() {
                             {outreach.length ? (
                                 <div className="mt-14">
                                     <SectionHeading title={t("outreach")} count={outreach.length} countLabel={locale === "id" ? "kegiatan" : "programmes"} testId="outreach-heading" />
-                                    <div className="research-collection research-outreach">
+                                    <div className="research-collection research-outreach signal-scroll-exit">
                                         {outreach.map((p) => (
                                             <ProjectCard key={p.id} project={p} />
                                         ))}
@@ -874,7 +874,7 @@ export function ActivityCollection() {
                                         />
                                     </div>
                                 ) : (
-                                    <div className="equipment-collection">
+                                    <div className="equipment-collection signal-scroll-exit">
                                         {filteredEquip.map((item) => (
                                             <EquipmentCard key={item.id} item={item} />
                                         ))}
@@ -907,7 +907,7 @@ export function ActivityCollection() {
                             ) : practicumError && !practicum ? null : (practicum ?? []).length === 0 ? (
                                 <EmptyState title={t("coming_soon")} body={t("coming_soon_body")} testId="practicum-empty-state" />
                             ) : (
-                                <div className="practicum-collection">
+                                <div className="practicum-collection signal-scroll-exit">
                                     {(practicum ?? []).map((mod, i) => (
                                         <PracticumCard key={mod.id} mod={mod} index={i} />
                                     ))}
@@ -944,7 +944,7 @@ export function ActivityCollection() {
                                     icon={<GraduationCap className="h-7 w-7" style={{ color: "var(--tnl-tan-text)" }} />}
                                 />
                             ) : (
-                                <div className="event-collection">
+                                <div className="event-collection signal-scroll-exit">
                                     {(events ?? []).map((ev) => (
                                         <EventCard key={ev.id} event={ev} />
                                     ))}
@@ -980,7 +980,7 @@ export function ActivityCollection() {
                                     icon={<Users className="h-7 w-7" style={{ color: "var(--tnl-tan-text)" }} />}
                                 />
                             ) : (
-                                <div className="divide-y" style={{ borderColor: "var(--tnl-border)" }}>
+                                <div className="divide-y signal-scroll-exit" style={{ borderColor: "var(--tnl-border)" }}>
                                     {(activities ?? []).map((a, i) => (
                                         <ActivityRow key={a.id} activity={a} index={i} />
                                     ))}

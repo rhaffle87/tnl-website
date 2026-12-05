@@ -152,7 +152,7 @@ function HeadBanner({ member, onOpen }: { member: Member; onOpen: (portrait: HTM
     const { locale, t } = useLocale();
     const portraitRef = useRef<HTMLDivElement>(null);
     return (
-        <section className="tnl-section" data-testid="head-of-lab-banner">
+        <section className="tnl-section signal-scroll-exit" data-testid="head-of-lab-banner">
             <div className="tnl-container">
                 <div className="member-head-feature tnl-scroll-reveal overflow-hidden">
                     <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-8 items-center">
@@ -706,7 +706,7 @@ export function MemberSections() {
                     ) : lecturers.length === 0 ? (
                         <EmptyState title={t("coming_soon")} body={t("empty_members")} testId="lecturers-empty-state" />
                     ) : (
-                        <div className="member-directory-grid">
+                        <div className="member-directory-grid signal-scroll-exit">
                             {lecturers.map((m) => (
                                 <MemberCard key={m.id} member={m} onOpen={(portrait) => openMember(m, portrait)} testId={`lecturer-card-${m.id}`} />
                             ))}
@@ -807,7 +807,7 @@ export function MemberSections() {
                                         </span>
                                     </div>
                                     {/* Consistent 5-column grid for ALL divisions */}
-                                    <div className="member-directory-grid">
+                                    <div className="member-directory-grid signal-scroll-exit">
                                         {group.members.map((m) => (
                                             <MemberCard key={m.id} member={m} onOpen={(portrait) => openMember(m, portrait)} testId={`assistant-card-${m.id}`} />
                                         ))}

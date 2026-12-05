@@ -27,9 +27,9 @@ export function HomeEvidence() {
         </aside> : null}
         {facilities.length ? <section className="tnl-section" aria-labelledby="home-facilities-title">
             <div className="tnl-container">
-                <div className="home-evidence-heading"><h2 id="home-facilities-title">{locale === "id" ? "Di dalam laboratorium" : "Inside the laboratory"}</h2>
+                <div className="home-evidence-heading signal-scroll-exit"><h2 id="home-facilities-title">{locale === "id" ? "Di dalam laboratorium" : "Inside the laboratory"}</h2>
                     <Link to="/activity?tab=rd#equipment" viewTransition>{locale === "id" ? "Jelajahi fasilitas" : "Explore the facilities"}<ArrowRight aria-hidden="true" /></Link></div>
-                <div className="home-facility-grid">{facilities.map(item => <article key={item.id} className="tnl-scroll-reveal">
+                <div className="home-facility-grid signal-scroll-exit">{facilities.map(item => <article key={item.id} className="tnl-scroll-reveal">
                     {item.photo_url ? <img src={item.photo_url} alt={item.photo_alt || pick(locale, item.name, item.name_id)} loading="lazy" width={900} height={675} className="signal-reveal-clip" /> : null}
                     <h3>{pick(locale, item.name, item.name_id)}</h3>
                     <p>{pick(locale, item.specs, item.specs_id)}</p>
@@ -37,13 +37,13 @@ export function HomeEvidence() {
             </div>
         </section> : null}
         {papers.length ? <section className="tnl-section home-publications" aria-labelledby="home-publications-title"><div className="tnl-container home-publications-layout">
-            <div className="home-evidence-heading"><h2 id="home-publications-title">{locale === "id" ? "Dari katalog publikasi" : "From the publication catalogue"}</h2>
+            <div className="home-evidence-heading signal-scroll-exit"><h2 id="home-publications-title">{locale === "id" ? "Dari katalog publikasi" : "From the publication catalogue"}</h2>
                 <Link to="/publications" viewTransition>{locale === "id" ? "Seluruh publikasi" : "All publications"}<ArrowRight aria-hidden="true" /></Link></div>
-            <ol>{papers.map(paper => <li key={paper.id} className="tnl-scroll-reveal"><p className="home-evidence-meta">{[paper.year, paper.venue].filter(Boolean).join(" · ")}</p>
+            <ol className="signal-scroll-exit">{papers.map(paper => <li key={paper.id} className="tnl-scroll-reveal"><p className="home-evidence-meta">{[paper.year, paper.venue].filter(Boolean).join(" · ")}</p>
                 <h3>{paper.doi || paper.url ? <a href={paper.doi ? `https://doi.org/${paper.doi}` : paper.url!} target="_blank" rel="noopener noreferrer">{paper.title}</a> : paper.title}</h3>
                 {paper.authors ? <p>{paper.authors}</p> : null}</li>)}</ol>
         </div></section> : null}
-        {event ? <section className="tnl-section home-event" aria-labelledby="home-event-title"><div className="tnl-container home-event-layout tnl-scroll-reveal">
+        {event ? <section className="tnl-section home-event signal-scroll-exit" aria-labelledby="home-event-title"><div className="tnl-container home-event-layout tnl-scroll-reveal">
             <div><p className="home-evidence-meta">{locale === "id" ? "Acara TNL" : "TNL event"}</p><h2 id="home-event-title">{pick(locale, event.title, event.title_id)}</h2>
                 {event.start_date ? <p><time dateTime={event.start_date}>{formatDate(event.start_date, locale)}</time>{event.location ? ` · ${pick(locale, event.location, event.location_id)}` : ""}</p> : null}</div>
             <Link to={`/activity/events/${encodeURIComponent(event.slug || event.id)}`} viewTransition className="tnl-btn tnl-btn-primary">{locale === "id" ? "Lihat acara" : "View event"}<ArrowRight aria-hidden="true" className="size-4" /></Link>

@@ -24,7 +24,7 @@ export function SignalGallery({ props }: { props: Record<string, unknown> }) {
             <div className="tnl-container">
                 {pickProp(locale, props, "heading") && <SectionHeading title={pickProp(locale, props, "heading")} testId="gallery-heading" />}
                 {pickProp(locale, props, "note") && <p className="signal-gallery-note">{pickProp(locale, props, "note")}</p>}
-                <div className="signal-gallery-grid">
+                <div className="signal-gallery-grid signal-scroll-exit">
                     {images.map((image, index) => (
                         <button key={`${image.url}-${index}`} type="button" className="signal-gallery-item tnl-scroll-reveal inline-flex min-h-[44px] w-full flex-col" data-testid={`gallery-item-${index}`} onClick={() => setSelected(index)}>
                             <span className="signal-gallery-media block w-full overflow-hidden" style={{ aspectRatio: "16 / 9" }}><img src={image.url} alt={alt(image)} width="1600" height="900" className="h-full w-full object-cover" loading="lazy" /></span>

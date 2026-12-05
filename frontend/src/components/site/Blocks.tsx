@@ -127,7 +127,7 @@ function StatsBlock() {
     return (
         <section className="border-y" style={{ background: "var(--gsm-obsidian)", borderColor: "var(--tnl-inverse-border)" }} data-testid="block-stats">
             <div className="tnl-container">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-px" style={{ backgroundColor: "var(--tnl-inverse-border)" }} data-testid="stats-grid">
+            <div className="signal-scroll-exit grid grid-cols-2 lg:grid-cols-4 gap-px" style={{ backgroundColor: "var(--tnl-inverse-border)" }} data-testid="stats-grid">
                 {failed ? (
                     <p className="col-span-full my-2 text-center text-sm" style={{ color: "var(--tnl-inverse-muted)" }}>
                         {t("no_backend_note")}
@@ -184,7 +184,7 @@ function AboutBlock({ props }: { props: Record<string, unknown> }) {
         <section className="tnl-section signal-about" data-testid="block-about">
             <div className="tnl-container">
                 <SectionHeading title={pickProp(locale, props, "heading")} testId="about-heading" />
-                <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-14">
+                <div className="signal-scroll-exit grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-14">
                     <div className="tnl-scroll-reveal lg:col-span-7">
                         <p
                             className="signal-about-body max-w-[54ch] text-lg leading-[1.65] text-[var(--tnl-body)] sm:text-[1.15rem]"
@@ -266,7 +266,7 @@ function FeatureTilesBlock({ props }: { props: Record<string, unknown> }) {
                 {pickProp(locale, props, "heading") ? (
                     <SectionHeading title={pickProp(locale, props, "heading")} testId="feature-tiles-heading" />
                 ) : null}
-                <div className={`grid gap-4 sm:grid-cols-2 ${list.length % 4 === 0 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+                <div className={`signal-scroll-exit grid gap-4 sm:grid-cols-2 ${list.length % 4 === 0 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
                     {list.map((tile, i) => {
                         const Icon = ICONS[i % ICONS.length];
                         return (
@@ -295,7 +295,7 @@ function NumberedCardsBlock({ props }: { props: Record<string, unknown> }) {
         <section className="tnl-section signal-research" data-testid="block-numbered-cards">
             <div className="tnl-container signal-research-layout">
                 <SectionHeading title={pickProp(locale, props, "heading")} count={cards.length} countLabel={locale === "id" ? "bidang" : "tracks"} testId="numbered-cards-heading" />
-                <div>
+                <div className="signal-scroll-exit">
                     {cards.map((card, i) => (
                         <article key={i} className="signal-research-row tnl-scroll-reveal" data-testid={`numbered-card-${i}`}>
                             <span className="signal-research-index">{String(i + 1).padStart(2, "0")}</span>
@@ -326,7 +326,7 @@ function CarouselBlock({ props }: { props: Record<string, unknown> }) {
         <section className="tnl-section signal-study tnl-scroll-reveal" data-testid="block-carousel">
             <div className="tnl-container">
                 <SectionHeading title={pickProp(locale, props, "heading")} testId="carousel-heading" />
-                <div className="signal-study-layout">
+                <div className="signal-study-layout signal-scroll-exit">
                     <nav className="signal-study-index" aria-label={locale === "id" ? "Pilih bidang keilmuan" : "Choose a study track"}>
                         {slides.map((item, i) => (
                             <button key={i} type="button" aria-pressed={i === active} onClick={() => setIndex(i)} data-testid={`carousel-dot-${i}`}>
@@ -378,7 +378,7 @@ function QuickLinksBlock({ props }: { props: Record<string, unknown> }) {
         <section className="tnl-section" data-testid="block-quick-links">
             <div className="tnl-container">
                 {heading ? <SectionHeading title={heading} testId="quick-links-heading" /> : null}
-                <div className="grid gap-5 md:grid-cols-3">
+                <div className="signal-scroll-exit grid gap-5 md:grid-cols-3">
                     {cards.map((card, i) => (
                         <Link
                             key={i}
@@ -854,7 +854,7 @@ function ImageBlock({ props }: { props: Record<string, unknown> }) {
     const caption = pick(locale, str(props, "caption"), str(props, "caption_id"));
     if (!url) return null;
     return (
-        <section className="tnl-section" data-testid="block-image">
+        <section className="tnl-section signal-scroll-exit" data-testid="block-image">
             <div className="tnl-container">
                 <div className="signal-reveal-clip w-full overflow-hidden rounded-[var(--tnl-radius-card)]" style={{ aspectRatio: "16 / 9" }}>
                     <img
@@ -884,7 +884,7 @@ function VideoBlock({ props }: { props: Record<string, unknown> }) {
     const url = str(props, "url");
     if (!url) return null;
     return (
-        <section className="tnl-section" data-testid="block-video">
+        <section className="tnl-section signal-scroll-exit" data-testid="block-video">
             <div className="tnl-container">
                 <div className="signal-reveal-clip overflow-hidden rounded-[var(--tnl-radius-card)]" style={{ aspectRatio: "16 / 9" }}>
                     <iframe
@@ -909,7 +909,7 @@ function TimelineBlock({ props }: { props: Record<string, unknown> }) {
         <section className="tnl-section signal-timeline" data-testid="block-timeline">
             <div className="tnl-container">
                 {pickProp(locale, props, "heading") ? <SectionHeading title={pickProp(locale, props, "heading")} testId="timeline-heading" /> : null}
-                <ol className="relative border-l-2 pl-8" style={{ borderColor: "var(--tnl-border)" }}>
+                <ol className="signal-scroll-exit relative border-l-2 pl-8" style={{ borderColor: "var(--tnl-border)" }}>
                     {steps.map((step, i) => (
                         <li key={i} className="tnl-scroll-reveal relative pb-8 last:pb-0" data-testid={`timeline-step-${i}`}>
                             <span
@@ -938,7 +938,7 @@ function AccordionBlock({ props }: { props: Record<string, unknown> }) {
         <section className="tnl-section signal-accordion" data-testid="block-accordion">
             <div className="tnl-container max-w-3xl">
                 {pickProp(locale, props, "heading") ? <SectionHeading title={pickProp(locale, props, "heading")} testId="accordion-heading" /> : null}
-                <div className="space-y-3">
+                <div className="signal-scroll-exit space-y-3">
                     {items.map((item, i) => {
                         const isOpen = open === i;
                         return (
@@ -992,7 +992,7 @@ function DownloadListBlock({ props }: { props: Record<string, unknown> }) {
         <section className="tnl-section signal-downloads" data-testid="block-download-list">
             <div className="tnl-container max-w-3xl">
                 {pickProp(locale, props, "heading") ? <SectionHeading title={pickProp(locale, props, "heading")} testId="downloads-heading" /> : null}
-                <ul className="space-y-3">
+                <ul className="signal-scroll-exit space-y-3">
                     {files.map((file, i) => (
                         <li key={i}>
                             <a
@@ -1107,7 +1107,7 @@ function CustomCollectionBlock({ props }: { props: Record<string, unknown> }) {
                         testId={`collection-${key}-empty`}
                     />
                 ) : template === "table" ? (
-                    <div className="mt-6 overflow-x-auto rounded-xl border border-[var(--tnl-border)]">
+                    <div className="signal-scroll-exit mt-6 overflow-x-auto rounded-xl border border-[var(--tnl-border)]">
                         <table className="w-full border-collapse text-left text-sm" data-testid={`collection-${key}-table`}>
                             <thead className="bg-[var(--tnl-surface)]">
                                 <tr>{fields.map((field) => <th key={field.key} scope="col" className="px-4 py-3 font-semibold">{field.label}</th>)}</tr>
@@ -1122,7 +1122,7 @@ function CustomCollectionBlock({ props }: { props: Record<string, unknown> }) {
                         </table>
                     </div>
                 ) : template === "cards" ? (
-                    <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-testid={`collection-${key}-cards`}>
+                    <div className="signal-scroll-exit mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-testid={`collection-${key}-cards`}>
                         {items.map((item) => {
                             const primary = fields.find((field) => ["title", "name"].includes(field.key)) ?? fields.find((field) => !["media", "url", "html"].includes(field.type));
                             const image = fields.find((field) => field.type === "media");
@@ -1136,7 +1136,7 @@ function CustomCollectionBlock({ props }: { props: Record<string, unknown> }) {
                         })}
                     </div>
                 ) : (
-                    <ul className="mt-6 divide-y divide-[var(--tnl-border)]" data-testid={`collection-${key}-list`}>
+                    <ul className="signal-scroll-exit mt-6 divide-y divide-[var(--tnl-border)]" data-testid={`collection-${key}-list`}>
                         {items.map((item) => {
                             const primary = fields.find((field) => ["title", "name"].includes(field.key)) ?? fields.find((field) => !["media", "url", "html"].includes(field.type));
                             return (
