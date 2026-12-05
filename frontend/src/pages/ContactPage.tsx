@@ -537,8 +537,8 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                 />
                                             </div>
 
-                                            {/* Responsive 2-column Grid for Name & Email */}
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                            {/* Keep identity fields readable within the available form width. */}
+                                            <div className="editorial-contact-identity-fields">
                                                 <div>
                                                     <label htmlFor="contact-name" className="mb-1.5 block text-xs font-semibold tracking-wide text-[var(--foreground)]">
                                                         {isId ? "Nama Lengkap" : "Full Name"}{" "}

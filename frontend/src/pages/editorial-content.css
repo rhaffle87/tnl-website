@@ -91,6 +91,7 @@
 .editorial-contact [data-testid^="topic-pill-"][aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
 .editorial-contact [data-testid^="topic-pill-"][aria-pressed="true"][data-motion-pill="true"] { background: transparent; }
 .editorial-topic-pill-bg { position: absolute; inset: 0; border-radius: inherit; background: var(--primary); z-index: 0; pointer-events: none; }
+.editorial-contact-identity-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap: 1rem; }
 .editorial-contact :is(input:not([type="checkbox"]),textarea) { width: 100%; background: var(--background); border: 1px solid var(--tnl-border); border-radius: 2px; padding: .8rem 1rem; color: var(--foreground); }
 .editorial-contact input[type="checkbox"] { min-height: auto; accent-color: var(--tnl-link); margin-top: .2rem; }
 .editorial-contact form > div:has(#contact-pdp-consent) { background: transparent; border: 0; border-block: 1px solid var(--tnl-border); border-radius: 0; padding-inline: 0; }

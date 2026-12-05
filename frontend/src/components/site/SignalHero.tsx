@@ -1,3 +1,4 @@
+import { Fragment, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { pick, pickProp, useLocale } from "@/lib/i18n/i18n";
@@ -5,44 +6,95 @@ import "./signal-editorial.css";
 
 const text = (props: Record<string, unknown>, key: string, fallback = "") => typeof props[key] === "string" ? props[key] as string : fallback;
 
+/* Fallback motif for a hero without a photo: one amplitude-modulated carrier travelling a link of eight
+ * relay points. It is drawn from a formula, not from data, and is labelled as an illustration below. */
+const VIEW_W = 1200;
+const VIEW_H = 160;
+const BASE_Y = VIEW_H / 2;
+const waveY = (x: number) => BASE_Y + (5 + 34 * Math.sin(x / 205 + 0.5) ** 2) * Math.sin(x / 7.2);
+const WAVE_PATH = Array.from({ length: VIEW_W / 2 + 1 }, (_, i) => `${i ? "L" : "M"}${i * 2} ${waveY(i * 2).toFixed(1)}`).join("");
+const RELAY_X = Array.from({ length: 8 }, (_, i) => 80 + i * 148);
+
+/** One word per mask: each rises out of its own clipped box (see .signal-word). Spaces stay real text
+ * nodes, so the heading is still read, copied and announced as ordinary words. */
+function Words({ value, from }: { value: string; from: number }) {
+    return (
+        <>
+            {value.split(/\s+/).filter(Boolean).map((word, i) => (
+                <Fragment key={i}>
+                    {i > 0 && " "}
+                    <span className="signal-word"><span style={{ "--word-index": from + i } as CSSProperties}>{word}</span></span>
+                </Fragment>
+            ))}
+        </>
+    );
+}
+
+function Headline({ segments }: { segments: { value: string; accent?: boolean }[] }) {
+    const clean = segments.filter((segment) => segment.value.trim());
+    const entries = clean.reduce<{ segment: { value: string; accent?: boolean }; from: number }[]>((acc, segment) => {
+        const prev = acc[acc.length - 1];
+        const from = prev ? prev.from + prev.segment.value.trim().split(/\s+/).length : 0;
+        return [...acc, { segment, from }];
+    }, []);
+    return (
+        <>
+            {entries.map(({ segment, from }, index) => {
+                const words = <Words value={segment.value} from={from} />;
+                return <Fragment key={index}>{index > 0 && " "}{segment.accent ? <em>{words}</em> : words}</Fragment>;
+            })}
+        </>
+    );
+}
+
 export function SignalHero({ props }: { props: Record<string, unknown> }) {
     const { locale, t } = useLocale();
     const image = text(props, "image_url");
     const caption = pickProp(locale, props, "image_caption") || (image.includes("/illustrative/")
         ? (locale === "id" ? "Ilustrasi infrastruktur jaringan" : "Network infrastructure illustration") : "");
+    const before = pickProp(locale, props, "title_before");
+    const accent = pickProp(locale, props, "title_accent");
+    const after = pickProp(locale, props, "title_after");
+    const segments = before || accent || after
+        ? [{ value: before }, { value: accent, accent: true }, { value: after }]
+        : [{ value: pickProp(locale, props, "title") }];
     return (
         <section className="signal-hero" data-testid="block-hero">
             <div className="tnl-container signal-hero-layout">
                 <div className="signal-hero-copy">
-                    {text(props, "badge") && <p className="tnl-eyebrow signal-kicker" data-testid="hero-badge"><span aria-hidden="true" />{pickProp(locale, props, "badge")}</p>}
-                    <h1 className="tnl-hero-title" data-testid="hero-title">
-                        {pickProp(locale, props, "title_before") || pickProp(locale, props, "title_accent") || pickProp(locale, props, "title_after") ? (
-                            <>{pickProp(locale, props, "title_before")}{" "}<em>{pickProp(locale, props, "title_accent")}</em>{" "}{pickProp(locale, props, "title_after")}</>
-                        ) : (
-                            pickProp(locale, props, "title")
-                        )}
-                    </h1>
-                    <p className="signal-hero-intro" data-testid="hero-intro">{pickProp(locale, props, "intro")}</p>
-                    <div className="signal-hero-actions">
-                        <Link to={text(props, "primary_url", "/activity")} viewTransition className="tnl-btn tnl-btn-tan" data-testid="hero-primary-cta-button">{pickProp(locale, props, "primary_label") || t("see_all")}<ArrowRight aria-hidden="true" className="signal-cta-arrow h-4 w-4" /></Link>
-                        <Link to={text(props, "secondary_url", "/contact")} viewTransition className="tnl-btn tnl-btn-ghost-light" data-testid="hero-secondary-cta-button">{pickProp(locale, props, "secondary_label") || t("join_us")}<ArrowRight aria-hidden="true" className="signal-cta-arrow h-4 w-4" /></Link>
+                    {text(props, "badge") ? <p className="tnl-eyebrow signal-kicker" data-testid="hero-badge"><span aria-hidden="true" />{pickProp(locale, props, "badge")}</p> : <span aria-hidden="true" />}
+                    <h1 className="tnl-hero-title" data-testid="hero-title"><Headline segments={segments} /></h1>
+                    <div className="signal-hero-foot">
+                        <p className="signal-hero-intro" data-testid="hero-intro">{pickProp(locale, props, "intro")}</p>
+                        <div className="signal-hero-actions">
+                            <Link to={text(props, "primary_url", "/activity")} viewTransition className="tnl-btn tnl-btn-tan" data-testid="hero-primary-cta-button">{pickProp(locale, props, "primary_label") || t("see_all")}<ArrowRight aria-hidden="true" className="signal-cta-arrow h-4 w-4" /></Link>
+                            <Link to={text(props, "secondary_url", "/contact")} viewTransition className="tnl-btn tnl-btn-ghost-light" data-testid="hero-secondary-cta-button">{pickProp(locale, props, "secondary_label") || t("join_us")}<ArrowRight aria-hidden="true" className="signal-cta-arrow h-4 w-4" /></Link>
+                        </div>
                     </div>
                 </div>
                 <figure className="signal-hero-figure" data-testid="hero-emblem-container">
                     {image ? <>
-                        <img className="signal-hero-photo" src={image} alt={props.decorative === true ? "" : pick(locale, text(props, "image_alt"), text(props, "image_alt_id"))} fetchPriority="high" width="960" height="1080" />
+                        <div className="signal-hero-frame">
+                            <div className="signal-hero-parallax">
+                                <img className="signal-hero-photo" src={image} alt={props.decorative === true ? "" : pick(locale, text(props, "image_alt"), text(props, "image_alt_id"))} fetchPriority="high" width="1600" height="686" />
+                            </div>
+                        </div>
                         {caption && <figcaption>{caption}</figcaption>}
                     </> : <>
                         <div className="signal-network" data-testid="hero-network-illustration" aria-hidden="true">
-                            <div className="signal-network-top"><span>NETWORK / TNL</span><span>01 — 04</span></div>
-                            <svg viewBox="0 0 520 430" fill="none">
-                                <g className="signal-network-grid" stroke="currentColor" strokeWidth=".6">{[80,160,240,320,400,480].map(x => <path key={`v${x}`} d={`M${x} 0V430`} />)}{[55,135,215,295,375].map(y => <path key={`h${y}`} d={`M0 ${y}H520`} />)}</g>
-                                <g className="signal-network-links" stroke="currentColor" strokeWidth="1.5"><path d="M80 295L240 135L400 215L240 375L80 295L80 135L240 55L400 135L400 215M240 135V375M80 135L240 215L400 135M240 55V135M240 215L80 295" /></g>
-                                <g className="signal-network-orbit" stroke="currentColor"><ellipse cx="240" cy="215" rx="185" ry="185" strokeDasharray="3 9" /></g>
-                                <g className="signal-network-nodes">{[[80,295],[240,135],[400,215],[240,375],[80,135],[240,55],[400,135],[240,215]].map(([cx,cy], index) => <g key={index} className="signal-network-node" style={{ animationDelay: `${220 + index * 55}ms` }}><circle cx={cx} cy={cy} r={index === 1 ? 10 : 5} fill="currentColor" /><circle className="signal-network-halo" cx={cx} cy={cy} r={index === 1 ? 19 : 12} stroke="currentColor" strokeOpacity=".3" /></g>)}</g>
-                                <g fill="currentColor" fontSize="18" fontFamily="monospace"><text x="96" y="119">01 / ACCESS</text><text x="260" y="127">02 / COMPUTE</text><text x="415" y="240">03 / EDGE</text><text x="259" y="395">04 / CLOUD</text></g>
+                            <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} fill="none">
+                                <path className="signal-network-links" d={`M0 ${BASE_Y}H${VIEW_W}`} pathLength="1" />
+                                <path className="signal-network-wave" d={WAVE_PATH} pathLength="1" strokeLinejoin="round" />
+                                <path className="signal-network-pulse" d={WAVE_PATH} pathLength="1" strokeLinecap="round" />
+                                <g>
+                                    {RELAY_X.map((cx) => (
+                                        <g key={cx} className="signal-network-node" style={{ "--node-delay": `${Math.round(1150 + (1700 * cx) / VIEW_W)}ms` } as CSSProperties}>
+                                            <circle className="signal-network-halo" cx={cx} cy={BASE_Y} r="11" />
+                                            <circle cx={cx} cy={BASE_Y} r="3.5" fill="currentColor" />
+                                        </g>
+                                    ))}
+                                </g>
                             </svg>
-                            <div className="signal-network-bottom"><span>TELECOMMUNICATION<br />NETWORKS LABORATORY</span><span aria-hidden="true">↗</span></div>
                         </div>
                         <figcaption>{locale === "id" ? "Ilustrasi jaringan · bukan telemetri langsung" : "Network illustration · not live telemetry"}</figcaption>
                     </>}

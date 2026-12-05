@@ -25,9 +25,16 @@ describe("Signal Editorial CMS blocks", () => {
    expect(network.querySelector(".signal-network-links")).toBeInTheDocument();
    const nodes = network.querySelectorAll(".signal-network-node");
    expect(nodes).toHaveLength(8);
-   expect(nodes[0].getAttribute("style")).toContain("220ms");
-   expect(nodes[7].getAttribute("style")).toContain("605ms");
+   expect(nodes[0].getAttribute("style")).toContain("1263ms");
+   expect(nodes[7].getAttribute("style")).toContain("2731ms");
   expect(screen.getByText(/Network illustration/)).toBeInTheDocument();
+ });
+ it("masks the headline word by word while it still reads as ordinary text", () => {
+  renderWithProviders(<BlockRenderer blocks={[{ id: "h", hidden: false, type: "hero", props: hero }]} />);
+  const title = screen.getByRole("heading", { level: 1 });
+  expect(title).toHaveTextContent("Connected research");
+  expect(title.querySelectorAll(".signal-word")).toHaveLength(2);
+  expect(title.querySelector("em")).toHaveTextContent("research");
  });
  it("uses existing CMS hero image fields instead of a hardcoded stock image", () => {
   renderWithProviders(<BlockRenderer blocks={[{ id: "h", hidden: false, type: "hero", props: { ...hero, image_url: "/uploads/lab.webp", image_alt: "TNL testbed", image_caption: "Private cloud facility" } }]} />);

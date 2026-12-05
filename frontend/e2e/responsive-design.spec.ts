@@ -13,6 +13,66 @@ const event = {
 };
 
 for (const locale of ["en", "id"] as const) {
+    test(`contact fields stay usable inside tablet and desktop columns (${locale})`, async ({ context, page, baseURL }, info) => {
+        test.skip((page.viewportSize()?.width ?? 0) < 768, "Desktop projects exercise both narrow and wide form columns");
+        const writes: string[] = [];
+        await context.route(/^https?:\/\//, route => {
+            const request = route.request();
+            if (request.method() !== "GET") { writes.push(`${request.method()} ${request.url()}`); return route.abort(); }
+            return new URL(request.url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort();
+        });
+        await page.addInitScript(value => localStorage.setItem("tnl-locale", value), locale);
+        for (const viewportWidth of [768, 1440]) {
+            await page.setViewportSize({ width: viewportWidth, height: 900 });
+            await page.goto("contact");
+            const form = page.getByTestId("contact-form");
+            await expect(form).toBeVisible();
+            await page.getByTestId("contact-name-input").fill("Ayu Pratama");
+            await page.getByTestId("contact-email-input").fill("researcher@example.test");
+            for (const scale of [100, 200]) {
+                await page.addStyleTag({ content: `html { font-size: ${scale}% !important; }` });
+                await page.evaluate(() => document.fonts.ready);
+                const geometry = await form.evaluate(node => {
+                    const formBox = node.getBoundingClientRect();
+                    const fields = [...node.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("#contact-name, #contact-email, #contact-subject, #contact-message")];
+                    const targets = [...fields, ...node.closest(".editorial-contact-compose")!.querySelectorAll<HTMLElement>('[data-testid^="topic-pill-"], [data-testid="contact-submit-button"]')];
+                    return {
+                        fontSize: parseFloat(getComputedStyle(document.documentElement).fontSize),
+                        documentWidth: document.documentElement.scrollWidth,
+                        columns: getComputedStyle(node.closest(".editorial-contact-layout")!).gridTemplateColumns.split(" ").length,
+                        formFits: node.scrollWidth <= node.clientWidth + 1,
+                        fields: fields.map(field => {
+                            const box = field.getBoundingClientRect();
+                            return { id: field.id, width: box.width, left: box.left, right: box.right, contained: box.left >= formBox.left - 1 && box.right <= formBox.right + 1 };
+                        }),
+                        targets: targets.map(target => {
+                            const box = target.getBoundingClientRect();
+                            return { width: box.width, height: box.height };
+                        }),
+                    };
+                });
+                await info.attach(`contact-columns-geometry-${viewportWidth}-${scale}`, { body: JSON.stringify(geometry), contentType: "application/json" });
+                await page.screenshot({ path: info.outputPath(`contact-columns-${viewportWidth}-${locale}-${scale}.png`), fullPage: true });
+                expect(geometry.fontSize).toBe(16 * scale / 100);
+                expect(geometry.columns).toBe(2);
+                expect(geometry.fields).toHaveLength(4);
+                for (const field of geometry.fields) {
+                    expect(field.width, field.id).toBeGreaterThanOrEqual(Math.min(240, viewportWidth * .3));
+                    expect(field.left, field.id).toBeGreaterThanOrEqual(0);
+                    expect(field.right, field.id).toBeLessThanOrEqual(viewportWidth + 1);
+                    expect(field.contained, field.id).toBe(true);
+                }
+                expect(geometry.formFits).toBe(true);
+                expect(geometry.documentWidth).toBeLessThanOrEqual(viewportWidth + 1);
+                expect(geometry.targets).toHaveLength(9);
+                expect(geometry.targets.every(target => target.width >= 43.9 && target.height >= 43.9)).toBe(true);
+                await expect(page.getByTestId("contact-name-input")).toHaveValue("Ayu Pratama");
+                await expect(page.getByTestId("contact-email-input")).toHaveValue("researcher@example.test");
+            }
+        }
+        expect(writes).toEqual([]);
+    });
+
     test(`mobile registration bar keeps the entire footer target clear (${locale})`, async ({ context, page, baseURL }, info) => {
         test.skip((page.viewportSize()?.width ?? 1440) >= 768, "Registration bar is only visible below the mobile breakpoint");
         await context.route(/^https?:\/\//, route => new URL(route.request().url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort());

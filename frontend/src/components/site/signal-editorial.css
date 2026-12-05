@@ -128,37 +128,57 @@
 .signal-research-more:hover { color: var(--tnl-tan-text); border-color: var(--tnl-link); }
 .signal-research-more:hover svg { transform: translateX(4px); }
 @media (max-width: 767px) { .signal-research-layout { grid-template-columns: minmax(0,1fr); } }
-.signal-hero { position: relative; isolation: isolate; background: var(--gsm-obsidian); color: var(--tnl-inverse-foreground); overflow: clip; }
+.signal-hero {
+  /* Display step for the hero headline only; the shared --tnl-type-h1 contract is untouched. cqi resolves against .signal-hero-copy. */
+  --tnl-type-hero: clamp(1.875rem, 10.2cqi, 9rem);
+  --signal-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --signal-hair: color-mix(in srgb, var(--tnl-inverse-foreground) 18%, transparent);
+  position: relative;
+  isolation: isolate;
+  background: var(--gsm-obsidian);
+  color: var(--tnl-inverse-foreground);
+  overflow: clip;
+}
+/* A still film grain keeps flat obsidian from banding. No glow, grid or gradient wash. */
 .signal-hero::before {
   content: "";
   position: absolute;
   inset: 0;
-  background-image:
-    radial-gradient(62% 72% at 80% 35%, color-mix(in srgb, var(--gsm-primary) 34%, transparent), transparent 68%),
-    radial-gradient(38% 55% at 15% 15%, color-mix(in srgb, var(--gsm-emerald) 18%, transparent), transparent 70%),
-    linear-gradient(to right, color-mix(in srgb, var(--tnl-inverse-foreground) 4%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--tnl-inverse-foreground) 4%, transparent) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 56px 56px, 56px 56px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  opacity: .06;
   pointer-events: none;
   z-index: 0;
 }
-.signal-hero::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--gsm-accent) 55%, transparent) 35%, color-mix(in srgb, var(--gsm-emerald) 55%, transparent) 70%, transparent);
-  pointer-events: none;
+.signal-hero::after { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: var(--signal-hair); pointer-events: none; }
+.signal-hero-layout {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: clamp(2.5rem, 5vw, 4.5rem);
+  padding-block: clamp(2rem, 4vw, 3.5rem) clamp(2.5rem, 5vw, 4.5rem);
 }
-.signal-hero-layout { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); align-items: center; gap: clamp(2rem,5vw,5rem); padding-block: clamp(3rem,7vw,6.5rem); }
-.signal-hero-copy { min-width: 0; }
-.signal-kicker { display: flex; align-items: center; gap: .75rem; font: var(--tnl-type-label)/1.6 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--tnl-tan); }
-.signal-kicker > span { width: 7px; height: 7px; background: currentColor; border-radius: 50%; }
+/* Badge on top, headline anchored low, intro and actions on one ruled row: a poster, not a stack. */
+.signal-hero-copy {
+  container-type: inline-size;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  row-gap: clamp(1.75rem, 4vw, 3.5rem);
+  min-block-size: clamp(26rem, calc(100svh - 72px - 11rem), 46rem);
+}
+.signal-kicker { display: flex; align-items: center; gap: .9rem; margin: 0; font: var(--tnl-type-label)/1.6 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--tnl-tan); }
+.signal-kicker > span { width: 2.25rem; height: 1px; background: currentColor; transform-origin: left; }
 /* Contrast contract (legacy literal, now tokenized): .signal-hero h1, .editorial-content .signal-hero h1 { color: #F1F3EE } becomes var(--tnl-inverse-foreground). */
-.signal-hero h1, .editorial-content .signal-hero h1 { color: var(--tnl-inverse-foreground); margin-block: 1.8rem; font-family: var(--font-heading, var(--font-sans)); font-size: var(--tnl-type-h1); line-height: 1.07; letter-spacing: -.05em; font-weight: 500; text-wrap: balance; }
+.signal-hero h1, .editorial-content .signal-hero h1 { color: var(--tnl-inverse-foreground); align-self: end; margin: 0; max-inline-size: 100%; font-family: var(--font-heading, var(--font-sans)); font-size: var(--tnl-type-hero); line-height: .98; letter-spacing: -.055em; font-weight: 440; text-wrap: balance; overflow-wrap: break-word; }
 .signal-hero h1 em { font-style: normal; color: var(--tnl-tan); }
-.signal-hero-intro { max-width: 37rem; font-size: clamp(1rem,1.3vw,1.125rem); line-height: 1.8; color: var(--tnl-inverse-muted); }
-.signal-hero-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
+/* Each word sits in its own clipped box and rises out of it. Padding gives descenders and tight tracking room; the matching negative margin keeps line metrics unchanged. */
+.signal-word { display: inline-block; vertical-align: top; overflow: clip; padding: .06em .08em .14em .02em; margin: -.06em -.08em -.14em -.02em; }
+.signal-word > span { display: inline-block; }
+.signal-hero-foot { position: relative; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; gap: 1.75rem clamp(2rem, 6vw, 6rem); padding-top: 1.75rem; }
+.signal-hero-foot::before { content: ""; position: absolute; inset: 0 0 auto; height: 1px; background: var(--signal-hair); transform-origin: left; }
+.signal-hero-intro { max-inline-size: 46ch; margin: 0; font-size: clamp(1.0625rem, 1rem + .25vw, 1.1875rem); line-height: 1.75; color: var(--tnl-inverse-muted); text-wrap: pretty; }
+.signal-hero-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .75rem; }
 .signal-cta-arrow { transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1); }
 .signal-hero-actions a:is(:hover, :focus-visible) .signal-cta-arrow { transform: translateX(3px); }
 .signal-stats-cell { position: relative; overflow: hidden; }
@@ -177,44 +197,78 @@
 .signal-stats-index { display: block; margin-bottom: .5rem; font: var(--tnl-type-label)/1.4 var(--font-mono); letter-spacing: .12em; color: color-mix(in srgb, var(--tnl-inverse-muted) 68%, transparent); }
 .signal-stats-value [data-ticking="true"] { text-shadow: 0 0 22px color-mix(in srgb, var(--gsm-accent) 32%, transparent); }
 .signal-hero-figure { min-width: 0; margin: 0; }
-.signal-hero-figure figcaption { font: var(--tnl-type-label)/1.6 var(--font-mono); color: var(--tnl-inverse-muted); margin-top: .9rem; letter-spacing: .04em; }
-.signal-hero-photo { display: block; width: 100%; aspect-ratio: 4/4.5; max-height: 560px; object-fit: cover; border-radius: 2px; }
-.signal-network { background: color-mix(in srgb,var(--tnl-green) 78%,black); border: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 14%, transparent); color: var(--tnl-tan); padding: 1.25rem; }
-.signal-network-top,.signal-network-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; font: var(--tnl-type-label)/1.7 var(--font-mono); letter-spacing: .08em; }
-.signal-network-top > span,.signal-network-bottom > span { min-inline-size: 0; overflow-wrap: anywhere; }
-.signal-network-top { padding-bottom: 1rem; border-bottom: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 12%, transparent); }
-.signal-network-bottom { align-items: end; border-top: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 12%, transparent); padding-top: 1rem; }
-.signal-network-bottom > :last-child { font-size: 2rem; line-height: 1; }
-.signal-network svg { width: 100%; height: auto; margin-block: .5rem; }
-.signal-network-grid { opacity: .14; }
-.signal-network-orbit { opacity: .5; }
+.signal-hero-figure figcaption { margin-top: 1rem; font: var(--tnl-type-label)/1.6 var(--font-mono); letter-spacing: .04em; color: var(--tnl-inverse-muted); }
+/* Photo: a wide cinematic band. The parallax layer is taller than the frame so drifting never exposes an edge. */
+.signal-hero-frame { position: relative; overflow: clip; aspect-ratio: 21 / 9; max-block-size: min(62svh, 40rem); background: color-mix(in srgb, var(--tnl-inverse-foreground) 6%, var(--gsm-obsidian)); }
+.signal-hero-frame::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, color-mix(in srgb, var(--gsm-obsidian) 46%, transparent), transparent 48%); pointer-events: none; }
+.signal-hero-parallax { position: absolute; inset: -8% 0; }
+.signal-hero-photo { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: 50% 40%; filter: saturate(.88) contrast(1.04); }
+/* No photo: one modulated carrier along a link of eight relay points, between two hairline rails. */
+.signal-network { position: relative; overflow-x: clip; color: var(--tnl-tan); border-block: 1px solid var(--signal-hair); }
+.signal-network svg { display: block; inline-size: max(100%, 56rem); block-size: auto; }
+.signal-network path { stroke: currentColor; stroke-width: 1.25; }
+.signal-network .signal-network-links { stroke-opacity: .32; }
+.signal-network .signal-network-wave { stroke-opacity: .85; }
+.signal-network .signal-network-pulse { stroke: var(--tnl-inverse-foreground); stroke-width: 1.75; stroke-opacity: 0; }
+.signal-network-halo { stroke: currentColor; stroke-opacity: .38; stroke-width: 1; }
+.signal-network-node { transform-box: fill-box; transform-origin: center; }
 @keyframes signal-network-links-in { from { opacity: .12; transform: scale(.975); } to { opacity: .62; transform: scale(1); } }
 @keyframes signal-network-node-in { from { opacity: 0; transform: scale(.72); } to { opacity: 1; transform: scale(1); } }
 @keyframes signal-kicker-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.25); opacity: .62; } }
 @keyframes signal-orbit-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @keyframes signal-halo-pulse { 0%, 100% { transform: scale(1); opacity: .32; } 50% { transform: scale(1.18); opacity: .62; } }
+/* One orchestrated entrance (about 2.5s): badge, headline words, rule, intro, actions, then the figure. Transform, opacity, clip-path and stroke offset only; nothing loops, nothing follows the cursor. */
+@keyframes signal-word-rise { from { transform: translateY(108%); } to { transform: translateY(0); } }
+@keyframes signal-rule-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes signal-frame-reveal { from { clip-path: inset(92% 0 0 0); } to { clip-path: inset(0); } }
+@keyframes signal-photo-settle { from { transform: scale(1.1); } to { transform: scale(1); } }
+@keyframes signal-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes signal-pulse { from { stroke-dashoffset: .05; } to { stroke-dashoffset: -1; } }
+@keyframes signal-copy-exit { to { transform: translateY(-4svh); opacity: .3; } }
+@keyframes signal-photo-drift { from { transform: translateY(-6%); } to { transform: translateY(6%); } }
 @media (prefers-reduced-motion: no-preference) {
-  .signal-kicker > span { animation: signal-enter .45s ease-out both; }
-  .signal-network-links { transform-box: fill-box; transform-origin: center; animation: signal-network-links-in 620ms cubic-bezier(.22,.8,.25,1) both; }
-  .signal-network-node { transform-box: fill-box; transform-origin: center; animation: signal-network-node-in 340ms cubic-bezier(.22,.8,.25,1) both; }
-  .signal-network-orbit { transform-box: fill-box; transform-origin: center; animation: signal-network-links-in .65s ease-out both; }
-  .signal-network-halo { transform-box: fill-box; transform-origin: center; animation: signal-network-node-in .5s ease-out both; }
-  .signal-hero-copy > * { animation: signal-enter .52s cubic-bezier(0.16, 1, 0.3, 1) both; }
-  .signal-hero-copy > :nth-child(2) { animation-delay: 85ms; }
-  .signal-hero-copy > :nth-child(3) { animation-delay: 165ms; }
-  .signal-hero-copy > :nth-child(4) { animation-delay: 240ms; }
-  .signal-hero-figure { animation: signal-enter .62s cubic-bezier(0.16, 1, 0.3, 1) .16s both; }
+  .signal-kicker { animation: signal-enter .8s var(--signal-ease) both; }
+  .signal-kicker > span { animation: signal-rule-draw .9s var(--signal-ease) .1s both; }
+  .signal-word > span { animation: signal-word-rise 1.05s var(--signal-ease) calc(120ms + var(--word-index, 0) * 85ms) both; }
+  .signal-hero-foot::before { animation: signal-rule-draw 1.4s var(--signal-ease) .6s both; }
+  .signal-hero-intro { animation: signal-enter .9s var(--signal-ease) .85s both; }
+  .signal-hero-actions { animation: signal-enter .9s var(--signal-ease) .98s both; }
+  .signal-hero-frame { animation: signal-frame-reveal 1.15s var(--signal-ease) .35s both; }
+  .signal-hero-photo { animation: signal-photo-settle 1.8s var(--signal-ease) .35s both; }
+  .signal-hero-figure figcaption { animation: signal-enter .8s var(--signal-ease) .95s both; }
+  .signal-network { animation: signal-enter .9s var(--signal-ease) .9s both; }
+  .signal-network .signal-network-links, .signal-network .signal-network-wave { stroke-dasharray: 1; animation: signal-trace 2.3s cubic-bezier(.4, .1, .2, 1) 1.1s both; }
+  .signal-network .signal-network-pulse { stroke-opacity: .95; stroke-dasharray: .05 2; animation: signal-pulse 2.4s cubic-bezier(.45, .05, .25, 1) 3.5s both; }
+  .signal-network-node { animation: signal-network-node-in .6s var(--signal-ease) var(--node-delay, 0ms) both; }
 }
-@media (max-width: 767px) { .signal-hero-layout { grid-template-columns: minmax(0,1fr); gap: 2.5rem; } .signal-hero h1 { font-size: var(--tnl-type-h1); } .signal-hero-figure { max-width: 32rem; width: 100%; } .signal-network svg { max-height: 290px; } }
+/* Scroll-linked, where supported: the headline block lifts and dims as it leaves; the photo drifts inside its frame. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .signal-hero-copy { animation: signal-copy-exit linear both; animation-timeline: view(); animation-range: exit 0% exit 75%; }
+    .signal-hero-parallax { animation: signal-photo-drift linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
+  }
+}
+@media (max-width: 47.99rem) {
+  .signal-hero-foot { grid-template-columns: minmax(0, 1fr); }
+  .signal-hero-actions { justify-content: flex-start; }
+  .signal-hero-frame { aspect-ratio: 4 / 3; }
+  .signal-hero-copy { min-block-size: clamp(24rem, calc(100svh - 72px - 8rem), 36rem); }
+}
 @keyframes signal-enter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) {
-  .signal-kicker > span,
-  .signal-network-orbit,
-  .signal-network-halo,
-  .signal-hero-copy > *,
-  .signal-hero-figure,
   .signal-inner-hero h1,
-  .signal-inner-hero p { animation: none; }
+  .signal-inner-hero p,
+  .signal-kicker,
+  .signal-kicker > span,
+  .signal-word > span,
+  .signal-hero-foot::before,
+  .signal-hero-intro,
+  .signal-hero-actions,
+  .signal-hero-frame,
+  .signal-hero-photo,
+  .signal-hero-figure figcaption,
+  .signal-hero-copy,
+  .signal-hero-parallax { animation: none; }
   .signal-cta-arrow,
   .signal-stats-cell::after,
   .signal-accordion .tnl-card::before,
@@ -228,16 +282,4 @@
   .signal-research-row h3,
   .signal-research-more,
   .signal-research-more svg { transition: none; }
-}
-
-/* Spacious public reading; the tablet composition is distinct from both extremes. */
-.signal-hero-layout { gap: clamp(2rem,5vw,5.5rem); padding-block: clamp(3.5rem,7vw,7rem); }
-.signal-hero-intro { font-size: clamp(1.0625rem,1rem + .25vw,1.1875rem); max-inline-size: 50ch; }
-@media (min-width: 48rem) and (max-width: 68rem) {
-  .signal-hero-layout { grid-template-columns: minmax(0,1.25fr) minmax(0,.85fr); gap: 2rem; }
-  .signal-network { padding: 1rem; }
-}
-@media (max-width: 47.99rem) {
-  .signal-hero-layout { padding-block: 3rem; }
-  .signal-hero-actions { gap: .75rem; }
 }
