@@ -107,7 +107,7 @@ async function geometry(page: Page, area: "primary" | "footer") {
       return false;
     };
     const targets = document.querySelectorAll<HTMLElement>(area === "footer"
-      ? "footer h3, footer a, .signal-footer-collaboration-title, .signal-footer-collaboration-note"
+      ? "footer h3, footer a"
       : "main h1, main h2, main h3, main p, main li, main label, main dt, main dd, main button, main a, header a, header button, [data-testid=announcement-popup]");
     for (const target of targets) {
       if (!visible(target)) continue;

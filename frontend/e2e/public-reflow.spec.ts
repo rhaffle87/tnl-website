@@ -29,7 +29,13 @@ const pages: Record<string, unknown[]> = {
       { name: "Vision", name_id: "Visi", eyebrow: "01 · VISION", eyebrow_id: "01 · VISI", description: "Advancing industry-grade network practicum and applied research across enterprise networking, optical fiber transport, and cloud infrastructure.", description_id: "Mengembangkan praktikum jaringan berstandar industri dan riset terapan di bidang jaringan enterprise, fiber optik, serta infrastruktur cloud." },
       { name: "Testbeds & Hardware", name_id: "Fasilitas & Testbed", eyebrow: "02 · TESTBEDS & HARDWARE", eyebrow_id: "02 · FASILITAS & TESTBED", items: ["3-Node Proxmox Cloud Cluster", "Cisco & MikroTik Core Racks", "Optical Fusion Splicing Benches", "Ettus USRP B210 SDR"], items_id: ["Klaster Cloud Proxmox 3 Node", "Rak Routing Cisco & MikroTik", "Meja Splicing Serat Optik", "SDR Ettus USRP B210"] },
     ],
-  }), block("news_feed", { heading: "Laboratory news", heading_id: "Berita laboratorium", show_filters: false, count: 3 }), block("partners", {})],
+  }), block("news_feed", { heading: "Laboratory news", heading_id: "Berita laboratorium", show_filters: false, count: 3 }), block("partners", {}), block("cta_band", {
+    eyebrow: "ROOM B-301 · SURABAYA", eyebrow_id: "RUANG B-301 · SURABAYA",
+    title: "Interested in collaborating with Laboratory TNL?", title_id: "Tertarik berkolaborasi dengan Laboratorium TNL?",
+    body: "We welcome joint research, industrial testbed partnerships, certified training, and academic initiatives at Institut Teknologi Sepuluh Nopember.",
+    body_id: "Kami terbuka untuk riset bersama, kemitraan testbed industri, pelatihan tersertifikasi, dan inisiatif akademik di Institut Teknologi Sepuluh Nopember.",
+    button_label: "Collaborate with us", button_label_id: "Kolaborasi Riset", button_url: "/contact",
+  })],
   member: [hero("People and researchers", "Tim dan peneliti"), block("member_sections", {})],
   activity: [hero("Laboratory activities", "Aktivitas laboratorium"), block("activity_tabs", {})],
   news: [hero("News and stories", "Berita dan cerita"), block("news_feed", { heading: "Laboratory news", show_filters: true })],
@@ -141,6 +147,7 @@ for (const locale of ["en", "id"] as const) {
       await page.goto(route);
       await expect(page.locator("main h1")).toHaveCount(1);
       await expect(page.locator("main h1")).toBeVisible();
+      if (route === "/") await expect(page.getByTestId("block-cta-band")).toBeVisible();
       const populatedContent: Record<string, string[]> = {
         "/": ["about-body", "about-location-line", "about-topic-0", "about-topic-1", "about-testbed-item-3", "news-card-research-story", "news-card-practical-network-measurement", "news-card-student-research-collaboration", "partner-research-partner", "partner-network-research-centre", "partner-laboratory-teaching-alliance"],
         "/member": ["assistant-card-assistant", "member-card-email-researcher", "member-card-linkedin-researcher", "member-card-instagram-researcher"],
@@ -185,7 +192,7 @@ for (const locale of ["en", "id"] as const) {
               }
             }
           }
-          for (const target of document.querySelectorAll<HTMLElement>(".signal-footer-collaboration-title, .signal-footer-collaboration-note, .signal-footer-collaboration-action")) {
+          for (const target of document.querySelectorAll<HTMLElement>(".signal-cta-title, .signal-cta-note, .signal-cta-action")) {
             const frame = target.getBoundingClientRect();
             const textNodes = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
             while (textNodes.nextNode()) {
@@ -195,16 +202,16 @@ for (const locale of ["en", "id"] as const) {
               range.selectNodeContents(text);
               for (const rect of range.getClientRects()) {
                 if (rect.left < Math.max(0, frame.left) - tolerance || rect.right > Math.min(viewportWidth, frame.right) + tolerance) {
-                  issues.push({ text: text.textContent.trim(), reason: `footer text escapes ${target.className}`, left: rect.left, right: rect.right, limit: Math.min(viewportWidth, frame.right) });
+                  issues.push({ text: text.textContent.trim(), reason: `CTA band text escapes ${target.className}`, left: rect.left, right: rect.right, limit: Math.min(viewportWidth, frame.right) });
                 }
               }
             }
-            if (target.matches("a") && (frame.width < 44 || frame.height < 44)) issues.push({ text: target.textContent?.trim() || "footer action", reason: "footer action loses its 44px target" });
+            if (target.matches("a") && (frame.width < 44 || frame.height < 44)) issues.push({ text: target.textContent?.trim() || "CTA band action", reason: "CTA band action loses its 44px target" });
             for (const icon of target.querySelectorAll("svg")) {
               const rect = icon.getBoundingClientRect();
-              if (rect.left < frame.left - tolerance || rect.right > frame.right + tolerance) issues.push({ text: "footer action arrow", reason: "footer icon is clipped", left: rect.left, right: rect.right, limit: frame.right });
+              if (rect.left < frame.left - tolerance || rect.right > frame.right + tolerance) issues.push({ text: "CTA band action arrow", reason: "CTA band icon is clipped", left: rect.left, right: rect.right, limit: frame.right });
               const iconStyle = getComputedStyle(icon);
-              if (parseFloat(iconStyle.width) < 16 || parseFloat(iconStyle.height) < 16) issues.push({ text: "footer action arrow", reason: "footer icon content collapses below 16px", right: parseFloat(iconStyle.width), limit: 16 });
+              if (parseFloat(iconStyle.width) < 16 || parseFloat(iconStyle.height) < 16) issues.push({ text: "CTA band action arrow", reason: "CTA band icon content collapses below 16px", right: parseFloat(iconStyle.width), limit: 16 });
             }
           }
           const controls = [...document.querySelectorAll<HTMLElement>("main button, main a[href], main input:not([type=hidden]), main select, main textarea, .signal-header-controls button, .signal-header-controls a")];

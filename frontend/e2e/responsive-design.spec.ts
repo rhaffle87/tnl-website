@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const event = {
@@ -11,6 +11,37 @@ const event = {
     contacts: [{ name: "Programme team", email: "team@example.test" }], form_fields: [{ label: "Full name", type: "text", required: true, options: [] }],
     gallery_images: [], documentation: [], poster_urls: [], whatsapp_group_url: "PRIVATE_INVITE_NEVER_RENDER",
 };
+
+const collaborationCta = {
+    id: "collaboration-cta",
+    type: "cta_band",
+    props: {
+        eyebrow: "ROOM B-301 · SURABAYA",
+        eyebrow_id: "RUANG B-301 · SURABAYA",
+        title: "Interested in collaborating with Laboratory TNL?",
+        title_id: "Tertarik berkolaborasi dengan Laboratorium TNL?",
+        body: "We welcome joint research, industrial testbed partnerships, certified training, and academic initiatives at Institut Teknologi Sepuluh Nopember.",
+        body_id: "Kami terbuka untuk riset bersama, kemitraan testbed industri, pelatihan tersertifikasi, dan inisiatif akademik di Institut Teknologi Sepuluh Nopember.",
+        button_label: "Collaborate with us",
+        button_label_id: "Kolaborasi Riset",
+        button_url: "/contact",
+    },
+};
+
+async function addCollaborationCta(page: Page, slug: string) {
+    await page.route(`**/api/public/pages/${slug}`, async route => {
+        const response = await route.fetch();
+        const document = await response.json();
+        const blocks = Array.isArray(document.blocks) ? document.blocks : [];
+        await route.fulfill({
+            response,
+            json: {
+                ...document,
+                blocks: [...blocks.filter((block: { type?: string }) => block.type !== "cta_band"), collaborationCta],
+            },
+        });
+    });
+}
 
 for (const locale of ["en", "id"] as const) {
     test(`home hero contains enlarged display words (${locale})`, async ({ context, page, baseURL }, info) => {
@@ -68,16 +99,17 @@ for (const locale of ["en", "id"] as const) {
         }
     });
 
-    test(`footer collaboration keeps whole words and a complete action when text grows (${locale})`, async ({ context, page, baseURL }, info) => {
+    test(`CMS collaboration band keeps whole words and a complete action when text grows (${locale})`, async ({ context, page, baseURL }, info) => {
         test.skip((page.viewportSize()?.width ?? 0) < 768, "Wide projects exercise tablet and desktop collaboration layouts");
         await context.route(/^https?:\/\//, route => {
             const request = route.request();
             return request.method() === "GET" && new URL(request.url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort();
         });
         await page.addInitScript(value => localStorage.setItem("tnl-locale", value), locale);
+        await addCollaborationCta(page, "contact");
         await page.goto("contact");
-        const collaboration = page.getByTestId("footer-collaboration");
-        await expect(collaboration).toBeAttached();
+        const collaboration = page.getByTestId("block-cta-band");
+        await expect(collaboration).toBeVisible();
         for (const width of [768, 1440]) {
             await page.setViewportSize({ width, height: 900 });
             for (const scale of [100, 200]) {
@@ -85,8 +117,8 @@ for (const locale of ["en", "id"] as const) {
                 await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(16 * scale / 100);
                 await page.evaluate(() => document.fonts.ready);
                 const geometry = await collaboration.evaluate(node => {
-                    const copy = node.querySelector(".signal-footer-collaboration-copy")!;
-                    const action = node.querySelector<HTMLAnchorElement>(".signal-footer-collaboration-action")!;
+                    const copy = node.querySelector(".signal-cta-copy")!;
+                    const action = node.querySelector<HTMLAnchorElement>(".signal-cta-action")!;
                     const copyBox = copy.getBoundingClientRect();
                     const actionBox = action.getBoundingClientRect();
                     const splitWords: string[] = [];
@@ -105,7 +137,7 @@ for (const locale of ["en", "id"] as const) {
                         splitWords, documentWidth: document.documentElement.scrollWidth,
                     };
                 });
-                await info.attach(`footer-copy-${width}-${scale}`, { body: JSON.stringify(geometry), contentType: "application/json" });
+                await info.attach(`cta-band-copy-${width}-${scale}`, { body: JSON.stringify(geometry), contentType: "application/json" });
                 expect(geometry.splitWords).toEqual([]);
                 expect(geometry.copyWidth).toBeGreaterThanOrEqual(width * .5);
                 expect(geometry.action.left).toBeGreaterThanOrEqual(0);
@@ -116,8 +148,8 @@ for (const locale of ["en", "id"] as const) {
                 expect(geometry.documentWidth).toBeLessThanOrEqual(width + 1);
                 if (width === 768 || scale === 200) expect(geometry.action.top).toBeGreaterThan(geometry.copyBottom);
                 else expect(geometry.action.top).toBeLessThan(geometry.copyBottom);
-                await expect(page.getByTestId("footer-collab-cta-button")).toHaveAttribute("href", "/contact");
-                await collaboration.screenshot({ path: info.outputPath(`footer-copy-${width}-${locale}-${scale}.png`) });
+                await expect(page.getByTestId("cta-band-link")).toHaveAttribute("href", "/contact");
+                await collaboration.screenshot({ path: info.outputPath(`cta-band-copy-${width}-${locale}-${scale}.png`) });
             }
         }
     });
@@ -384,6 +416,7 @@ for (const locale of ["en", "id"] as const) {
     test(`public editorial layout across form factors (${locale})`, async ({ context, page, baseURL }, info) => {
         await context.route(/^https?:\/\//, route => new URL(route.request().url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort());
         await page.addInitScript(value => localStorage.setItem("tnl-locale", value), locale);
+        await addCollaborationCta(page, "home");
         await page.route("**/api/public/events/design", route => route.fulfill({ json: event }));
         await page.goto("activity/events/design");
         await expect(page.getByTestId("event-portal")).toBeVisible();
@@ -397,30 +430,21 @@ for (const locale of ["en", "id"] as const) {
         await page.goto("");
         await expect(page.getByTestId("home-page")).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+        await expect(page.getByTestId("block-cta-band")).toBeVisible();
+        await expect(page.getByTestId("cta-band-link")).toHaveAttribute("href", "/contact");
+        await expect(page.getByTestId("footer-collab-cta-button")).toHaveCount(0);
         const footer = page.getByTestId("site-footer");
-        const footerCollaboration = footer.getByTestId("footer-collaboration");
-        const collaborationAction = footer.getByTestId("footer-collab-cta-button");
-        await expect(footerCollaboration).toBeVisible();
-        await expect(collaborationAction).toHaveAttribute("href", "/contact");
         const footerGeometry = await page.evaluate(() => {
             const grid = document.querySelector(".signal-footer-grid")!;
             const navs = Array.from(grid.querySelectorAll(":scope > nav"));
             const contact = grid.querySelector(":scope > .signal-footer-contact")!;
-            const action = document.querySelector(".signal-footer-collaboration-action")!;
-            const actionBox = action.getBoundingClientRect();
             return {
                 columns: getComputedStyle(grid).gridTemplateColumns.split(" ").length,
                 navTops: navs.map(node => node.getBoundingClientRect().top),
                 contactTop: contact.getBoundingClientRect().top,
-                actionLeft: actionBox.left,
-                actionRight: actionBox.right,
-                actionHeight: actionBox.height,
                 viewportWidth: innerWidth,
             };
         });
-        expect(footerGeometry.actionLeft).toBeGreaterThanOrEqual(0);
-        expect(footerGeometry.actionRight).toBeLessThanOrEqual(footerGeometry.viewportWidth + 1);
-        expect(footerGeometry.actionHeight).toBeGreaterThanOrEqual(44);
         if (footerGeometry.viewportWidth >= 1024) {
             expect(footerGeometry.columns).toBe(4);
             expect(Math.max(...footerGeometry.navTops, footerGeometry.contactTop) - Math.min(...footerGeometry.navTops, footerGeometry.contactTop)).toBeLessThanOrEqual(2);
