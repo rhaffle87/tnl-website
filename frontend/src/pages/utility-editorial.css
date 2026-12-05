@@ -74,6 +74,7 @@
 .legal-reading .text-justify { text-align: left; }
 .legal-reading p,.legal-reading li { line-height: 1.85; }
 .legal-reading code { overflow-wrap: anywhere; }
+.legal-reading .legal-note > .flex.items-center.justify-between { flex-wrap: wrap; gap: .5rem 1rem; }
 .legal-reading .legal-note { font-size: .875rem; }
 .legal-reading table { min-width: 580px; font-size: .8rem; }
 .legal-reading th { background: var(--gsm-bg-elevated); }

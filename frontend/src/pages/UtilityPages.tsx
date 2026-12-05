@@ -204,7 +204,7 @@ export function VerifyPage() {
                                 )}
                                 <div className="my-4 border-t border-dashed" style={{ borderColor: "var(--tnl-border)" }} />
                                 {data.code ? <p className="verify-record-code">{data.code}</p> : null}
-                                <div className="mt-6 flex flex-col items-start justify-start gap-3 sm:flex-row sm:items-center">
+                                <div className="mt-6 flex flex-col flex-wrap items-start justify-start gap-3 sm:flex-row sm:items-center">
                                     {data.code ? (
                                         <a
                                             href={apiUrl(`/certificates/${encodeURIComponent(data.code)}/pdf`)}

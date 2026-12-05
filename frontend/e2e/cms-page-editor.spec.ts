@@ -38,6 +38,7 @@ for (const locale of ["en", "id"] as const) {
         await openBuilder(page);
         await page.getByTestId("block-edit-a").click();
         const raw = page.locator("#props-raw-a");
+        await page.getByText("Advanced: Raw JSON", { exact: true }).click();
         await raw.fill('{"heading":"Unsaved first block"}');
         await dialog(page, false, () => page.getByTestId("block-edit-b").click());
         await expect(raw).toHaveValue('{"heading":"Unsaved first block"}');

@@ -299,12 +299,13 @@ for (const locale of ["en", "id"] as const) {
         } }));
         await page.route("**/api/admin/content/events?*", (route) => route.fulfill({ json: { items: [{ id: "fixture-event", title: "Browser fixture event", status: "published", capacity: 30 }], total: 1 } }));
         await page.route("**/api/admin/privacy-jobs", (route) => route.fulfill({ json: { items: [], pending: 0 } }));
+        let rejected = 0;
         await page.route("**/api/admin/registrations**", (route) => {
             if (route.request().method() !== "GET") {
                 mutations.push(route.request().url());
                 return route.fulfill({ json: { ok: true } });
             }
-            return route.fulfill({ json: { items: [{ id: "fixture-reg", email: "participant@example.test", display_name: "Registration fixture", event_title: "Browser fixture event", event_id: "fixture-event", status: "accepted" }], total: 1, counts: { accepted: 1, attended: 0, rejected: 0 } } });
+            return route.fulfill({ json: { items: [{ id: "fixture-reg", email: "participant@example.test", display_name: "Registration fixture", event_title: "Browser fixture event", event_id: "fixture-event", status: "accepted" }], total: 1, counts: { accepted: 1, attended: 0, rejected } } });
         });
         await page.goto("admin/registrations");
         const toolbar = page.getByTestId("registrar-header-actions");
@@ -313,15 +314,28 @@ for (const locale of ["en", "id"] as const) {
         const heights = await toolbar.getByRole("button").evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().height));
         expect(heights.every((height) => height >= 44 && height === heights[0])).toBe(true);
         const grid = page.getByTestId("checkin-kpi-strip");
-        await expect(grid.locator(":scope > div")).toHaveCount(3);
-        const gridGeometry = await grid.evaluate((element) => ({
-            width: element.getBoundingClientRect().width,
-            columns: Array.from(element.children).map((child) => ({ x: child.getBoundingClientRect().x, width: child.getBoundingClientRect().width, right: child.getBoundingClientRect().right })),
-            right: element.getBoundingClientRect().right,
-        }));
-        expect(gridGeometry.columns.every((column) => Math.abs(column.width - gridGeometry.columns[0].width) < 1)).toBe(true);
-        expect(Math.abs(gridGeometry.columns.at(-1)!.right - gridGeometry.right)).toBeLessThan(1);
+        const kpis = grid.getByTestId(/^checkin-kpi-(registered|rejected)$/);
+        const expectKpiGeometry = async (count: number) => {
+            await expect(kpis).toHaveCount(count);
+            const bounds = await grid.boundingBox();
+            const columns = await kpis.evaluateAll((cards) => cards.map((card) => {
+                const { x, width, right } = card.getBoundingClientRect();
+                return { x, width, right };
+            }));
+            expect(columns.every((column) => column.width > 0 && Math.abs(column.width - columns[0].width) < 1)).toBe(true);
+            expect(Math.abs(columns[0].x - bounds!.x)).toBeLessThan(1);
+            expect(Math.abs(columns.at(-1)!.right - (bounds!.x + bounds!.width))).toBeLessThan(1);
+        };
+        await expect(grid.getByTestId("checkin-kpi-registered")).toContainText(/1\s*\/\s*30/);
+        await expect(grid.getByTestId("checkin-kpi-rejected")).toHaveCount(0);
+        await expect(grid.getByTestId("checkin-kpi-attended")).toHaveCount(0);
+        await expect(grid.getByTestId("checkin-kpi-pending")).toHaveCount(0);
+        await expectKpiGeometry(1);
+        rejected = 3;
         await page.getByTestId("registrations-event-filter").selectOption("fixture-event");
+        await expect(grid.getByTestId("checkin-kpi-rejected")).toContainText("3");
+        await expect(grid.getByTestId("checkin-kpi-registered")).toContainText(/1\s*\/\s*30/);
+        await expectKpiGeometry(2);
         await page.getByTestId("registrations-status-filter").selectOption("accepted");
         await page.getByTestId("registrations-export-menu").click();
         await expect(page.getByTestId("registrations-export-excel-button")).toHaveAttribute("href", "/api/admin/registrations/export-excel?event_id=fixture-event&status=accepted");
@@ -330,8 +344,9 @@ for (const locale of ["en", "id"] as const) {
         const mobile = page.viewportSize()!.width < 768;
         const suffix = `${mobile ? "-mobile" : ""}-fixture-reg`;
         const row = page.getByTestId(mobile ? "registration-mobile-card-fixture-reg" : "registration-row-fixture-reg");
-        await expect(row.getByRole("button")).toHaveCount(1);
-        await expect(page.getByTestId(`registration-qr${suffix}`)).toHaveAttribute("download", "qr-fixture-reg.png");
+        await expect(row.getByRole("button")).toHaveCount(2);
+        await expect(row.getByTestId(`registration-answers${suffix}`)).toBeVisible();
+        await expect(page.getByTestId(`registration-qr${suffix}`)).toHaveCount(0);
         await expectNoOverflow(page);
         const a11y = await new AxeBuilder({ page }).include('[data-testid="registrar-page"]').withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
         expect(a11y.violations, JSON.stringify(a11y.violations, null, 2)).toEqual([]);
@@ -341,9 +356,13 @@ for (const locale of ["en", "id"] as const) {
         await page.keyboard.press("Enter");
         await expect(page.getByRole("menuitem").first()).toBeFocused();
         await page.screenshot({ path: testInfo.outputPath("registrations-actions.png") });
-        await page.getByTestId(`registration-anonymize${suffix}`).click();
+        const reject = `registration-${mobile ? "reject" : "rejected"}-fixture-reg`;
+        await page.getByTestId(reject).click();
         await expect(page.getByRole("dialog")).toBeVisible();
-        await expect(page.getByTestId(`registration-anonymize${suffix}-cancel`)).toBeFocused();
+        await expect(page.getByRole("dialog")).toHaveAccessibleDescription(locale === "en"
+            ? "Reject the registration for participant@example.test and return its seat to the quota?"
+            : "Tolak pendaftaran participant@example.test dan kembalikan kursinya ke kuota?");
+        await expect(page.getByTestId(`${reject}-cancel`)).toBeFocused();
         expect(mutations).toEqual([]);
         await page.keyboard.press("Escape");
         await expect(page.getByRole("dialog")).toHaveCount(0);

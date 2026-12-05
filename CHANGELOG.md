@@ -23,6 +23,8 @@ commit, not a later documentation or infrastructure-only change.
   address from the submitted student number.
 - Refine the responsive footer, partner marquee, contact hero and CMS layouts;
   keep event capacity managed in CMS without displaying it in the portal facts.
+- Improve light-theme draft status contrast and let public headings, member
+  filters and certificate controls wrap on narrow screens at enlarged text sizes.
 - Support direct-to-main integration at the owner's request while retaining strict
   required CI checks and prohibiting force pushes and branch deletion.
 

@@ -177,7 +177,7 @@
     /* Semantic status colours (severity + destructive actions), theme-aware. */
     --tnl-danger: #b91c1c;
     --tnl-danger-border: #fecaca;
-    --tnl-warning: #a16207;
+    --tnl-warning: #854d0e;
     --tnl-info: var(--gsm-emerald);
     --tnl-emerald-text: color-mix(in srgb, var(--gsm-emerald) 45%, var(--gsm-obsidian));
     /* Badge surfaces: one declaration per status, referenced by StatusBadge. */
@@ -357,6 +357,9 @@
 }
 
 @layer components {
+  /* Public copy must remain readable when a word outgrows its column at 200% text size. */
+  .site-surface > main { min-inline-size: 0; overflow-wrap: break-word; }
+
   /* Brand type scale from the design system */
   .tnl-h1 { font-size: var(--tnl-type-h1); }
   .tnl-h2 { font-size: var(--tnl-type-h2); }
