@@ -28,6 +28,7 @@ import { parseInstagram } from "@/lib/utils/instagram";
 import { SPRING_MICRO } from "@/lib/motion/presets";
 import type { LabEvent, SiteSettings } from "@/lib/types/types";
 import "./signal-chrome.css";
+import "./signal-footer.css";
 
 const NAV = [
     { key: "nav_home", to: "/" },
@@ -546,33 +547,35 @@ export function SiteFooter({
         return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     });
 
+    // Every [data-reveal] block fades in on its own as it scrolls into view, so the
+    // footer unfolds with the visitor instead of finishing off-screen. The footer-level
+    // flag flips once every block has been shown.
     useEffect(() => {
-        if (footerRevealed || reducedMotion) {
-            if (reducedMotion && !footerRevealed) setFooterRevealed(true);
-            return;
-        }
-        const node = footerRef.current;
-        if (!node || typeof IntersectionObserver === "undefined") {
+        const root = footerRef.current;
+        if (!root) return;
+        const targets = Array.from(root.querySelectorAll<HTMLElement>("[data-reveal]:not([data-revealed])"));
+        const show = (element: Element) => element.setAttribute("data-revealed", "true");
+        if (reducedMotion || typeof IntersectionObserver === "undefined" || targets.length === 0) {
+            targets.forEach(show);
             setFooterRevealed(true);
             return;
         }
-        const rect = node.getBoundingClientRect();
-        if (rect.top <= window.innerHeight * 0.96) {
-            setFooterRevealed(true);
-            return;
-        }
+        let pending = targets.length;
         const observer = new IntersectionObserver(
             (entries) => {
-                if (entries.some((entry) => entry.isIntersecting)) {
-                    setFooterRevealed(true);
-                    observer.disconnect();
+                for (const entry of entries) {
+                    if (!entry.isIntersecting) continue;
+                    show(entry.target);
+                    observer.unobserve(entry.target);
+                    pending -= 1;
                 }
+                if (pending <= 0) setFooterRevealed(true);
             },
-            { threshold: 0.05, rootMargin: "0px 0px -24px 0px" },
+            { threshold: 0.14, rootMargin: "0px 0px -8% 0px" },
         );
-        observer.observe(node);
+        targets.forEach((element) => observer.observe(element));
         return () => observer.disconnect();
-    }, [footerRevealed, reducedMotion]);
+    }, [reducedMotion]);
 
     return (
         <>
@@ -585,7 +588,7 @@ export function SiteFooter({
             >
                 {!showCollaborationBand && (
                     <section className="signal-footer-collaboration" aria-labelledby={collaborationTitleId} data-testid="footer-collaboration">
-                        <div className="tnl-container signal-footer-collaboration-inner">
+                        <div className="tnl-container signal-footer-collaboration-inner" data-reveal>
                             <div className="signal-footer-collaboration-copy">
                                 <p className="signal-footer-collaboration-kicker">{t.badge}</p>
                                 <h2 id={collaborationTitleId} className="signal-footer-collaboration-title">{t.ctaTitle}</h2>
@@ -600,7 +603,7 @@ export function SiteFooter({
                 )}
                 <div className="tnl-container">
                     <div className="signal-footer-grid">
-                        <div className="signal-footer-brand">
+                        <div className="signal-footer-brand" data-reveal>
                             <h2 className="signal-footer-title">
                                 <Link to="/" viewTransition className="signal-footer-home">
                                     <span className="signal-footer-mark" aria-hidden="true">
@@ -612,7 +615,7 @@ export function SiteFooter({
                             <p className="signal-footer-description">{t.labShortDesc}</p>
                         </div>
 
-                        <nav className="signal-footer-group" aria-label={t.exploreTitle}>
+                        <nav className="signal-footer-group" aria-label={t.exploreTitle} data-reveal>
                             <h3 className="signal-footer-group-label"><span className="signal-footer-group-index" aria-hidden="true">01</span>{t.exploreTitle}</h3>
                             <ul>
                                 {t.navLinks.map((item) => (
@@ -631,7 +634,7 @@ export function SiteFooter({
                             </ul>
                         </nav>
 
-                        <nav className="signal-footer-group" aria-label={t.resourcesTitle}>
+                        <nav className="signal-footer-group" aria-label={t.resourcesTitle} data-reveal>
                             <h3 className="signal-footer-group-label"><span className="signal-footer-group-index" aria-hidden="true">02</span>{t.resourcesTitle}</h3>
                             <ul>
                                 {t.resourceLinks.map((item) => (
@@ -645,7 +648,7 @@ export function SiteFooter({
                             </ul>
                         </nav>
 
-                        <div className="signal-footer-contact">
+                        <div className="signal-footer-contact" data-reveal>
                             <h3 className="signal-footer-group-label"><span className="signal-footer-group-index" aria-hidden="true">03</span>{t.contactTitle}</h3>
                             <div className="signal-footer-address">
                                 <MapPin className="h-4 w-4" aria-hidden="true" />
@@ -670,7 +673,7 @@ export function SiteFooter({
                     </div>
 
                     <div className="signal-footer-wordmark" aria-hidden="true" data-testid="footer-wordmark">
-                        <div className="signal-footer-wordmark-bar">
+                        <div className="signal-footer-wordmark-bar" data-reveal>
                             <span className="signal-footer-wordmark-tag">ELECTRICAL ENGINEERING · ITS SURABAYA</span>
                             <span className="signal-footer-wordmark-meta">
                                 <span className="signal-footer-status-dot" />
@@ -679,13 +682,13 @@ export function SiteFooter({
                                 </span>
                             </span>
                         </div>
-                        <div className="signal-footer-monument">
+                        <div className="signal-footer-monument" data-reveal>
                             <span className="signal-footer-wordmark-text">TNL</span>
                             <span className="signal-footer-wordmark-subtitle">TELECOMMUNICATION NETWORK LABORATORY</span>
                         </div>
                     </div>
 
-                    <div className="signal-footer-utility">
+                    <div className="signal-footer-utility" data-reveal>
                         <p className="signal-footer-institution" data-testid="footer-institution-line">
                             © {new Date().getFullYear()} {locale === "id" ? "Departemen Teknik Elektro, ITS Surabaya." : "Department of Electrical Engineering, ITS Surabaya."}
                         </p>
