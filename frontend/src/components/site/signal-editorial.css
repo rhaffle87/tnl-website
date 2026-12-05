@@ -148,8 +148,8 @@
 .signal-research-more:hover svg { transform: translateX(4px); }
 @media (max-width: 767px) { .signal-research-layout { grid-template-columns: minmax(0,1fr); } }
 .signal-hero {
-  /* Display step for the hero headline only; the shared --tnl-type-h1 contract is untouched. cqi resolves against .signal-hero-copy. */
-  --tnl-type-hero: clamp(1.875rem, 10.2cqi, 9rem);
+  /* Display step for the hero headline only; the shared --tnl-type-h1 contract is untouched. cqi resolves against .signal-hero-copy and svh keeps the full hero within one viewport height. */
+  --tnl-type-hero: clamp(1.875rem, min(7.2cqi, 9.2svh), 5.75rem);
   --signal-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --signal-hair: color-mix(in srgb, var(--tnl-inverse-foreground) 18%, transparent);
   position: relative;
@@ -174,17 +174,18 @@
   z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  row-gap: clamp(2.5rem, 5vw, 4.5rem);
-  padding-block: clamp(2rem, 4vw, 3.5rem) clamp(2.5rem, 5vw, 4.5rem);
+  grid-template-rows: auto minmax(0, 1fr);
+  row-gap: clamp(1.25rem, 2.5svh, 2.25rem);
+  min-block-size: calc(100svh - 73px);
+  padding-block: clamp(1.25rem, 2.6svh, 2.25rem);
 }
-/* Badge on top, headline anchored low, intro and actions on one ruled row: a poster, not a stack. */
+/* Badge on top, headline tightly coupled above a ruled intro/CTA row so copy + photo share one viewport cleanly. */
 .signal-hero-copy {
   container-type: inline-size;
   min-width: 0;
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  row-gap: clamp(1.75rem, 4vw, 3.5rem);
-  min-block-size: clamp(26rem, calc(100svh - 72px - 11rem), 46rem);
+  grid-template-rows: auto auto auto;
+  row-gap: clamp(.85rem, 1.8svh, 1.5rem);
 }
 .signal-kicker { display: flex; align-items: center; gap: .9rem; margin: 0; font: var(--tnl-type-label)/1.6 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--tnl-tan); }
 .signal-kicker > span { width: 2.25rem; height: 1px; background: currentColor; transform-origin: left; }
@@ -195,9 +196,9 @@
 /* Each word sits in its own clipped box and rises out of it. Padding gives descenders and tight tracking room; the matching negative margin keeps line metrics unchanged. */
 .signal-word { display: inline-block; max-inline-size: 100%; vertical-align: top; overflow: clip; padding: .06em .08em .14em .02em; margin: -.06em -.08em -.14em -.02em; }
 .signal-word > span { display: inline-block; max-inline-size: 100%; overflow-wrap: anywhere; }
-.signal-hero-foot { position: relative; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; gap: 1.75rem clamp(2rem, 6vw, 6rem); padding-top: 1.75rem; }
+.signal-hero-foot { position: relative; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; gap: 1.25rem clamp(1.75rem, 5vw, 5rem); padding-top: clamp(.9rem, 1.8svh, 1.35rem); }
 .signal-hero-foot::before { content: ""; position: absolute; inset: 0 0 auto; height: 1px; background: var(--signal-hair); transform-origin: left; }
-.signal-hero-intro { max-inline-size: 46ch; margin: 0; font-size: clamp(1.0625rem, 1rem + .25vw, 1.1875rem); line-height: 1.75; color: var(--tnl-inverse-muted); text-wrap: pretty; }
+.signal-hero-intro { max-inline-size: 48ch; margin: 0; font-size: clamp(.9375rem, .92rem + .22vw, 1.125rem); line-height: 1.65; color: var(--tnl-inverse-muted); text-wrap: pretty; }
 .signal-hero-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .75rem; }
 .signal-cta-arrow { transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1); }
 .signal-hero-actions a:is(:hover, :focus-visible) .signal-cta-arrow { transform: translateX(3px); }
@@ -216,10 +217,11 @@
 .signal-stats-cell:is(:hover, :focus-within)::after { transform: scaleX(1); }
 .signal-stats-index { display: block; margin-bottom: .5rem; font: var(--tnl-type-label)/1.4 var(--font-mono); letter-spacing: .12em; color: color-mix(in srgb, var(--tnl-inverse-muted) 68%, transparent); }
 .signal-stats-value [data-ticking="true"] { text-shadow: 0 0 22px color-mix(in srgb, var(--gsm-accent) 32%, transparent); }
-.signal-hero-figure { min-width: 0; margin: 0; }
-.signal-hero-figure figcaption { margin-top: 1rem; font: var(--tnl-type-label)/1.6 var(--font-mono); letter-spacing: .04em; color: var(--tnl-inverse-muted); }
-/* Photo: a wide cinematic band. The parallax layer is taller than the frame so drifting never exposes an edge. */
-.signal-hero-frame { position: relative; overflow: clip; aspect-ratio: 21 / 9; max-block-size: min(62svh, 40rem); background: color-mix(in srgb, var(--tnl-inverse-foreground) 6%, var(--gsm-obsidian)); }
+.signal-hero-figure { min-width: 0; min-height: 0; margin: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; }
+.signal-hero-figure:has(.signal-network) { align-content: end; grid-template-rows: auto auto; }
+.signal-hero-figure figcaption { margin-top: .65rem; font: var(--tnl-type-label)/1.5 var(--font-mono); letter-spacing: .04em; color: var(--tnl-inverse-muted); }
+/* Photo: wide architectural frame that fills the remaining first-viewport track cleanly without pushing below the fold. */
+.signal-hero-frame { position: relative; overflow: clip; inline-size: 100%; block-size: 100%; min-block-size: clamp(10rem, 26svh, 24rem); max-block-size: min(44svh, 28rem); background: color-mix(in srgb, var(--tnl-inverse-foreground) 6%, var(--gsm-obsidian)); }
 .signal-hero-frame::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, color-mix(in srgb, var(--gsm-obsidian) 46%, transparent), transparent 48%); pointer-events: none; }
 .signal-hero-parallax { position: absolute; inset: -8% 0; }
 .signal-hero-photo { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: 50% 40%; filter: saturate(.88) contrast(1.04); }
@@ -269,10 +271,10 @@
   }
 }
 @media (max-width: 47.99rem) {
-  .signal-hero-foot { grid-template-columns: minmax(0, 1fr); }
+  .signal-hero { --tnl-type-hero: clamp(1.875rem, min(9.2cqi, 5.8svh), 3rem); }
+  .signal-hero-foot { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   .signal-hero-actions { justify-content: flex-start; }
-  .signal-hero-frame { aspect-ratio: 4 / 3; }
-  .signal-hero-copy { min-block-size: clamp(24rem, calc(100svh - 72px - 8rem), 36rem); }
+  .signal-hero-frame { block-size: auto; aspect-ratio: 16 / 9; min-block-size: 10.5rem; max-block-size: 30svh; }
 }
 @keyframes signal-enter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) {
