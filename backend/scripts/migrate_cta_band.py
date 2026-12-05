@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+from copy import deepcopy
+from datetime import datetime, timezone
 import os
 import sys
 from pathlib import Path
@@ -17,7 +19,8 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from lib.publishing import sanitize_block  # noqa: E402
+from lib.cache import invalidate_public_cache  # noqa: E402
+from lib.publishing import MAX_REVISIONS, document_content, sanitize_block, working_document  # noqa: E402
 from seed import DEFAULT_CTA_BAND_PROPS  # noqa: E402
 
 PUBLIC_CTA_SLUGS = ("home", "member", "activity", "news", "publications", "contact", "terms", "privacy")
@@ -69,12 +72,28 @@ async def migrate_cta_band_pages(
 
         updated.append(slug)
         if apply:
+            now = datetime.now(timezone.utc)
             patch: dict = {}
             if changed_live:
                 patch["blocks"] = new_blocks
             if changed_draft:
                 patch["draft"] = new_draft
-            await database.pages.update_one({"_id": page["_id"]}, {"$set": patch})
+            revisions = deepcopy(page.get("revisions") or [])
+            revisions.append({
+                **document_content(working_document(page)),
+                "id": str(uuid4()),
+                "saved_at": now,
+                "saved_by": "migration:cta_band",
+            })
+            patch["updated_at"] = now
+            patch["_cms_version"] = int(page.get("_cms_version") or 0) + 1
+            patch["revisions"] = revisions[-MAX_REVISIONS:]
+            version = page.get("_cms_version")
+            query = {"id": page["id"], "_cms_version": version if version is not None else {"$exists": False}}
+            result = await database.pages.update_one(query, {"$set": patch})
+            if not result.matched_count:
+                raise RuntimeError(f"Page {slug!r} changed while the CTA migration was running; rerun after review.")
+            await invalidate_public_cache("pages")
 
     return {"updated": updated, "skipped": skipped, "missing": missing}
 

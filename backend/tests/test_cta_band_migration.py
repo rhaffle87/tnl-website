@@ -50,7 +50,13 @@ def test_migration_apply_requires_explicit_process_authorization(monkeypatch):
     assert _parse_args(["--apply"]).apply is True
 
 
-async def test_migrate_cta_band_pages_is_idempotent(mock_db):
+async def test_migrate_cta_band_pages_is_idempotent(mock_db, monkeypatch):
+    invalidations = []
+
+    async def record_invalidation(*namespaces):
+        invalidations.append(namespaces)
+
+    monkeypatch.setattr("scripts.migrate_cta_band.invalidate_public_cache", record_invalidation)
     await mock_db.pages.delete_many({})
     await mock_db.pages.insert_one(
         PageDoc(
@@ -86,9 +92,13 @@ async def test_migrate_cta_band_pages_is_idempotent(mock_db):
         ctas = [b for b in doc["blocks"] if b["type"] == "cta_band"]
         assert len(ctas) == 1
         assert ctas[0]["props"]["eyebrow"] == DEFAULT_CTA_BAND_PROPS["eyebrow"]
+        assert doc["_cms_version"] == 1
+        assert len(doc["revisions"]) == 1
+        assert doc["revisions"][0]["saved_by"] == "migration:cta_band"
 
     # Second run is a clean no-op
     second = await migrate_cta_band_pages(mock_db, apply=True)
     assert second["updated"] == []
     assert set(second["skipped"]) == {"home", "member", "activity", "contact"}
     assert set(second["missing"]) == set(PUBLIC_CTA_SLUGS) - {"home", "member", "activity", "contact"}
+    assert invalidations == [("pages",)] * 3
