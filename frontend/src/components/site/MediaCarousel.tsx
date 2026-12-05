@@ -42,7 +42,7 @@ export function FadeCarousel({ images, aspectRatio = "aspect-video", className, 
             const content = <><img src={image.url} alt={image.alt || `${t("carousel_slide")} ${position + 1}`} width={1200} height={900}
                 className="h-full w-full object-cover" loading="lazy" />
                 {image.caption ? <div className="tnl-carousel-caption absolute bottom-3 left-3 right-3"><span>{image.caption}</span></div> : null}</>;
-            const slideClass = cn("tnl-carousel-slide absolute inset-0 border-0 p-0 text-left", position === current ? "tnl-carousel-slide-active z-10" : "hidden");
+            const slideClass = cn("tnl-carousel-slide absolute inset-0 border-0 p-0 text-left", position === current && "tnl-carousel-slide-active z-10");
             return onImageClick ? <button key={image.url + position} type="button" hidden={position !== current} className={slideClass}
                 aria-label={`${t("carousel_zoom_in")}: ${image.alt || `${t("carousel_slide")} ${position + 1}`}`} onClick={() => onImageClick(position)}>{content}</button>
                 : <div key={image.url + position} hidden={position !== current} className={slideClass}>{content}</div>;

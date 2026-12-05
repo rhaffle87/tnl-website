@@ -9,7 +9,7 @@ import { useLocale } from "@/lib/i18n/i18n";
 import { apiUrl } from "@/lib/api/api";
 import type { FormField, LabEvent } from "@/lib/types/types";
 import { WhatsAppInviteCard } from "@/components/site/WhatsAppInviteCard";
-import { formatDate } from "@/components/site/Primitives";
+import { formatDate, SignalStateSwap } from "@/components/site/Primitives";
 
 function fieldKey(label: string): string {
     const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -198,69 +198,7 @@ export function RegistrationForm({
         }
     };
 
-    if (result) {
-        return (
-            <div className="px-7 py-10 text-center space-y-6" data-testid="registration-success" role="status" aria-live="polite">
-                <CheckCircle2 className="mx-auto h-12 w-12" style={{ color: "var(--tnl-link)" }} aria-hidden="true" />
-                <div>
-                    <h3 className="tnl-h5 mt-2 text-[20px]">
-                        {result.status === "waitlisted" ? t("waitlisted_title") : t("registration_received")}
-                    </h3>
-                    <p className="mt-2 text-sm text-[var(--tnl-body)]">{result.message}</p>
-                </div>
-
-                {result.status !== "waitlisted" && result.whatsapp_group_url ? (
-                    <WhatsAppInviteCard url={result.whatsapp_group_url} testIdPrefix={testIdPrefix} />
-                ) : null}
-
-                {onClose ? (
-                    <div>
-                        <button type="button" onClick={onClose} className="tnl-btn tnl-btn-primary" data-testid="registration-done-button">
-                            {t("close")}
-                        </button>
-                    </div>
-                ) : (
-                    <button
-                        type="button"
-                        onClick={() => { setValues({}); setErrors([]); setResult(null); }}
-                        className="tnl-btn tnl-btn-outline text-sm font-medium"
-                    >
-                        {locale === "id" ? "Daftar Lagi untuk Rekan" : "Register Another Participant"}
-                    </button>
-                )}
-            </div>
-        );
-    }
-
-    if (isClosed) {
-        return (
-            <div className="px-7 py-10 text-center space-y-4" data-testid="registration-closed-dialog">
-                <p className="text-base font-semibold" style={{ color: "var(--tnl-danger)" }}>
-                    {getRegistrationCopy(event, locale).note}
-                </p>
-                <p className="text-xs text-[var(--tnl-body)]">
-                    {locale === "id"
-                        ? "Silakan pantau pengumuman lebih lanjut melalui media sosial atau hubungi kontak kami."
-                        : "Please check our announcements or contact us for further info."}
-                </p>
-                {onClose ? (
-                    <button type="button" onClick={onClose} className="tnl-btn tnl-btn-outline" data-testid="registration-close-dialog-btn">
-                        {t("close")}
-                    </button>
-                ) : null}
-            </div>
-        );
-    }
-
-    if (!fields.length) {
-        return (
-            <div className="px-7 py-10 text-center text-sm text-[var(--tnl-body)]" role="status" data-testid="registration-form-unavailable">
-                {locale === "id"
-                    ? "Formulir pendaftaran untuk acara ini belum dikonfigurasi. Silakan hubungi penyelenggara."
-                    : "The registration form for this event is not configured yet. Please contact the organizer."}
-            </div>
-        );
-    }
+    const stateKey = result ? `result-${result.status}` : isClosed ? "closed" : !fields.length ? "unavailable" : "form";
 
     const renderField = (f: FormField) => {
         const key = fieldKey(f.label);
@@ -362,6 +300,60 @@ export function RegistrationForm({
     const fieldGroups = allGroups.map(group => ({ ...group, fields: group.fields.filter(field => visible.includes(field)) })).filter(group => group.fields.length);
 
     return (
+        <SignalStateSwap stateKey={stateKey}>
+        {result ? (
+            <div className="px-7 py-10 text-center space-y-6" data-testid="registration-success" role="status" aria-live="polite">
+                <CheckCircle2 className="mx-auto h-12 w-12" style={{ color: "var(--tnl-link)" }} aria-hidden="true" />
+                <div>
+                    <h3 className="tnl-h5 mt-2 text-[20px]">
+                        {result.status === "waitlisted" ? t("waitlisted_title") : t("registration_received")}
+                    </h3>
+                    <p className="mt-2 text-sm text-[var(--tnl-body)]">{result.message}</p>
+                </div>
+
+                {result.status !== "waitlisted" && result.whatsapp_group_url ? (
+                    <WhatsAppInviteCard url={result.whatsapp_group_url} testIdPrefix={testIdPrefix} />
+                ) : null}
+
+                {onClose ? (
+                    <div>
+                        <button type="button" onClick={onClose} className="tnl-btn tnl-btn-primary" data-testid="registration-done-button">
+                            {t("close")}
+                        </button>
+                    </div>
+                ) : (
+                    <button
+                        type="button"
+                        onClick={() => { setValues({}); setErrors([]); setResult(null); }}
+                        className="tnl-btn tnl-btn-outline text-sm font-medium"
+                    >
+                        {locale === "id" ? "Daftar Lagi untuk Rekan" : "Register Another Participant"}
+                    </button>
+                )}
+            </div>
+        ) : isClosed ? (
+            <div className="px-7 py-10 text-center space-y-4" data-testid="registration-closed-dialog">
+                <p className="text-base font-semibold" style={{ color: "var(--tnl-danger)" }}>
+                    {getRegistrationCopy(event, locale).note}
+                </p>
+                <p className="text-xs text-[var(--tnl-body)]">
+                    {locale === "id"
+                        ? "Silakan pantau pengumuman lebih lanjut melalui media sosial atau hubungi kontak kami."
+                        : "Please check our announcements or contact us for further info."}
+                </p>
+                {onClose ? (
+                    <button type="button" onClick={onClose} className="tnl-btn tnl-btn-outline" data-testid="registration-close-dialog-btn">
+                        {t("close")}
+                    </button>
+                ) : null}
+            </div>
+        ) : !fields.length ? (
+            <div className="px-7 py-10 text-center text-sm text-[var(--tnl-body)]" role="status" data-testid="registration-form-unavailable">
+                {locale === "id"
+                    ? "Formulir pendaftaran untuk acara ini belum dikonfigurasi. Silakan hubungi penyelenggara."
+                    : "The registration form for this event is not configured yet. Please contact the organizer."}
+            </div>
+        ) : (
         <form ref={formRef} onSubmit={onSubmit} className="space-y-4 px-7 py-6" noValidate data-testid="registration-form">
             {/* Honeypot */}
             <div className="hidden" aria-hidden="true">
@@ -428,5 +420,7 @@ export function RegistrationForm({
                 {submitting ? t("submitting") : t("submit_registration")}
             </button>
         </form>
+        )}
+        </SignalStateSwap>
     );
 }

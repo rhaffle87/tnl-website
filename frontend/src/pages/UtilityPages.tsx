@@ -7,7 +7,7 @@ import { BadgeCheck, Download, QrCode, RotateCcw, Search, ShieldAlert, ShieldChe
 import { apiGet, apiUrl, ApiError } from "@/lib/api/api";
 import { PublicRequestError } from "@/components/site/PublicRequestError";
 import { useLocale } from "@/lib/i18n/i18n";
-import { Spinner } from "@/components/site/Primitives";
+import { SignalStateSwap, Spinner } from "@/components/site/Primitives";
 import { TnlLogo } from "@/components/site/TnlLogo";
 import { CmsPage } from "@/pages/Home";
 export { TermsPage, PrivacyPage } from "@/pages/LegalPages";
@@ -179,6 +179,7 @@ export function VerifyPage() {
                     </div>
 
                     {/* Result Card */}
+                    <SignalStateSwap stateKey={loading ? "loading" : requestFailed ? "error" : searched && data ? (data.valid ? `valid-${data.code ?? "ok"}` : "invalid") : "idle"}>
                     {loading ? (
                         <div role="status" aria-live="polite" className="verify-result">
                             <Spinner label={t("loading")} />
@@ -256,6 +257,7 @@ export function VerifyPage() {
                             </ol>
                         </div>
                     )}
+                    </SignalStateSwap>
                 </div>
             </section>
         </div>

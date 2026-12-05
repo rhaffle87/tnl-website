@@ -1,10 +1,40 @@
 // Small presentational primitives shared by the public site.
 
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
-import { m, useReducedMotion } from "motion/react";
+import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { Inbox } from "lucide-react";
 import { cn } from "@/lib/utils/utils";
-import { SPRING_MICRO } from "@/lib/motion/presets";
+import { SIGNAL_EASE, SIGNAL_EASE_LEAVE, SPRING_MICRO } from "@/lib/motion/presets";
+
+export function SignalStateSwap({
+    stateKey,
+    children,
+    className,
+}: {
+    stateKey: string;
+    children: ReactNode;
+    className?: string;
+}) {
+    const reducedMotion = useReducedMotion();
+    return (
+        <AnimatePresence mode="wait" initial={false}>
+            <m.div
+                key={stateKey}
+                initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                transition={{
+                    duration: reducedMotion ? 0 : 0.22,
+                    ease: SIGNAL_EASE,
+                    exit: { duration: reducedMotion ? 0 : 0.14, ease: SIGNAL_EASE_LEAVE },
+                }}
+                className={className}
+            >
+                {children}
+            </m.div>
+        </AnimatePresence>
+    );
+}
 
 export function SectionHeading({
     title,
@@ -63,8 +93,12 @@ export function EmptyState({
     as?: "h1" | "h2" | "h3";
 }) {
     const Heading = as;
+    const reducedMotion = useReducedMotion();
     return (
-        <div
+        <m.div
+            initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: reducedMotion ? 0 : 0.24, ease: SIGNAL_EASE }}
             className="tnl-card flex flex-col items-center justify-center px-6 py-14 text-center"
             data-testid={testId ?? "empty-state"}
         >
@@ -77,7 +111,7 @@ export function EmptyState({
             </div>
             <Heading className={as === "h1" ? "tnl-h2" : as === "h2" ? "tnl-h3" : "tnl-h4"}>{title}</Heading>
             <p className="mt-2 max-w-md text-sm text-[var(--tnl-body)]">{body}</p>
-        </div>
+        </m.div>
     );
 }
 

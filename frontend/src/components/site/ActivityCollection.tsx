@@ -28,7 +28,7 @@ import {
 } from "lucide-react";
 import { useActivities, useEquipment, useEvents, usePracticum, useProjects } from "@/lib/api/hooks";
 import { pick, useLocale } from "@/lib/i18n/i18n";
-import { EmptyState, SectionHeading, Spinner, formatDate } from "@/components/site/Primitives";
+import { EmptyState, SectionHeading, SignalStateSwap, Spinner, formatDate } from "@/components/site/Primitives";
 import { PublicRequestError } from "@/components/site/PublicRequestError";
 import { getRegistrationCopy, getRegistrationState } from "@/components/site/RegistrationForm";
 import { FadeCarousel, ImageLightboxModal, type CarouselImage } from "@/components/site/MediaCarousel";
@@ -762,6 +762,7 @@ export function ActivityCollection() {
     return (
             <section className="tnl-section activity-editorial activity-collection">
                 <div className="tnl-container">
+                    <SignalStateSwap stateKey={tab}>
                     {tab === "rd" ? (
                         <div role="region" id="activity-panel-rd" aria-label={t("nav_rd")} data-testid="activity-panel-rd">
                             <SectionHeading
@@ -847,6 +848,7 @@ export function ActivityCollection() {
                                     ))}
                                 </div>
 
+                                <SignalStateSwap stateKey={`equip-${equipCat}-${Boolean(equipLoading && !equipment)}`}>
                                 {equipError ? (
                                     <div className="mt-8">
                                         <PublicRequestError
@@ -878,6 +880,7 @@ export function ActivityCollection() {
                                         ))}
                                     </div>
                                 )}
+                                </SignalStateSwap>
                             </div>
                         </div>
                     ) : null}
@@ -985,6 +988,7 @@ export function ActivityCollection() {
                             )}
                         </div>
                     ) : null}
+                    </SignalStateSwap>
                 </div>
             </section>
     );

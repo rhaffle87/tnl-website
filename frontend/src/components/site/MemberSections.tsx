@@ -12,7 +12,7 @@ import { DIALOG_EXIT_TRANSITION, DIALOG_TRANSITION, SIGNAL_DUR_LEAVE } from "@/l
 import { ArrowRight, BookOpen, Briefcase, ExternalLink, FileText, Github, Instagram, Linkedin, Mail, Users, X } from "lucide-react";
 import { pick, useLocale } from "@/lib/i18n/i18n";
 import { useMembers, usePublications } from "@/lib/api/hooks";
-import { EmptyState, FilterChip, SectionHeading, Spinner } from "@/components/site/Primitives";
+import { EmptyState, FilterChip, SectionHeading, SignalStateSwap, Spinner } from "@/components/site/Primitives";
 import type { Member } from "@/lib/types/types";
 
 const ACTIVE_DIVISIONS = ["BPH", "Academic", "Research", "Social", "Internal", "External"];
@@ -786,6 +786,7 @@ export function MemberSections() {
                     </div>
 
                     <div role="tabpanel" id={batchPanelId} aria-labelledby={statusFilter === "active" ? `${batchId}-active` : activeAlumniBatch ? `${batchId}-${alumniBatches.indexOf(activeAlumniBatch)}` : undefined}>
+                    <SignalStateSwap stateKey={`${statusFilter}-${activeAlumniBatch}-${isLoading}`}>
                     {isLoading ? (
                         <Spinner variant="cards" label={t("loading")} />
                     ) : groups.length === 0 ? (
@@ -815,6 +816,7 @@ export function MemberSections() {
                             ))}
                         </div>
                     )}
+                    </SignalStateSwap>
                     </div>
                 </div>
             </section>

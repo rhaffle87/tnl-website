@@ -43,7 +43,23 @@
 }
 
 .tnl-carousel-slide {
+    display: block;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+        opacity var(--signal-dur-leave, 240ms) var(--signal-ease-leave, cubic-bezier(0.4, 0, 1, 1)),
+        visibility 0s linear var(--signal-dur-leave, 240ms);
     -webkit-tap-highlight-color: transparent;
+}
+
+.tnl-carousel-slide-active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+        opacity 360ms var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1)),
+        visibility 0s linear 0s;
 }
 
 @keyframes tnlCarouselCaptionIn {
@@ -58,7 +74,6 @@
 
 .tnl-carousel-manual-controls { position: absolute; inset: auto .75rem .75rem auto; z-index: 20; display: flex; align-items: center; gap: .5rem; color: var(--tnl-inverse-foreground); background: var(--gsm-obsidian); border: 1px solid var(--tnl-inverse-border); padding: .25rem; font-size: .8125rem; font-variant-numeric: tabular-nums; }
 .tnl-carousel-manual-controls button { display: grid; place-items: center; min-inline-size: 44px; min-block-size: 44px; border: 0; border-radius: 0; }
-.tnl-carousel-slide[hidden] { display: none; }
 .tnl-carousel-caption > span { display: inline-block; max-inline-size: min(32rem, calc(100% - 10rem)); padding: .5rem .75rem; color: var(--tnl-inverse-foreground); background: var(--gsm-obsidian); font-size: .8125rem; }
 
 .tnl-lightbox-dialog[open] {
@@ -84,6 +99,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .tnl-carousel-slide,
+    .tnl-carousel-slide-active {
+        transition: none;
+    }
     .tnl-carousel-slide-active img,
     .tnl-carousel-slide-active .tnl-carousel-caption,
     .tnl-lightbox-image {

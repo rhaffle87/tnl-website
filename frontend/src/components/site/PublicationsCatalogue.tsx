@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { usePublications } from "@/lib/api/hooks";
 import type { Publication } from "@/lib/types/types";
 import { useLocale } from "@/lib/i18n/i18n";
-import { EmptyState, SectionHeading } from "@/components/site/Primitives";
+import { EmptyState, SectionHeading, SignalStateSwap } from "@/components/site/Primitives";
 import { PublicRequestError } from "@/components/site/PublicRequestError";
 
 import "@/pages/editorial-content.css";
@@ -104,6 +104,7 @@ export function PublicationsCatalogue() {
                     ) : null}
 
                     <div className="editorial-bibliography-results">
+                    <SignalStateSwap stateKey={`${year}|${ptype}|${q}|${Boolean(isLoading && !publications)}|${Boolean(isError && !publications)}|${filtered.length === 0}`}>
                     {isError ? <PublicRequestError locale={locale} onRetry={() => void refetch()} retrying={isFetching} stale={Boolean(publications)} testId="publications-request-error" /> : null}
                     {isLoading && !publications ? (
                         <div className="space-y-4 pt-2" data-testid="publications-skeleton" aria-busy="true">
@@ -212,6 +213,7 @@ export function PublicationsCatalogue() {
                             ))}
                         </ol>
                     )}
+                    </SignalStateSwap>
                     </div>
                 </div>
             </section>

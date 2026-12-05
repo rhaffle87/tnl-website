@@ -5,7 +5,7 @@ import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "re
 import { Link } from "react-router-dom";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { handleSpotlightPointerMove } from "@/components/site/SpotlightCard";
-import { EASE_OUT_EXPO } from "@/lib/motion/presets";
+import { EASE_OUT_EXPO, SIGNAL_EASE, SIGNAL_EASE_LEAVE } from "@/lib/motion/presets";
 import {
     Activity as ActivityIcon,
     ArrowRight,
@@ -24,7 +24,7 @@ import {
 import { pick, pickProp, useLocale } from "@/lib/i18n/i18n";
 import { categoryKey, localizeCategory } from "@/lib/i18n/categoryLabels";
 import { usePartners, usePosts, usePublicCollection, useSettings, useStats } from "@/lib/api/hooks";
-import { EmptyState, FilterChip, SectionHeading, Spinner, formatDate } from "@/components/site/Primitives";
+import { EmptyState, FilterChip, SectionHeading, SignalStateSwap, Spinner, formatDate } from "@/components/site/Primitives";
 import { PublicRequestError } from "@/components/site/PublicRequestError";
 import { MemberSections } from "@/components/site/MemberSections";
 import { ContactForm } from "@/components/site/ContactForm";
@@ -405,6 +405,7 @@ function QuickLinksBlock({ props }: { props: Record<string, unknown> }) {
 // ---------------------------------------------------------------- news feed
 export function NewsFeedBlock({ props }: { props: Record<string, unknown> }) {
     const { locale, t } = useLocale();
+    const reducedMotion = useReducedMotion();
     const pageSize = Math.min(50, Math.max(1, Math.floor(num(props, "count", 3))));
     const showFilters = props.show_filters === true;
     const [category, setCategory] = useState("");
@@ -506,20 +507,45 @@ export function NewsFeedBlock({ props }: { props: Record<string, unknown> }) {
                         stale={Boolean(data)}
                     />
                 ) : null}
+                <AnimatePresence mode="wait" initial={false}>
                 {isLoading && !data ? (
-                    <div className="py-8"><Spinner variant="cards" label={t("loading")} /></div>
+                    <m.div
+                        key="news-loading"
+                        initial={reducedMotion ? false : { opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: reducedMotion ? 0 : 0.16, ease: SIGNAL_EASE }}
+                        className="py-8"
+                    >
+                        <Spinner variant="cards" label={t("loading")} />
+                    </m.div>
                 ) : posts.length === 0 && !isError ? (
-                    <EmptyState
-                        title={category || debouncedSearch
-                            ? locale === "id" ? "Tidak ada artikel yang cocok" : "No matching articles"
-                            : t("coming_soon")}
-                        body={category || debouncedSearch
-                            ? locale === "id" ? "Coba kata kunci atau kategori lain." : "Try a different search or category."
-                            : t("empty_news")}
-                        testId="news-empty-state"
-                    />
+                    <m.div
+                        key={`news-empty-${category}-${debouncedSearch}`}
+                        initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                        transition={{ duration: reducedMotion ? 0 : 0.22, ease: SIGNAL_EASE, exit: { duration: reducedMotion ? 0 : 0.14, ease: SIGNAL_EASE_LEAVE } }}
+                    >
+                        <EmptyState
+                            title={category || debouncedSearch
+                                ? locale === "id" ? "Tidak ada artikel yang cocok" : "No matching articles"
+                                : t("coming_soon")}
+                            body={category || debouncedSearch
+                                ? locale === "id" ? "Coba kata kunci atau kategori lain." : "Try a different search or category."
+                                : t("empty_news")}
+                            testId="news-empty-state"
+                        />
+                    </m.div>
                 ) : posts.length > 0 ? (
-                    <div className={`${showFilters ? "grid gap-5 md:grid-cols-2 lg:grid-cols-3" : "signal-news-grid"} ${isFetching && !isLoading ? "opacity-80 transition-opacity" : "transition-opacity"}`}>
+                    <m.div
+                        key={`news-grid-${category}-${debouncedSearch}-${page}`}
+                        initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                        transition={{ duration: reducedMotion ? 0 : 0.22, ease: SIGNAL_EASE, exit: { duration: reducedMotion ? 0 : 0.14, ease: SIGNAL_EASE_LEAVE } }}
+                        className={`${showFilters ? "grid gap-5 md:grid-cols-2 lg:grid-cols-3" : "signal-news-grid"} ${isFetching && !isLoading ? "opacity-80 transition-opacity" : "transition-opacity"}`}
+                    >
                         {posts.map((post) => (
                             <Link
                                 key={post.id}
@@ -558,8 +584,9 @@ export function NewsFeedBlock({ props }: { props: Record<string, unknown> }) {
                                 </div>
                             </Link>
                         ))}
-                    </div>
+                    </m.div>
                 ) : null}
+                </AnimatePresence>
                 {showFilters && total > pageSize ? (
                     <nav className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-[var(--tnl-border)] pt-5 sm:flex-row" aria-label={locale === "id" ? "Halaman berita" : "News pages"} data-testid="news-pagination">
                         <p className="text-sm text-[var(--tnl-muted)]" aria-live="polite" data-testid="news-pagination-summary">
@@ -1064,6 +1091,7 @@ function CustomCollectionBlock({ props }: { props: Record<string, unknown> }) {
                 {isError ? (
                     <PublicRequestError onRetry={() => void refetch()} retrying={isFetching} locale={locale} testId={`collection-${key}-error`} stale={Boolean(data)} />
                 ) : null}
+                <SignalStateSwap stateKey={`${key}-${page}-${Boolean(isLoading && !data)}-${items.length === 0}`}>
                 {isLoading && !data ? (
                     <Spinner variant="cards" label={t("loading")} />
                 ) : isError && !data ? null : items.length === 0 ? (
@@ -1093,7 +1121,7 @@ function CustomCollectionBlock({ props }: { props: Record<string, unknown> }) {
                             const primary = fields.find((field) => ["title", "name"].includes(field.key)) ?? fields.find((field) => !["media", "url", "html"].includes(field.type));
                             const image = fields.find((field) => field.type === "media");
                             return (
-                                <article key={item.id} className="tnl-card flex flex-col p-6" data-testid={`collection-item-${item.id}`}>
+                                <article key={item.id} className="tnl-card tnl-scroll-reveal flex flex-col p-6" data-testid={`collection-item-${item.id}`}>
                                     {image ? <CollectionValue field={image} value={item.values[image.key]} locale={locale} /> : null}
                                     {primary ? <h3 className="mt-3 text-lg font-semibold">{collectionText(item.values[primary.key], locale)}</h3> : null}
                                     <CollectionFields fields={fields} item={item} locale={locale} excluded={[primary?.key ?? "", image?.key ?? ""]} />
@@ -1106,7 +1134,7 @@ function CustomCollectionBlock({ props }: { props: Record<string, unknown> }) {
                         {items.map((item) => {
                             const primary = fields.find((field) => ["title", "name"].includes(field.key)) ?? fields.find((field) => !["media", "url", "html"].includes(field.type));
                             return (
-                                <li key={item.id} className="py-4" data-testid={`collection-item-${item.id}`}>
+                                <li key={item.id} className="tnl-scroll-reveal py-4" data-testid={`collection-item-${item.id}`}>
                                     {primary ? <h3 className="font-semibold">{collectionText(item.values[primary.key], locale)}</h3> : null}
                                     <CollectionFields fields={fields} item={item} locale={locale} excluded={[primary?.key ?? ""]} />
                                 </li>
@@ -1114,6 +1142,7 @@ function CustomCollectionBlock({ props }: { props: Record<string, unknown> }) {
                         })}
                     </ul>
                 )}
+                </SignalStateSwap>
                 {data && total > pageSize ? (
                     <nav className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-[var(--tnl-border)] pt-5 sm:flex-row" aria-label={locale === "id" ? "Halaman konten" : "Collection pages"} data-testid={`collection-${key}-pagination`}>
                         <p className="text-sm text-[var(--tnl-muted)]" aria-live="polite">

@@ -1,3 +1,6 @@
+import { m, useReducedMotion } from "motion/react";
+import { SIGNAL_EASE } from "@/lib/motion/presets";
+
 export function PublicRequestError({
   onRetry,
   retrying = false,
@@ -11,9 +14,13 @@ export function PublicRequestError({
   testId: string;
   stale?: boolean;
 }) {
+  const reducedMotion = useReducedMotion();
   return (
-    <div
+    <m.div
       role="alert"
+      initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: reducedMotion ? 0 : 0.24, ease: SIGNAL_EASE }}
       className="flex flex-col items-start gap-3 rounded-xl border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-5 sm:flex-row sm:items-center sm:justify-between"
       data-testid={testId}
     >
@@ -37,6 +44,6 @@ export function PublicRequestError({
           ? locale === "id" ? "Mencoba..." : "Retrying..."
           : locale === "id" ? "Coba lagi" : "Try again"}
       </button>
-    </div>
+    </m.div>
   );
 }
