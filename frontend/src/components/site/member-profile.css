@@ -294,7 +294,6 @@
 }
 
 @media (max-width: 768px) {
-  /* Bottom sheet on phones: anchored to the thumb zone, page context stays visible above it. */
   .member-profile-overlay {
     padding: 0;
     place-items: end center;
@@ -348,6 +347,81 @@
     padding-top: 18px;
   }
 }
+
+@media (max-width: 640px) {
+  /* Bottom sheet on narrow mobile viewports: compact fixed identity header with sticky close button and full scrollable dossier. */
+  .member-profile-overlay {
+    padding: 0;
+    place-items: end stretch;
+  }
+  .member-profile-backdrop {
+    backdrop-filter: blur(6px);
+  }
+  .member-profile-dialog {
+    width: 100%;
+    max-height: 90vh;
+    max-height: 90dvh;
+    border-inline: 0;
+    border-bottom: 0;
+    border-radius: 20px 20px 0 0;
+  }
+  .member-profile-header {
+    position: relative;
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    padding: 24px 64px 14px 16px;
+    background: var(--card);
+  }
+  .member-profile-header::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: var(--tnl-border-strong);
+  }
+  .member-profile-portrait {
+    width: 112px;
+    max-height: none;
+    aspect-ratio: 4 / 3;
+    border-radius: 10px;
+  }
+  .member-profile-portrait img {
+    object-fit: cover;
+    object-position: 50% 18%;
+  }
+  .member-profile-initials {
+    min-height: 0;
+    height: 100%;
+    font-size: 1.5rem;
+  }
+  .member-profile-identity {
+    padding: 0;
+    border-top: 0;
+    background: transparent;
+    gap: 6px;
+  }
+  .member-profile-name {
+    font-size: 1.125rem;
+    line-height: 1.25;
+  }
+  .member-profile-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    border-radius: 10px;
+  }
+  .member-profile-body {
+    padding: 18px 18px max(24px, calc(20px + env(safe-area-inset-bottom, 0px)));
+    padding-right: 18px;
+  }
+}
+
 @media (max-height: 560px) and (min-width: 769px) {
   .member-profile-overlay {
     padding: 12px;
@@ -361,5 +435,6 @@
   .member-profile-overlay * {
     scroll-behavior: auto !important;
     transition: none !important;
+    animation: none !important;
   }
 }

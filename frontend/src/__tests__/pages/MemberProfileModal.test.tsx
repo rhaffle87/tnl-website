@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { MemberSections } from "@/components/site/MemberSections";
@@ -116,5 +118,46 @@ describe("Member profile reading surface", () => {
     expect(trigger).toHaveFocus();
     expect(document.body.style.overflow).toBe("clip");
     document.body.style.overflow = "";
+  });
+
+  it("switches to a bottom-sheet presentation on <=640px viewports while keeping Escape, focus trap, and restoration", () => {
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn((query: string) => ({
+      matches: query === "(max-width: 640px)",
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(() => false),
+    })) as unknown as typeof window.matchMedia;
+
+    try {
+      const { modal, trigger } = openProfile();
+      expect(modal).toHaveAttribute("aria-modal", "true");
+      expect(modal).toHaveAttribute("data-presentation", "bottom-sheet");
+      const close = within(modal).getByTestId("member-modal-close-button");
+      expect(close).toHaveFocus();
+      fireEvent.keyDown(close, { key: "Escape" });
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(trigger).toHaveFocus();
+    } finally {
+      window.matchMedia = originalMatchMedia;
+      document.body.style.overflow = "";
+    }
+  });
+
+  it("defines narrow-viewport bottom-sheet layout tokens, portrait crop, safe area padding, and reduced motion rules", () => {
+    const css = readFileSync(resolve(process.cwd(), "src/components/site/member-profile.css"), "utf8");
+    const sheetStart = css.indexOf("@media (max-width: 640px)");
+    expect(sheetStart).toBeGreaterThan(-1);
+    const sheetSection = css.slice(sheetStart);
+    expect(sheetSection).toContain("max-height: 90dvh");
+    expect(sheetSection).toContain("border-radius: 20px 20px 0 0");
+    expect(sheetSection).toContain("aspect-ratio: 4 / 3");
+    expect(sheetSection).toContain("object-position: 50% 18%");
+    expect(sheetSection).toContain("safe-area-inset-bottom");
+    expect(sheetSection).toContain("prefers-reduced-motion: reduce");
   });
 });

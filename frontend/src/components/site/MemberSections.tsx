@@ -9,7 +9,32 @@ import "@/components/site/member-profile.css";
 import "@/components/site/signal-media-hover.css";
 import { useSearchParams } from "react-router-dom";
 import { m, AnimatePresence, useReducedMotion } from "motion/react";
-import { DIALOG_EXIT_TRANSITION, DIALOG_TRANSITION, SIGNAL_DUR_LEAVE } from "@/lib/motion/presets";
+import { DIALOG_EXIT_TRANSITION, DIALOG_TRANSITION, SIGNAL_DUR_ENTER, SIGNAL_DUR_LEAVE, SIGNAL_EASE, SIGNAL_EASE_LEAVE } from "@/lib/motion/presets";
+
+const SHEET_TRANSITION = { duration: SIGNAL_DUR_ENTER, ease: SIGNAL_EASE } as const;
+const SHEET_EXIT_TRANSITION = { duration: SIGNAL_DUR_LEAVE, ease: SIGNAL_EASE_LEAVE } as const;
+const MOBILE_SHEET_MEDIA = "(max-width: 640px)";
+
+function useIsMobileSheet(): boolean {
+    const [matches, setMatches] = useState(() =>
+        typeof window !== "undefined" && typeof window.matchMedia === "function"
+            ? window.matchMedia(MOBILE_SHEET_MEDIA).matches
+            : false,
+    );
+    useEffect(() => {
+        if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+        const mql = window.matchMedia(MOBILE_SHEET_MEDIA);
+        const update = () => setMatches(mql.matches);
+        update();
+        if (typeof mql.addEventListener === "function") {
+            mql.addEventListener("change", update);
+            return () => mql.removeEventListener("change", update);
+        }
+        mql.addListener(update);
+        return () => mql.removeListener(update);
+    }, []);
+    return matches;
+}
 import { ArrowRight, BookOpen, Briefcase, ExternalLink, FileText, Github, Instagram, Linkedin, Mail, Users, X } from "lucide-react";
 import { pick, useLocale } from "@/lib/i18n/i18n";
 import { useMembers, usePublications } from "@/lib/api/hooks";
@@ -327,10 +352,10 @@ function MemberCard({ member, onOpen, testId }: { member: Member; onOpen: (portr
     );
 }
 
-function MemberModal({ member, onClose, portraitTransition }: { member: Member; onClose: () => void; portraitTransition: boolean }) {
+function MemberModal({ member, onClose, portraitTransition, isMobileSheet }: { member: Member; onClose: () => void; portraitTransition: boolean; isMobileSheet: boolean }) {
     const { locale, t } = useLocale();
     const reduceMotion = useReducedMotion();
-    const instant = Boolean(reduceMotion || portraitTransition);
+    const instant = Boolean(reduceMotion || (portraitTransition && !isMobileSheet));
     const chip = roleChip(member);
     const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
     const { data: memberPubs } = usePublications({ member_id: member.id });
@@ -375,15 +400,16 @@ function MemberModal({ member, onClose, portraitTransition }: { member: Member; 
                 aria-hidden="true"
             />
             <m.div
-                initial={instant ? false : { opacity: 0, y: 12, scale: 0.985 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={instant ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.985, transition: DIALOG_EXIT_TRANSITION }}
-                transition={instant ? { duration: 0 } : DIALOG_TRANSITION}
+                initial={instant ? false : isMobileSheet ? { opacity: 0, y: "100%" } : { opacity: 0, y: 12, scale: 0.985 }}
+                animate={isMobileSheet ? { opacity: 1, y: 0 } : { opacity: 1, y: 0, scale: 1 }}
+                exit={instant ? { opacity: 0 } : isMobileSheet ? { opacity: 0, y: "100%", transition: SHEET_EXIT_TRANSITION } : { opacity: 0, y: 8, scale: 0.985, transition: DIALOG_EXIT_TRANSITION }}
+                transition={instant ? { duration: 0 } : isMobileSheet ? SHEET_TRANSITION : DIALOG_TRANSITION}
                 ref={dialogRef}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="member-modal-name"
                 data-testid="member-detail-modal"
+                data-presentation={isMobileSheet ? "bottom-sheet" : "modal"}
                 className="member-profile-dialog"
             >
                 <header className="member-profile-header" data-testid="member-profile-header">
@@ -584,6 +610,7 @@ export function MemberSections() {
     const [portraitTransition, setPortraitTransition] = useState(false);
     const transitionRef = useRef<ViewTransition | null>(null);
     const reduceMotion = useReducedMotion();
+    const isMobileSheet = useIsMobileSheet();
     const batchId = useId();
     const batchPanelId = `${batchId}-panel`;
     const [searchParams] = useSearchParams();
@@ -593,7 +620,7 @@ export function MemberSections() {
 
     const openMember = (member: Member, portrait: HTMLDivElement | null) => {
         if (transitionRef.current) return;
-        if (reduceMotion || !portrait || typeof document.startViewTransition !== "function") {
+        if (reduceMotion || isMobileSheet || !portrait || typeof document.startViewTransition !== "function") {
             setSelected(member);
             return;
         }
@@ -823,7 +850,7 @@ export function MemberSections() {
             </section>
 
             <AnimatePresence>
-                {selected ? <MemberModal key={selected.id} member={selected} portraitTransition={portraitTransition} onClose={() => { transitionRef.current?.skipTransition(); setSelected(null); }} /> : null}
+                {selected ? <MemberModal key={selected.id} member={selected} portraitTransition={portraitTransition} isMobileSheet={isMobileSheet} onClose={() => { transitionRef.current?.skipTransition(); setSelected(null); }} /> : null}
             </AnimatePresence>
         </div>
     );
