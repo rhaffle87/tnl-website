@@ -187,7 +187,7 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
 
                     <div className="event-actions">
                         {!detail ? (
-                            <Link to={`/activity/events/${encodeURIComponent(eventKey)}`} className="tnl-btn tnl-btn-tan inline-flex min-h-11 items-center gap-2" data-testid={`event-portal-link-${eventKey}`}>
+                            <Link to={`/activity/events/${encodeURIComponent(eventKey)}`} viewTransition className="tnl-btn tnl-btn-tan inline-flex min-h-11 items-center gap-2" data-testid={`event-portal-link-${eventKey}`}>
                                 <span>{locale === "id" ? "Portal acara" : "Event portal"}</span>
                                 <span className="sr-only">: {pick(locale, event.title, event.title_id)}</span>
                                 <ExternalLink className="h-4 w-4" aria-hidden="true" />

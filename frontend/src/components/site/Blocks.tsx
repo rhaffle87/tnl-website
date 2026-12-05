@@ -383,6 +383,7 @@ function QuickLinksBlock({ props }: { props: Record<string, unknown> }) {
                         <Link
                             key={i}
                             to={card.url ?? "/"}
+                            viewTransition
                             className="signal-directory-link tnl-scroll-reveal group"
                             data-testid={`quick-link-card-${i}`}
                         >
@@ -621,7 +622,7 @@ export function NewsFeedBlock({ props }: { props: Record<string, unknown> }) {
                 ) : null}
                 {!showFilters && posts.length > 0 ? (
                     <div className="mt-8">
-                        <Link to="/news" className="tnl-btn tnl-btn-outline" data-testid="news-see-all-button">
+                        <Link to="/news" viewTransition className="tnl-btn tnl-btn-outline" data-testid="news-see-all-button">
                             {t("see_all_news")} <ArrowRight className="h-4 w-4" aria-hidden="true" />
                         </Link>
                     </div>
@@ -747,7 +748,7 @@ function CtaBandBlock({ props }: { props: Record<string, unknown> }) {
                         {title ? <h2 className="tnl-h3 font-bold tracking-tight">{title}</h2> : null}
                         {body ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--tnl-body)]">{body}</p> : null}
                     </div>
-                    {label ? <Link to={url} className="tnl-btn tnl-btn-primary shrink-0" data-testid="cta-band-link">{label}</Link> : null}
+                    {label ? <Link to={url} viewTransition className="tnl-btn tnl-btn-primary shrink-0" data-testid="cta-band-link">{label}</Link> : null}
                 </div>
             </div>
         </section>

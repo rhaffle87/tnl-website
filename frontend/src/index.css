@@ -973,10 +973,22 @@
 
 /* 7. Native View Transitions API */
 @media (prefers-reduced-motion: no-preference) {
-  ::view-transition-old(root),
+  @keyframes signal-vt-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
+  }
+
+  @keyframes signal-vt-in {
+    from { opacity: 0; transform: translate3d(0, 6px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+
+  ::view-transition-old(root) {
+    animation: signal-vt-out var(--signal-dur-leave) var(--signal-ease-leave) both;
+  }
+
   ::view-transition-new(root) {
-    animation-duration: 220ms;
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation: signal-vt-in 320ms var(--signal-ease) both;
   }
 }
 

@@ -275,10 +275,10 @@ export function NotFoundPage() {
                     <p>{t("not_found_body")}</p>
                 </div>
                 <div className="not-found-actions">
-                    <Link to="/" className="utility-button utility-button-primary" data-testid="not-found-home-button">
+                    <Link to="/" viewTransition className="utility-button utility-button-primary" data-testid="not-found-home-button">
                         {t("back_home")}
                     </Link>
-                    <Link to="/contact" className="utility-button">
+                    <Link to="/contact" viewTransition className="utility-button">
                         {locale === "id" ? "Hubungi laboratorium" : "Contact the laboratory"}
                     </Link>
                 </div>

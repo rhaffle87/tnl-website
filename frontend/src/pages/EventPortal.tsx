@@ -61,7 +61,7 @@ function EventPortalContent({ event, preview = false, submitRegistration }: {
                 </div>
                 <div className="tnl-container">
                     <div className="portal-topline">
-                        <Link to="/activity?tab=events" className="portal-back" data-testid="event-detail-back">
+                        <Link to="/activity?tab=events" viewTransition className="portal-back" data-testid="event-detail-back">
                             <ArrowLeft aria-hidden="true" className="size-4" />{locale === "id" ? "Semua acara" : "All events"}
                         </Link>
                         <span className="portal-imprint">TNL / ITS</span>
