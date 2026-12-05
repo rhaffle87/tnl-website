@@ -109,17 +109,17 @@
 .event-portal .portal-documentation-heading { margin-block-end: 2rem; }
 .event-portal .portal-documentation { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.5rem; }
 .event-portal .portal-documentation img { inline-size: 100%; block-size: auto; aspect-ratio: 4 / 3; object-fit: contain; background: var(--gsm-bg-elevated); }
-@keyframes portal-arrive {
-  from { opacity: 0; transform: translateY(1rem); }
-  to { opacity: 1; transform: translateY(0); }
-}
 @media (prefers-reduced-motion: no-preference) {
-  .event-portal .portal-masthead .portal-hero-copy > :is(.portal-eyebrow,.portal-title,.portal-host,.portal-hero-action) { animation: portal-arrive .6s ease-out both; }
-  .event-portal .portal-masthead .portal-title { animation-delay: .08s; }
-  .event-portal .portal-host { animation-delay: .16s; }
-  .event-portal .portal-hero-action { animation-delay: .24s; }
-  .event-portal .portal-facts { animation: portal-arrive .7s .3s ease-out both; }
-  .event-portal .portal-hero-action a svg { transition: transform .16s ease-out; }
+  .event-portal .portal-masthead .portal-hero-copy > :is(.portal-eyebrow,.portal-title,.portal-host,.portal-hero-action) {
+    animation: signal-reveal-rise var(--signal-dur-enter, 680ms) var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1)) backwards;
+  }
+  .event-portal .portal-masthead .portal-title { animation-delay: var(--signal-stagger, 65ms); }
+  .event-portal .portal-host { animation-delay: calc(var(--signal-stagger, 65ms) * 2); }
+  .event-portal .portal-hero-action { animation-delay: calc(var(--signal-stagger, 65ms) * 3); }
+  .event-portal .portal-facts {
+    animation: signal-reveal-rise var(--signal-dur-enter, 680ms) var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1)) calc(var(--signal-stagger, 65ms) * 4) backwards;
+  }
+  .event-portal .portal-hero-action a svg { transition: transform var(--tnl-motion-tactile-duration, 140ms) var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1)); }
   .event-portal .portal-hero-action a:is(:hover,:focus-visible) svg { transform: translateX(.25rem); }
   .event-portal .portal-hero-copy:focus-within > :is(.portal-eyebrow,.portal-title,.portal-host,.portal-hero-action) { animation: none; }
 }

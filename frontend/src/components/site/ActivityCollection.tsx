@@ -315,7 +315,7 @@ function ActivityRow({ activity, index }: { activity: Activity; index: number })
 
     return (
         <article
-            className="assistant-story relative grid items-center gap-8 py-10 lg:grid-cols-2"
+            className="assistant-story tnl-scroll-reveal relative grid items-center gap-8 py-10 lg:grid-cols-2"
             data-testid={`activity-row-${activity.id}`}
         >
             <div className={flip ? "lg:order-2" : ""}>
@@ -339,7 +339,7 @@ function ActivityRow({ activity, index }: { activity: Activity; index: number })
             </div>
 
             <div className={flip ? "lg:order-1" : ""}>
-                <div className="assistant-story-media relative overflow-hidden" style={{ minHeight: 240 }}>
+                <div className="assistant-story-media signal-reveal-clip relative overflow-hidden" style={{ minHeight: 240 }}>
                     {activityImages.length ? (
                         <>
                             <FadeCarousel

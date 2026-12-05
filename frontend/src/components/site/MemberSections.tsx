@@ -154,9 +154,9 @@ function HeadBanner({ member, onOpen }: { member: Member; onOpen: (portrait: HTM
     return (
         <section className="tnl-section" data-testid="head-of-lab-banner">
             <div className="tnl-container">
-                <div className="member-head-feature overflow-hidden">
+                <div className="member-head-feature tnl-scroll-reveal overflow-hidden">
                     <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-8 items-center">
-                        <div ref={portraitRef} className="w-full max-w-[260px] mx-auto md:mx-0 aspect-[3/4] overflow-hidden bg-[var(--muted)]">
+                        <div ref={portraitRef} className="signal-reveal-clip w-full max-w-[260px] mx-auto md:mx-0 aspect-[3/4] overflow-hidden bg-[var(--muted)]">
                             {member.photo_url ? (
                                 <img
                                     src={member.photo_url}

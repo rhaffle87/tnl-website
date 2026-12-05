@@ -185,7 +185,7 @@ function AboutBlock({ props }: { props: Record<string, unknown> }) {
             <div className="tnl-container">
                 <SectionHeading title={pickProp(locale, props, "heading")} testId="about-heading" />
                 <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-14">
-                    <div className="lg:col-span-7">
+                    <div className="tnl-scroll-reveal lg:col-span-7">
                         <p
                             className="signal-about-body max-w-[54ch] text-lg leading-[1.65] text-[var(--tnl-body)] sm:text-[1.15rem]"
                             data-testid="about-body"
@@ -225,7 +225,7 @@ function AboutBlock({ props }: { props: Record<string, unknown> }) {
                                     : parseAboutSpecs(description)
                                 : [];
                             return (
-                                <div key={tile.name ?? tile.title ?? i} className="pt-6 first:pt-0" data-testid={`about-topic-${i}`}>
+                                <div key={tile.name ?? tile.title ?? i} className="tnl-scroll-reveal pt-6 first:pt-0" data-testid={`about-topic-${i}`}>
                                     <div className="tnl-mono-label text-[var(--tnl-muted)]">
                                         {eyebrow}
                                     </div>
@@ -323,7 +323,7 @@ function CarouselBlock({ props }: { props: Record<string, unknown> }) {
     const progress = (active + 1) / slides.length;
     const go = (delta: number) => setIndex((active + delta + slides.length) % slides.length);
     return (
-        <section className="tnl-section signal-study" data-testid="block-carousel">
+        <section className="tnl-section signal-study tnl-scroll-reveal" data-testid="block-carousel">
             <div className="tnl-container">
                 <SectionHeading title={pickProp(locale, props, "heading")} testId="carousel-heading" />
                 <div className="signal-study-layout">
@@ -715,7 +715,7 @@ function CtaBandBlock({ props }: { props: Record<string, unknown> }) {
     return (
         <section className="tnl-section" data-testid="block-cta-band">
             <div className="tnl-container">
-                <div className="tnl-card flex flex-col items-start justify-between gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
+                <div className="tnl-card tnl-scroll-reveal flex flex-col items-start justify-between gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
                     <div>
                         {title ? <h2 className="tnl-h3 font-bold tracking-tight">{title}</h2> : null}
                         {body ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--tnl-body)]">{body}</p> : null}
@@ -747,7 +747,7 @@ function ContactPanelBlock() {
         <section className="tnl-section" data-testid="block-contact-panel">
             <div className="tnl-container grid gap-4 sm:grid-cols-2">
                 {items.map(({ icon: Icon, label, value, href, key }) => (
-                    <div key={key} className="tnl-card tnl-card-hover flex gap-4 p-6" data-testid={`contact-tile-${key}`}>
+                    <div key={key} className="tnl-card tnl-card-hover tnl-scroll-reveal flex gap-4 p-6" data-testid={`contact-tile-${key}`}>
                         <div
                             className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px]"
                             style={{ background: "color-mix(in srgb, var(--tnl-green) 12%, transparent)" }}
@@ -822,7 +822,7 @@ function ImageBlock({ props }: { props: Record<string, unknown> }) {
     return (
         <section className="tnl-section" data-testid="block-image">
             <div className="tnl-container">
-                <div className="w-full overflow-hidden rounded-[var(--tnl-radius-card)]" style={{ aspectRatio: "16 / 9" }}>
+                <div className="signal-reveal-clip w-full overflow-hidden rounded-[var(--tnl-radius-card)]" style={{ aspectRatio: "16 / 9" }}>
                     <img
                         src={url}
                         alt={alt}
@@ -852,7 +852,7 @@ function VideoBlock({ props }: { props: Record<string, unknown> }) {
     return (
         <section className="tnl-section" data-testid="block-video">
             <div className="tnl-container">
-                <div className="overflow-hidden rounded-[var(--tnl-radius-card)]" style={{ aspectRatio: "16 / 9" }}>
+                <div className="signal-reveal-clip overflow-hidden rounded-[var(--tnl-radius-card)]" style={{ aspectRatio: "16 / 9" }}>
                     <iframe
                         src={url}
                         title={str(props, "title", "Video")}
@@ -911,7 +911,7 @@ function AccordionBlock({ props }: { props: Record<string, unknown> }) {
                         return (
                             <div
                                 key={i}
-                                className="tnl-card overflow-hidden p-0"
+                                className="tnl-card tnl-scroll-reveal overflow-hidden p-0"
                                 data-open={isOpen ? "true" : undefined}
                                 data-testid={`accordion-item-${i}`}
                             >
@@ -930,22 +930,17 @@ function AccordionBlock({ props }: { props: Record<string, unknown> }) {
                                         {isOpen ? <Minus className="h-5 w-5 shrink-0" style={{ color: "var(--tnl-link)" }} /> : <Plus className="h-5 w-5 shrink-0" style={{ color: "var(--tnl-link)" }} />}
                                     </span>
                                 </button>
-                                <AnimatePresence initial={false}>
-                                    {isOpen ? (
-                                        <m.div
-                                            key="panel"
-                                            initial={reducedMotion ? false : { height: 0, opacity: 0 }}
-                                            animate={{ height: "auto", opacity: 1 }}
-                                            exit={reducedMotion ? undefined : { height: 0, opacity: 0 }}
-                                            transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
-                                            className="overflow-hidden"
-                                        >
-                                            <div className="tnl-accordion-panel px-6 pb-5 text-sm leading-relaxed text-[var(--tnl-body)]">
-                                                {pick(locale, item.description, item.description_id)}
-                                            </div>
-                                        </m.div>
-                                    ) : null}
-                                </AnimatePresence>
+                                <div
+                                    className="signal-accordion-collapse"
+                                    aria-hidden={!isOpen}
+                                    inert={!isOpen || undefined}
+                                >
+                                    <div>
+                                        <div className="tnl-accordion-panel px-6 pb-5 text-sm leading-relaxed text-[var(--tnl-body)]">
+                                            {pick(locale, item.description, item.description_id)}
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         );
                     })}

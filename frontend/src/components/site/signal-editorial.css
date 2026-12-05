@@ -11,6 +11,26 @@
 .signal-accordion-icon { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: 9999px; border: 1px solid var(--tnl-border); transition: transform .24s cubic-bezier(0.16, 1, 0.3, 1), border-color .2s ease, background-color .2s ease; }
 .signal-accordion .tnl-card[data-open="true"] .signal-accordion-icon { transform: rotate(180deg); border-color: var(--tnl-link); background: color-mix(in srgb, var(--tnl-link) 10%, transparent); }
 .signal-accordion .tnl-accordion-panel { padding-inline: 0; padding-left: 2.1rem; }
+.signal-accordion-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--signal-dur-leave) var(--signal-ease-leave),
+    opacity var(--signal-dur-leave) var(--signal-ease-leave),
+    visibility 0s linear var(--signal-dur-leave);
+}
+.signal-accordion [data-open="true"] .signal-accordion-collapse {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows 360ms var(--signal-ease),
+    opacity 260ms var(--signal-ease),
+    visibility 0s linear 0s;
+}
+.signal-accordion-collapse > div { min-height: 0; overflow: hidden; }
 .signal-downloads .tnl-card { border: 0; border-bottom: 1px solid var(--tnl-border); border-radius: 0; box-shadow: none; background: transparent; padding-inline: 0; }
 .signal-downloads .tnl-card:hover { transform: none; color: var(--tnl-link); }
 .signal-timeline ol { max-width: 52rem; }
@@ -20,8 +40,8 @@
 .signal-inner-hero > .tnl-container { position: relative; z-index: 1; }
 .signal-inner-hero h1 { max-width: 19ch; font-weight: 500; letter-spacing: -.055em; text-wrap: balance; }
 @media (prefers-reduced-motion: no-preference) {
-  .signal-inner-hero h1 { animation: signal-enter .5s cubic-bezier(0.16, 1, 0.3, 1) both; }
-  .signal-inner-hero p { animation: signal-enter .5s cubic-bezier(0.16, 1, 0.3, 1) .08s both; }
+  .signal-inner-hero h1 { animation: signal-reveal-rise var(--signal-dur-enter) var(--signal-ease) backwards; }
+  .signal-inner-hero p { animation: signal-reveal-rise var(--signal-dur-enter) var(--signal-ease) var(--signal-stagger) backwards; }
 }
 .signal-about-layout { display: grid; grid-template-columns: minmax(0,1fr); gap: clamp(2rem,5vw,4.5rem); align-items: start; }
 .signal-about-layout.has-tiles { grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); }
@@ -274,6 +294,7 @@
   .signal-accordion .tnl-card::before,
   .signal-accordion-title,
   .signal-accordion-icon,
+  .signal-accordion-collapse,
   .signal-feature-tile,
   .signal-feature-tile::before,
   .signal-directory-link::before,

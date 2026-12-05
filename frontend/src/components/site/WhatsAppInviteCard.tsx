@@ -27,7 +27,7 @@ export function WhatsAppInviteCard({ url, testIdPrefix = "registration-wa-group"
 
     return (
         <div
-            className="rounded-xl border border-[var(--gsm-emerald)] bg-[var(--gsm-bg-elevated)] p-5 text-left max-w-md mx-auto space-y-3"
+            className="tnl-scroll-reveal rounded-xl border border-[var(--gsm-emerald)] bg-[var(--gsm-bg-elevated)] p-5 text-left max-w-md mx-auto space-y-3"
             data-testid={`${testIdPrefix}-card`}
         >
             <div className="flex items-start gap-3">
