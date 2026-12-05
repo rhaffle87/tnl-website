@@ -845,8 +845,10 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
     // One continuous editorial surface — no hard two-tone split, one accent rule.
     const panel = (
         <div
-            className={`relative z-10 w-full max-w-[460px] rounded-2xl border border-[var(--tnl-border)] bg-[var(--tnl-surface)] shadow-2xl animate-pop ${asCard ? "max-h-[min(62vh,460px)] overflow-y-auto sm:max-h-[min(70vh,520px)]" : "overflow-hidden"}`}
-            data-lenis-prevent={asCard ? "" : undefined}
+            className={`tnl-announcement-panel relative z-10 w-full max-w-[460px] rounded-2xl border border-[var(--tnl-border)] bg-[var(--tnl-surface)] shadow-2xl animate-pop ${asCard ? "tnl-announcement-card-panel" : "tnl-announcement-modal-panel"}`}
+            data-lenis-prevent
+            // The shared focus trap suppresses native focus scrolling.
+            onFocusCapture={(event) => event.target.scrollIntoView?.({ block: "nearest", inline: "nearest" })}
         >
             <span
                 aria-hidden="true"
@@ -854,10 +856,10 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
                 style={{ background: "linear-gradient(90deg, var(--gsm-primary, var(--tnl-green)), var(--gsm-accent))" }}
             />
 
-            <div className="flex items-start justify-between gap-4 px-5 pt-5 sm:px-7 sm:pt-6">
-                <span className="tnl-mono-label inline-flex items-center gap-2 rounded-full border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] px-2.5 py-1 font-bold uppercase text-[var(--tnl-body)]">
-                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[var(--tnl-green)]" />
-                    {t("announcement")}
+            <div className="tnl-announcement-header flex items-start justify-between gap-4 px-5 pt-5 sm:px-7 sm:pt-6">
+                <span className="tnl-announcement-badge tnl-mono-label inline-flex items-center gap-2 rounded-full border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] px-2.5 py-1 font-bold uppercase text-[var(--tnl-body)]">
+                    <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--tnl-green)]" />
+                    <span className="tnl-announcement-badge-text">{t("announcement")}</span>
                 </span>
                 <button
                     type="button"
@@ -870,7 +872,7 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
                 </button>
             </div>
 
-            <div className="px-5 pb-5 pt-4 sm:px-7 sm:pb-7">
+            <div className="tnl-announcement-content px-5 pb-5 pt-4 sm:px-7 sm:pb-7">
                 <h2
                     id="announcement-title"
                     className="text-xl font-semibold leading-snug tracking-tight text-[var(--tnl-heading)]"
@@ -878,12 +880,12 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
                     {title}
                 </h2>
                 {body && (
-                    <p className="mt-3 line-clamp-4 text-sm leading-relaxed text-[var(--tnl-body)] sm:line-clamp-none">
+                    <p className="mt-3 text-sm leading-relaxed text-[var(--tnl-body)]">
                         {body}
                     </p>
                 )}
 
-                <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-end">
+                <div className="tnl-announcement-actions mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-end">
                     <button
                         type="button"
                         onClick={dismiss}
@@ -899,8 +901,8 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
                         className="tnl-btn tnl-btn-primary inline-flex w-full items-center justify-center gap-1.5 sm:w-auto"
                         data-testid="announcement-cta-button"
                     >
-                        {ctaLabel}
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{ctaLabel}</span>
+                        <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     </Link>
                 </div>
             </div>
@@ -915,7 +917,7 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
                 data-testid="announcement-popup"
                 data-announcement-style="card"
             >
-                <div className="pointer-events-auto w-full max-w-[360px] animate-fade-up sm:max-w-[400px]">
+                <div className="tnl-announcement-card-wrapper pointer-events-auto w-full max-w-[360px] animate-fade-up sm:max-w-[400px]">
                     {panel}
                 </div>
             </aside>
@@ -925,7 +927,7 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
     return (
         <div
             ref={dialogRef}
-            className="fixed inset-0 z-[100] flex items-end justify-center p-4 sm:items-center"
+            className="tnl-announcement-modal fixed inset-0 z-[100] flex items-end justify-center p-4 sm:items-center"
             role="dialog"
             aria-modal="true"
             aria-labelledby="announcement-title"

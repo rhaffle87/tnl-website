@@ -157,5 +157,252 @@
                  "errors":  0,
                  "warnings":  41
              },
-    "runnerWrapperNote":  "Reflow report completed with 12 passed results; PowerShell wrapper returned 1 on native color warning."
+    "runnerWrapperNote":  "Reflow report completed with 12 passed results; PowerShell wrapper returned 1 on native color warning.",
+    "announcement":  {
+                         "report":  "public-announcement-responsive.json",
+                         "stats":  {
+                                       "startTime":  "2026-12-05T03:31:55.754Z",
+                                       "duration":  98730.053,
+                                       "expected":  24,
+                                       "unexpected":  0,
+                                       "flaky":  0,
+                                       "skipped":  0
+                                   },
+                         "reportErrors":  0,
+                         "tests":  24,
+                         "resultStatuses":  {
+                                                "passed":  24
+                                            },
+                         "geometryAttachments":  24,
+                         "attachmentReadErrors":  0,
+                         "measurements":  48,
+                         "measurementsWithIssues":  0,
+                         "issues":  0,
+                         "documentOverflowMeasurements":  0,
+                         "measuredTextRanges":  null,
+                         "measuredControls":  null,
+                         "localScrollerExceptions":  0,
+                         "intentionalExcerptExceptions":  0,
+                         "announcementTextRangeCount":  null,
+                         "announcementControlCount":  null,
+                         "announcementMetricPrimaryRows":  0,
+                         "announcementPrimaryRowsWithTextAndControls":  0,
+                         "announcement":  {
+                                              "attachments":  24,
+                                              "measurements":  48,
+                                              "measurementsWithIssues":  0,
+                                              "textGeometryIssues":  0,
+                                              "panelViewportViolations":  0,
+                                              "horizontalPanelOverflowMeasurements":  0,
+                                              "clippedBodyMeasurements":  0,
+                                              "verticalScrollMeasurements":  44,
+                                              "nonScrollableOverflowMeasurements":  0,
+                                              "controlsMeasured":  144,
+                                              "controlsBelow44px":  0,
+                                              "controlsOutsideViewport":  0,
+                                              "controlsOutsidePanel":  0,
+                                              "controlHitFailures":  0,
+                                              "byStyle":  {
+                                                              "card":  24,
+                                                              "modal":  24
+                                                          },
+                                              "byScale":  {
+                                                              "100":  24,
+                                                              "200":  24
+                                                          }
+                                          },
+                         "pageErrors":  0,
+                         "blockedNonReadRequests":  0,
+                         "byReason":  {
+
+                                      },
+                         "byScope":  {
+
+                                     },
+                         "byRouteFamily":  {
+
+                                           },
+                         "byScale":  {
+                                         "100":  24,
+                                         "200":  24
+                                     },
+                         "samples":  [
+
+                                     ],
+                         "perTest":  [
+                                         {
+                                             "project":  "mobile-320-light",
+                                             "locale":  "en",
+                                             "status":  "passed",
+                                             "measurements":  2,
+                                             "measurementsWithIssues":  0
+                                         },
+                                         {
+                                             "project":  "mobile-390-dark",
+                                             "locale":  "en",
+                                             "status":  "passed",
+                                             "measurements":  2,
+                                             "measurementsWithIssues":  0
+                                         },
+                                         {
+                                             "project":  "landscape-667-light",
+                                             "locale":  "en",
+                                             "status":  "passed",
+                                             "measurements":  2,
+                                             "measurementsWithIssues":  0
+                                         },
+                                         {
+                                             "project":  "tablet-768-light",
+                                             "locale":  "en",
+                                             "status":  "passed",
+                                             "measurements":  2,
+                                             "measurementsWithIssues":  0
+                                         },
+                                         {
+                                             "project":  "tablet-1024-dark",
+                                             "locale":  "en",
+                                             "status":  "passed",
+                                             "measurements":  2,
+                                             "measurementsWithIssues":  0
+                                         },
+                                         {
+                                             "project":  "desktop-1440-light",
+                                             "locale":  "en",
+                                             "status":  "passed",
+                                             "measurements":  2,
+                                             "measurementsWithIssues":  0
+                                         },
+                                         {
+                                             "project":  "mobile-320-light",
+                                             "locale":  "id",
+                                             "status":  "passed",
+                                             "measurements":  2,
+                                             "measurementsWithIssues":  0
+                                         },
+                                         {
+                                             "project":  "mobile-390-dark",
+                                             "locale":  "id",
+                                             "status":  "passed",
+                                             "measurements":  2,
+                                             "measurementsWithIssues":  0
+                                         },
+                                         {
+                                             "project":  "landscape-667-light",
+                                             "locale":  "id",
+                                             "status":  "passed",
+                                             "measurements":  2,
+                                             "measurementsWithIssues":  0
+                                         },
+                                         {
+                                             "project":  "tablet-768-light",
+                                             "locale":  "id",
+                                             "status":  "passed",
+                                             "measurements":  2,
+                                             "measurementsWithIssues":  0
+                                         },
+                                         {
+                                             "project":  "tablet-1024-dark",
+                                             "locale":  "id",
+                                             "status":  "passed",
+                                             "measurements":  2,
+                                             "measurementsWithIssues":  0
+                                         },
+                                         {
+                                             "project":  "desktop-1440-light",
+                                             "locale":  "id",
+                                             "status":  "passed",
+                                             "measurements":  2,
+                                             "measurementsWithIssues":  0
+                                         },
+                                         {
+                                             "project":  "mobile-320-light",
+                                             "locale":  "en",
+                                             "status":  "passed",
+                                             "measurements":  2,
+                                             "measurementsWithIssues":  0
+                                         },
+                                         {
+                                             "project":  "mobile-390-dark",
+                                             "locale":  "en",
+                                             "status":  "passed",
+                                             "measurements":  2,
+                                             "measurementsWithIssues":  0
+                                         },
+                                         {
+                                             "project":  "landscape-667-light",
+                                             "locale":  "en",
+                                             "status":  "passed",
+                                             "measurements":  2,
+                                             "measurementsWithIssues":  0
+                                         },
+                                         {
+                                             "project":  "tablet-768-light",
+                                             "locale":  "en",
+                                             "status":  "passed",
+                                             "measurements":  2,
+                                             "measurementsWithIssues":  0
+                                         },
+                                         {
+                                             "project":  "tablet-1024-dark",
+                                             "locale":  "en",
+                                             "status":  "passed",
+                                             "measurements":  2,
+                                             "measurementsWithIssues":  0
+                                         },
+                                         {
+                                             "project":  "desktop-1440-light",
+                                             "locale":  "en",
+                                             "status":  "passed",
+                                             "measurements":  2,
+                                             "measurementsWithIssues":  0
+                                         },
+                                         {
+                                             "project":  "mobile-320-light",
+                                             "locale":  "id",
+                                             "status":  "passed",
+                                             "measurements":  2,
+                                             "measurementsWithIssues":  0
+                                         },
+                                         {
+                                             "project":  "mobile-390-dark",
+                                             "locale":  "id",
+                                             "status":  "passed",
+                                             "measurements":  2,
+                                             "measurementsWithIssues":  0
+                                         },
+                                         {
+                                             "project":  "landscape-667-light",
+                                             "locale":  "id",
+                                             "status":  "passed",
+                                             "measurements":  2,
+                                             "measurementsWithIssues":  0
+                                         },
+                                         {
+                                             "project":  "tablet-768-light",
+                                             "locale":  "id",
+                                             "status":  "passed",
+                                             "measurements":  2,
+                                             "measurementsWithIssues":  0
+                                         },
+                                         {
+                                             "project":  "tablet-1024-dark",
+                                             "locale":  "id",
+                                             "status":  "passed",
+                                             "measurements":  2,
+                                             "measurementsWithIssues":  0
+                                         },
+                                         {
+                                             "project":  "desktop-1440-light",
+                                             "locale":  "id",
+                                             "status":  "passed",
+                                             "measurements":  2,
+                                             "measurementsWithIssues":  0
+                                         }
+                                     ]
+                     },
+    "announcementUnit":  {
+                             "tests":  51,
+                             "exitCode":  0,
+                             "files":  2
+                         }
 }

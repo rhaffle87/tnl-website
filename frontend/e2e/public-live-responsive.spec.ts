@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
 type PublicRoute = { label: string; path: string };
+const liveScope = process.env.TNL_PUBLIC_LIVE_SCOPE || "full";
+if (!["full", "announcement"].includes(liveScope)) throw new Error("TNL_PUBLIC_LIVE_SCOPE must be full or announcement");
 const staticRoutes: PublicRoute[] = [
   { label: "home", path: "" }, { label: "members", path: "member" },
   { label: "research", path: "activity?tab=rd" }, { label: "practicum", path: "activity?tab=practicum" },
@@ -49,7 +51,11 @@ async function discoverPublicDetails(page: Page, baseURL: string) {
     }
     if (!routes.some(route => route.label === "actual-cms-page")) discovery.push({ source: "sitemap.xml", status: "no custom CMS slug" });
   } else discovery.push({ source: "sitemap.xml", status: sitemap.status() });
-  return { routes, discovery, openHouseUnavailable };
+  const settingsResponse = await page.request.get(new URL("api/public/settings", baseURL).href);
+  const announcement = settingsResponse.ok() ? (await settingsResponse.json()).announcement : undefined;
+  const announcementShouldRender = Boolean(announcement?.enabled && (announcement.source === "manual" || routes.some(route => route.label === "actual-event")));
+  discovery.push({ source: "api/public/settings", status: settingsResponse.status() });
+  return { routes, discovery, openHouseUnavailable, announcementShouldRender };
 }
 
 async function geometry(page: Page, area: "primary" | "footer") {
@@ -59,6 +65,8 @@ async function geometry(page: Page, area: "primary" | "footer") {
     const checkedText = new Set<Node>();
     let textRangeCount = 0;
     let controlCount = 0;
+    let announcementTextRangeCount = 0;
+    let announcementControlCount = 0;
     let localScrollerExceptions = 0;
     let intentionalExcerptExceptions = 0;
     const label = (node: HTMLElement) => (node.getAttribute("data-testid") || node.getAttribute("aria-label") || node.textContent || node.tagName).trim().slice(0, 120);
@@ -71,11 +79,25 @@ async function geometry(page: Page, area: "primary" | "footer") {
       return [...node.getClientRects()].some(rect => rect.width > 0 && rect.height > 0);
     };
     const localScroller = (node: HTMLElement) => {
+      // An announcement may scroll vertically; horizontal scrolling is a defect.
+      if (node.closest("[data-testid=announcement-popup]")) return false;
       for (let parent = node.parentElement; parent && parent !== document.body && parent !== document.documentElement; parent = parent.parentElement) {
         if (["auto", "scroll"].includes(getComputedStyle(parent).overflowX) && parent.scrollWidth > parent.clientWidth + tolerance) return true;
       }
       return false;
     };
+    if (area === "primary") {
+      const panel = document.querySelector<HTMLElement>(".tnl-announcement-panel");
+      if (panel && visible(panel)) {
+        const frame = panel.getBoundingClientRect();
+        if (frame.left < -tolerance || frame.right > viewportWidth + tolerance || frame.top < -tolerance || frame.bottom > innerHeight + tolerance) {
+          issues.push({ reason: "announcement panel escapes viewport", text: "announcement", left: frame.left, right: frame.right, limit: viewportWidth });
+        }
+        if (panel.scrollWidth > panel.clientWidth + tolerance) {
+          issues.push({ reason: "announcement scrolls horizontally", text: "announcement", right: panel.scrollWidth, limit: panel.clientWidth });
+        }
+      }
+    }
     const ellipsizedHeaderBrand = (node: HTMLElement) => {
       if (!node.closest("header a[title]")) return false;
       for (let parent: HTMLElement | null = node; parent && parent.tagName !== "HEADER"; parent = parent.parentElement) {
@@ -86,7 +108,7 @@ async function geometry(page: Page, area: "primary" | "footer") {
     };
     const targets = document.querySelectorAll<HTMLElement>(area === "footer"
       ? "footer h3, footer a, .signal-footer-collaboration-title, .signal-footer-collaboration-note"
-      : "main h1, main h2, main h3, main p, main li, main label, main dt, main dd, main button, main a, header a, header button");
+      : "main h1, main h2, main h3, main p, main li, main label, main dt, main dd, main button, main a, header a, header button, [data-testid=announcement-popup]");
     for (const target of targets) {
       if (!visible(target)) continue;
       if (localScroller(target)) { localScrollerExceptions++; continue; }
@@ -108,6 +130,7 @@ async function geometry(page: Page, area: "primary" | "footer") {
         for (const rect of range.getClientRects()) {
           if (!rect.width || !rect.height) continue;
           textRangeCount++;
+          if (text.parentElement.closest("[data-testid=announcement-popup]")) announcementTextRangeCount++;
           const excerpt = text.textContent.trim().slice(0, 120);
           if (rect.left < -tolerance || rect.right > viewportWidth + tolerance) {
             issues.push({ reason: "text range escapes viewport", text: excerpt, left: rect.left, right: rect.right, limit: viewportWidth });
@@ -122,7 +145,8 @@ async function geometry(page: Page, area: "primary" | "footer") {
           for (let parent: HTMLElement | null = text.parentElement; parent; parent = parent.parentElement) {
             const style = getComputedStyle(parent);
             const frame = parent.getBoundingClientRect();
-            if (["hidden", "clip"].includes(style.overflowX) && (rect.left < frame.left - tolerance || rect.right > frame.right + tolerance)) {
+            const clipsPopup = text.parentElement.closest("[data-testid=announcement-popup]") && ["auto", "scroll"].includes(style.overflowX);
+            if ((["hidden", "clip"].includes(style.overflowX) || clipsPopup) && (rect.left < frame.left - tolerance || rect.right > frame.right + tolerance)) {
               issues.push({ reason: `text clipped by ${parent.tagName}.${String(parent.className).slice(0, 90)}`, text: excerpt, left: rect.left, right: rect.right, limit: frame.right });
             }
           }
@@ -131,10 +155,11 @@ async function geometry(page: Page, area: "primary" | "footer") {
     }
     for (const control of document.querySelectorAll<HTMLElement>(area === "footer"
       ? "footer button, footer a[href]"
-      : "main button, main a[href], main input:not([type=hidden]), main select, main textarea, header button, header a[href]")) {
+      : "main button, main a[href], main input:not([type=hidden]), main select, main textarea, header button, header a[href], [data-testid=announcement-popup] button, [data-testid=announcement-popup] a[href]")) {
       if (!visible(control)) continue;
       if (localScroller(control)) { localScrollerExceptions++; continue; }
       controlCount++;
+      if (control.closest("[data-testid=announcement-popup]")) announcementControlCount++;
       const box = control.getBoundingClientRect();
       if (box.left < -tolerance || box.right > viewportWidth + tolerance) {
         issues.push({ reason: "visible control escapes viewport", text: label(control), left: box.left, right: box.right, limit: viewportWidth });
@@ -142,7 +167,8 @@ async function geometry(page: Page, area: "primary" | "footer") {
       for (let parent = control.parentElement; parent; parent = parent.parentElement) {
         const style = getComputedStyle(parent);
         const frame = parent.getBoundingClientRect();
-        if (["hidden", "clip"].includes(style.overflowX) && (box.left < frame.left - tolerance || box.right > frame.right + tolerance)) {
+        const clipsPopup = control.closest("[data-testid=announcement-popup]") && ["auto", "scroll"].includes(style.overflowX);
+        if ((["hidden", "clip"].includes(style.overflowX) || clipsPopup) && (box.left < frame.left - tolerance || box.right > frame.right + tolerance)) {
           issues.push({ reason: "visible control clipped by container", text: label(control), left: box.left, right: box.right, limit: frame.right });
         }
       }
@@ -153,7 +179,7 @@ async function geometry(page: Page, area: "primary" | "footer") {
     return { area, viewportWidth, documentWidth: document.documentElement.scrollWidth,
       heading: document.querySelector("main h1")?.textContent?.trim(),
       rootFontSize: getComputedStyle(document.documentElement).fontSize,
-      textRangeCount, controlCount, localScrollerExceptions, intentionalExcerptExceptions, issues };
+      textRangeCount, controlCount, announcementTextRangeCount, announcementControlCount, localScrollerExceptions, intentionalExcerptExceptions, issues };
   }, { viewportWidth: page.viewportSize()!.width, area });
 }
 
@@ -176,7 +202,10 @@ for (const locale of ["en", "id"] as const) {
     }, { origin: new URL(baseURL!).origin, language: locale });
     page.on("pageerror", error => errors.push({ path: new URL(page.url()).pathname, message: error.message }));
     const discovered = await discoverPublicDetails(page, baseURL!);
-    const routes = [...staticRoutes, ...discovered.routes];
+    const routes = liveScope === "announcement"
+      ? staticRoutes.filter(route => ["home", "contact"].includes(route.label))
+      : [...staticRoutes, ...discovered.routes];
+    if (liveScope === "announcement") expect(discovered.announcementShouldRender, "The live announcement scope requires an enabled published announcement").toBe(true);
     try {
       for (const route of routes) {
         const response = await page.goto(route.path, { waitUntil: "domcontentloaded" });
@@ -193,6 +222,9 @@ for (const locale of ["en", "id"] as const) {
           await expect(page.locator("main h1")).not.toHaveText(/^\s*$/);
         }
         await page.evaluate(() => document.fonts.ready);
+        if (discovered.announcementShouldRender && (route.label === "home" || route.label === "contact")) {
+          await expect(page.getByTestId("announcement-popup")).toBeVisible();
+        }
         for (const scale of [100, 200]) {
           await page.evaluate(async value => {
             document.documentElement.style.fontSize = `${value}%`;
@@ -231,7 +263,7 @@ for (const locale of ["en", "id"] as const) {
       }
     } finally {
       await info.attach("live-responsive-evidence", { body: JSON.stringify({
-        baseURL, locale, discovery: discovered.discovery, routes: routes.map(route => route.path),
+        baseURL, locale, scope: liveScope, discovery: discovered.discovery, routes: routes.map(route => route.path),
         geometry: evidence, blockedNonReadRequests: blocked, pageErrors: errors,
         readOnlyGuard: "All browser HTTP methods other than GET/HEAD/OPTIONS aborted; no form interactions performed.",
       }, null, 2), contentType: "application/json" });
