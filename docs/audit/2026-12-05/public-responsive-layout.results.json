@@ -1,7 +1,7 @@
 {
     "date":  "2026-12-05",
     "baseline":  "18ab7bf0fa7ede9aff56acc8e670dfa47345522e",
-    "kind":  "local",
+    "kind":  "operator-local-and-live",
     "ciClaimed":  false,
     "reflow":  {
                    "report":  "public-reflow.json",
@@ -404,5 +404,139 @@
                              "tests":  51,
                              "exitCode":  0,
                              "files":  2
-                         }
+                         },
+    "liveContent":  {
+                        "stats":  {
+                                      "startTime":  "2026-12-05T03:19:41.412Z",
+                                      "duration":  327690.371,
+                                      "expected":  12,
+                                      "unexpected":  0,
+                                      "flaky":  0,
+                                      "skipped":  0
+                                  },
+                        "reportErrors":  0,
+                        "tests":  12,
+                        "resultStatuses":  {
+                                               "passed":  12
+                                           },
+                        "geometryAttachments":  12,
+                        "attachmentReadErrors":  0,
+                        "measurements":  360,
+                        "measurementsWithIssues":  0,
+                        "issues":  0,
+                        "documentOverflowMeasurements":  0,
+                        "measuredTextRanges":  56459,
+                        "measuredControls":  16230,
+                        "localScrollerExceptions":  720,
+                        "intentionalExcerptExceptions":  448,
+                        "pageErrors":  0,
+                        "blockedNonReadRequests":  180,
+                        "byRouteFamily":  {
+                                              "/":  24,
+                                              "/member":  24,
+                                              "/activity":  96,
+                                              "/open-house":  24,
+                                              "/news":  24,
+                                              "/publications":  24,
+                                              "/contact":  24,
+                                              "/terms":  24,
+                                              "/privacy":  24,
+                                              "/verify":  24,
+                                              "/news/:detail":  24,
+                                              "/activity/events/:detail":  24
+                                          },
+                        "byScale":  {
+                                        "100":  180,
+                                        "200":  180
+                                    },
+                        "commit":  "63847c8d9f7c4dd29819590fd9361d440d7fbdab",
+                        "scope":  "main-content-and-footer; announcement overlay not included at this stage"
+                    },
+    "liveAnnouncement":  {
+                             "stats":  {
+                                           "startTime":  "2026-12-05T03:36:53.834Z",
+                                           "duration":  69055.47099999999,
+                                           "expected":  12,
+                                           "unexpected":  0,
+                                           "flaky":  0,
+                                           "skipped":  0
+                                       },
+                             "reportErrors":  0,
+                             "tests":  12,
+                             "resultStatuses":  {
+                                                    "passed":  12
+                                                },
+                             "geometryAttachments":  12,
+                             "attachmentReadErrors":  0,
+                             "measurements":  48,
+                             "measurementsWithIssues":  0,
+                             "issues":  0,
+                             "documentOverflowMeasurements":  0,
+                             "measuredTextRanges":  8003,
+                             "measuredControls":  2388,
+                             "localScrollerExceptions":  96,
+                             "intentionalExcerptExceptions":  64,
+                             "announcementTextRangeCount":  976,
+                             "announcementControlCount":  144,
+                             "announcementMetricPrimaryRows":  48,
+                             "announcementPrimaryRowsWithTextAndControls":  48,
+                             "pageErrors":  0,
+                             "blockedNonReadRequests":  24,
+                             "byRouteFamily":  {
+                                                   "/":  24,
+                                                   "/contact":  24
+                                               },
+                             "byScale":  {
+                                             "100":  24,
+                                             "200":  24
+                                         },
+                             "commit":  "2cede855334a84a3742ddd3e3262949390e4f53d",
+                             "scope":  "announcement; Home and Contact including overlay, main content, and footer"
+                         },
+    "production":  {
+                       "status":  "deployed",
+                       "host":  "labtnl.site",
+                       "commit":  "2cede855334a84a3742ddd3e3262949390e4f53d",
+                       "release":  "responsive-20261205-2cede85",
+                       "transport":  "SSH/SCP over Tailscale",
+                       "verifiedFiles":  97,
+                       "protectedFilesUnchanged":  58,
+                       "backendAndNginxPidsUnchanged":  true,
+                       "oldHashedAssetsRetained":  true,
+                       "indexSha256":  "f4cd647c63343a18ede587fc0d832fde82478121a8c4143cdd9a734a006283ec",
+                       "checks":  {
+                                      "health":  "passed",
+                                      "shell":  "passed"
+                                  },
+                       "snapshot":  "/opt/tnl/.deploy-rollback/responsive-20261205-2cede85",
+                       "publicVerification":  {
+                                                  "status":  "passed",
+                                                  "commit":  "2cede855334a84a3742ddd3e3262949390e4f53d",
+                                                  "release":  "responsive-20261205-2cede85",
+                                                  "publicShellAssets":  [
+                                                                            {
+                                                                                "path":  "/assets/index-Cxan54Gi.js",
+                                                                                "sha256":  "04ad56b3a2e7e2fc365c4ded9d9b0398a8484135370b8657a468c1f875096345",
+                                                                                "verified":  true
+                                                                            },
+                                                                            {
+                                                                                "path":  "/assets/index-6tW6xL55.css",
+                                                                                "sha256":  "5921f3d6c5119217237b45100e01c463239b375364697704ed76c5f878b5ec1b",
+                                                                                "verified":  true
+                                                                            }
+                                                                        ],
+                                                  "apiStatus":  "ok"
+                                              }
+                   },
+    "mainIntegration":  {
+                            "applicationMergeCommit":  "73410a0fee13b214db2bb068526b82f92e72a049",
+                            "focusedUnit":  {
+                                                "tests":  34,
+                                                "files":  2,
+                                                "exitCode":  0
+                                            },
+                            "buildExitCode":  0,
+                            "pullRequestCreated":  false,
+                            "pushedToOrigin":  false
+                        }
 }
