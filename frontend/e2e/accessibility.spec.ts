@@ -132,7 +132,7 @@ for (const locale of ["en", "id"] as const) {
         expect(await page.locator(".portal-backdrop").evaluate(el => getComputedStyle(el, "::after").backgroundImage)).toContain("linear-gradient");
         await expect(page.locator(".portal-title")).toHaveCSS("animation-name", "none");
         await page.emulateMedia({ reducedMotion: "no-preference" });
-        await expect(page.locator(".portal-title")).toHaveCSS("animation-name", "portal-arrive");
+        await expect(page.locator(".portal-title")).toHaveCSS("animation-name", "signal-reveal-rise");
         await expect(page.locator(".portal-title")).toHaveCSS("opacity", "1");
         const animationsAreFinite = await page.locator(".portal-masthead").evaluate(el => el.getAnimations({ subtree: true }).every(animation => animation.effect?.getTiming().iterations === 1));
         expect(animationsAreFinite).toBe(true);
@@ -272,7 +272,11 @@ for (const locale of ["en", "id"] as const) {
         await expect(cta).toHaveText(locale === "en" ? "Read more" : "Selengkapnya");
         const violations = await new AxeBuilder({ page }).include('[data-testid="announcement-popup"]').withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
         expect(violations.violations).toEqual([]);
-        const panel = await popup.locator(".animate-pop").boundingBox();
+        const announcementPanel = popup.locator(".tnl-announcement-panel");
+        await expect(announcementPanel).toHaveCount(1);
+        await expect(announcementPanel).toHaveCSS("opacity", "1");
+        await expect(announcementPanel).toHaveCSS("transform", "none");
+        const panel = await announcementPanel.boundingBox();
         const viewport = page.viewportSize()!;
         expect(panel).not.toBeNull();
         expect(panel!.x).toBeGreaterThanOrEqual(0);

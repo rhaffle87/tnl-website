@@ -196,6 +196,9 @@ for (const locale of ["en", "id"] as const) {
             await page.getByTestId("contact-email-input").fill("researcher@example.test");
             for (const scale of [100, 200]) {
                 await page.addStyleTag({ content: `html { font-size: ${scale}% !important; }` });
+                // FontFaceSet.ready does not guarantee a newly injected root size
+                // has reached the computed layout used by the geometry sample.
+                await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(16 * scale / 100);
                 await page.evaluate(() => document.fonts.ready);
                 const geometry = await form.evaluate(node => {
                     const formBox = node.getBoundingClientRect();
