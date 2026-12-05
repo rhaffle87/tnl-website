@@ -358,6 +358,48 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
 }
 .signal-collaboration-note { max-width: 58ch; color: var(--chrome-muted); }
 .signal-collaboration-inner .signal-join { justify-self: start; padding-inline: 1rem; }
+
+/* The announcement is a bounded reading surface, including when text is enlarged. */
+.tnl-announcement-panel {
+    min-inline-size: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+}
+.tnl-announcement-modal { padding: min(1rem, 16px); }
+.tnl-announcement-modal-panel { max-block-size: calc(100dvh - 32px); }
+.tnl-announcement-card-panel { max-block-size: min(62dvh, 460px); }
+.tnl-announcement-card-wrapper { min-inline-size: 0; }
+.tnl-announcement-header,
+.tnl-announcement-content { padding-inline: min(1.25rem, 20px); }
+.tnl-announcement-header { gap: min(1rem, 16px); }
+.tnl-announcement-badge {
+    min-inline-size: 0;
+    padding-inline: min(.625rem, 10px);
+}
+.tnl-announcement-badge-text,
+.tnl-announcement-actions > *,
+.tnl-announcement-actions > a > span { min-inline-size: 0; }
+.tnl-announcement-header > button {
+    inline-size: 44px;
+    block-size: 44px;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+}
+.tnl-announcement-actions { flex-wrap: wrap; }
+.tnl-announcement-actions > * {
+    max-inline-size: 100%;
+    padding-inline: min(1.5rem, 24px);
+    padding-block: .625rem;
+    white-space: normal;
+    text-align: center;
+}
+
+@media (min-width: 640px) {
+    .tnl-announcement-card-panel { max-block-size: min(70dvh, 520px); }
+    .tnl-announcement-header,
+    .tnl-announcement-content { padding-inline: min(1.75rem, 28px); }
+}
 .signal-join-arrow { transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1); }
 .signal-collaboration .signal-join:hover .signal-join-arrow,
 .signal-collaboration .signal-join:focus-visible .signal-join-arrow { transform: translate(2px, -2px); }

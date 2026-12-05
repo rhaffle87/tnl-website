@@ -79,9 +79,8 @@ describe("chrome a11y and bilingual strings", () => {
     const popup = screen.getByTestId("announcement-popup");
     expect(popup).toHaveAttribute("data-announcement-style", "card");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    const panel = popup.querySelector(".animate-pop") as HTMLElement;
-    expect(panel.className).toMatch(/max-h-\[/);
-    expect(panel.className).toContain("overflow-y-auto");
+    const panel = popup.querySelector(".tnl-announcement-panel");
+    expect(panel).toHaveClass("tnl-announcement-card-panel");
     expect(onOpenChange).toHaveBeenCalledWith(true);
 
     fireEvent.click(screen.getByTestId("announcement-close-button"));

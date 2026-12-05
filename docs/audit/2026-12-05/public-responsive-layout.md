@@ -23,6 +23,7 @@ Kandidat dibekukan dari commit `18ab7bf0fa7ede9aff56acc8e670dfa47345522e` di wor
 | Tanggal dan CTA kartu berita produksi terpotong pada teks 200%, terutama ketika kartu berada dalam kolom sempit. | Metadata dan CTA dapat membungkus; container query menumpuk media/isi berdasarkan lebar kartu dan mempertahankan ukuran teks. |
 | Tiga tautan sosial anggota melampaui kolom kartu pada 320 px/200%; DOI panjang juga mendorong dokumen melebar. | Baris sosial membungkus sambil mempertahankan target 44 px. Label DOI memakai span yang dapat menyusut dan membungkus; ikon tetap utuh. |
 | Pada reduced motion, marquee mitra berhenti dengan sebagian mitra tetap di luar area yang dipotong. | Mode reduced motion menampilkan daftar mitra asli yang membungkus, tanpa mask/animasi; salinan animasi disembunyikan dari tampilan dan accessibility tree. |
+| Screenshot live pada 320 px/200% memperlihatkan badge pengumuman terpotong dan tombol tutup keluar dari area kartu. Modal panjang juga belum dibatasi tinggi viewport. | Panel pengumuman diberi scrolling vertikal dan batas tinggi viewport; badge, judul, body, dan CTA membungkus; tombol tutup tetap 44 px. Fokus keyboard mengungkap kontrol di dalam panel. |
 
 Teks, urutan DOM, alamat email, field formulir, dan alur pengiriman tidak diganti. Dua assertion lama disesuaikan dengan baseline yang sudah ada: selector hero kontak dan huruf kapital literal `SURABAYA` pada footer.
 
@@ -36,6 +37,8 @@ Teks, urutan DOM, alamat email, field formulir, dan alur pengiriman tidak digant
 - Viewport: 320, 390, 768, 1024, 1280, dan 1440 px; tema terang/gelap; teks root 100% dan 200%. Range glyph, kotak kontrol, clipping ancestor, CTA footer, dan overflow dokumen diperiksa. Data kosong tidak dianggap sebagai cakupan kartu berisi.
 - Scroll horizontal lokal pada tabel dan truncation yang memang disengaja dibedakan dari overflow dokumen. Teks tersembunyi/disclosure tertutup tidak dianggap sebagai teks terlihat.
 - Screenshot normal dan teks besar ditinjau. Pengujian ini adalah emulasi viewport Chromium dengan reduced motion, bukan pengujian perangkat fisik/Safari.
+- Gate tambahan pengumuman lulus 24/24 dan 48 pengukuran: kartu/modal × EN/ID × 100/200% pada 320, 390, 667×375, 768, 1024, dan 1440 px. Seluruh 144 kontrol memenuhi target 44 px, batas panel/viewport, dan pemeriksaan hit target. Sebanyak 44 pengukuran memakai scroll vertikal; tidak ditemukan clipping, overflow horizontal, atau error geometri. Tab/Escape, keterlihatan CTA saat fokus, dan persistensi dismiss diperiksa.
+- Build pengumuman dan 51 tes unit terkait lulus; satu assertion utility-class lama diganti dengan marker panel semantik karena aturan ukuran/scroll sekarang berada pada CSS terlokalisasi. Lint tetap 0 error dan 41 warning baseline.
 
 Log dan screenshot lengkap disimpan di worktree kandidat `frontend/test-results/` dan log operator `E:/Temp/tnl-responsive-*.log`. Hasil akhir gate reflow dan produksi dicatat dalam bukti rilis setelah selesai; tidak diklaim sebagai CI remote.
 
@@ -48,6 +51,10 @@ Helper rilis yang ditinjau membangun ulang commit bersih yang tepat, membuat man
 mtime shell dinaikkan pada pemasangan maupun rollback agar cache template SEO membaca shell baru. Hash file backend/environment/konfigurasi dan PID layanan dibandingkan secara privat sebelum/sesudah. Backend, database, Nginx, dan konfigurasi layanan tidak diubah oleh helper. Kegagalan pemasangan/verifikasi memicu rollback frontend yang diverifikasi. Backup database baru sudah diunduh dan checksum transfernya diverifikasi; isinya tidak dimasukkan ke Git.
 
 Suite produksi terpisah memerlukan opt-in `TNL_PUBLIC_LIVE_SMOKE=1`, memakai data publik yang sebenarnya, dan memblokir metode browser selain GET/HEAD/OPTIONS. Formulir tidak diisi atau dikirim.
+
+Gate live pada artefak `63847c8` lulus 12/12 dan 360 sampel konten utama/footer, dengan nol error JavaScript. Review screenshot menemukan bahwa overlay pengumuman belum termasuk selector geometri pada gate tersebut. Selector kemudian diperluas untuk mengukur teks/kontrol popup, menolak scroll horizontal panel, memeriksa batas viewport, dan menunggu pengumuman aktif pada Home/Contact. Hasil gate awal tersebut tidak dipakai sebagai bukti bahwa popup sudah benar.
+
+Scope live tambahan `TNL_PUBLIC_LIVE_SCOPE=announcement` hanya memeriksa Home dan Contact pada enam profil, dua bahasa, serta teks 100/200%. Scope ini mensyaratkan pengumuman produksi aktif dan mengukur overlay beserta konten halaman/footer. Gate konten 360 sampel yang telah selesai tidak diulang untuk perubahan popup yang terlokalisasi.
 
 Pemeriksaan produksi menemukan alias lama `/open-house` mengarah ke event `open-house-tnl` yang API publiknya mengembalikan 404. Suite memverifikasi tampilan unavailable hanya setelah status API tersebut dikonfirmasi; halaman publik lain tetap wajib memiliki satu H1. Data CMS/event tidak dibuat atau diganti. Elipsis eksplisit pada merek header dengan atribut title dibedakan dari clipping isi dan kontrol.
 
