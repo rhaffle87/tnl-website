@@ -204,10 +204,28 @@ describe("status badge and announcement contract", () => {
     });
 
     it("compacts the announcement card on phones without hiding content", () => {
-        const chrome = read("components/site/Chrome.tsx");
-        expect(chrome).toContain("max-h-[min(62vh,460px)]");
-        expect(chrome).toContain("line-clamp-4");
-        expect(chrome).toContain("sm:line-clamp-none");
+        const popup = (read("components/site/Chrome.tsx").split("export function AnnouncementPopup(")[1] ?? "")
+            .split("export function MobileRegistrationBar(")[0];
+        const css = read("components/site/signal-chrome.css");
+        const panel = ruleBlock(css, ".tnl-announcement-panel");
+        const wide = ruleBlock(css.slice(css.indexOf(".tnl-announcement-panel {")), "@media (min-width: 640px)");
+        const closeButton = ruleBlock(css, ".tnl-announcement-header > button");
+        const closeDimensions = closeButton.split(";").map(compact);
+
+        expect(popup).toContain("tnl-announcement-panel");
+        expect(popup).toContain("tnl-announcement-header");
+        expect(popup).toContain('asCard ? "tnl-announcement-card-panel" : "tnl-announcement-modal-panel"');
+        expect(popup).not.toContain("line-clamp-");
+        expect(token(panel, "min-inline-size")).toBe("0");
+        expect(token(panel, "overflow-y")).toBe("auto");
+        expect(token(panel, "overscroll-behavior")).toBe("contain");
+        expect(token(panel, "overflow-wrap")).toBe("anywhere");
+        expect(token(ruleBlock(css, ".tnl-announcement-card-panel"), "max-block-size")).toBe("min(62dvh,460px)");
+        expect(token(ruleBlock(wide, ".tnl-announcement-card-panel"), "max-block-size")).toBe("min(70dvh,520px)");
+        expect(token(ruleBlock(css, ".tnl-announcement-modal-panel"), "max-block-size")).toBe("calc(100dvh-32px)");
+        for (const dimension of ["inline-size", "block-size", "min-inline-size", "min-block-size"]) {
+            expect(closeDimensions, dimension).toContain(`${dimension}:44px`);
+        }
     });
 
     it("labels the activity tab as Training while the route key stays stable", () => {
