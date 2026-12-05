@@ -230,6 +230,28 @@ class PagePatch(BaseModel):
     status: str | None = None
 
 
+class CtaBandProps(BaseModel):
+    model_config = {"extra": "allow"}
+    eyebrow: str | None = Field(default=None, max_length=200)
+    eyebrow_id: str | None = Field(default=None, max_length=200)
+    title: str | None = Field(default=None, max_length=300)
+    title_id: str | None = Field(default=None, max_length=300)
+    title_before: str | None = Field(default=None, max_length=200)
+    title_accent: str | None = Field(default=None, max_length=200)
+    title_after: str | None = Field(default=None, max_length=200)
+    title_before_id: str | None = Field(default=None, max_length=200)
+    title_accent_id: str | None = Field(default=None, max_length=200)
+    title_after_id: str | None = Field(default=None, max_length=200)
+    body: str | None = Field(default=None, max_length=2000)
+    body_id: str | None = Field(default=None, max_length=2000)
+    button_label: str | None = Field(default=None, max_length=120)
+    button_label_id: str | None = Field(default=None, max_length=120)
+    button_url: str | None = Field(default=None, max_length=500)
+    secondary_label: str | None = Field(default=None, max_length=120)
+    secondary_label_id: str | None = Field(default=None, max_length=120)
+    secondary_url: str | None = Field(default=None, max_length=500)
+
+
 class BlockAdd(BaseModel):
     type: str
     props: dict[str, Any] = {}

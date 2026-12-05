@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { screen } from "@testing-library/react";
-import { SiteHeader, SiteFooter, SiteCollaborationBand, MobileRegistrationBar } from "@/components/site/Chrome";
+import { SiteHeader, SiteFooter, MobileRegistrationBar } from "@/components/site/Chrome";
 import { SmoothScrollProvider } from "@/components/site/SmoothScrollProvider";
 import { renderWithProviders } from "./test-utils";
 
@@ -45,20 +45,15 @@ describe("Chrome and Layout Components", () => {
     expect(whiteLogo).toHaveClass("hidden", "dark:block");
   });
 
-  it("SiteCollaborationBand renders collaboration prompt", () => {
-    renderWithProviders(<SiteCollaborationBand show={true} />, { route: "/" });
-    expect(screen.getByText(/Tertarik berkolaborasi|Interested in collaborating/i)).toBeInTheDocument();
-  });
-
-  it("SiteFooter presents a collaboration headline and keeps both nav groups", () => {
+  it("SiteFooter keeps footer identity, nav groups, and no longer embeds a CTA band", () => {
     const { container } = renderWithProviders(<SiteFooter />, { route: "/" });
     const footer = screen.getByTestId("site-footer");
 
-    expect(screen.getAllByText(/Ruang B-301|Room B-301/i)).toHaveLength(2);
+    expect(screen.queryByTestId("footer-collaboration")).toBeNull();
+    expect(screen.getAllByText(/Ruang B-301|Room B-301/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/Departemen Teknik Elektro|Department of Electrical/i).length).toBeGreaterThan(0);
-    expect(footer.querySelectorAll("h2")).toHaveLength(2);
-    // The closing signature is decorative; identity and collaboration text stay
-    // available in semantic headings and links.
+    expect(footer.querySelectorAll("h2")).toHaveLength(1);
+    // The closing signature is decorative; identity text stays in semantic headings and links.
     expect(container.querySelector(".signal-footer-wordmark")).toHaveAttribute("aria-hidden", "true");
     expect(footer.querySelectorAll("svg text")).toHaveLength(0);
     expect(footer.querySelectorAll("nav")).toHaveLength(2);

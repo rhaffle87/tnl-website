@@ -180,13 +180,36 @@ describe("news and block content improvements", () => {
     renderWithProviders(<BlockRenderer blocks={[{
       id: "cta", type: "cta_band", hidden: false,
       props: {
-        title: "Work with the lab", title_id: "Bekerja sama dengan lab",
+        eyebrow: "ROOM B-301 · SURABAYA", eyebrow_id: "RUANG B-301 · SURABAYA",
+        title_before: "Work with", title_accent: "the lab", title_after: "today",
+        title_before_id: "Bekerja sama dengan", title_accent_id: "lab", title_after_id: "sekarang",
         body: "Contact the team.", body_id: "Hubungi tim.",
         button_label: "Contact us", button_label_id: "Hubungi kami", button_url: "/contact",
+        secondary_label: "Explore", secondary_label_id: "Jelajahi", secondary_url: "/activity",
       },
     }]} />);
     expect(screen.getByTestId("block-cta-band")).toBeInTheDocument();
+    expect(screen.getByTestId("cta-band-kicker")).toHaveTextContent("ROOM B-301 · SURABAYA");
+    expect(screen.getByTestId("cta-band-title")).toHaveTextContent("Work with the lab today");
     expect(screen.getByTestId("cta-band-link")).toHaveAttribute("href", "/contact");
+    expect(screen.getByTestId("cta-band-secondary-link")).toHaveAttribute("href", "/activity");
+  });
+
+  it("falls back to legacy i18n collaboration copy when CTA props are empty in en and id", () => {
+    const first = renderWithProviders(
+      <BlockRenderer blocks={[{ id: "cta-empty", type: "cta_band", hidden: false, props: {} }]} />,
+    );
+    expect(screen.getByTestId("cta-band-kicker")).toHaveTextContent("ROOM B-301 · SURABAYA");
+    expect(screen.getByTestId("cta-band-title")).toHaveTextContent("Interested in collaborating with Laboratory TNL?");
+    expect(screen.getByTestId("cta-band-link")).toHaveTextContent("Collaborate with us");
+    expect(screen.getByTestId("cta-band-link")).toHaveAttribute("href", "/contact");
+
+    first.unmount();
+    localStorage.setItem("tnl-locale", "id");
+    renderWithProviders(<BlockRenderer blocks={[{ id: "cta-empty-id", type: "cta_band", hidden: false, props: {} }]} />);
+    expect(screen.getByTestId("cta-band-kicker")).toHaveTextContent("RUANG B-301 · SURABAYA");
+    expect(screen.getByTestId("cta-band-title")).toHaveTextContent("Tertarik berkolaborasi dengan Laboratorium TNL?");
+    expect(screen.getByTestId("cta-band-link")).toHaveTextContent("Kolaborasi Riset");
   });
 
   it("shows the localized recovery note rather than a bare dash when stats fail", () => {

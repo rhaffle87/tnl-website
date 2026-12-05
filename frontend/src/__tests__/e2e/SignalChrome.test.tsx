@@ -170,10 +170,11 @@ describe("Signal Editorial chrome", () => {
     expect(screen.getByRole("link", { name: "Lab Equipment (B-301)" })).toHaveAttribute("href", "/activity?tab=rd#equipment");
   });
 
-  it("leads with a collaboration CTA that routes to contact", () => {
-    renderWithProviders(<SiteFooter />, { route: "/" });
-    expect(screen.getByRole("heading", { level: 2, name: /Interested in collaborating/i })).toBeInTheDocument();
-    expect(screen.getByTestId("footer-collab-cta-button")).toHaveAttribute("href", "/contact");
+  it("does not embed a collaboration CTA section inside the footer", () => {
+    const { container } = renderWithProviders(<SiteFooter />, { route: "/" });
+    expect(container.querySelector("[data-testid='footer-collaboration']")).toBeNull();
+    expect(container.querySelector("[data-testid='footer-collab-cta-button']")).toBeNull();
+    expect(screen.queryByRole("heading", { level: 2, name: /Interested in collaborating/i })).toBeNull();
   });
 
   it("reveals footer links immediately when reached by keyboard before an intersection", () => {
@@ -204,13 +205,11 @@ describe("Signal Editorial chrome", () => {
     }
   });
 
-  it("avoids repeating the collaboration CTA when the dedicated band is enabled", () => {
-    const { container } = renderWithProviders(<SiteFooter showCollaborationBand />, { route: "/" });
-    expect(screen.getByTestId("section-collaboration-cta")).toBeInTheDocument();
+  it("retains clean single-heading footer markup without duplicating CTA blocks", () => {
+    const { container } = renderWithProviders(<SiteFooter />, { route: "/" });
+    expect(screen.getByTestId("site-footer")).toBeInTheDocument();
     expect(container.querySelector("[data-testid='footer-collaboration']")).toBeNull();
-    const actions = screen.getAllByTestId("footer-collab-cta-button");
-    expect(actions).toHaveLength(1);
-    expect(actions[0].closest("[data-testid='site-footer']")).toBeNull();
+    expect(container.querySelector("[data-testid='section-collaboration-cta']")).toBeNull();
   });
 
   it("retains bilingual CMS identity and contact details in the footer", async () => {
@@ -256,7 +255,7 @@ describe("Signal Editorial chrome", () => {
     expect(brand.querySelector(".signal-footer-name")?.textContent?.trim()).not.toBe("");
     expect(brand.querySelectorAll("p")).toHaveLength(1);
     expect(brand.querySelector("p")).toHaveClass("signal-footer-description");
-    expect(footer.querySelectorAll("h2")).toHaveLength(2);
+    expect(footer.querySelectorAll("h2")).toHaveLength(1);
   });
 
   it("gives every footer group the same label level and link hook", () => {
@@ -302,7 +301,7 @@ describe("Signal Editorial chrome", () => {
     for (const icon of Array.from(footer.querySelectorAll("nav a svg"))) {
       expect(icon).toHaveAttribute("aria-hidden", "true");
     }
-    expect(footer.querySelectorAll("h2")).toHaveLength(2);
+    expect(footer.querySelectorAll("h2")).toHaveLength(1);
     expect(footer.querySelectorAll("h3")).toHaveLength(3);
   });
 

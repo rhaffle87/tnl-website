@@ -595,6 +595,24 @@ ILLUSTRATIVE = [
 
 AVATAR = "/api/media-files/placeholders/avatar.svg"
 
+DEFAULT_CTA_BAND_PROPS = {
+    "eyebrow": "ROOM B-301 · SURABAYA",
+    "eyebrow_id": "RUANG B-301 · SURABAYA",
+    "title": "Interested in collaborating with Laboratory TNL?",
+    "title_id": "Tertarik berkolaborasi dengan Laboratorium TNL?",
+    "body": "We welcome joint research, industrial testbed partnerships, certified training, and academic initiatives at Institut Teknologi Sepuluh Nopember.",
+    "body_id": "Kami terbuka untuk riset bersama, kemitraan testbed industri, pelatihan tersertifikasi, dan inisiatif akademik di Institut Teknologi Sepuluh Nopember.",
+    "button_label": "Collaborate with us",
+    "button_label_id": "Kolaborasi Riset",
+    "button_url": "/contact",
+    "secondary_label": "",
+    "secondary_label_id": "",
+    "secondary_url": "",
+}
+
+def default_cta_block():
+    return {"type": "cta_band", "props": dict(DEFAULT_CTA_BAND_PROPS)}
+
 HOME_BLOCKS = [
     {"type": "hero", "props": {
         "badge": "B-301", "badge_id": "B-301",
@@ -634,13 +652,7 @@ HOME_BLOCKS = [
     }},
     {"type": "news_feed", "props": {"heading": "Latest News", "heading_id": "Berita Terbaru", "count": 3}},
     {"type": "partners", "props": {"heading": "Partners & Affiliations", "heading_id": "Mitra & Afiliasi"}},
-    {"type": "cta_band", "props": {
-        "title": "Interested in working with the laboratory?",
-        "title_id": "Tertarik bekerja sama dengan laboratorium?",
-        "body": "Get in touch with the Telecommunication Network Laboratory for collaboration, training or a laboratory visit.",
-        "body_id": "Hubungi Laboratorium Jaringan Telekomunikasi untuk kerja sama, pelatihan, atau kunjungan laboratorium.",
-        "button_label": "Contact us", "button_label_id": "Hubungi kami", "button_url": "/contact",
-    }},
+    {"type": "cta_band", "props": dict(DEFAULT_CTA_BAND_PROPS)},
 ]
 
 
@@ -659,6 +671,7 @@ SYSTEM_PAGES = [
                    "Dosen, peneliti, dan asisten mahasiswa Laboratorium Jaringan Telekomunikasi.",
                    "People", "Anggota"),
         {"type": "member_sections", "props": {"show_head": True, "show_lecturers": True, "show_assistants": True}},
+        default_cta_block(),
     ]),
     ("activity", "Activity", "Kegiatan", [
         inner_hero("Activity", "Kegiatan",
@@ -666,6 +679,7 @@ SYSTEM_PAGES = [
                    "Penelitian dan pengembangan, praktikum, event, serta kegiatan asisten di B-301.",
                    "Programs", "Program"),
         {"type": "activity_tabs", "props": {}},
+        default_cta_block(),
     ]),
     ("news", "News", "Berita", [
         inner_hero("News", "Berita",
@@ -673,6 +687,7 @@ SYSTEM_PAGES = [
                    "Pengumuman, laporan kegiatan, dan pembaruan dari laboratorium.",
                    "Updates", "Pembaruan"),
         {"type": "news_feed", "props": {"count": 24, "show_filters": True}},
+        default_cta_block(),
     ]),
     ("publications", "Publications", "Publikasi", [
         inner_hero("Publications", "Publikasi",
@@ -680,6 +695,7 @@ SYSTEM_PAGES = [
                    "Artikel jurnal, makalah konferensi, dan luaran ilmiah lain dari laboratorium.",
                    "Research output", "Luaran penelitian"),
         {"type": "publication_list", "props": {}},
+        default_cta_block(),
     ]),
     ("contact", "Contact", "Kontak", [
         inner_hero("Contact", "Kontak",
@@ -689,6 +705,7 @@ SYSTEM_PAGES = [
         {"type": "contact_panel", "props": {}},
         {"type": "contact_form", "props": {}},
         {"type": "map", "props": {"label": "Gedung B, Institut Teknologi Sepuluh Nopember, Surabaya"}},
+        default_cta_block(),
     ]),
     ("terms", "Terms of Use", "Ketentuan Penggunaan", [
         inner_hero("Terms of Use", "Ketentuan Penggunaan",

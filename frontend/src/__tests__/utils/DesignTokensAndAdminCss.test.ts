@@ -76,6 +76,7 @@ describe("colour literals live only in token declarations", () => {
         "pages/utility-editorial.css",
         "components/site/member-profile.css",
         "components/site/signal-media-hover.css",
+        "components/site/signal-cta-band.css",
     ];
 
     it("keeps hex/rgba literals out of index.css outside :root/.dark", () => {
@@ -95,6 +96,7 @@ describe("mono label scale", () => {
         "pages/utility-editorial.css",
         "components/site/member-profile.css",
         "components/site/signal-media-hover.css",
+        "components/site/signal-cta-band.css",
     ];
 
     it.each(ownedCss)("uses --tnl-type-label for mono shorthands in %s", (file) => {
@@ -250,6 +252,7 @@ describe("status badge and announcement contract", () => {
 describe("single heading type scale", () => {
     const pageCss = [
         "components/site/signal-editorial.css",
+        "components/site/signal-cta-band.css",
         "pages/activity-editorial.css",
         "pages/editorial-content.css",
         "pages/utility-editorial.css",

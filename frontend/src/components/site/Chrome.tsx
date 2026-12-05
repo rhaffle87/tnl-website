@@ -413,22 +413,12 @@ export interface FooterProps {
         instagram_url?: string;
         copyright?: { en?: string; id?: string };
     }) | null;
-    /** Let this footer own the standalone band so exactly one collaboration CTA is rendered. */
+    /** @deprecated CTA band is now a standalone CMS block (`cta_band`). */
     showCollaborationBand?: boolean;
-}
-
-export interface CollaborationBandProps {
-    lang?: "en" | "id";
-    show?: boolean;
 }
 
 const FOOTER_COPY = {
     en: {
-        badge: "ROOM B-301 · SURABAYA",
-        ctaTitle: "Interested in collaborating with Laboratory TNL?",
-        ctaDesc:
-            "We welcome joint research, industrial testbed partnerships, certified training, and academic initiatives at Institut Teknologi Sepuluh Nopember.",
-        ctaBtn: "Collaborate with us",
         labName: "Telecommunication Network Laboratory",
         labShortDesc:
             "Teaching, research, and network engineering innovation under the Department of Electrical Engineering, ITS Surabaya.",
@@ -458,11 +448,6 @@ const FOOTER_COPY = {
         ],
     },
     id: {
-        badge: "RUANG B-301 · SURABAYA",
-        ctaTitle: "Tertarik berkolaborasi dengan Laboratorium TNL?",
-        ctaDesc:
-            "Kami terbuka untuk riset bersama, kemitraan testbed industri, pelatihan tersertifikasi, dan inisiatif akademik di Institut Teknologi Sepuluh Nopember.",
-        ctaBtn: "Kolaborasi Riset",
         labName: "Laboratorium Jaringan Telekomunikasi",
         labShortDesc:
             "Pendidikan, penelitian, dan inovasi rekayasa jaringan di bawah Departemen Teknik Elektro, ITS Surabaya.",
@@ -493,30 +478,6 @@ const FOOTER_COPY = {
     },
 } as const;
 
-export function SiteCollaborationBand({ lang: propLang, show = true }: CollaborationBandProps) {
-    const { locale } = useLocale();
-    const lang = propLang ?? (locale === "id" ? "id" : "en");
-    const t = FOOTER_COPY[lang];
-
-    if (!show) return null;
-
-    return (
-        <section className="signal-collaboration" data-testid="section-collaboration-cta" role="region" aria-label={t.ctaTitle}>
-            <div className="tnl-container signal-collaboration-inner">
-                <div>
-                    <span className="signal-chrome-kicker">{t.badge}</span>
-                    <h2 className="signal-collaboration-title">{t.ctaTitle}</h2>
-                    <p className="signal-collaboration-note">{t.ctaDesc}</p>
-                </div>
-                <Link to="/contact" className="signal-join" data-testid="footer-collab-cta-button">
-                    <span>{t.ctaBtn}</span>
-                    <ArrowUpRight className="signal-join-arrow h-4 w-4" aria-hidden="true" />
-                </Link>
-            </div>
-        </section>
-    );
-}
-
 function formatSurabayaTime(): string {
     try {
         return new Intl.DateTimeFormat("en-GB", {
@@ -543,7 +504,6 @@ function useSurabayaTime(): string {
 export function SiteFooter({
     lang: propLang,
     settings: propSettings,
-    showCollaborationBand = false,
 }: FooterProps = {}) {
     const { locale } = useLocale();
     const { data: fetchedSettings } = useSettings();
@@ -563,7 +523,6 @@ export function SiteFooter({
     const igHandle = settings?.instagram_handle || instagram?.handle || "@tnlab_its";
     const { scrollTo } = useSmoothScroll();
     const surabayaTime = useSurabayaTime();
-    const collaborationTitleId = useId();
     const footerRef = useRef<HTMLElement>(null);
     const reducedMotion = useReducedMotion();
     const [footerRevealed, setFooterRevealed] = useState(() => {
@@ -616,33 +575,16 @@ export function SiteFooter({
             root.removeEventListener("focus", focus, true);
             delete root.dataset.footerRevealReady;
         };
-    }, [reducedMotion, showCollaborationBand]);
+    }, [reducedMotion]);
 
     return (
-        <>
-            {showCollaborationBand && <SiteCollaborationBand lang={lang} />}
-            <footer
-                ref={footerRef}
-                className="signal-footer"
-                data-footer-revealed={footerRevealed ? "true" : "false"}
-                data-testid="site-footer"
-            >
-                {!showCollaborationBand && (
-                    <section className="signal-footer-collaboration" aria-labelledby={collaborationTitleId} data-testid="footer-collaboration">
-                        <div className="tnl-container signal-footer-collaboration-inner" data-reveal>
-                            <div className="signal-footer-collaboration-copy">
-                                <p className="signal-footer-collaboration-kicker">{t.badge}</p>
-                                <h2 id={collaborationTitleId} className="signal-footer-collaboration-title">{t.ctaTitle}</h2>
-                                <p className="signal-footer-collaboration-note">{t.ctaDesc}</p>
-                            </div>
-                            <Link to="/contact" className="signal-footer-collaboration-action" data-testid="footer-collab-cta-button">
-                                <span>{t.ctaBtn}</span>
-                                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                            </Link>
-                        </div>
-                    </section>
-                )}
-                <div className="tnl-container">
+        <footer
+            ref={footerRef}
+            className="signal-footer"
+            data-footer-revealed={footerRevealed ? "true" : "false"}
+            data-testid="site-footer"
+        >
+            <div className="tnl-container">
                     <div className="signal-footer-grid">
                         <div className="signal-footer-brand" data-reveal>
                             <h2 className="signal-footer-title">
@@ -749,7 +691,6 @@ export function SiteFooter({
                     </div>
                 </div>
             </footer>
-        </>
     );
 }
 

@@ -31,7 +31,6 @@ vi.mock("@/components/site/Chrome", () => ({
   ReadingProgressBar: () => null,
   AnnouncementPopup: () => null,
   MobileRegistrationBar: () => null,
-  SiteCollaborationBand: () => null,
 }));
 
 function PublicRoutes() {

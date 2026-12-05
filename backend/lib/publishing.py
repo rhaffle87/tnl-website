@@ -9,6 +9,9 @@ from uuid import uuid4
 
 import nh3
 from fastapi import HTTPException
+from pydantic import ValidationError
+
+from models.core import CtaBandProps
 
 MAX_REVISIONS = 20
 BLOCK_TYPES = {
@@ -124,6 +127,11 @@ def sanitize_block(block: dict) -> dict:
     if not isinstance(hidden, bool):
         raise HTTPException(422, detail="Block hidden must be a boolean.")
     props = _clean_props(props)
+    if block["type"] == "cta_band":
+        try:
+            CtaBandProps.model_validate(props)
+        except ValidationError as exc:
+            raise HTTPException(422, detail=f"Invalid CTA band properties: {exc.errors()[0].get('msg', 'validation error')}.") from exc
     if block["type"] in {"html", "rich_text"}:
         for language in ("", "_id"):
             if not props.get("html" + language):

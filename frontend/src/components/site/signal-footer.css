@@ -50,117 +50,11 @@
     pointer-events: none;
 }
 
-/* Collaboration statement */
-.signal-footer-collaboration {
-    position: relative;
-    z-index: 1;
-    color: var(--footer-ink);
-}
-.signal-footer-collaboration-inner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    gap: clamp(2rem, 5vw, 5rem);
-    padding-block: clamp(4.5rem, 10vw, 9rem) clamp(3.5rem, 7vw, 6.5rem);
-}
-/* Let the action move below the statement before enlarged text loses its measure. */
-.signal-footer-collaboration-copy {
-    flex: 1 1 32rem;
-    min-inline-size: 0;
-    max-inline-size: 62rem;
-}
-.signal-footer-collaboration-kicker {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    margin: 0 0 clamp(1.5rem, 3vw, 2.5rem);
-    color: var(--footer-accent);
-    font: 500 .75rem/1.5 var(--font-mono);
-    letter-spacing: .24em;
-    text-transform: uppercase;
-}
-.signal-footer-collaboration-kicker::before {
-    content: "";
-    inline-size: 3rem;
-    block-size: 1px;
-    background: currentColor;
-    opacity: .7;
-}
-.signal-footer-collaboration-title {
-    max-inline-size: 19ch;
-    margin: 0;
-    color: var(--footer-ink);
-    font-family: var(--footer-display);
-    font-size: clamp(2.35rem, 1rem + 5vw, 5.5rem);
-    font-weight: 400;
-    line-height: 1.04;
-    letter-spacing: -.025em;
-    text-wrap: balance;
-}
-.signal-footer-collaboration-note {
-    max-inline-size: 54ch;
-    margin: clamp(1.5rem, 3vw, 2.25rem) 0 0;
-    color: var(--footer-muted);
-    font-size: 1rem;
-    line-height: 1.75;
-}
-.signal-footer-collaboration-action {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    display: inline-flex;
-    flex: 0 1 auto;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 1.25rem;
-    min-block-size: 60px;
-    max-inline-size: 100%;
-    padding: .5rem .5rem .5rem 1.85rem;
-    border: 1px solid var(--footer-rule-gold);
-    border-radius: 9999px;
-    background: transparent;
-    color: var(--footer-ink);
-    font-size: .875rem;
-    font-weight: 500;
-    letter-spacing: .03em;
-    text-decoration: none;
-    transition: color 500ms var(--footer-ease), border-color 500ms var(--footer-ease);
-}
-.signal-footer-collaboration-action::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    background: var(--footer-accent);
-    transform: translateY(101%);
-    transition: transform 650ms var(--footer-ease);
-}
-.signal-footer-collaboration-action svg {
-    flex-shrink: 0;
-    box-sizing: content-box;
-    padding: .8rem;
-    border: 1px solid var(--footer-rule-gold);
-    border-radius: 50%;
-    transition: transform 600ms var(--footer-ease), border-color 500ms var(--footer-ease);
-}
-.signal-footer-collaboration-action:is(:hover, :focus-visible) {
-    border-color: var(--footer-accent);
-    color: var(--gsm-accent-ink, #111613);
-}
-.signal-footer-collaboration-action:is(:hover, :focus-visible)::before { transform: translateY(0); }
-.signal-footer-collaboration-action:is(:hover, :focus-visible) svg {
-    border-color: color-mix(in srgb, var(--gsm-accent-ink, #111613) 40%, transparent);
-    transform: rotate(45deg);
-}
-.signal-footer-collaboration-action:active { transform: translateY(1px); }
-
 .signal-footer > .tnl-container {
     container-type: inline-size;
     position: relative;
     z-index: 1;
-    padding-block: 0 1.75rem;
+    padding-block: clamp(3rem, 6vw, 4.5rem) 1.75rem;
 }
 
 /* Ledger grid: every column carries its own gilded hairline. */
@@ -499,8 +393,6 @@
     .signal-footer-contact { grid-column: auto; }
 }
 @media (max-width: 767px) {
-    .signal-footer-collaboration-action { inline-size: 100%; justify-content: center; padding-inline: .75rem; }
-    .signal-footer-collaboration-action > span { flex: 1 1 10ch; text-align: center; }
     .signal-footer-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .signal-footer-wordmark-meta,
     .signal-footer-wordmark-subtitle { white-space: normal; }
@@ -533,36 +425,9 @@
             opacity var(--footer-reveal) var(--footer-ease) var(--reveal-delay, 0ms),
             transform var(--footer-reveal) var(--footer-ease) var(--reveal-delay, 0ms);
     }
-    .signal-footer[data-footer-reveal-ready="true"] [data-reveal]:not([data-revealed="true"]):not(.signal-footer-collaboration-inner) {
+    .signal-footer[data-footer-reveal-ready="true"] [data-reveal]:not([data-revealed="true"]) {
         opacity: 0;
         transform: translate3d(0, 18px, 0);
-    }
-
-    /* Collaboration statement: kicker, headline, note, then the action. The action
-       reveals through `translate` so its own :active transform stays instant. */
-    .signal-footer-collaboration-copy > * {
-        transition:
-            opacity 2000ms var(--footer-ease) var(--reveal-delay, 0ms),
-            transform 2000ms var(--footer-ease) var(--reveal-delay, 0ms);
-    }
-    .signal-footer-collaboration-action {
-        transition:
-            opacity 2000ms var(--footer-ease) var(--reveal-delay, 0ms),
-            translate 2000ms var(--footer-ease) var(--reveal-delay, 0ms),
-            color 500ms var(--footer-ease),
-            border-color 500ms var(--footer-ease);
-    }
-    .signal-footer-collaboration-copy > :nth-child(1) { --reveal-delay: 0ms; }
-    .signal-footer-collaboration-copy > :nth-child(2) { --reveal-delay: 160ms; }
-    .signal-footer-collaboration-copy > :nth-child(3) { --reveal-delay: 360ms; }
-    .signal-footer-collaboration-action { --reveal-delay: 520ms; }
-    .signal-footer[data-footer-reveal-ready="true"] .signal-footer-collaboration-inner:not([data-revealed="true"]) .signal-footer-collaboration-copy > * {
-        opacity: 0;
-        transform: translate3d(0, 22px, 0);
-    }
-    .signal-footer[data-footer-reveal-ready="true"] .signal-footer-collaboration-inner:not([data-revealed="true"]) .signal-footer-collaboration-action {
-        opacity: 0;
-        translate: 0 22px;
     }
 
     /* Ledger columns: stagger across, hairline draws in, links cascade down. */
@@ -603,9 +468,7 @@
 }
 /* Keyboard navigation never waits for a decorative reveal or its stagger. */
 .signal-footer [data-reveal]:focus-within,
-.signal-footer [data-reveal]:focus-within li,
-.signal-footer [data-reveal]:focus-within .signal-footer-collaboration-copy > *,
-.signal-footer [data-reveal]:focus-within .signal-footer-collaboration-action {
+.signal-footer [data-reveal]:focus-within li {
     opacity: 1 !important;
     transform: none !important;
     translate: none !important;
@@ -634,12 +497,9 @@
     .signal-footer-mark,
     .signal-footer-group .signal-footer-link::after,
     .signal-footer-link-arrow,
-    .signal-footer-top-icon,
-    .signal-footer-collaboration-action,
-    .signal-footer-collaboration-action::before { transition: none; }
+    .signal-footer-top-icon { transition: none; }
     .signal-footer-icon-link:hover svg,
     .signal-footer-top:hover .signal-footer-top-icon,
-    .signal-footer-collaboration-action:hover svg,
     .signal-footer-group .signal-footer-link:hover,
     .signal-footer-home:hover .signal-footer-mark { transform: none; }
 }

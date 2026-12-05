@@ -9,6 +9,7 @@ import { EASE_OUT_EXPO, SIGNAL_EASE, SIGNAL_EASE_LEAVE } from "@/lib/motion/pres
 import {
     Activity as ActivityIcon,
     ArrowRight,
+    ArrowUpRight,
     ChevronLeft,
     ChevronRight,
     Download,
@@ -32,6 +33,7 @@ import { CountUp } from "@/components/site/CountUp";
 import { SignalHero } from "@/components/site/SignalHero";
 import { SignalGallery } from "@/components/site/SignalGallery";
 import "./signal-media-hover.css";
+import "./signal-cta-band.css";
 const ActivityCollection = lazy(() => import("@/components/site/ActivityCollection").then(module => ({ default: module.ActivityCollection })));
 const PublicationsCatalogue = lazy(() => import("@/components/site/PublicationsCatalogue").then(module => ({ default: module.PublicationsCatalogue })));
 import type { Block, CollectionField, CollectionItem } from "@/lib/types/types";
@@ -740,22 +742,107 @@ function PartnersBlock({ props }: { props: Record<string, unknown> }) {
 }
 
 // ---------------------------------------------------------------- CTA band
+export const DEFAULT_CTA_BAND_PROPS = {
+    eyebrow: "ROOM B-301 · SURABAYA",
+    eyebrow_id: "RUANG B-301 · SURABAYA",
+    title: "Interested in collaborating with Laboratory TNL?",
+    title_id: "Tertarik berkolaborasi dengan Laboratorium TNL?",
+    body: "We welcome joint research, industrial testbed partnerships, certified training, and academic initiatives at Institut Teknologi Sepuluh Nopember.",
+    body_id: "Kami terbuka untuk riset bersama, kemitraan testbed industri, pelatihan tersertifikasi, dan inisiatif akademik di Institut Teknologi Sepuluh Nopember.",
+    button_label: "Collaborate with us",
+    button_label_id: "Kolaborasi Riset",
+    button_url: "/contact",
+    secondary_label: "",
+    secondary_label_id: "",
+    secondary_url: "",
+};
+
+function safeCtaTarget(raw: string): { to: string; external: boolean } | null {
+    const clean = raw.trim();
+    if (!clean) return null;
+    if (clean.startsWith("/") && !clean.startsWith("//")) return { to: clean, external: false };
+    if (clean.startsWith("#")) return { to: clean, external: false };
+    if (/^https?:\/\//i.test(clean) || /^(mailto|tel):/i.test(clean)) return { to: clean, external: true };
+    return null;
+}
+
 function CtaBandBlock({ props }: { props: Record<string, unknown> }) {
-    const { locale } = useLocale();
-    const title = pickProp(locale, props, "title");
-    const body = pickProp(locale, props, "body");
-    const label = pickProp(locale, props, "button_label");
-    const url = str(props, "button_url", "/contact");
-    if (!title && !body && !label) return null;
+    const { locale, t } = useLocale();
+    const kicker = pickProp(locale, props, "eyebrow") || t("cta_kicker");
+    const before = pickProp(locale, props, "title_before");
+    const accent = pickProp(locale, props, "title_accent");
+    const after = pickProp(locale, props, "title_after");
+    const plainTitle = pickProp(locale, props, "title");
+    const hasSplitTitle = Boolean(before || accent || after);
+    const body = pickProp(locale, props, "body") || t("cta_body");
+    const label = pickProp(locale, props, "button_label") || pickProp(locale, props, "primary_label") || t("cta_button");
+    const rawUrl = str(props, "button_url") || str(props, "primary_url") || "/contact";
+    const primaryTarget = safeCtaTarget(rawUrl) ?? { to: "/contact", external: false };
+    const secondaryLabel = pickProp(locale, props, "secondary_label");
+    const secondaryTarget = safeCtaTarget(str(props, "secondary_url"));
+
     return (
-        <section className="tnl-section" data-testid="block-cta-band">
-            <div className="tnl-container">
-                <div className="tnl-card tnl-scroll-reveal flex flex-col items-start justify-between gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
-                    <div>
-                        {title ? <h2 className="tnl-h3 font-bold tracking-tight">{title}</h2> : null}
-                        {body ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--tnl-body)]">{body}</p> : null}
-                    </div>
-                    {label ? <Link to={url} viewTransition className="tnl-btn tnl-btn-primary shrink-0" data-testid="cta-band-link">{label}</Link> : null}
+        <section className="signal-cta-band signal-scroll-exit" data-testid="block-cta-band" aria-label={hasSplitTitle ? `${before} ${accent} ${after}`.trim() : plainTitle || t("cta_title")}>
+            <div className="tnl-container signal-cta-inner">
+                <div className="signal-cta-copy">
+                    <p className="signal-cta-kicker tnl-scroll-reveal" data-testid="cta-band-kicker">
+                        <span className="signal-cta-kicker-rule signal-reveal-rule" aria-hidden="true" />
+                        <span>{kicker}</span>
+                    </p>
+                    <h2 className="signal-cta-title tnl-scroll-reveal" data-testid="cta-band-title">
+                        {hasSplitTitle ? (
+                            <>
+                                {before ? <>{before} </> : null}
+                                {accent ? <em>{accent}</em> : null}
+                                {after ? <> {after}</> : null}
+                            </>
+                        ) : (
+                            plainTitle || t("cta_title")
+                        )}
+                    </h2>
+                    <p className="signal-cta-note tnl-scroll-reveal" data-testid="cta-band-body">
+                        {body}
+                    </p>
+                </div>
+                <div className="signal-cta-actions tnl-scroll-reveal">
+                    {label ? (
+                        primaryTarget.external ? (
+                            <a
+                                href={primaryTarget.to}
+                                target={primaryTarget.to.startsWith("http") ? "_blank" : undefined}
+                                rel={primaryTarget.to.startsWith("http") ? "noopener noreferrer" : undefined}
+                                className="signal-cta-action"
+                                data-testid="cta-band-link"
+                            >
+                                <span>{label}</span>
+                                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                            </a>
+                        ) : (
+                            <Link to={primaryTarget.to} viewTransition className="signal-cta-action" data-testid="cta-band-link">
+                                <span>{label}</span>
+                                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                            </Link>
+                        )
+                    ) : null}
+                    {secondaryLabel && secondaryTarget ? (
+                        secondaryTarget.external ? (
+                            <a
+                                href={secondaryTarget.to}
+                                target={secondaryTarget.to.startsWith("http") ? "_blank" : undefined}
+                                rel={secondaryTarget.to.startsWith("http") ? "noopener noreferrer" : undefined}
+                                className="signal-cta-secondary"
+                                data-testid="cta-band-secondary-link"
+                            >
+                                <span>{secondaryLabel}</span>
+                                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                            </a>
+                        ) : (
+                            <Link to={secondaryTarget.to} viewTransition className="signal-cta-secondary" data-testid="cta-band-secondary-link">
+                                <span>{secondaryLabel}</span>
+                                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                            </Link>
+                        )
+                    ) : null}
                 </div>
             </div>
         </section>

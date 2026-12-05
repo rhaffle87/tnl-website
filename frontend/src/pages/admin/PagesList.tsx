@@ -22,7 +22,8 @@ import { AdminCard, AdminErrorBanner, AdminPageHeader, AdminSectionHeader, Admin
 import { AdminActionMenu } from "@/components/admin/AdminActions";
 import { Spinner } from "@/components/site/Primitives";
 import { InlineMediaField, MultiMediaField } from "@/components/admin/media";
-import { KeyValueMapEditor } from "@/components/admin/repeaters";
+import { KeyValueMapEditor, type PresetKeyConfig } from "@/components/admin/repeaters";
+import { DEFAULT_CTA_BAND_PROPS } from "@/components/site/Blocks";
 import { useAdminT, type AdminStringKey } from "@/lib/i18n/admin-i18n";
 import { ReusableBlocks } from "@/components/admin/ReusableBlocks";
 import type { Block, ListResponse, PageDoc, PageRevisionBrief, QualityIssue } from "@/lib/types/types";
@@ -56,6 +57,27 @@ const BLOCK_LIBRARY: { type: string; label: AdminStringKey; description: AdminSt
     { type: "collection_list", label: "adminCollectionWidget", description: "adminCollectionWidgetDescription" },
     { type: "activity_tabs", label: "adminPagesWidgetActivityTabs", description: "adminPagesWidgetActivityTabsDescription" },
     { type: "publication_list", label: "adminPagesWidgetPublicationList", description: "adminPagesWidgetPublicationListDescription" },
+];
+
+const CTA_BAND_PRESETS: PresetKeyConfig[] = [
+    { key: "eyebrow", label: "Kicker (English)", placeholder: "ROOM B-301 · SURABAYA" },
+    { key: "eyebrow_id", label: "Kicker (Bahasa Indonesia)", placeholder: "RUANG B-301 · SURABAYA" },
+    { key: "title", label: "Headline (English)", placeholder: "Interested in collaborating with Laboratory TNL?" },
+    { key: "title_id", label: "Headline (Bahasa Indonesia)", placeholder: "Tertarik berkolaborasi dengan Laboratorium TNL?" },
+    { key: "title_before", label: "Split Title Before (EN)", placeholder: "Optional prefix before accent" },
+    { key: "title_accent", label: "Split Title Accent (EN)", placeholder: "Optional italic accent word" },
+    { key: "title_after", label: "Split Title After (EN)", placeholder: "Optional suffix after accent" },
+    { key: "title_before_id", label: "Split Title Before (ID)", placeholder: "Opsional awal judul (ID)" },
+    { key: "title_accent_id", label: "Split Title Accent (ID)", placeholder: "Opsional kata aksen miring (ID)" },
+    { key: "title_after_id", label: "Split Title After (ID)", placeholder: "Opsional akhir judul (ID)" },
+    { key: "body", label: "Body Copy (English)", placeholder: "Supporting paragraph..." },
+    { key: "body_id", label: "Body Copy (Bahasa Indonesia)", placeholder: "Paragraf pendukung..." },
+    { key: "button_label", label: "Primary Button Label (EN)", placeholder: "Collaborate with us" },
+    { key: "button_label_id", label: "Primary Button Label (ID)", placeholder: "Kolaborasi Riset" },
+    { key: "button_url", label: "Primary Button URL", placeholder: "/contact" },
+    { key: "secondary_label", label: "Secondary Button Label (EN)", placeholder: "Optional second CTA label" },
+    { key: "secondary_label_id", label: "Secondary Button Label (ID)", placeholder: "Opsional label CTA kedua (ID)" },
+    { key: "secondary_url", label: "Secondary Button URL", placeholder: "/activity" },
 ];
 
 export default function PagesList() {
@@ -370,7 +392,12 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
 
     const addBlock = (type: string) => {
         setShowLibrary(false);
-        mutate(() => apiPost<PageDoc>(`/admin/pages/${pageId}/blocks`, { type, props: type === "collection_list" ? { collection_key: "" } : {} }), t("adminPagesWidgetAdded"));
+        const defaultProps = type === "collection_list"
+            ? { collection_key: "" }
+            : type === "cta_band"
+                ? { ...DEFAULT_CTA_BAND_PROPS }
+                : {};
+        mutate(() => apiPost<PageDoc>(`/admin/pages/${pageId}/blocks`, { type, props: defaultProps }), t("adminPagesWidgetAdded"));
     };
 
     const saveProps = (block: Block) => {
@@ -711,6 +738,7 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                                             initialDraft={propertyDraft}
                                             onDraftChange={setPropertyDraft}
                                             label={t("adminPagesWidgetSettings")}
+                                            presetKeys={block.type === "cta_band" ? CTA_BAND_PRESETS : undefined}
                                             value={(() => {
                                                 try {
                                                     return JSON.parse(propsText);
