@@ -539,11 +539,50 @@ export function SiteFooter({
     const { scrollTo } = useSmoothScroll();
     const surabayaTime = useSurabayaTime();
     const collaborationTitleId = useId();
+    const footerRef = useRef<HTMLElement>(null);
+    const reducedMotion = useReducedMotion();
+    const [footerRevealed, setFooterRevealed] = useState(() => {
+        if (typeof window === "undefined" || typeof IntersectionObserver === "undefined") return true;
+        return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    });
+
+    useEffect(() => {
+        if (footerRevealed || reducedMotion) {
+            if (reducedMotion && !footerRevealed) setFooterRevealed(true);
+            return;
+        }
+        const node = footerRef.current;
+        if (!node || typeof IntersectionObserver === "undefined") {
+            setFooterRevealed(true);
+            return;
+        }
+        const rect = node.getBoundingClientRect();
+        if (rect.top <= window.innerHeight * 0.96) {
+            setFooterRevealed(true);
+            return;
+        }
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries.some((entry) => entry.isIntersecting)) {
+                    setFooterRevealed(true);
+                    observer.disconnect();
+                }
+            },
+            { threshold: 0.05, rootMargin: "0px 0px -24px 0px" },
+        );
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, [footerRevealed, reducedMotion]);
 
     return (
         <>
             {showCollaborationBand && <SiteCollaborationBand lang={lang} />}
-            <footer className="signal-footer" data-testid="site-footer">
+            <footer
+                ref={footerRef}
+                className="signal-footer"
+                data-footer-revealed={footerRevealed ? "true" : "false"}
+                data-testid="site-footer"
+            >
                 {!showCollaborationBand && (
                     <section className="signal-footer-collaboration" aria-labelledby={collaborationTitleId} data-testid="footer-collaboration">
                         <div className="tnl-container signal-footer-collaboration-inner">
@@ -631,13 +670,19 @@ export function SiteFooter({
                     </div>
 
                     <div className="signal-footer-wordmark" aria-hidden="true" data-testid="footer-wordmark">
-                        <span className="signal-footer-wordmark-text">TNL</span>
-                        <span className="signal-footer-wordmark-meta">
-                            <span className="signal-footer-status-dot" />
-                            <span>
-                                Surabaya · 7.2818°S 112.7949°E · {surabayaTime ? `${surabayaTime} WIB` : "UTC+7"}
+                        <div className="signal-footer-wordmark-bar">
+                            <span className="signal-footer-wordmark-tag">ELECTRICAL ENGINEERING · ITS SURABAYA</span>
+                            <span className="signal-footer-wordmark-meta">
+                                <span className="signal-footer-status-dot" />
+                                <span>
+                                    SURABAYA · 7.2818°S 112.7949°E · {surabayaTime ? `${surabayaTime} WIB` : "UTC+7"}
+                                </span>
                             </span>
-                        </span>
+                        </div>
+                        <div className="signal-footer-monument">
+                            <span className="signal-footer-wordmark-text">TNL</span>
+                            <span className="signal-footer-wordmark-subtitle">TELECOMMUNICATION NETWORK LABORATORY</span>
+                        </div>
                     </div>
 
                     <div className="signal-footer-utility">
