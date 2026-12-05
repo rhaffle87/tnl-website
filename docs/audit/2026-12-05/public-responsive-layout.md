@@ -19,6 +19,10 @@ Kandidat dibekukan dari commit `18ab7bf0fa7ede9aff56acc8e670dfa47345522e` di wor
 | Ikon CTA footer menyusut hingga hampir nol pada layar kecil dan teks besar. | Pertahankan ukuran ikon, izinkan CTA membungkus, dan atur ruang label dalam kolom mobile. |
 | Label status infrastruktur legal dan tombol hasil verifikasi keluar dari baris pada pembesaran teks. | Izinkan baris flex membungkus dengan gap yang tetap. |
 | Legend formulir registrasi dan label topik kontak dapat keluar dari kotaknya pada 320 px/200%. | Bungkus baris legend dan izinkan label topik menyusut/membungkus. |
+| Data produksi pada About memperlihatkan grid 12 track dengan sebelas gutter berbasis rem; lebar dokumen mencapai 1296 px pada viewport 1024 px/200%. | Pakai dua track konten dengan rasio 7:5 dan satu gutter, serta minimum inline nol pada kolom dan isi daftar. |
+| Tanggal dan CTA kartu berita produksi terpotong pada teks 200%, terutama ketika kartu berada dalam kolom sempit. | Metadata dan CTA dapat membungkus; container query menumpuk media/isi berdasarkan lebar kartu dan mempertahankan ukuran teks. |
+| Tiga tautan sosial anggota melampaui kolom kartu pada 320 px/200%; DOI panjang juga mendorong dokumen melebar. | Baris sosial membungkus sambil mempertahankan target 44 px. Label DOI memakai span yang dapat menyusut dan membungkus; ikon tetap utuh. |
+| Pada reduced motion, marquee mitra berhenti dengan sebagian mitra tetap di luar area yang dipotong. | Mode reduced motion menampilkan daftar mitra asli yang membungkus, tanpa mask/animasi; salinan animasi disembunyikan dari tampilan dan accessibility tree. |
 
 Teks, urutan DOM, alamat email, field formulir, dan alur pengiriman tidak diganti. Dua assertion lama disesuaikan dengan baseline yang sudah ada: selector hero kontak dan huruf kapital literal `SURABAYA` pada footer.
 
@@ -26,14 +30,16 @@ Teks, urutan DOM, alamat email, field formulir, dan alur pengiriman tidak digant
 
 - Build produksi berhasil; pemeriksaan whitespace `git diff --check` berhasil.
 - Gate unit halaman/konten/chrome: 307 tes dalam 28 file lulus. Assertion lama `Surabaya` sebelumnya gagal terhadap literal baseline `SURABAYA`, lalu diperbaiki dan diuji ulang.
-- Setelah perbaikan komponen berisi, seluruh 46 tes fokus beranda, anggota, dan kontak dalam 7 file lulus ulang. Lint selesai dengan exit 0; warning React/admin baseline tetap dilaporkan oleh alat.
+- Setelah perbaikan awal, 46 tes fokus dalam 7 file lulus ulang. Setelah temuan data produksi diperbaiki, gate fokus akhir mencakup 70 tes dalam 9 file dan lulus dengan exit 0. Lint akhir selesai dengan exit 0: 0 error dan 41 warning baseline.
 - Suite editorial publik: 34 lulus, 14 skip yang disengaja menurut viewport. Mencakup 18 rute/state, dua bahasa, pemeriksaan aksesibilitas, formulir kontak mobile, pencarian publikasi, dan anchor registrasi.
-- Suite reflow baru lulus 12/12, dengan nol temuan overflow/clipping pada seluruh 432 sampel: 18 rute/state × 2 bahasa × 2 ukuran teks × 6 viewport. Data berisi mencakup anggota, publikasi dengan abstrak terbuka, proyek/testbed, peralatan, praktikum, kegiatan, berita, dan event.
+- Suite reflow akhir lulus 12/12, dengan nol temuan overflow/clipping pada seluruh 432 sampel: 18 rute/state × 2 bahasa × 2 ukuran teks × 6 viewport. Fixture akhir berisi About dengan dua tile/peralatan, tiga kartu berita bertanggal, tiga mitra tertaut, tiga kontrol sosial per anggota, DOI panjang/abstrak terbuka, proyek/testbed, praktikum, kegiatan, dan event. Seluruh blok ditunggu hingga kontennya terpasang sebelum pengukuran.
 - Viewport: 320, 390, 768, 1024, 1280, dan 1440 px; tema terang/gelap; teks root 100% dan 200%. Range glyph, kotak kontrol, clipping ancestor, CTA footer, dan overflow dokumen diperiksa. Data kosong tidak dianggap sebagai cakupan kartu berisi.
 - Scroll horizontal lokal pada tabel dan truncation yang memang disengaja dibedakan dari overflow dokumen. Teks tersembunyi/disclosure tertutup tidak dianggap sebagai teks terlihat.
 - Screenshot normal dan teks besar ditinjau. Pengujian ini adalah emulasi viewport Chromium dengan reduced motion, bukan pengujian perangkat fisik/Safari.
 
 Log dan screenshot lengkap disimpan di worktree kandidat `frontend/test-results/` dan log operator `E:/Temp/tnl-responsive-*.log`. Hasil akhir gate reflow dan produksi dicatat dalam bukti rilis setelah selesai; tidak diklaim sebagai CI remote.
+
+Laporan reflow akhir dimulai pada `2026-12-05T03:11:29.381Z`, selesai dalam 205,075 detik, dengan 12 attachment geometry terbaca dan tanpa report error. Wrapper PowerShell memberi exit 1 karena warning warna native (`NO_COLOR`/`FORCE_COLOR`); laporan runner tetap selesai dan seluruh 12 result berstatus passed. Tidak dilakukan rerun untuk warning wrapper tersebut. Diagnostic jsdom pada gate unit juga tidak menggagalkan tes; native npm exit 0.
 
 ## Pengamanan rilis frontend
 
@@ -42,6 +48,8 @@ Helper rilis yang ditinjau membangun ulang commit bersih yang tepat, membuat man
 mtime shell dinaikkan pada pemasangan maupun rollback agar cache template SEO membaca shell baru. Hash file backend/environment/konfigurasi dan PID layanan dibandingkan secara privat sebelum/sesudah. Backend, database, Nginx, dan konfigurasi layanan tidak diubah oleh helper. Kegagalan pemasangan/verifikasi memicu rollback frontend yang diverifikasi. Backup database baru sudah diunduh dan checksum transfernya diverifikasi; isinya tidak dimasukkan ke Git.
 
 Suite produksi terpisah memerlukan opt-in `TNL_PUBLIC_LIVE_SMOKE=1`, memakai data publik yang sebenarnya, dan memblokir metode browser selain GET/HEAD/OPTIONS. Formulir tidak diisi atau dikirim.
+
+Pemeriksaan produksi menemukan alias lama `/open-house` mengarah ke event `open-house-tnl` yang API publiknya mengembalikan 404. Suite memverifikasi tampilan unavailable hanya setelah status API tersebut dikonfirmasi; halaman publik lain tetap wajib memiliki satu H1. Data CMS/event tidak dibuat atau diganti. Elipsis eksplisit pada merek header dengan atribut title dibedakan dari clipping isi dan kontrol.
 
 ### Modern Web Guidance
 

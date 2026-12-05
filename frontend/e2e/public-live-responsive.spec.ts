@@ -14,6 +14,12 @@ const staticRoutes: PublicRoute[] = [
 async function discoverPublicDetails(page: Page, baseURL: string) {
   const routes: PublicRoute[] = [];
   const discovery: { source: string; status: number | string; path?: string }[] = [];
+  // The legacy alias may have no published event. Verify that API state explicitly
+  // instead of treating its existing unavailable-state H3 as a published-page H1.
+  const openHouseEndpoint = new URL("api/public/events/open-house-tnl", baseURL);
+  const openHouse = await page.request.get(openHouseEndpoint.href);
+  const openHouseUnavailable = openHouse.status() === 404;
+  discovery.push({ source: openHouseEndpoint.pathname, status: openHouse.status(), path: "open-house" });
   // These are explicit GETs only. They never authenticate or access private records.
   for (const kind of ["posts", "events"] as const) {
     const endpoint = new URL(`api/public/${kind}${kind === "posts" ? "?limit=1" : ""}`, baseURL);
@@ -43,7 +49,7 @@ async function discoverPublicDetails(page: Page, baseURL: string) {
     }
     if (!routes.some(route => route.label === "actual-cms-page")) discovery.push({ source: "sitemap.xml", status: "no custom CMS slug" });
   } else discovery.push({ source: "sitemap.xml", status: sitemap.status() });
-  return { routes, discovery };
+  return { routes, discovery, openHouseUnavailable };
 }
 
 async function geometry(page: Page, area: "primary" | "footer") {
@@ -70,6 +76,14 @@ async function geometry(page: Page, area: "primary" | "footer") {
       }
       return false;
     };
+    const ellipsizedHeaderBrand = (node: HTMLElement) => {
+      if (!node.closest("header a[title]")) return false;
+      for (let parent: HTMLElement | null = node; parent && parent.tagName !== "HEADER"; parent = parent.parentElement) {
+        const style = getComputedStyle(parent);
+        if (style.textOverflow === "ellipsis" && style.overflowX === "hidden") return true;
+      }
+      return false;
+    };
     const targets = document.querySelectorAll<HTMLElement>(area === "footer"
       ? "footer h3, footer a, .signal-footer-collaboration-title, .signal-footer-collaboration-note"
       : "main h1, main h2, main h3, main p, main li, main label, main dt, main dd, main button, main a, header a, header button");
@@ -86,6 +100,9 @@ async function geometry(page: Page, area: "primary" | "footer") {
         const text = walker.currentNode;
         if (checkedText.has(text) || !text.textContent?.trim() || !(text.parentElement instanceof HTMLElement) || !visible(text.parentElement)) continue;
         checkedText.add(text);
+        // Secondary branding intentionally ellipsizes and retains its full link title.
+        // This exemption never applies to content headings or control bounds.
+        if (ellipsizedHeaderBrand(text.parentElement)) { intentionalExcerptExceptions++; continue; }
         const range = document.createRange();
         range.selectNodeContents(text);
         for (const rect of range.getClientRects()) {
@@ -164,9 +181,17 @@ for (const locale of ["en", "id"] as const) {
       for (const route of routes) {
         const response = await page.goto(route.path, { waitUntil: "domcontentloaded" });
         expect(response?.status(), `${route.label} must return a readable public page`).toBeLessThan(400);
-        await expect(page.locator("main h1")).toHaveCount(1);
-        await expect(page.locator("main h1")).toBeVisible();
-        await expect(page.locator("main h1")).not.toHaveText(/^\s*$/);
+        const unavailableAlias = route.label === "open-house" && discovered.openHouseUnavailable;
+        const contentState = unavailableAlias ? "unavailable-legacy-alias" : "published-page";
+        if (unavailableAlias) {
+          await expect(page.locator("main h1")).toHaveCount(0);
+          await expect(page.locator("main h3")).toHaveText(locale === "id" ? "Acara tidak tersedia" : "Event unavailable");
+          await expect(page.locator("main h3")).toBeVisible();
+        } else {
+          await expect(page.locator("main h1")).toHaveCount(1);
+          await expect(page.locator("main h1")).toBeVisible();
+          await expect(page.locator("main h1")).not.toHaveText(/^\s*$/);
+        }
         await page.evaluate(() => document.fonts.ready);
         for (const scale of [100, 200]) {
           await page.evaluate(async value => {
@@ -191,7 +216,7 @@ for (const locale of ["en", "id"] as const) {
           expect(footerGeometry.textRangeCount, `${route.label} footer text must become measurable after scrolling`).toBeGreaterThan(0);
           expect(footerGeometry.controlCount, `${route.label} footer controls must become measurable after scrolling`).toBeGreaterThan(0);
           const measured = { primary, footer: footerGeometry, issues: [...primary.issues, ...footerGeometry.issues] };
-          evidence.push({ route: route.path, label: route.label, scale, ...measured });
+          evidence.push({ route: route.path, label: route.label, contentState, scale, ...measured });
           if (measured.issues.length) {
             failures.push({ route: route.path, scale, ...measured });
             if (!screenshotScales.has(scale)) {

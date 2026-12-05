@@ -273,7 +273,7 @@ function MemberCard({ member, onOpen, testId }: { member: Member; onOpen: (portr
                 </div>
                 <div className="member-card-footer mt-auto pt-3 flex flex-col gap-1">
                     {hasContacts ? (
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                             {member.email_public ? (
                                 <a
                                     href={`mailto:${member.email_public}`}

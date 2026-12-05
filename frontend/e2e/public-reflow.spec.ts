@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import type { Activity, Equipment, Member, PracticumModule, Project, Publication } from "../src/lib/types/types";
+import type { Activity, Equipment, Member, Partner, PracticumModule, Project, Publication } from "../src/lib/types/types";
 
 const art = "/assets/events/portal-network.svg";
 const stamp = "2026-12-01T00:00:00Z";
@@ -20,7 +20,16 @@ const pages: Record<string, unknown[]> = {
     title: "Telecommunication Network Laboratory", title_id: "Laboratorium Jaringan Telekomunikasi",
     intro: "Teaching and applied research at ITS.", intro_id: "Pengajaran dan riset terapan di ITS.", image_url: art,
     image_alt: "Network illustration", primary_label: "Explore the laboratory", primary_url: "/activity", secondary_label: "Events", secondary_url: "/activity?tab=events",
-  })],
+  }), block("about", {
+    heading: "About the Laboratory", heading_id: "Tentang Laboratorium",
+    body: "A teaching and applied research laboratory at the Department of Electrical Engineering, ITS. Run by faculty, researchers, and student assistants, TNL bridges undergraduate network practicum, core infrastructure research, and industry training.",
+    body_id: "Laboratorium pengajaran dan riset terapan di Departemen Teknik Elektro ITS. Dikelola oleh dosen, peneliti, dan asisten mahasiswa, TNL menjembatani praktikum jaringan, riset infrastruktur inti, serta pelatihan industri.",
+    location: "Room B-301, Building B (3rd Floor) · Electrical Engineering, ITS", location_id: "Ruang B-301, Gedung B (Lt. 3) · Teknik Elektro ITS",
+    tiles: [
+      { name: "Vision", name_id: "Visi", eyebrow: "01 · VISION", eyebrow_id: "01 · VISI", description: "Advancing industry-grade network practicum and applied research across enterprise networking, optical fiber transport, and cloud infrastructure.", description_id: "Mengembangkan praktikum jaringan berstandar industri dan riset terapan di bidang jaringan enterprise, fiber optik, serta infrastruktur cloud." },
+      { name: "Testbeds & Hardware", name_id: "Fasilitas & Testbed", eyebrow: "02 · TESTBEDS & HARDWARE", eyebrow_id: "02 · FASILITAS & TESTBED", items: ["3-Node Proxmox Cloud Cluster", "Cisco & MikroTik Core Racks", "Optical Fusion Splicing Benches", "Ettus USRP B210 SDR"], items_id: ["Klaster Cloud Proxmox 3 Node", "Rak Routing Cisco & MikroTik", "Meja Splicing Serat Optik", "SDR Ettus USRP B210"] },
+    ],
+  }), block("news_feed", { heading: "Laboratory news", heading_id: "Berita laboratorium", show_filters: false, count: 3 }), block("partners", {})],
   member: [hero("People and researchers", "Tim dan peneliti"), block("member_sections", {})],
   activity: [hero("Laboratory activities", "Aktivitas laboratorium"), block("activity_tabs", {})],
   news: [hero("News and stories", "Berita dan cerita"), block("news_feed", { heading: "Laboratory news", show_filters: true })],
@@ -32,8 +41,13 @@ const post = {
   id: "story", slug: "research-story", title: "Inside the network laboratory", title_id: "Di dalam laboratorium jaringan",
   excerpt: "A public laboratory story.", body: "<p>Teaching and research connect through practical laboratory work.</p>",
   body_id: "<p>Pengajaran dan riset bertemu melalui praktik di laboratorium.</p>", category: "research", tags: [], status: "published",
-  author: "TNL", created_at: stamp, published_at: stamp, seo: {}, related: [],
+  author: "TNL", created_at: stamp, published_at: stamp, cover_url: art, cover_alt: "Network illustration", seo: {}, related: [],
 };
+const posts = [
+  post,
+  { ...post, id: "measurement-story", slug: "practical-network-measurement", title: "Practical network measurement", title_id: "Praktik pengukuran jaringan", excerpt: "Teaching and research meet in the network testbed.", excerpt_id: "Pengajaran dan riset bertemu di testbed jaringan." },
+  { ...post, id: "collaboration-story", slug: "student-research-collaboration", title: "Student research collaboration", title_id: "Kolaborasi riset mahasiswa", excerpt: "Students develop ideas together in the laboratory.", excerpt_id: "Mahasiswa mengembangkan ide bersama di laboratorium." },
+];
 const recordState = { order: 1, published: true, needs_review: false, issues: [], created_at: stamp, updated_at: stamp };
 const memberBase = {
   ...recordState, status: "active", show_nim: false, show_personal_email: false,
@@ -43,7 +57,8 @@ const members: Member[] = [
   { ...memberBase, id: "person", name: "Laboratory Researcher", role: "lecturer", position: "head", position_label: "Head of Laboratory", is_head: true,
     bio: "Teaching and research in programmable networks.", bio_id: "Pengajaran dan riset jaringan terprogram.", email_public: "researcher@example.test" },
   { ...memberBase, id: "researcher", name: "Laboratory Network Researcher", role: "researcher", position: "researcher", position_label: "Network Researcher", is_head: false,
-    bio: "Practical research in network design, measurement and automation.", bio_id: "Riset terapan perancangan, pengukuran dan otomasi jaringan." },
+    bio: "Practical research in network design, measurement and automation.", bio_id: "Riset terapan perancangan, pengukuran dan otomasi jaringan.",
+    email_public: "network.researcher@example.test", social: { linkedin: "https://example.test/researcher", instagram: "tnl_research_fixture" } },
   { ...memberBase, id: "assistant", name: "Laboratory Research Assistant", role: "assistant", position: "head", position_label: "Head of Research", division: "Research", batch: "2026", is_head: false,
     bio: "Supporting laboratory teaching and practical research.", bio_id: "Mendukung pengajaran dan riset terapan laboratorium." },
 ];
@@ -52,6 +67,10 @@ const paper: Publication = {
   ptype: "Journal", status: "published", venue: "Laboratory reference catalogue", doi: "10.1000/fixture", tags: ["Computer Networks"],
   abstract: "A full publication abstract for accessible reading and disclosure checks.",
   linked_member_ids: ["researcher"], linked_members: [{ id: "researcher", name: "Laboratory Network Researcher", role: "researcher" }],
+};
+const conferencePaper: Publication = {
+  ...paper, id: "conference-paper", title: "Practical network measurement and telecommunications research", year: 2025,
+  ptype: "International Conference Proceedings", doi: "10.1109/InternationalTelecommunications.2026.12345678",
 };
 const equipment: Equipment = {
   ...recordState, id: "equipment", name: "Network testbed", name_id: "Testbed jaringan", specs: "A programmable laboratory platform for network design and measurement.",
@@ -75,9 +94,14 @@ const activity: Activity = {
   ...recordState, id: "activity", title: "Laboratory fieldwork", title_id: "Kunjungan laboratorium", description: "Students explore network infrastructure.",
   description_id: "Mahasiswa menjelajahi infrastruktur jaringan.", category: "visit", cover_image: art, gallery_images: [art], images: [], date: "2026-12-01",
 };
+const partners: Partner[] = [
+  { ...recordState, id: "research-partner", name: "Research Partner", logo_url: art, url: "https://example.test/research" },
+  { ...recordState, id: "network-centre", name: "Network Research Centre", logo_url: art, url: "https://example.test/network-centre", order: 2 },
+  { ...recordState, id: "teaching-alliance", name: "Laboratory Teaching Alliance", logo_url: art, url: "https://example.test/teaching", order: 3 },
+];
 const collections: Record<string, unknown> = {
   "/public/equipment": [equipment], "/public/projects": [project, { ...project, id: "network-testbed", title: "Programmable laboratory testbed", title_id: "Testbed laboratorium terprogram", is_testbed: true }],
-  "/public/practicum": [practicum], "/public/publications": [paper], "/public/members": members, "/public/activities": [activity], "/public/partners": [],
+  "/public/practicum": [practicum], "/public/publications": [paper, conferencePaper], "/public/members": members, "/public/activities": [activity], "/public/partners": partners,
 };
 
 async function fixtures(page: Page, locale: "en" | "id") {
@@ -92,7 +116,7 @@ async function fixtures(page: Page, locale: "en" | "id") {
     }
     if (path === "/public/events") return route.fulfill({ json: [event] });
     if (path.startsWith("/public/events/")) return route.fulfill({ json: event });
-    if (path === "/public/posts") return route.fulfill({ json: { items: [post], total: 1, categories: ["research"] } });
+    if (path === "/public/posts") return route.fulfill({ json: { items: posts, total: posts.length, categories: ["research"] } });
     if (path === "/public/posts/research-story") return route.fulfill({ json: post });
     if (path === "/verify/EXAMPLE") return route.fulfill({ json: { valid: true, name: "Example participant", event_title: event.title, code: "EXAMPLE", message: "Valid certificate" } });
     if (path in collections) return route.fulfill({ json: collections[path] });
@@ -118,14 +142,19 @@ for (const locale of ["en", "id"] as const) {
       await expect(page.locator("main h1")).toHaveCount(1);
       await expect(page.locator("main h1")).toBeVisible();
       const populatedContent: Record<string, string[]> = {
-        "/member": ["assistant-card-assistant"],
+        "/": ["about-body", "about-location-line", "about-topic-0", "about-topic-1", "about-testbed-item-3", "news-card-research-story", "news-card-practical-network-measurement", "news-card-student-research-collaboration", "partner-research-partner", "partner-network-research-centre", "partner-laboratory-teaching-alliance"],
+        "/member": ["assistant-card-assistant", "member-card-email-researcher", "member-card-linkedin-researcher", "member-card-instagram-researcher"],
         "/activity?tab=rd": ["project-card-network-research", "project-card-network-testbed", "equipment-card-equipment"],
         "/activity?tab=practicum": ["practicum-card-module"],
         "/activity?tab=assistant": ["activity-row-activity"],
-        "/publications": ["publication-paper"],
+        "/publications": ["publication-paper", "publication-conference-paper"],
       };
       for (const testId of populatedContent[route] ?? []) await expect(page.getByTestId(testId)).toBeVisible();
-      if (route === "/publications") await page.locator(".publication-abstract summary").click();
+      if (route === "/publications") {
+        await page.getByTestId("publications-type-filter").selectOption(conferencePaper.ptype);
+        await expect(page.getByTestId("publication-link-conference-paper")).toBeVisible();
+        await page.locator(".publication-abstract summary").click();
+      }
       await page.evaluate(() => document.fonts.ready);
       for (const scale of [100, 200]) {
         await page.evaluate(async value => {
@@ -182,13 +211,40 @@ for (const locale of ["en", "id"] as const) {
           for (const control of controls) {
             const rect = control.getBoundingClientRect();
             const style = getComputedStyle(control);
-            if (!rect.width || !rect.height || style.visibility === "hidden" || control.closest("[hidden], [inert]")) continue;
+            if (!rect.width || !rect.height || style.visibility === "hidden" || control.closest('.sr-only, [hidden], [inert], [aria-hidden="true"]')) continue;
+            if (control.closest("details:not([open])") && !control.closest("summary")) continue;
             let scrollsLocally = false;
+            let scrollsVerticallyLocally = false;
+            let clipLeft = -Infinity;
+            let clipRight = Infinity;
+            let clipTop = -Infinity;
+            let clipBottom = Infinity;
             for (let parent = control.parentElement; parent; parent = parent.parentElement) {
-              if (["auto", "scroll"].includes(getComputedStyle(parent).overflowX) && parent.scrollWidth > parent.clientWidth + tolerance) scrollsLocally = true;
+              const parentStyle = getComputedStyle(parent);
+              const frame = parent.getBoundingClientRect();
+              if (parent !== document.body && parent !== document.documentElement) {
+                if (["auto", "scroll"].includes(parentStyle.overflowX) && parent.scrollWidth > parent.clientWidth + tolerance) scrollsLocally = true;
+                if (["auto", "scroll"].includes(parentStyle.overflowY) && parent.scrollHeight > parent.clientHeight + tolerance) scrollsVerticallyLocally = true;
+              }
+              if (["hidden", "clip"].includes(parentStyle.overflowX)) {
+                clipLeft = Math.max(clipLeft, frame.left);
+                clipRight = Math.min(clipRight, frame.right);
+              }
+              if (["hidden", "clip"].includes(parentStyle.overflowY)) {
+                clipTop = Math.max(clipTop, frame.top);
+                clipBottom = Math.min(clipBottom, frame.bottom);
+              }
             }
+            const label = control.getAttribute("data-testid") || control.getAttribute("aria-label") || control.textContent?.trim().slice(0, 90) || control.tagName;
             if (!scrollsLocally && (rect.left < -tolerance || rect.right > viewportWidth + tolerance)) {
-              issues.push({ text: control.getAttribute("data-testid") || control.getAttribute("aria-label") || control.textContent?.trim().slice(0, 90) || control.tagName, reason: "control escapes viewport", left: rect.left, right: rect.right, limit: viewportWidth });
+              issues.push({ text: label, reason: "control escapes viewport", left: rect.left, right: rect.right, limit: viewportWidth });
+            }
+            if (!scrollsLocally && (rect.left < clipLeft - tolerance || rect.right > clipRight + tolerance)) issues.push({ text: label, reason: "control clipped horizontally by container", left: rect.left, right: rect.right, limit: clipRight });
+            if (!scrollsVerticallyLocally && (rect.top < clipTop - tolerance || rect.bottom > clipBottom + tolerance)) issues.push({ text: label, reason: "control clipped vertically by container", limit: clipBottom });
+            if (control.matches('a[data-testid^="member-card-email-"], a[data-testid^="member-card-linkedin-"], a[data-testid^="member-card-instagram-"]')) {
+              const card = control.closest(".member-card-body")!.getBoundingClientRect();
+              if (rect.width < 44 || rect.height < 44) issues.push({ text: control.getAttribute("data-testid")!, reason: "member social link loses its 44px target", right: rect.width, limit: 44 });
+              if (rect.left < card.left - tolerance || rect.right > card.right + tolerance) issues.push({ text: control.getAttribute("data-testid")!, reason: "member social link escapes card body", left: rect.left, right: rect.right, limit: card.right });
             }
           }
           if (document.documentElement.scrollWidth > viewportWidth + 1) issues.push({ text: "document", reason: "page scrolls sideways", right: document.documentElement.scrollWidth, limit: viewportWidth });
