@@ -59,6 +59,10 @@ raw participant data, private logs or credentials to a public release.
 
 Keep [CHANGELOG.md](../../CHANGELOG.md) current. The Unreleased section includes
 work after the installed application SHA, with runtime-only and not-yet-enabled
-changes clearly identified. Main remains protected; integrate source/docs through
-a pull request and its required checks. Metadata work does not authorize silently
-merging unrelated changes from a diverged branch.
+changes clearly identified. On 5 December 2026 the repository owner requested
+direct-to-main integration without further pull requests. Main retains strict
+required CI checks, enforcement for administrators, and protection against force
+pushes and deletion. Test the exact candidate on a temporary verification ref,
+then fast-forward main after those checks pass and verify its own push workflow
+before deployment. Metadata work does not authorize silently merging unrelated
+changes from a diverged branch.

@@ -8,6 +8,24 @@ commit, not a later documentation or infrastructure-only change.
 
 ## Unreleased
 
+### CMS blocks and administration
+
+- Preserve unsaved page edits and recoverable raw JSON, use the same block
+  catalogue in editor and renderer, and honor authored block order and visibility.
+- Keep dynamic contact, activity and publication sections consistent in previews
+  and published pages, including localized validation and image descriptions.
+- Add structured collection editors, clearer Registrar answer and attachment
+  previews, and registration attachments in the authorized Media Library.
+- Archive selected audit entries without rewriting historical hashes; retain
+  archived evidence for verification and export. Background workers do not
+  automatically delete audit history.
+- Allow optional registration email addresses without inventing a student email
+  address from the submitted student number.
+- Refine the responsive footer, partner marquee, contact hero and CMS layouts;
+  keep event capacity managed in CMS without displaying it in the portal facts.
+- Support direct-to-main integration at the owner's request while retaining strict
+  required CI checks and prohibiting force pushes and branch deletion.
+
 ### Public pages and search metadata
 
 - Reuse the shared event portal for event detail pages and the Open House alias.
