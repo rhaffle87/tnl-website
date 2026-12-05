@@ -199,7 +199,8 @@ describe("status badge and announcement contract", () => {
     it("lets the shared section heading follow the single h2 scale", () => {
         const primitives = read("components/site/Primitives.tsx");
         expect(primitives).not.toMatch(/text-\[(?:28|35)px\]/);
-        expect(primitives).toMatch(/tnl-h2 font-bold tracking-tight/);
+        const headingClasses = primitives.match(/<h2\s+className=\{cn\("([^"]+)"/)?.[1].split(/\s+/);
+        expect(headingClasses).toEqual(expect.arrayContaining(["tnl-h2", "font-bold", "tracking-tight"]));
     });
 
     it("compacts the announcement card on phones without hiding content", () => {
