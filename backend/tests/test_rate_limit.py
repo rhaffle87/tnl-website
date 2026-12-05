@@ -66,6 +66,7 @@ async def test_contact_limit_is_enforced_despite_forged_proxy_headers(async_clie
         response = await async_client.post("/contact", json={
             "name": "Visitor", "email": "visitor@example.org",
             "subject": subject, "message": "A laboratory visit request.",
+            "consent": True, "consent_locale": "en", "consent_notice_version": "contact-page-v1",
         }, headers={
             "X-Forwarded-For": f"192.0.2.{attempt}",
             "X-Real-IP": f"198.51.100.{attempt}",

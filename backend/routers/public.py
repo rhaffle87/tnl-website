@@ -6,7 +6,7 @@ import re
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Query
@@ -26,7 +26,7 @@ from lib.registration_integrity import normalize_email, normalize_nim
 from lib.registration_dates import event_registration_availability
 from lib.registration_workflow import event_ledger, change_registration, queue_registration_notifications, OCCUPIED
 from lib.publishing import public_content_projection, public_page_projection
-from lib.privacy import registration_data_is_servable
+from lib.privacy import registration_data_is_servable, upload_keys
 from lib.quality import EMAIL_OK
 from lib.serialize import jsonable
 from lib.settings import get_settings
@@ -373,7 +373,17 @@ class ContactIn(BaseModel):
     email: str = Field(min_length=3, max_length=254)
     subject: str = Field(min_length=1, max_length=200)
     message: str = Field(min_length=1, max_length=5000)
+    consent: bool = Field(strict=True)
+    consent_locale: Literal["en", "id"]
+    consent_notice_version: Literal["contact-page-v1", "contact-block-v1"]
     company_website: str = ""  # honeypot
+
+    @field_validator("consent")
+    @classmethod
+    def require_consent(cls, value):
+        if not value:
+            raise ValueError("Consent is required to send a message.")
+        return value
 
     @field_validator("name", "email", "subject", "message", mode="before")
     @classmethod
@@ -388,10 +398,16 @@ async def submit_contact(payload: ContactIn, request: Request):
         raise HTTPException(status_code=400, detail="Spam detected.")
     if not EMAIL_OK.fullmatch(payload.email):
         raise HTTPException(status_code=422, detail="Please enter a valid email address.")
+    now = datetime.now(timezone.utc)
     await db.messages.insert_one({
         "id": str(uuid.uuid4()), "name": payload.name.strip(), "email": payload.email.strip(),
         "subject": payload.subject.strip()[:200], "body": payload.message.strip()[:5000],
-        "status": "new", "created_at": datetime.now(timezone.utc),
+        "status": "new", "created_at": now,
+        "consent": True, "consent_timestamp": now.isoformat(),
+        "consent_locale": payload.consent_locale,
+        # Identifies the source-defined contact notice, not a verified revision
+        # of the linked CMS privacy policy. Never backfill historic acceptance.
+        "consent_notice_version": payload.consent_notice_version,
     })
     return {"ok": True, "message": "Thank you — your message has been received."}
 
@@ -484,6 +500,7 @@ async def submit_registration(event_id: str, request: Request):
         base = (os.environ.get("PUBLIC_SITE_URL") or "https://labtnl.site").rstrip("/")
         data[key] = {"url": rel, "absolute_url": base + rel, "name": filename}
     reg["uploads_ready"] = not uploads
+    reg["attachment_keys"] = upload_keys(reg)
     # Revalidate after all preparation, with no application await before insert.
     latest_policy = await current_policy()
     if supplied_revision != latest_policy["revision"]:

@@ -135,7 +135,7 @@ async def security_headers(request: Request, call_next):
         response = JSONResponse(status_code=403, content={"detail": "Untrusted request origin."})
     else:
         response = await call_next(request)
-    if request.url.path.startswith(("/api/admin/", "/api/auth/")):
+    if request.url.path.startswith(("/api/admin/", "/api/auth/")) or request.url.path == "/api/contact":
         # This boundary must also hold on direct ASGI/container access, without
         # depending on the production edge's no-store policy.
         response.headers["Cache-Control"] = "private, no-store, max-age=0"

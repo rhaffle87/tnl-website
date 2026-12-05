@@ -50,7 +50,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
     const [email, setEmail] = useState("");
     const [subject, setSubject] = useState("");
     const [message, setMessage] = useState("");
-    const [consent, setConsent] = useState(false);
+    const [consent, setConsent] = useState<typeof locale | null>(null);
     const [companyWebsite, setCompanyWebsite] = useState("");
     const [activePill, setActivePill] = useState<string | null>(null);
 
@@ -146,7 +146,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
         if (!message.trim()) {
             next.message = isId ? "Isi pesan wajib diisi." : "Message body is required.";
         }
-        if (!consent) {
+        if (consent !== locale) {
             next.consent = isId
                 ? "Persetujuan pemrosesan data (UU PDP No. 27/2022) wajib dicentang."
                 : "You must consent to data processing under PDP Law No. 27/2022.";
@@ -164,6 +164,9 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                 subject: subject.trim(),
                 message: message.trim(),
                 company_website: companyWebsite.trim(),
+                consent: consent === locale,
+                consent_locale: locale,
+                consent_notice_version: "contact-page-v1",
             };
             const res = await apiPost<ContactResponse>("/contact", payload);
             setDone(true);
@@ -188,7 +191,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
         setEmail("");
         setSubject("");
         setMessage("");
-        setConsent(false);
+        setConsent(null);
         setCompanyWebsite("");
         setActivePill(null);
         setErrors({});
@@ -669,9 +672,11 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                     <input
                                                         id="contact-pdp-consent"
                                                         type="checkbox"
-                                                        checked={consent}
+                                                        name="consent"
+                                                        required
+                                                        checked={consent === locale}
                                                         onChange={(e) => {
-                                                            setConsent(e.target.checked);
+                                                            setConsent(e.target.checked ? locale : null);
                                                             if (errors.consent) setErrors((prev) => ({ ...prev, consent: "" }));
                                                         }}
                                                         className="mt-1 h-4 w-4 rounded border-[var(--gsm-border-hairline)] text-[var(--gsm-primary)] dark:text-[var(--gsm-accent)] focus:ring-[var(--gsm-primary)]"

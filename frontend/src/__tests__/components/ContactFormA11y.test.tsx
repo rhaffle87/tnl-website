@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { apiPost } from "@/lib/api/api";
 import { ContactForm } from "@/components/site/ContactForm";
 import { STRINGS } from "@/lib/i18n/i18n";
 import { renderWithProviders } from "../utils/test-utils";
@@ -58,6 +59,22 @@ describe("ContactForm accessibility", () => {
     renderWithProviders(<ContactForm />);
     const consent = screen.getByTestId("contact-form-consent");
     expect(consent.closest("label")).toHaveClass("min-h-[44px]");
+    expect(consent).toBeRequired();
+  });
+
+  it("sends affirmative consent, the displayed language, and the block notice version", async () => {
+    setLocale("id");
+    vi.mocked(apiPost).mockClear();
+    renderWithProviders(<ContactForm />);
+    for (const [name, value] of [["name", "Test visitor"], ["email", "visitor@example.org"],
+      ["subject", "Laboratory visit"], ["message", "May we visit the laboratory?"]]) {
+      fireEvent.change(screen.getByTestId(`contact-${name}-input`), { target: { value } });
+    }
+    fireEvent.click(screen.getByTestId("contact-form-consent"));
+    fireEvent.submit(screen.getByTestId("contact-form"));
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith("/contact", expect.objectContaining({
+      consent: true, consent_locale: "id", consent_notice_version: "contact-block-v1",
+    })));
   });
 
   it("uses semantic danger tokens for required marks and errors", () => {

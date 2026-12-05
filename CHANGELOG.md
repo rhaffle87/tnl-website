@@ -10,6 +10,12 @@ commit, not a later documentation or infrastructure-only change.
 
 ### CMS blocks and administration
 
+- Require affirmative contact-form consent on the server, record its language,
+  source notice version and acceptance time for new messages, and keep contact
+  responses private and non-cacheable. Historical consent is not backfilled.
+- Index attachment references on new registrations and narrow individual upload
+  access lookups while preserving erasure, retention and shared-reference checks.
+  Existing unindexed registrations retain the compatibility path.
 - Preserve unsaved page edits and recoverable raw JSON, use the same block
   catalogue in editor and renderer, and honor authored block order and visibility.
 - Keep dynamic contact, activity and publication sections consistent in previews

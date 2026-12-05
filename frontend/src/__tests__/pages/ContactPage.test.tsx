@@ -3,6 +3,12 @@ import { screen, fireEvent, waitFor } from "@testing-library/react";
 import ContactPage from "@/pages/ContactPage";
 import { createTestQueryClient, renderWithProviders } from "./test-utils";
 import * as api from "@/lib/api/api";
+import { useLocale } from "@/lib/i18n/i18n";
+
+function LocaleSwitcher() {
+  const { setLocale } = useLocale();
+  return <button onClick={() => setLocale("id")}>Switch to Indonesian</button>;
+}
 
 vi.mock("@/lib/api/hooks", async (original) => ({
   ...await original<typeof import("@/lib/api/hooks")>(),
@@ -90,6 +96,7 @@ describe("ContactPage Component", () => {
   });
 
   it("submits message successfully when form is filled and consent is checked", async () => {
+    window.localStorage.setItem("tnl-locale", "en");
     const apiPostSpy = vi.spyOn(api, "apiPost").mockResolvedValue({
       ok: true,
       message: "Thank you — your message has been received.",
@@ -112,6 +119,9 @@ describe("ContactPage Component", () => {
         subject: "Inquiry on 5G lab facilities",
         message: "We would like to visit the lab next month.",
         company_website: "",
+        consent: true,
+        consent_locale: "en",
+        consent_notice_version: "contact-page-v1",
       });
     });
 
@@ -202,6 +212,17 @@ describe("ContactPage Component", () => {
     await waitFor(() => expect(summary).toHaveFocus());
     expect(screen.getByTestId("contact-message-input")).toHaveValue("May we arrange a laboratory visit?");
     expect(screen.getByTestId("contact-submit-button")).toBeEnabled();
+  });
+
+  it("requires acceptance again when the displayed consent language changes", () => {
+    window.localStorage.setItem("tnl-locale", "en");
+    renderWithProviders(<><LocaleSwitcher /><ContactPage /></>, { route: "/contact" });
+    const consent = screen.getByTestId("contact-pdp-consent-checkbox");
+    expect(consent).toBeRequired();
+    fireEvent.click(consent);
+    expect(consent).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Switch to Indonesian" }));
+    expect(consent).not.toBeChecked();
   });
 
 });

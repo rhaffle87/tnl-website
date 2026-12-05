@@ -110,10 +110,14 @@ async def upload_is_servable(key: str) -> bool:
     from lib.settings import get_settings
     settings = await get_settings()
     cutoff = datetime.now(timezone.utc) - timedelta(days=max(1, int(settings.get("retention_days") or 90)))
-    # Legacy documents have no attachment index; inspect their upload references
-    # without exposing them. The durable tombstone remains after row deletion.
+    # New registrations carry indexed attachment keys. Keep a compatibility
+    # check for legacy rows without that field; never let an indexed match
+    # bypass an expired/shared legacy reference. No cross-request cache may
+    # outlive an erasure request. Legacy rows still need a scan until backfilled.
     found = False
-    async for row in db.registrations.find({}):
+    query = {"$or": [{"attachment_keys": key}, {"attachment_keys": {"$exists": False}}]}
+    projection = {"data": 1, "created_at": 1, "privacy_pending": 1, "anonymized": 1}
+    async for row in db.registrations.find(query, projection):
         if key not in upload_keys(row):
             continue
         found = True
@@ -186,6 +190,7 @@ async def process_erasure(reg_id: str, *, delete_file=None) -> dict:
         elif row:
             await db.registrations.update_one({"id": reg_id, "privacy_pending": True}, {"$set": {
                 "data": {"f_full-name": "[anonymized]"}, "email": "", "nim": "", "notes": "",
+                "attachment_keys": [],
                 "email_normalized": "", "nim_normalized": "", "anonymized": True,
                 "anonymized_at": datetime.now(timezone.utc), "privacy_pending": False, "uploads_ready": False,
             }})

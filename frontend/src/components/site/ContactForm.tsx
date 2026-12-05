@@ -16,7 +16,7 @@ interface ContactResponse {
 }
 
 export function ContactForm() {
-    const { t } = useLocale();
+    const { t, locale } = useLocale();
     const reducedMotion = useReducedMotion();
     const [sending, setSending] = useState(false);
     const [done, setDone] = useState(false);
@@ -32,6 +32,9 @@ export function ContactForm() {
             subject: String(data.get("subject") ?? "").trim(),
             message: String(data.get("message") ?? "").trim(),
             company_website: String(data.get("company_website") ?? ""),
+            consent: data.get("consent") === "on",
+            consent_locale: locale,
+            consent_notice_version: "contact-block-v1",
         };
         const next: Record<string, string> = {};
         if (!payload.name) next.name = t("required_field");
@@ -208,8 +211,10 @@ export function ContactForm() {
                     <div className="rounded-xl border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] p-4 text-xs">
                         <label className="flex min-h-[44px] items-start gap-2.5 cursor-pointer">
                             <input
+                                key={locale}
                                 type="checkbox"
                                 name="consent"
+                                required
                                 className="mt-2 h-5 w-5 shrink-0 rounded border-[var(--gsm-border-input)] text-[var(--gsm-primary)] focus:ring-[var(--gsm-primary)]"
                                 aria-invalid={Boolean(errors.consent)}
                                 aria-describedby={errors.consent ? "contact-consent-error" : undefined}
