@@ -115,8 +115,13 @@ test.describe("Brand header geometry", () => {
 
 test.describe("Signal hero motion", () => {
     test("stays within the viewport and honors reduced-motion preference", async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: "no-preference" });
         await page.goto("/geom.html?only=hero");
         await expect(page.locator('[data-testid="hero-network-illustration"]')).toBeVisible();
+        const caption = page.locator(".signal-hero-figure figcaption");
+        await expect(caption).toBeVisible();
+        await expect(caption).toContainText("not live telemetry");
+        await expect(page.getByTestId("hero-title")).toHaveText("Connected research");
 
         const overflowByWidth = [];
         for (const width of [390, 1024, 1440]) {
@@ -127,23 +132,31 @@ test.describe("Signal hero motion", () => {
 
         const defaultMotion = await page.evaluate(() => ({
             nodeCount: document.querySelectorAll(".signal-network-node").length,
-            labelSize: getComputedStyle(document.querySelector(".signal-network svg text")!).fontSize,
             links: getComputedStyle(document.querySelector(".signal-network-links")!).animationName,
+            wave: getComputedStyle(document.querySelector(".signal-network-wave")!).animationName,
+            word: getComputedStyle(document.querySelector(".signal-word > span")!).animationName,
             firstNode: getComputedStyle(document.querySelector(".signal-network-node")!).animationName,
         }));
         expect(defaultMotion.nodeCount).toBe(8);
-        expect(defaultMotion.labelSize).toBe("18px");
-        expect(defaultMotion.links).toBe("signal-network-links-in");
+        expect(defaultMotion.links).toBe("signal-trace");
+        expect(defaultMotion.wave).toBe("signal-trace");
+        expect(defaultMotion.word).toBe("signal-word-rise");
         expect(defaultMotion.firstNode).toBe("signal-network-node-in");
 
         await page.emulateMedia({ reducedMotion: "reduce" });
         const reducedMotion = await page.evaluate(() => ({
             links: getComputedStyle(document.querySelector(".signal-network-links")!).animationName,
+            wave: getComputedStyle(document.querySelector(".signal-network-wave")!).animationName,
+            word: getComputedStyle(document.querySelector(".signal-word > span")!).animationName,
+            wordTransform: getComputedStyle(document.querySelector(".signal-word > span")!).transform,
             node: getComputedStyle(document.querySelector(".signal-network-node")!).animationName,
             nodeOpacity: getComputedStyle(document.querySelector(".signal-network-node")!).opacity,
             overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         }));
         expect(reducedMotion.links).toBe("none");
+        expect(reducedMotion.wave).toBe("none");
+        expect(reducedMotion.word).toBe("none");
+        expect(reducedMotion.wordTransform).toBe("none");
         expect(reducedMotion.node).toBe("none");
         expect(reducedMotion.nodeOpacity).toBe("1");
         expect(reducedMotion.overflow).toBeLessThanOrEqual(1);

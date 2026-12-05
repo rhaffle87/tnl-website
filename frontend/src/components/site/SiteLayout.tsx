@@ -78,7 +78,6 @@ const ROUTE_META: Record<string, { titleId: string; titleEn: string; descId: str
 function useHeadTags() {
     const { data: settings } = useSettings();
     const location = useLocation();
-    useSignalScrollReveal(`${location.pathname}${location.search}`);
     const { locale } = useLocale();
     const postSlug = routeSlug(location.pathname, /^\/news\/([^/]+)\/?$/);
     const eventSlug = routeSlug(location.pathname, /^\/activity\/events\/([^/]+)\/?$/);

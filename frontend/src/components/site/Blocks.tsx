@@ -931,7 +931,6 @@ function TimelineBlock({ props }: { props: Record<string, unknown> }) {
 
 function AccordionBlock({ props }: { props: Record<string, unknown> }) {
     const { locale } = useLocale();
-    const reducedMotion = useReducedMotion();
     const items = tiles(props, "items");
     const [open, setOpen] = useState<number | null>(0);
     if (!items.length) return null;

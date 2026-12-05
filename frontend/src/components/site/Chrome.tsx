@@ -239,6 +239,7 @@ export function SiteHeader() {
     const title = pick(locale, settings?.site_title, settings?.site_title_id).trim() ||
         (locale === "id" ? "Laboratorium Jaringan Telekomunikasi" : "Telecommunication Network Laboratory");
     const shortName = settings?.short_name?.trim() || "TNL";
+    const compactTitle = /\bITS\b/i.test(shortName) ? shortName : `${shortName} · ITS`;
     const brandMeta = locale === "id" ? "Departemen Teknik Elektro · ITS" : "Electrical Engineering · ITS";
 
 
@@ -251,7 +252,7 @@ export function SiteHeader() {
                         <span className="signal-brand-copy">
                             <span className="signal-brand-title">
                                 <span className="signal-brand-title-full">{title}</span>
-                                <span className="signal-brand-title-compact" aria-hidden="true">{shortName} · ITS</span>
+                                <span className="signal-brand-title-compact" aria-hidden="true">{compactTitle}</span>
                             </span>
                             <span className="signal-brand-meta">
                                 {brandMeta}

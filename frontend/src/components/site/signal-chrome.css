@@ -17,6 +17,7 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
 }
 
 .signal-header {
+    container: signal-header / inline-size;
     position: sticky;
     top: 0;
     z-index: 50;
@@ -343,6 +344,20 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
         color: var(--chrome-ink);
         background: color-mix(in srgb, var(--chrome-ink) 7%, transparent);
     }
+}
+
+/* Match the brand's detail to the available space at the visitor's text size. */
+@container signal-header (inline-size < 48rem) {
+    .signal-brand { flex-shrink: 0; max-inline-size: 100%; }
+    .signal-brand-title-full,
+    .signal-brand-meta { display: none; }
+    .signal-brand-title-compact { display: block; }
+}
+@container signal-header (inline-size < 32rem) {
+    .signal-header-join { display: none; }
+}
+@container signal-header (inline-size < 24rem) {
+    .signal-header-row { flex-wrap: wrap; }
 }
 
 .signal-collaboration { background: var(--gsm-bg-elevated); border-top: 1px solid var(--chrome-rule); }

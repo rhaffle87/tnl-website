@@ -24,18 +24,22 @@ export function observeSignalReveals(root: ParentNode = document): () => void {
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     if (reduced || typeof IntersectionObserver === "undefined") {
         for (const el of targets()) {
-            if (!el.dataset.revealState) el.dataset.revealState = "visible";
+            if (!el.dataset.revealState || el.dataset.revealState === "pending") el.dataset.revealState = "visible";
         }
         return () => {};
     }
 
+    const pending = new Set<HTMLElement>();
+    let stopped = false;
     const observer = new IntersectionObserver(
         (entries) => {
+            if (stopped) return;
             let batchIndex = 0;
             for (const entry of entries) {
                 if (!entry.isIntersecting && entry.intersectionRatio <= 0) continue;
                 const el = entry.target as HTMLElement;
                 observer.unobserve(el);
+                pending.delete(el);
                 if (el.dataset.revealState !== "pending") continue;
                 el.style.setProperty("--reveal-i", String(Math.min(batchIndex, MAX_STAGGER_INDEX)));
                 batchIndex += 1;
@@ -48,7 +52,8 @@ export function observeSignalReveals(root: ParentNode = document): () => void {
     const scan = () => {
         const viewportCutoff = (window.innerHeight || 800) * 0.98;
         for (const el of targets()) {
-            if (el.dataset.revealState) continue;
+            if (el.dataset.revealState && el.dataset.revealState !== "pending") continue;
+            if (pending.has(el)) continue;
             const rect = el.getBoundingClientRect();
             // Above-the-fold or zero-height/test-environment nodes stay immediately visible.
             if (rect.height === 0 || rect.top < viewportCutoff) {
@@ -56,6 +61,7 @@ export function observeSignalReveals(root: ParentNode = document): () => void {
                 continue;
             }
             el.dataset.revealState = "pending";
+            pending.add(el);
             observer.observe(el);
         }
     };
@@ -78,9 +84,16 @@ export function observeSignalReveals(root: ParentNode = document): () => void {
     mutationObserver?.observe(mutationTarget, { childList: true, subtree: true });
 
     return () => {
+        stopped = true;
         if (scheduled) window.cancelAnimationFrame(scheduled);
         mutationObserver?.disconnect();
         observer.disconnect();
+        // Query navigation and effect replay can retain these same DOM nodes.
+        // A disconnected observer must never leave their contents hidden.
+        for (const el of pending) {
+            if (el.dataset.revealState === "pending") el.dataset.revealState = "visible";
+        }
+        pending.clear();
     };
 }
 

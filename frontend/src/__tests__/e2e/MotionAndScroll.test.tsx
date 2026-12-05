@@ -241,5 +241,69 @@ describe("Precision Engineering Motion Suite", () => {
                 globalThis.IntersectionObserver = OriginalIO;
             }
         });
+
+        it("keeps pending content visible when its observer is replaced on the same route DOM", () => {
+            const OriginalIO = globalThis.IntersectionObserver;
+            const observeSpy = vi.fn();
+            const disconnectSpy = vi.fn();
+            class MockIO {
+                observe = observeSpy;
+                unobserve = vi.fn();
+                disconnect = disconnectSpy;
+            }
+            globalThis.IntersectionObserver = MockIO as unknown as typeof IntersectionObserver;
+            const host = document.createElement("div");
+            const card = document.createElement("article");
+            card.className = "tnl-scroll-reveal";
+            card.getBoundingClientRect = () => ({ top: 1400, height: 120 } as DOMRect);
+            host.appendChild(card);
+            try {
+                const stopFirst = observeSignalReveals(host);
+                expect(card.dataset.revealState).toBe("pending");
+                stopFirst();
+                expect(disconnectSpy).toHaveBeenCalledOnce();
+                expect(card.dataset.revealState).toBe("visible");
+                const stopSecond = observeSignalReveals(host);
+                // Query navigation and StrictMode replay retain this DOM node.
+                expect(card.dataset.revealState).toBe("visible");
+                stopSecond();
+            } finally {
+                globalThis.IntersectionObserver = OriginalIO;
+            }
+        });
+
+        it("reattaches stale pending nodes and reveals them on intersection", () => {
+            const OriginalIO = globalThis.IntersectionObserver;
+            let callback: IntersectionObserverCallback | undefined;
+            const observeSpy = vi.fn();
+            class MockIO {
+                constructor(cb: IntersectionObserverCallback) { callback = cb; }
+                observe = observeSpy;
+                unobserve = vi.fn();
+                disconnect = vi.fn();
+            }
+            globalThis.IntersectionObserver = MockIO as unknown as typeof IntersectionObserver;
+            const host = document.createElement("div");
+            const card = document.createElement("article");
+            card.className = "tnl-scroll-reveal";
+            card.dataset.revealState = "pending";
+            card.getBoundingClientRect = () => ({ top: 1400, height: 120 } as DOMRect);
+            host.appendChild(card);
+            try {
+                const stop = observeSignalReveals(host);
+                expect(observeSpy).toHaveBeenCalledWith(card);
+                callback!([{ isIntersecting: true, intersectionRatio: 1, target: card } as unknown as IntersectionObserverEntry], {} as IntersectionObserver);
+                expect(card.dataset.revealState).toBe("revealed");
+                stop();
+                // Cleanup never hides content that has already appeared.
+                expect(card.dataset.revealState).toBe("revealed");
+                window.matchMedia = vi.fn().mockReturnValue({ matches: true });
+                card.dataset.revealState = "pending";
+                observeSignalReveals(host)();
+                expect(card.dataset.revealState).toBe("visible");
+            } finally {
+                globalThis.IntersectionObserver = OriginalIO;
+            }
+        });
     });
 });

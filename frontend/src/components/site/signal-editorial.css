@@ -192,9 +192,10 @@
 /* Contrast contract (legacy literal, now tokenized): .signal-hero h1, .editorial-content .signal-hero h1 { color: #F1F3EE } becomes var(--tnl-inverse-foreground). */
 .signal-hero h1, .editorial-content .signal-hero h1 { color: var(--tnl-inverse-foreground); align-self: end; margin: 0; max-inline-size: 100%; font-family: var(--font-heading, var(--font-sans)); font-size: var(--tnl-type-hero); line-height: .98; letter-spacing: -.055em; font-weight: 440; text-wrap: balance; overflow-wrap: break-word; }
 .signal-hero h1 em { font-style: normal; color: var(--tnl-tan); }
+.signal-hero h1 { min-inline-size: 0; }
 /* Each word sits in its own clipped box and rises out of it. Padding gives descenders and tight tracking room; the matching negative margin keeps line metrics unchanged. */
-.signal-word { display: inline-block; vertical-align: top; overflow: clip; padding: .06em .08em .14em .02em; margin: -.06em -.08em -.14em -.02em; }
-.signal-word > span { display: inline-block; }
+.signal-word { display: inline-block; max-inline-size: 100%; vertical-align: top; overflow: clip; padding: .06em .08em .14em .02em; margin: -.06em -.08em -.14em -.02em; }
+.signal-word > span { display: inline-block; max-inline-size: 100%; overflow-wrap: anywhere; }
 .signal-hero-foot { position: relative; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; gap: 1.75rem clamp(2rem, 6vw, 6rem); padding-top: 1.75rem; }
 .signal-hero-foot::before { content: ""; position: absolute; inset: 0 0 auto; height: 1px; background: var(--signal-hair); transform-origin: left; }
 .signal-hero-intro { max-inline-size: 46ch; margin: 0; font-size: clamp(1.0625rem, 1rem + .25vw, 1.1875rem); line-height: 1.75; color: var(--tnl-inverse-muted); text-wrap: pretty; }

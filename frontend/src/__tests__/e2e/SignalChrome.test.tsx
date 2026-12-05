@@ -134,6 +134,12 @@ describe("Signal Editorial chrome", () => {
     expect(brand).toHaveAccessibleName("Studio Riset SinyalDepartemen Teknik Elektro · ITS");
   });
 
+  it("preserves a CMS short name that already includes the institution", () => {
+    vi.mocked(useSettings).mockReturnValue({ data: { short_name: "TNL ITS" } } as ReturnType<typeof useSettings>);
+    renderWithProviders(<SiteHeader />);
+    expect(screen.getByTestId("header-logo-link").querySelector(".signal-brand-title-compact")).toHaveTextContent(/^TNL ITS$/);
+  });
+
   it("keeps the full fallback brand accessible alongside its compact mobile label", async () => {
     renderWithProviders(<SiteHeader />);
     const brand = screen.getByTestId("header-logo-link");

@@ -13,6 +13,171 @@ const event = {
 };
 
 for (const locale of ["en", "id"] as const) {
+    test(`home hero contains enlarged display words (${locale})`, async ({ context, page, baseURL }, info) => {
+        await context.route(/^https?:\/\//, route => {
+            const request = route.request();
+            return request.method() === "GET" && new URL(request.url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort();
+        });
+        await page.addInitScript(value => localStorage.setItem("tnl-locale", value), locale);
+        await page.goto("");
+        const hero = page.getByTestId("block-hero");
+        await expect(hero.getByTestId("hero-title")).toBeVisible();
+        const widths = (page.viewportSize()?.width ?? 0) < 768 ? [320, 390] : [768, 1440];
+        for (const width of widths) {
+            await page.setViewportSize({ width, height: 900 });
+            for (const scale of [100, 200]) {
+                await page.addStyleTag({ content: `html { font-size: ${scale}% !important; }` });
+                await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(16 * scale / 100);
+                await page.evaluate(() => document.fonts.ready);
+                const geometry = await hero.evaluate(node => {
+                    const heroBox = node.getBoundingClientRect();
+                    const title = node.querySelector<HTMLElement>("h1")!;
+                    const titleBox = title.getBoundingClientRect();
+                    const words = [...title.querySelectorAll<HTMLElement>(".signal-word")].map(word => {
+                        const box = word.getBoundingClientRect();
+                        const range = document.createRange();
+                        range.selectNodeContents(word.firstElementChild!);
+                        return {
+                            text: word.textContent, left: box.left, right: box.right,
+                            fits: word.scrollWidth <= word.clientWidth + 1,
+                            glyphs: [...range.getClientRects()].map(rect => ({ left: rect.left, right: rect.right })),
+                        };
+                    });
+                    return {
+                        hero: { left: heroBox.left, right: heroBox.right },
+                        title: { left: titleBox.left, right: titleBox.right, fits: title.scrollWidth <= title.clientWidth + 1 },
+                        words, documentWidth: document.documentElement.scrollWidth,
+                    };
+                });
+                await info.attach(`hero-words-${width}-${scale}`, { body: JSON.stringify(geometry), contentType: "application/json" });
+                expect(geometry.words.length).toBeGreaterThan(0);
+                expect(geometry.title.left).toBeGreaterThanOrEqual(geometry.hero.left - 1);
+                expect(geometry.title.right).toBeLessThanOrEqual(geometry.hero.right + 1);
+                expect(geometry.title.fits).toBe(true);
+                for (const word of geometry.words) {
+                    expect(word.fits, word.text ?? "word").toBe(true);
+                    expect(word.glyphs.length, word.text ?? "word").toBeGreaterThan(0);
+                    for (const glyph of word.glyphs) {
+                        expect(glyph.left, word.text ?? "word").toBeGreaterThanOrEqual(Math.max(word.left, geometry.title.left, geometry.hero.left) - 1);
+                        expect(glyph.right, word.text ?? "word").toBeLessThanOrEqual(Math.min(word.right, geometry.title.right, geometry.hero.right) + 1);
+                    }
+                }
+                expect(geometry.documentWidth).toBeLessThanOrEqual(width + 1);
+                await hero.screenshot({ path: info.outputPath(`hero-words-${width}-${locale}-${scale}.png`) });
+            }
+        }
+    });
+
+    test(`footer collaboration keeps whole words and a complete action when text grows (${locale})`, async ({ context, page, baseURL }, info) => {
+        test.skip((page.viewportSize()?.width ?? 0) < 768, "Wide projects exercise tablet and desktop collaboration layouts");
+        await context.route(/^https?:\/\//, route => {
+            const request = route.request();
+            return request.method() === "GET" && new URL(request.url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort();
+        });
+        await page.addInitScript(value => localStorage.setItem("tnl-locale", value), locale);
+        await page.goto("contact");
+        const collaboration = page.getByTestId("footer-collaboration");
+        await expect(collaboration).toBeAttached();
+        for (const width of [768, 1440]) {
+            await page.setViewportSize({ width, height: 900 });
+            for (const scale of [100, 200]) {
+                await page.addStyleTag({ content: `html { font-size: ${scale}% !important; }` });
+                await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(16 * scale / 100);
+                await page.evaluate(() => document.fonts.ready);
+                const geometry = await collaboration.evaluate(node => {
+                    const copy = node.querySelector(".signal-footer-collaboration-copy")!;
+                    const action = node.querySelector<HTMLAnchorElement>(".signal-footer-collaboration-action")!;
+                    const copyBox = copy.getBoundingClientRect();
+                    const actionBox = action.getBoundingClientRect();
+                    const splitWords: string[] = [];
+                    const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+                    for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+                        for (const match of text.textContent!.matchAll(/\S+/g)) {
+                            const range = document.createRange();
+                            range.setStart(text, match.index!);
+                            range.setEnd(text, match.index! + match[0].length);
+                            if (new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size > 1) splitWords.push(match[0]);
+                        }
+                    }
+                    return {
+                        copyWidth: copyBox.width, copyBottom: copyBox.bottom,
+                        action: { left: actionBox.left, right: actionBox.right, top: actionBox.top, width: actionBox.width, height: actionBox.height, fits: action.scrollWidth <= action.clientWidth + 1 },
+                        splitWords, documentWidth: document.documentElement.scrollWidth,
+                    };
+                });
+                await info.attach(`footer-copy-${width}-${scale}`, { body: JSON.stringify(geometry), contentType: "application/json" });
+                expect(geometry.splitWords).toEqual([]);
+                expect(geometry.copyWidth).toBeGreaterThanOrEqual(width * .5);
+                expect(geometry.action.left).toBeGreaterThanOrEqual(0);
+                expect(geometry.action.right).toBeLessThanOrEqual(width + 1);
+                expect(geometry.action.width).toBeGreaterThanOrEqual(44);
+                expect(geometry.action.height).toBeGreaterThanOrEqual(44);
+                expect(geometry.action.fits).toBe(true);
+                expect(geometry.documentWidth).toBeLessThanOrEqual(width + 1);
+                if (width === 768 || scale === 200) expect(geometry.action.top).toBeGreaterThan(geometry.copyBottom);
+                else expect(geometry.action.top).toBeLessThan(geometry.copyBottom);
+                await expect(page.getByTestId("footer-collab-cta-button")).toHaveAttribute("href", "/contact");
+                await collaboration.screenshot({ path: info.outputPath(`footer-copy-${width}-${locale}-${scale}.png`) });
+            }
+        }
+    });
+
+    test(`header identity and controls stay readable when text grows (${locale})`, async ({ context, page, baseURL }, info) => {
+        await context.route(/^https?:\/\//, route => {
+            const request = route.request();
+            return request.method() === "GET" && new URL(request.url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort();
+        });
+        await page.addInitScript(value => localStorage.setItem("tnl-locale", value), locale);
+        await page.goto("contact");
+        const header = page.getByTestId("site-header");
+        await expect(header).toBeVisible();
+        const widths = (page.viewportSize()?.width ?? 0) < 768 ? [320, 390] : [768, 1440];
+        for (const width of widths) {
+            await page.setViewportSize({ width, height: 900 });
+            for (const scale of [100, 200]) {
+                await page.addStyleTag({ content: `html { font-size: ${scale}% !important; }` });
+                await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(16 * scale / 100);
+                await page.evaluate(() => document.fonts.ready);
+                const geometry = await header.evaluate(node => {
+                    const brand = node.querySelector<HTMLElement>(".signal-brand")!;
+                    const brandBox = brand.getBoundingClientRect();
+                    const title = [...node.querySelectorAll<HTMLElement>(".signal-brand-title > span")].find(label => label.getBoundingClientRect().width > 0)!;
+                    const titleBox = title.getBoundingClientRect();
+                    const text = document.createRange();
+                    text.selectNodeContents(title);
+                    const controls = [...node.querySelectorAll<HTMLElement>(".signal-header-controls > *")].filter(control => control.getBoundingClientRect().width > 0);
+                    return {
+                        title: { text: title.textContent, width: titleBox.width, textWidth: text.getBoundingClientRect().width, left: titleBox.left, right: titleBox.right },
+                        brand: { left: brandBox.left, right: brandBox.right, top: brandBox.top, bottom: brandBox.bottom, height: brandBox.height },
+                        controls: controls.map(control => {
+                            const box = control.getBoundingClientRect();
+                            return { id: control.dataset.testid, left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height, fits: control.scrollWidth <= control.clientWidth + 1 };
+                        }),
+                        documentWidth: document.documentElement.scrollWidth,
+                    };
+                });
+                await info.attach(`header-identity-${width}-${scale}`, { body: JSON.stringify(geometry), contentType: "application/json" });
+                expect(geometry.title.text?.trim()).toBeTruthy();
+                expect(geometry.title.width).toBeGreaterThanOrEqual(geometry.title.textWidth - 1);
+                expect(geometry.brand.left).toBeGreaterThanOrEqual(0);
+                expect(geometry.brand.right).toBeLessThanOrEqual(width + 1);
+                expect(geometry.brand.height).toBeGreaterThanOrEqual(44);
+                for (const control of geometry.controls) {
+                    expect(control.width, control.id).toBeGreaterThanOrEqual(43.9);
+                    expect(control.height, control.id).toBeGreaterThanOrEqual(43.9);
+                    expect(control.left, control.id).toBeGreaterThanOrEqual(0);
+                    expect(control.right, control.id).toBeLessThanOrEqual(width + 1);
+                    expect(control.fits, control.id).toBe(true);
+                    const overlapsBrand = control.left < geometry.brand.right - 1 && control.right > geometry.brand.left + 1 && control.top < geometry.brand.bottom - 1 && control.bottom > geometry.brand.top + 1;
+                    expect(overlapsBrand, control.id).toBe(false);
+                }
+                expect(geometry.documentWidth).toBeLessThanOrEqual(width + 1);
+                await expect(page.getByTestId("header-logo-link")).toHaveAccessibleName(/Laborator/i);
+                await header.screenshot({ path: info.outputPath(`header-identity-${width}-${locale}-${scale}.png`) });
+            }
+        }
+    });
+
     test(`contact fields stay usable inside tablet and desktop columns (${locale})`, async ({ context, page, baseURL }, info) => {
         test.skip((page.viewportSize()?.width ?? 0) < 768, "Desktop projects exercise both narrow and wide form columns");
         const writes: string[] = [];
