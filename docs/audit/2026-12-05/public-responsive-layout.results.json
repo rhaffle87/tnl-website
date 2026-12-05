@@ -1,0 +1,3486 @@
+{
+    "date":  "2026-12-05",
+    "baseline":  "18ab7bf0fa7ede9aff56acc8e670dfa47345522e",
+    "kind":  "local",
+    "ciClaimed":  false,
+    "reflow":  {
+                   "startTime":  "2026-12-05T02:23:13.395Z",
+                   "duration":  200778.07100000003,
+                   "expected":  12,
+                   "skipped":  0,
+                   "unexpected":  0,
+                   "flaky":  0
+               },
+    "samples":  [
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/member",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/member",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/activity?tab=rd",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/activity?tab=rd",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/activity?tab=practicum",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/activity?tab=practicum",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/activity?tab=events",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/activity?tab=events",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/activity?tab=assistant",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/activity?tab=assistant",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/activity/events/research-day",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/activity/events/research-day",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/open-house",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/open-house",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/news",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/news",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/news/research-story",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/news/research-story",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/publications",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/publications",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/contact",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/contact",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/terms",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/terms",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/privacy",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/privacy",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/verify",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/verify",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/verify/EXAMPLE",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/verify/EXAMPLE",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/p/research-guide",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/p/research-guide",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/missing-page",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/missing-page",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/member",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/member",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/activity?tab=rd",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/activity?tab=rd",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/activity?tab=practicum",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/activity?tab=practicum",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/activity?tab=events",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/activity?tab=events",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/activity?tab=assistant",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/activity?tab=assistant",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/activity/events/research-day",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/activity/events/research-day",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/open-house",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/open-house",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/news",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/news",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/news/research-story",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/news/research-story",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/publications",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/publications",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/contact",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/contact",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/terms",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/terms",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/privacy",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/privacy",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/verify",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/verify",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/verify/EXAMPLE",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/verify/EXAMPLE",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/p/research-guide",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/p/research-guide",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/missing-page",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/missing-page",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/member",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/member",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/activity?tab=rd",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/activity?tab=rd",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/activity?tab=practicum",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/activity?tab=practicum",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/activity?tab=events",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/activity?tab=events",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/activity?tab=assistant",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/activity?tab=assistant",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/activity/events/research-day",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/activity/events/research-day",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/open-house",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/open-house",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/news",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/news",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/news/research-story",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/news/research-story",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/publications",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/publications",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/contact",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/contact",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/terms",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/terms",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/privacy",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/privacy",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/verify",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/verify",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/verify/EXAMPLE",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/verify/EXAMPLE",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/p/research-guide",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/p/research-guide",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/missing-page",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/missing-page",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/member",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/member",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/activity?tab=rd",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/activity?tab=rd",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/activity?tab=practicum",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/activity?tab=practicum",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/activity?tab=events",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/activity?tab=events",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/activity?tab=assistant",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/activity?tab=assistant",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/activity/events/research-day",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/activity/events/research-day",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/open-house",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/open-house",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/news",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/news",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/news/research-story",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/news/research-story",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/publications",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/publications",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/contact",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/contact",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/terms",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/terms",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/privacy",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/privacy",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/verify",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/verify",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/verify/EXAMPLE",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/verify/EXAMPLE",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/p/research-guide",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/p/research-guide",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/missing-page",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/missing-page",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/member",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/member",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/activity?tab=rd",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/activity?tab=rd",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/activity?tab=practicum",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/activity?tab=practicum",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/activity?tab=events",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/activity?tab=events",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/activity?tab=assistant",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/activity?tab=assistant",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/activity/events/research-day",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/activity/events/research-day",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/open-house",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/open-house",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/news",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/news",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/news/research-story",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/news/research-story",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/publications",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/publications",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/contact",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/contact",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/terms",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/terms",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/privacy",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/privacy",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/verify",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/verify",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/verify/EXAMPLE",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/verify/EXAMPLE",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/p/research-guide",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/p/research-guide",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/missing-page",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/missing-page",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/member",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/member",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/activity?tab=rd",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/activity?tab=rd",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/activity?tab=practicum",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/activity?tab=practicum",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/activity?tab=events",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/activity?tab=events",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/activity?tab=assistant",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/activity?tab=assistant",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/activity/events/research-day",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/activity/events/research-day",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/open-house",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/open-house",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/news",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/news",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/news/research-story",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/news/research-story",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/publications",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/publications",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/contact",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/contact",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/terms",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/terms",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/privacy",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/privacy",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/verify",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/verify",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/verify/EXAMPLE",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/verify/EXAMPLE",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/p/research-guide",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/p/research-guide",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/missing-page",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/missing-page",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/member",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/member",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/activity?tab=rd",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/activity?tab=rd",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/activity?tab=practicum",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/activity?tab=practicum",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/activity?tab=events",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/activity?tab=events",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/activity?tab=assistant",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/activity?tab=assistant",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/activity/events/research-day",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/activity/events/research-day",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/open-house",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/open-house",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/news",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/news",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/news/research-story",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/news/research-story",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/publications",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/publications",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/contact",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/contact",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/terms",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/terms",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/privacy",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/privacy",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/verify",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/verify",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/verify/EXAMPLE",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/verify/EXAMPLE",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/p/research-guide",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/p/research-guide",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/missing-page",
+                        "scale":  100,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-320-light",
+                        "route":  "/missing-page",
+                        "scale":  200,
+                        "viewportWidth":  320,
+                        "documentWidth":  320,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/member",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/member",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/activity?tab=rd",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/activity?tab=rd",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/activity?tab=practicum",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/activity?tab=practicum",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/activity?tab=events",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/activity?tab=events",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/activity?tab=assistant",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/activity?tab=assistant",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/activity/events/research-day",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/activity/events/research-day",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/open-house",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/open-house",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/news",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/news",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/news/research-story",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/news/research-story",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/publications",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/publications",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/contact",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/contact",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/terms",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/terms",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/privacy",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/privacy",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/verify",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/verify",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/verify/EXAMPLE",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/verify/EXAMPLE",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/p/research-guide",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/p/research-guide",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/missing-page",
+                        "scale":  100,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "mobile-390-dark",
+                        "route":  "/missing-page",
+                        "scale":  200,
+                        "viewportWidth":  390,
+                        "documentWidth":  390,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/member",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/member",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/activity?tab=rd",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/activity?tab=rd",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/activity?tab=practicum",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/activity?tab=practicum",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/activity?tab=events",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/activity?tab=events",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/activity?tab=assistant",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/activity?tab=assistant",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/activity/events/research-day",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/activity/events/research-day",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/open-house",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/open-house",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/news",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/news",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/news/research-story",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/news/research-story",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/publications",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/publications",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/contact",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/contact",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/terms",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/terms",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/privacy",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/privacy",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/verify",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/verify",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/verify/EXAMPLE",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/verify/EXAMPLE",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/p/research-guide",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/p/research-guide",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/missing-page",
+                        "scale":  100,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-768-light",
+                        "route":  "/missing-page",
+                        "scale":  200,
+                        "viewportWidth":  768,
+                        "documentWidth":  768,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/member",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/member",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/activity?tab=rd",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/activity?tab=rd",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/activity?tab=practicum",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/activity?tab=practicum",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/activity?tab=events",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/activity?tab=events",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/activity?tab=assistant",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/activity?tab=assistant",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/activity/events/research-day",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/activity/events/research-day",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/open-house",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/open-house",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/news",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/news",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/news/research-story",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/news/research-story",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/publications",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/publications",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/contact",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/contact",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/terms",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/terms",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/privacy",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/privacy",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/verify",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/verify",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/verify/EXAMPLE",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/verify/EXAMPLE",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/p/research-guide",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/p/research-guide",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/missing-page",
+                        "scale":  100,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "tablet-1024-dark",
+                        "route":  "/missing-page",
+                        "scale":  200,
+                        "viewportWidth":  1024,
+                        "documentWidth":  1024,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/member",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/member",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/activity?tab=rd",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/activity?tab=rd",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/activity?tab=practicum",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/activity?tab=practicum",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/activity?tab=events",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/activity?tab=events",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/activity?tab=assistant",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/activity?tab=assistant",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/activity/events/research-day",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/activity/events/research-day",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/open-house",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/open-house",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/news",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/news",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/news/research-story",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/news/research-story",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/publications",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/publications",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/contact",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/contact",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/terms",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/terms",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/privacy",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/privacy",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/verify",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/verify",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/verify/EXAMPLE",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/verify/EXAMPLE",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/p/research-guide",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/p/research-guide",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/missing-page",
+                        "scale":  100,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1280-dark",
+                        "route":  "/missing-page",
+                        "scale":  200,
+                        "viewportWidth":  1280,
+                        "documentWidth":  1280,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/member",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/member",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/activity?tab=rd",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/activity?tab=rd",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/activity?tab=practicum",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/activity?tab=practicum",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/activity?tab=events",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/activity?tab=events",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/activity?tab=assistant",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/activity?tab=assistant",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/activity/events/research-day",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/activity/events/research-day",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/open-house",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/open-house",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/news",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/news",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/news/research-story",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/news/research-story",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/publications",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/publications",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/contact",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/contact",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/terms",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/terms",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/privacy",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/privacy",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/verify",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/verify",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/verify/EXAMPLE",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/verify/EXAMPLE",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/p/research-guide",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/p/research-guide",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/missing-page",
+                        "scale":  100,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    },
+                    {
+                        "profile":  "desktop-1440-light",
+                        "route":  "/missing-page",
+                        "scale":  200,
+                        "viewportWidth":  1440,
+                        "documentWidth":  1440,
+                        "issues":  0
+                    }
+                ],
+    "unit":  {
+                 "passed":  307,
+                 "files":  28
+             },
+    "finalFocusedUnit":  {
+                             "passed":  46,
+                             "files":  7
+                         },
+    "editorial":  {
+                      "skipped":  14,
+                      "passed":  34
+                  },
+    "build":  "passed",
+    "lint":  "exit 0 with existing baseline warnings"
+}

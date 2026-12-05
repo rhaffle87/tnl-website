@@ -25,9 +25,9 @@ export function SectionHeading({
         <div className="mb-8 sm:mb-10" data-testid={testId}>
             <div className="flex items-stretch gap-3">
                 <span className={cn("tnl-accent-bar", light && "bg-[var(--tnl-tan)]")} aria-hidden="true" />
-                <div className="flex flex-1 flex-wrap items-center justify-between gap-3">
+                <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">
                     <h2
-                        className={cn("tnl-h2 font-bold tracking-tight", light && "text-[var(--tnl-inverse-foreground)]")}
+                        className={cn("tnl-h2 min-w-0 font-bold tracking-tight", light && "text-[var(--tnl-inverse-foreground)]")}
                     >
                         {title}
                     </h2>

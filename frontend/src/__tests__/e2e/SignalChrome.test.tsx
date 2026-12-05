@@ -262,7 +262,7 @@ describe("Signal Editorial chrome", () => {
     const wordmark = footer.querySelector('[data-testid="footer-wordmark"]')!;
     expect(wordmark).toHaveAttribute("aria-hidden", "true");
     expect(wordmark.querySelector(".signal-footer-wordmark-text")).toHaveTextContent("TNL");
-    expect(wordmark.querySelector(".signal-footer-wordmark-meta")).toHaveTextContent("Surabaya");
+    expect(wordmark.querySelector(".signal-footer-wordmark-meta")).toHaveTextContent("SURABAYA");
     expect(wordmark.querySelector(".signal-footer-status-dot")).not.toBeNull();
     expect(wordmark.querySelector(".signal-footer-wordmark-meta")).toHaveTextContent(/WIB|UTC\+7/);
     for (const icon of Array.from(footer.querySelectorAll("nav a svg"))) {

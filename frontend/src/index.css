@@ -357,6 +357,9 @@
 }
 
 @layer components {
+  /* Public copy must remain readable when a word outgrows its column at 200% text size. */
+  .site-surface > main { min-inline-size: 0; overflow-wrap: break-word; }
+
   /* Brand type scale from the design system */
   .tnl-h1 { font-size: var(--tnl-type-h1); }
   .tnl-h2 { font-size: var(--tnl-type-h2); }
