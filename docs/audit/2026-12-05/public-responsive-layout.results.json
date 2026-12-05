@@ -1,0 +1,161 @@
+{
+    "date":  "2026-12-05",
+    "baseline":  "18ab7bf0fa7ede9aff56acc8e670dfa47345522e",
+    "kind":  "local",
+    "ciClaimed":  false,
+    "reflow":  {
+                   "report":  "public-reflow.json",
+                   "stats":  {
+                                 "startTime":  "2026-12-05T03:11:29.381Z",
+                                 "duration":  205075.086,
+                                 "expected":  12,
+                                 "unexpected":  0,
+                                 "flaky":  0,
+                                 "skipped":  0
+                             },
+                   "reportErrors":  0,
+                   "tests":  12,
+                   "resultStatuses":  {
+                                          "passed":  12
+                                      },
+                   "geometryAttachments":  12,
+                   "attachmentReadErrors":  0,
+                   "measurements":  432,
+                   "measurementsWithIssues":  0,
+                   "issues":  0,
+                   "documentOverflowMeasurements":  0,
+                   "measuredTextRanges":  null,
+                   "measuredControls":  null,
+                   "localScrollerExceptions":  0,
+                   "intentionalExcerptExceptions":  0,
+                   "pageErrors":  0,
+                   "blockedNonReadRequests":  0,
+                   "byReason":  {
+
+                                },
+                   "byScope":  {
+
+                               },
+                   "byRouteFamily":  {
+                                         "/":  24,
+                                         "/member":  24,
+                                         "/activity":  96,
+                                         "/activity/events/:detail":  24,
+                                         "/open-house":  24,
+                                         "/news":  24,
+                                         "/news/:detail":  24,
+                                         "/publications":  24,
+                                         "/contact":  24,
+                                         "/terms":  24,
+                                         "/privacy":  24,
+                                         "/verify":  24,
+                                         "/verify/:detail":  24,
+                                         "/p/:detail":  24,
+                                         "/missing-page":  24
+                                     },
+                   "byScale":  {
+                                   "100":  216,
+                                   "200":  216
+                               },
+                   "samples":  [
+
+                               ],
+                   "perTest":  [
+                                   {
+                                       "project":  "mobile-320-light",
+                                       "locale":  "en",
+                                       "status":  "passed",
+                                       "measurements":  36,
+                                       "measurementsWithIssues":  0
+                                   },
+                                   {
+                                       "project":  "mobile-390-dark",
+                                       "locale":  "en",
+                                       "status":  "passed",
+                                       "measurements":  36,
+                                       "measurementsWithIssues":  0
+                                   },
+                                   {
+                                       "project":  "tablet-768-light",
+                                       "locale":  "en",
+                                       "status":  "passed",
+                                       "measurements":  36,
+                                       "measurementsWithIssues":  0
+                                   },
+                                   {
+                                       "project":  "tablet-1024-dark",
+                                       "locale":  "en",
+                                       "status":  "passed",
+                                       "measurements":  36,
+                                       "measurementsWithIssues":  0
+                                   },
+                                   {
+                                       "project":  "desktop-1280-dark",
+                                       "locale":  "en",
+                                       "status":  "passed",
+                                       "measurements":  36,
+                                       "measurementsWithIssues":  0
+                                   },
+                                   {
+                                       "project":  "desktop-1440-light",
+                                       "locale":  "en",
+                                       "status":  "passed",
+                                       "measurements":  36,
+                                       "measurementsWithIssues":  0
+                                   },
+                                   {
+                                       "project":  "mobile-320-light",
+                                       "locale":  "id",
+                                       "status":  "passed",
+                                       "measurements":  36,
+                                       "measurementsWithIssues":  0
+                                   },
+                                   {
+                                       "project":  "mobile-390-dark",
+                                       "locale":  "id",
+                                       "status":  "passed",
+                                       "measurements":  36,
+                                       "measurementsWithIssues":  0
+                                   },
+                                   {
+                                       "project":  "tablet-768-light",
+                                       "locale":  "id",
+                                       "status":  "passed",
+                                       "measurements":  36,
+                                       "measurementsWithIssues":  0
+                                   },
+                                   {
+                                       "project":  "tablet-1024-dark",
+                                       "locale":  "id",
+                                       "status":  "passed",
+                                       "measurements":  36,
+                                       "measurementsWithIssues":  0
+                                   },
+                                   {
+                                       "project":  "desktop-1280-dark",
+                                       "locale":  "id",
+                                       "status":  "passed",
+                                       "measurements":  36,
+                                       "measurementsWithIssues":  0
+                                   },
+                                   {
+                                       "project":  "desktop-1440-light",
+                                       "locale":  "id",
+                                       "status":  "passed",
+                                       "measurements":  36,
+                                       "measurementsWithIssues":  0
+                                   }
+                               ]
+               },
+    "focusedUnit":  {
+                        "tests":  70,
+                        "exitCode":  0,
+                        "files":  9
+                    },
+    "lint":  {
+                 "exitCode":  0,
+                 "errors":  0,
+                 "warnings":  41
+             },
+    "runnerWrapperNote":  "Reflow report completed with 12 passed results; PowerShell wrapper returned 1 on native color warning."
+}

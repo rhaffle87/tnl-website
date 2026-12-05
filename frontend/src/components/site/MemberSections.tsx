@@ -170,7 +170,7 @@ function HeadBanner({ member, onOpen }: { member: Member; onOpen: (portrait: HTM
                                 <LightPlaceholder member={member} isModal />
                             )}
                         </div>
-                        <div className="flex flex-col justify-center text-[var(--foreground)]">
+                        <div className="flex min-w-0 flex-col justify-center text-[var(--foreground)]">
                             <p className="text-xs font-bold uppercase tracking-[0.2em]" style={{ color: "var(--tnl-tan-text)" }}>
                                 {t("head_of_lab")}
                             </p>
@@ -193,12 +193,12 @@ function HeadBanner({ member, onOpen }: { member: Member; onOpen: (portrait: HTM
                                 {member.email_public ? (
                                     <a
                                         href={`mailto:${member.email_public}`}
-                                        className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium hover:underline"
+                                        className="inline-flex min-h-[44px] min-w-0 max-w-full items-center gap-2 text-sm font-medium hover:underline"
                                         style={{ color: "var(--tnl-link)" }}
                                         data-testid="head-of-lab-email-link"
                                     >
-                                        <Mail className="h-4 w-4" aria-hidden="true" />
-                                        {member.email_public}
+                                        <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                        <span className="min-w-0 [overflow-wrap:anywhere]">{member.email_public}</span>
                                     </a>
                                 ) : null}
                                 <button
@@ -249,7 +249,7 @@ function MemberCard({ member, onOpen, testId }: { member: Member; onOpen: (portr
             <div className="member-card-body flex flex-1 flex-col">
                 <div>
                     <span
-                        className="mb-2 inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-xs font-bold"
+                        className="mb-2 inline-block max-w-full break-words rounded-full px-2.5 py-0.5 text-xs font-bold"
                         style={{ background: chip.bg, color: chip.fg }}
                     >
                         {chip.label}
@@ -273,7 +273,7 @@ function MemberCard({ member, onOpen, testId }: { member: Member; onOpen: (portr
                 </div>
                 <div className="member-card-footer mt-auto pt-3 flex flex-col gap-1">
                     {hasContacts ? (
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                             {member.email_public ? (
                                 <a
                                     href={`mailto:${member.email_public}`}

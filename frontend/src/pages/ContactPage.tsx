@@ -466,7 +466,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                                 transition={SPRING_MICRO}
                                                             />
                                                         ) : null}
-                                                        <span className="relative z-10">{label}</span>
+                                                        <span className="relative z-10 min-w-0 [overflow-wrap:anywhere]">{label}</span>
                                                     </button>
                                                 );
                                             })}

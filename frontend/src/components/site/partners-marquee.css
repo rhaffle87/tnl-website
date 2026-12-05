@@ -1,0 +1,16 @@
+/* A paused moving track must still expose every real partner on touch screens. */
+@media (prefers-reduced-motion: reduce) {
+    .partners-marquee-viewport { overflow: visible; mask-image: none; }
+    .partners-marquee-track { display: block; inline-size: 100%; animation: none; }
+    .partners-marquee-track > div { flex-wrap: wrap; justify-content: center; padding-inline-end: 0; }
+    .partners-marquee-track [aria-hidden="true"] { display: none; }
+    .partners-marquee-track [data-testid^="partner-"] { min-inline-size: 0; max-inline-size: 100%; }
+    .partners-marquee-track [data-testid^="partner-"] > div,
+    .partners-marquee-track [data-testid^="partner-"] span {
+        min-inline-size: 0;
+        max-inline-size: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .partners-marquee-track [data-testid^="partner-"] img { max-inline-size: 100%; }
+}

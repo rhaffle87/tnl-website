@@ -33,6 +33,13 @@
 .signal-about-tile { padding: 1.25rem 0 0; border-top: 1px solid var(--tnl-border); }
 .signal-about-tile h3 { font-size: 1.25rem; font-weight: 500; letter-spacing: -.025em; }
 .signal-about-tile p { font-size: 1rem; line-height: 1.8; }
+/* This composition has two content columns, not eleven font-scaled gutters. */
+.signal-about > .tnl-container > .grid > div,
+.signal-about li > span:last-child { min-inline-size: 0; }
+@media (min-width: 64rem) {
+  .signal-about > .tnl-container > .grid { grid-template-columns: minmax(0,7fr) minmax(0,5fr); }
+  .signal-about > .tnl-container > .grid > div { grid-column: auto; }
+}
 .signal-study-layout { display: grid; grid-template-columns: minmax(0,.95fr) minmax(0,1.35fr); gap: clamp(2rem,5vw,5rem); align-items: start; }
 .signal-study-index { display: grid; }
 .signal-study-index button { position: relative; display: grid; grid-template-columns: 2rem minmax(0,1fr) 1rem; align-items: center; gap: .75rem; text-align: start; min-height: 64px; padding: 1rem 0; border-top: 1px solid var(--tnl-border); color: var(--tnl-body); font-size: .9375rem; line-height: 1.5; transition: color .2s, padding-inline-start .22s cubic-bezier(0.16, 1, 0.3, 1); }
@@ -68,12 +75,23 @@
 .signal-hero .tnl-btn-outline:hover { color: var(--tnl-inverse-foreground); background: color-mix(in srgb, var(--tnl-inverse-foreground) 7%, transparent); border-color: var(--tnl-inverse-foreground); }
 @media (max-width: 767px) { .signal-about-layout.has-tiles { grid-template-columns: minmax(0,1fr); } }
 .signal-news-grid { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); gap: 1.5rem; }
-.signal-news-grid > a { border-radius: 4px; box-shadow: none; }
+.signal-news-grid > a { border-radius: 4px; box-shadow: none; min-inline-size: 0; container: signal-news-card / inline-size; }
 .signal-news-grid > a:first-child { grid-row: span 2; }
 .signal-news-grid > a:first-child > .tnl-parallax-media { height: 19rem; }
 .signal-news-grid > a:not(:first-child) { display: grid; grid-template-columns: 35% minmax(0,1fr); }
 .signal-news-grid > a:not(:first-child) > .tnl-parallax-media { height: 100%; min-height: 11rem; }
 .signal-news-grid > a:not(:first-child) > div:last-child { padding: 1.25rem; }
+.signal-news-grid > a > div:last-child { min-inline-size: 0; }
+.signal-news-grid > a > div:last-child > div:first-child { flex-wrap: wrap; }
+.signal-news-grid > a > div:last-child > div:first-child > span { min-inline-size: 0; }
+.signal-news-grid > a > div:last-child > span:last-child { flex-wrap: wrap; }
+/* Fit translated/enlarged labels to each card without shrinking their type. */
+@container signal-news-card (max-width: 24rem) {
+  .signal-news-grid > a:not(:first-child) > div { grid-column: 1 / -1; }
+  .signal-news-grid > a:not(:first-child) > .tnl-parallax-media { block-size: auto; min-block-size: 0; aspect-ratio: 16 / 9; }
+  .signal-news-grid > a:first-child > div:last-child { padding-inline: min(1.5rem,24px); }
+  .signal-news-grid > a:not(:first-child) > div:last-child { padding-inline: min(1.25rem,20px); }
+}
 @media (max-width: 767px) { .signal-news-grid { grid-template-columns: minmax(0,1fr); } .signal-news-grid > a:first-child { grid-row: auto; } }
 .signal-gallery-grid { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); gap: 2.5rem 2rem; align-items: start; }
 .signal-gallery-item { min-width: 0; text-align: left; cursor: pointer; }

@@ -188,12 +188,12 @@ export function PublicationsCatalogue() {
                                                 href={pub.url || `https://doi.org/${pub.doi}`}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold hover:underline"
+                                                className="inline-flex min-h-[44px] min-w-0 max-w-full items-center gap-2 text-sm font-semibold hover:underline"
                                                 style={{ color: "var(--tnl-link)" }}
                                                 data-testid={`publication-link-${pub.id}`}
                                             >
-                                                {pub.doi ? `DOI ${pub.doi}` : t("read_more")}
-                                                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                                                <span className="min-w-0 [overflow-wrap:anywhere]">{pub.doi ? `DOI ${pub.doi}` : t("read_more")}</span>
+                                                <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
                                             </a>
                                         ) : null}
                                         <button

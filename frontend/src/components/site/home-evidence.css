@@ -1,7 +1,7 @@
 .home-evidence { color: var(--tnl-heading); }
 .home-evidence section { border-block-start: 1px solid var(--tnl-border); }
 .home-evidence :is(h2,h3) { text-wrap: balance; overflow-wrap: break-word; font-weight: 500; }
-.home-evidence h2 { font: 500 clamp(2rem,1.5rem + 1.5vw,3.5rem)/1.15 var(--font-heading, var(--font-sans)); letter-spacing: -.035em; max-inline-size: 18ch; }
+.home-evidence h2 { font: 500 clamp(2rem,1.5rem + 1.5vw,3.5rem)/1.15 var(--font-heading, var(--font-sans)); letter-spacing: -.035em; min-inline-size: 0; max-inline-size: min(100%,18ch); }
 .home-evidence h3 { font-size: clamp(1.25rem,1rem + .5vw,1.75rem); line-height: 1.4; }
 .home-evidence p { color: var(--tnl-body); line-height: 1.75; text-wrap: pretty; overflow-wrap: anywhere; }
 .home-evidence-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.5rem 3rem; margin-block-end: 2.5rem; }

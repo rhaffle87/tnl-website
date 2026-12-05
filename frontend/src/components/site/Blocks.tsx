@@ -35,6 +35,7 @@ const ActivityCollection = lazy(() => import("@/components/site/ActivityCollecti
 const PublicationsCatalogue = lazy(() => import("@/components/site/PublicationsCatalogue").then(module => ({ default: module.PublicationsCatalogue })));
 import type { Block, CollectionField, CollectionItem } from "@/lib/types/types";
 import { visibleCmsBlocks } from "@/lib/utils/cms-blocks";
+import "@/components/site/partners-marquee.css";
 
 const ICONS = [Radio, Wrench, GraduationCap, Users, ActivityIcon];
 
@@ -660,6 +661,7 @@ function PartnersBlock({ props }: { props: Record<string, unknown> }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 tabIndex={isDuplicate ? -1 : undefined}
+                aria-hidden={isDuplicate || undefined}
                 className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tnl-link)] shrink-0"
                 data-testid={isDuplicate ? undefined : `partner-${p.name.toLowerCase().replace(/\s+/g, "-")}`}
             >
@@ -668,6 +670,7 @@ function PartnersBlock({ props }: { props: Record<string, unknown> }) {
         ) : (
             <div
                 key={`${p.id}-${keySuffix}`}
+                aria-hidden={isDuplicate || undefined}
                 className="shrink-0"
                 data-testid={isDuplicate ? undefined : `partner-${p.name.toLowerCase().replace(/\s+/g, "-")}`}
             >
@@ -683,8 +686,8 @@ function PartnersBlock({ props }: { props: Record<string, unknown> }) {
                 {!isLoading && list.length === 0 ? (
                     <EmptyState title={t("coming_soon")} body={t("coming_soon_body")} testId="partners-empty-state" />
                 ) : (
-                    <div className="group relative mt-6 w-full overflow-hidden py-4 [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
-                        <div className="flex w-max items-center animate-marquee group-hover:[animation-play-state:paused] motion-reduce:[animation-play-state:paused]">
+                    <div className="partners-marquee-viewport group relative mt-6 w-full overflow-hidden py-4 [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
+                        <div className="partners-marquee-track flex w-max items-center animate-marquee group-hover:[animation-play-state:paused] motion-reduce:[animation-play-state:paused]">
                             <div className="flex items-center gap-6 sm:gap-8 md:gap-10 pr-6 sm:pr-8 md:pr-10">
                                 {list.map((p, idx) => renderPartner(p, `track1-${idx}`))}
                                 {list.map((p, idx) => renderPartner(p, `track1-dup-${idx}`, true))}
