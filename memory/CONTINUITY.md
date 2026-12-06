@@ -41,6 +41,11 @@ context; the actual checkout, remote and live hashes take precedence.
 
 ## Working agreement recovered
 
+Owner update on 6 December 2026: develop directly on `main` from now on. Do not
+create feature, release, verification or backup branches or additional PRs. The
+root `AGENTS.md` records this workflow for future sessions. Recovery archives
+belong outside Git branch references.
+
 Continue existing TNL work, preserve concurrent changes, verify and commit, and
 deploy to the existing VM over Tailscale after exact-source CI succeeds. The owner
 requested direct main integration without creating further PRs. Preserve branch
