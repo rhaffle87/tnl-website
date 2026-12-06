@@ -14,6 +14,7 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
 
 from lib.cache import close_public_cache  # noqa: E402
+from lib.admin_upload_limits import AdminUploadBodyLimitMiddleware  # noqa: E402
 from lib.db import client, db, ensure_indexes  # noqa: E402
 from lib.rate_limit import close_rate_limiter, get_rate_limiter  # noqa: E402
 from lib.workflow_worker import run_workflow_worker  # noqa: E402
@@ -66,6 +67,7 @@ app = FastAPI(
     title="TNL Studio API",
     description="Public site + CMS API for the Telecommunication Network Laboratory, ITS Surabaya.",
 )
+app.add_middleware(AdminUploadBodyLimitMiddleware)
 
 api_router = APIRouter(prefix="/api")
 

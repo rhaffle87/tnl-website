@@ -20,6 +20,11 @@ flexible portrait/identity tracks and wrapping role text. New browser checks cov
 Geometry diagnostics now use their own output directory, so running them cannot
 delete the accessibility suite's artifacts.
 
+Review closeout also bounds lab-photo reads and adds an 11 MiB raw-body limit
+for admin media/lab-photo POSTs before multipart spooling. Native Starlette
+limits count actual chunks and clean up partial files; public registration
+limits are unaffected. Mobile serif text uses the existing quote font token.
+
 This source checkpoint is a candidate; consult the closeout operator report for
 its later CI/integration/deployment status. Do not infer frontend provenance from
 the old public marker: the media-only release intentionally preserved an observed

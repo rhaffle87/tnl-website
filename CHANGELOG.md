@@ -14,6 +14,10 @@ commit, not a later documentation or infrastructure-only change.
   portrait sizing, wrapping role labels and reachable dossier content.
 - Verify the separate scroll-exit and scroll-dissolve effects, scroll-back and
   reduced-motion behavior; isolate geometry test output from other browser suites.
+- Cap admin media and lab-photo requests at 11 MiB before multipart parsing,
+  count streamed bytes even with missing or understated lengths, close partial
+  temporary uploads on rejection, and bound lab-photo file reads to 10 MiB + 1.
+- Use the configured quote font for mobile member-profile serif text.
 - Bound admin media-upload reads to the 10 MB limit plus one detection byte,
   rejecting oversized files before storage or metadata writes.
 - Require affirmative contact-form consent on the server, record its language,

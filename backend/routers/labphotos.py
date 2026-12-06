@@ -132,7 +132,7 @@ async def replace_lab_photo(slot_id: str, request: Request,
     else:
         if file is None:
             raise HTTPException(status_code=422, detail="Select an image or upload a file.")
-        data = await file.read()
+        data = await file.read(MAX_BYTES + 1)
         if len(data) > MAX_BYTES:
             raise HTTPException(status_code=413, detail="Photos must be under 10 MB.")
         sniffed = sniff_content_type(data)

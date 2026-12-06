@@ -412,7 +412,7 @@
   .member-profile-initials {
     min-height: 0;
     height: 100%;
-    font-family: var(--font-serif, var(--font-heading));
+    font-family: var(--font-quote);
     font-weight: 500;
     font-size: 1.5rem;
     letter-spacing: 0.06em;
@@ -447,7 +447,7 @@
     flex-shrink: 0;
   }
   .member-profile-name {
-    font-family: var(--font-serif, var(--font-heading));
+    font-family: var(--font-quote);
     font-weight: 500;
     font-size: clamp(1.125rem, 6vw, 1.5rem);
     line-height: 1.14;
@@ -538,7 +538,7 @@
     padding-top: 22px;
   }
   .member-profile-section > h3 {
-    font-family: var(--font-serif, var(--font-heading));
+    font-family: var(--font-quote);
     font-weight: 500;
     font-size: 1.125rem;
     letter-spacing: -0.015em;
