@@ -1,39 +1,37 @@
 # TNL project continuation
 
-## Current checkpoint - 6 December 2026
+## Current checkpoint - 6 December 2026, production follow-up closed
 
-This checkpoint supersedes pending release statements in the historical sections
-below. Backend `d6def6e0e12964819dab189ccd22ac2203652303` is deployed and verified
-over Tailscale. Exact-main CI #196 passed all eleven jobs; backend/audit tests
-passed 873 with one environment skip, and live browser checks passed 12 cases /
-360 measurements. A 919-second observation recorded six healthy samples and zero
-new backend error lines. Its operator evidence is retained outside Git under
-`E:/Temp/tnl-media-upload-20261206/release-engine/media-upload/`.
+This checkpoint supersedes the pending release and data-plan statements in the
+historical sections below. Application commit
+`d58ff6bf346f915054ab80c9466b05492a2b829a` was deployed through Tailscale at
+18:13:28 WIB and verified through public URLs and VM readback. Both exact-source
+CI and the subsequent main CI passed all eleven jobs. Documentation-only commits
+after this application commit do not change the running application marker.
 
-The mobile member-sheet and scroll-out dissolve commits `81126fb` and `f5eba02`
-were preserved from another thread. Their failed CI #197/#198 used the old exit
-opacity threshold against the new dissolve effect. The closeout separates both
-effects' behavior checks and adds scroll-back/reduced-motion checks. It also fixes
-a reproduced 320px/200%-text member-sheet overflow using dynamic viewport bounds,
-flexible portrait/identity tracks and wrapping role text. New browser checks cover
-320/390/640px, light/dark, reachable scroll content and close/focus restoration.
-Geometry diagnostics now use their own output directory, so running them cannot
-delete the accessibility suite's artifacts.
+See [the completed operations record](OPERATIONS-2026-12-06.md) for scope,
+verification, recovery locations and evidence limits. Frontend lint is now zero
+warnings/errors; live browser checks passed 12/12 and 360 measurements. The real
+registration/upload write checks, isolated database restore drill and guarded
+production metadata backfill passed. All 50 registrations have derived attachment
+keys; 36 legacy consents are explicitly unverified, with their original evidence
+unchanged. CTA and image-URL inventories needed no additional rewrite. Eight
+unavailable seed resource placeholders were removed from current CMS lists with
+private preimages and preserved revisions.
 
-Review closeout also bounds lab-photo reads and adds an 11 MiB raw-body limit
-for admin media/lab-photo POSTs before multipart spooling. Native Starlette
-limits count actual chunks and clean up partial files; public registration
-limits are unaffected. Mobile serif text uses the existing quote font token.
+The TCP investigation localized synchronized timeouts to the observer-to-tailnet
+path and verified recovery; its exact historical packet-loss cause remains
+unproven. Physical-device and real notification tests were explicitly excluded by
+the owner. Do not report either as tested. The final operator evidence is outside
+Git at `E:/Temp/tnl-followup-20261206T060342Z/`; its reports retain all failed
+attempts, retry outcomes and subsequent verification.
 
-This source checkpoint is a candidate; consult the closeout operator report for
-its later CI/integration/deployment status. Do not infer frontend provenance from
-the old public marker: the media-only release intentionally preserved an observed
-269-file frontend tree while deploying only backend media source. Release the
-reviewed exact-CI frontend artifact to establish a new frontend marker.
-
-Do not run historical attachment backfills, seed, CTA content migration, media URL
-migration, archive deletion or credential changes as a release side effect. Their
-compatibility paths remain intentional and need a separate reviewed data plan.
+All development remains directly on `main`. Concurrent feature commits were
+preserved, integrated and deployed. Non-main branches were archived outside Git
+and removed; keep branch protection and never force-push. Production data
+maintenance was performed separately with backups and reviewed transforms, not
+as a release/startup side effect. Historical instructions below that say these
+specific migrations are still pending are superseded by this checkpoint.
 
 Recovered on 5 December 2026 from project-scoped Codex sessions, the repository,
 GitHub CI and read-only production checks. Conversation summaries are historical
