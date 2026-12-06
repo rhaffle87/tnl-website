@@ -285,12 +285,22 @@ class Partner(BaseModel):
     name: str
     url: str | None = None
     logo_url: str | None = None
+    category: str | None = None
+    category_id: str | None = None
     order: int = 0
     published: bool = True
     needs_review: bool = False
     issues: list[dict] = []
     created_at: datetime = Field(default_factory=now_utc)
     updated_at: datetime = Field(default_factory=now_utc)
+
+    @field_validator("category", "category_id", mode="before")
+    @classmethod
+    def normalize_optional_category(cls, v: Any) -> str | None:
+        if v is None:
+            return None
+        val = str(v).strip()
+        return val or None
 
 
 class PracticumResource(BaseModel):

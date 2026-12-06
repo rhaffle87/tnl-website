@@ -652,15 +652,8 @@ function PartnersBlock({ props }: { props: Record<string, unknown> }) {
     const { data: partners, isLoading } = usePartners();
     const list = partners ?? [];
 
-    const getCategory = (name: string) => {
-        const lower = name.toLowerCase();
-        if (lower.includes("institut") || lower.includes("its")) return locale === "id" ? "Afiliasi Akademik" : "Academic Host";
-        if (lower.includes("huawei") || lower.includes("zte")) return locale === "id" ? "Partner Teknologi" : "Technology Partner";
-        return locale === "id" ? "Operator Telekomunikasi" : "Telco Operator";
-    };
-
     const renderPartner = (p: (typeof list)[0], keySuffix: string | number, isDuplicate = false) => {
-        const category = getCategory(p.name);
+        const category = pick(locale, p.category, p.category_id).trim();
         const content = (
             <div className="flex flex-col items-center justify-center shrink-0 w-auto px-2 transition-transform duration-300 hover:scale-105">
                 <div className="flex h-16 md:h-20 w-auto items-center justify-center p-1">
@@ -684,15 +677,17 @@ function PartnersBlock({ props }: { props: Record<string, unknown> }) {
                 <span className="mt-2 text-center text-xs font-semibold text-[var(--tnl-body)] dark:text-[var(--tnl-inverse-muted)] whitespace-nowrap">
                     {p.name.replace("Institut Teknologi Sepuluh Nopember", "ITS Surabaya")}
                 </span>
-                <span
-                    className="tnl-mono-label mt-1 rounded-full px-2.5 py-0.5 font-bold whitespace-nowrap"
-                    style={{
-                        background: "color-mix(in srgb, var(--tnl-tan) 18%, transparent)",
-                        color: "var(--tnl-tan-text)",
-                    }}
-                >
-                    {category}
-                </span>
+                {category ? (
+                    <span
+                        className="tnl-mono-label mt-1 rounded-full px-2.5 py-0.5 font-bold whitespace-nowrap"
+                        style={{
+                            background: "color-mix(in srgb, var(--tnl-tan) 18%, transparent)",
+                            color: "var(--tnl-tan-text)",
+                        }}
+                    >
+                        {category}
+                    </span>
+                ) : null}
             </div>
         );
 

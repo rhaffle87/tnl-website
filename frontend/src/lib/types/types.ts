@@ -256,6 +256,8 @@ export interface Partner {
   name: string;
   url?: string | null;
   logo_url?: string | null;
+  category?: string | null;
+  category_id?: string | null;
   order: number;
   published: boolean;
   needs_review: boolean;

@@ -1,6 +1,7 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { BlockRenderer } from "@/components/site/Blocks";
+import { usePartners } from "@/lib/api/hooks";
 import { renderWithProviders } from "./test-utils";
 
 vi.mock("@/lib/api/hooks", async (importOriginal) => {
@@ -90,10 +91,63 @@ describe("Home Blocks & Marquee Components", () => {
     const { container } = renderWithProviders(<BlockRenderer blocks={blocks} />);
     expect(screen.getByTestId("partners-heading")).toBeInTheDocument();
 
-    // Verify partner name is rendered untruncated and marquee container slides
+    // Verify partner name is rendered untruncated without fabricated category labels when omitted in CMS
     expect(screen.getAllByText("Indosat Ooredoo Hutchison").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Telco Operator|Technology Partner|Academic Host/i)).not.toBeInTheDocument();
+    expect(container.querySelector(".tnl-mono-label")).toBeNull();
     expect(container.querySelector(".overflow-hidden")).toBeInTheDocument();
     expect(container.querySelector(".animate-marquee")).toBeInTheDocument();
+  });
+
+  it("renders CMS-authored bilingual category labels under partners only when configured", () => {
+    vi.mocked(usePartners).mockReturnValueOnce({
+      data: [
+        {
+          id: "p2",
+          name: "Huawei",
+          category: "Strategic Cloud Partner",
+          category_id: "Mitra Cloud Strategis",
+          logo_url: "/huawei.png",
+          order: 0,
+          published: true,
+          needs_review: false,
+          issues: [],
+          created_at: "",
+          updated_at: "",
+        },
+      ],
+      isLoading: false,
+    } as never);
+    localStorage.setItem("tnl-locale", "en");
+    const first = renderWithProviders(
+      <BlockRenderer blocks={[{ id: "partners-en", type: "partners" as const, hidden: false, props: {} }]} />,
+    );
+    expect(screen.getAllByText("Strategic Cloud Partner").length).toBeGreaterThan(0);
+    first.unmount();
+
+    vi.mocked(usePartners).mockReturnValueOnce({
+      data: [
+        {
+          id: "p2",
+          name: "Huawei",
+          category: "Strategic Cloud Partner",
+          category_id: "Mitra Cloud Strategis",
+          logo_url: "/huawei.png",
+          order: 0,
+          published: true,
+          needs_review: false,
+          issues: [],
+          created_at: "",
+          updated_at: "",
+        },
+      ],
+      isLoading: false,
+    } as never);
+    localStorage.setItem("tnl-locale", "id");
+    renderWithProviders(
+      <BlockRenderer blocks={[{ id: "partners-id", type: "partners" as const, hidden: false, props: {} }]} />,
+    );
+    expect(screen.getAllByText("Mitra Cloud Strategis").length).toBeGreaterThan(0);
   });
 });
 

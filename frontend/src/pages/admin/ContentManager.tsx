@@ -260,6 +260,7 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
         publishField: "published",
         fields: [
             { key: "name", label: "Name", type: "text" },
+            ...BILINGUAL("category", "Category label", "text", "Optional label shown below the partner name. Leave empty to hide."),
             { key: "url", label: "Website", type: "text" },
             { key: "logo_url", label: "Logo", type: "media", folder: "partners", aspect: "square", help: "Partner or institution logo." },
             { key: "order", label: "Display order", type: "number" },
