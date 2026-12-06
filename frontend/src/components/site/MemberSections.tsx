@@ -2,7 +2,7 @@
 // assistants under batch tabs grouped by division with colored role chips,
 // and a detail modal. Private fields only render when the admin enabled them.
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import "@/pages/activity-editorial.css";
 import "@/components/site/member-profile.css";
@@ -362,7 +362,7 @@ function MemberModal({ member, onClose, portraitTransition, isMobileSheet }: { m
     const ig = formatInstagram(member.social?.instagram);
     const dialogRef = useRef<HTMLDivElement>(null);
     const closeRef = useRef(onClose);
-    closeRef.current = onClose;
+    useLayoutEffect(() => { closeRef.current = onClose; });
     useEffect(() => {
         const previous = document.activeElement as HTMLElement | null;
         dialogRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
@@ -646,12 +646,12 @@ export function MemberSections() {
 
     const list = useMemo(() => members ?? [], [members]);
 
-    useEffect(() => {
-        if (highlightId && list.length) {
-            const found = list.find((m) => m.id === highlightId);
-            if (found) setSelected(found);
-        }
-    }, [highlightId, list]);
+    const highlightedMember = highlightId ? list.find((member) => member.id === highlightId) : undefined;
+    const [previousHighlight, setPreviousHighlight] = useState(highlightedMember);
+    if (highlightedMember !== previousHighlight) {
+        setPreviousHighlight(highlightedMember);
+        if (highlightedMember) setSelected(highlightedMember);
+    }
 
     // Head of Lab and Lecturers are always active
     const head = list.find((m) => m.is_head && m.status === "active") || list.find((m) => m.is_head);

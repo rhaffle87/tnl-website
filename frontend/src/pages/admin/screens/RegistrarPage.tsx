@@ -102,7 +102,8 @@ export function RegistrationTimelineChart({ event, items }: { event: LabEvent; i
         if (key) dayCounts.set(key, (dayCounts.get(key) ?? 0) + 1);
     }
     const regDays = [...dayCounts.keys()].sort();
-    const declaredStart = toDayKey(event.reg_open_date) ?? regDays[0] ?? toDayKey(event.server_today) ?? toDayKey(new Date().toISOString())!;
+    const [mountedDay] = useState(() => new Date().toISOString());
+    const declaredStart = toDayKey(event.reg_open_date) ?? regDays[0] ?? toDayKey(event.server_today) ?? toDayKey(mountedDay)!;
     const declaredEnd = toDayKey(event.reg_close_date || event.registration_deadline) ?? regDays[regDays.length - 1] ?? declaredStart;
     // Include actual submissions outside the configured window, and bucket the full
     // range into at most 24 bars instead of silently truncating after 90 days.

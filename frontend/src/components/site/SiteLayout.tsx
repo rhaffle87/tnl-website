@@ -276,17 +276,11 @@ function routeSlug(pathname: string, pattern: RegExp): string | undefined {
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
     const { data: settings } = useSettings();
-    const [locale, setLocaleState] = useState<Locale>(() => {
+    const [chosenLocale, setLocaleState] = useState<Locale | null>(() => {
         const stored = localStorage.getItem(LOCALE_STORAGE_KEY);
-        return stored === "en" || stored === "id" ? stored : "id";
+        return stored === "en" || stored === "id" ? stored : null;
     });
-
-    useEffect(() => {
-        if (!localStorage.getItem(LOCALE_STORAGE_KEY) && settings?.language_default) {
-            const def = settings.language_default === "en" ? "en" : "id";
-            setLocaleState(def);
-        }
-    }, [settings?.language_default]);
+    const locale: Locale = chosenLocale ?? (settings?.language_default === "en" ? "en" : "id");
 
     useEffect(() => {
         document.documentElement.lang = locale;

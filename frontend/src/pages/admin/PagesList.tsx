@@ -231,15 +231,12 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
     });
 
     const serverBlockText = editingBlock === null ? null : JSON.stringify(page?.blocks?.find((block) => block.id === editingBlock)?.props ?? {}, null, 2);
-    useEffect(() => {
-        if (serverBlockText === null || blockDirty) return;
-        if (serverBlockText !== propsBaseline) {
-            setPropertyDraft({ fields: {} });
-            setBlockGeneration((value) => value + 1);
-        }
+    if (serverBlockText !== null && !blockDirty && serverBlockText !== propsBaseline) {
+        setPropertyDraft({ fields: {} });
+        setBlockGeneration((value) => value + 1);
         setPropsText(serverBlockText);
         setPropsBaseline(serverBlockText);
-    }, [serverBlockText, blockDirty, propsBaseline]);
+    }
 
     useEffect(() => {
         if (!recoveryKey || !page || checkedRecovery.current === recoveryKey) return;
@@ -261,6 +258,8 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
             const raw = sessionStorage.getItem(recoveryKey);
             if (!raw) return;
             const found = readRecovery(raw, me!.id, pageId);
+            // Restore the external session-storage snapshot after the authenticated owner is committed.
+            // eslint-disable-next-line react/set-state-in-effect
             if (found) setRecovery(found);
             else sessionStorage.removeItem(recoveryKey);
         } catch { setRecoveryError(true); }
@@ -279,6 +278,8 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
             const serialized = JSON.stringify(copy);
             if (serialized.length > MAX_RECOVERY_SIZE) throw new Error("Recovery limit");
             sessionStorage.setItem(recoveryKey, serialized);
+            // Report whether the external storage write succeeded; this cannot be derived from form state.
+            // eslint-disable-next-line react/set-state-in-effect
             setRecoveryError(false);
         } catch { setRecoveryError(true); }
     }, [recoveryKey, loadedRecovery, recovery, dirty, metadataDirty, metadataDraft, blockDirty, editingBlock, propsText, visualPropsValid, propertyDraft, me, pageId]);
@@ -324,19 +325,17 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
     const leave = () => { if (!busyRef.current && confirmDiscard()) { discardRecovery(); onBack(); } };
 
     // Invalid JSON must be reported inline instead of silently discarded.
-    useEffect(() => {
-        if (!propsText.trim()) {
-            setPropsError(null);
-            return;
-        }
+    const [validatedProps, setValidatedProps] = useState({ text: propsText, invalidJson });
+    if (validatedProps.text !== propsText || validatedProps.invalidJson !== invalidJson) {
+        setValidatedProps({ text: propsText, invalidJson });
         try {
-            const parsed: unknown = JSON.parse(propsText);
+            const parsed: unknown = propsText.trim() ? JSON.parse(propsText) : {};
             if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("object required");
             setPropsError(null);
         } catch {
             setPropsError(invalidJson);
         }
-    }, [propsText, invalidJson]);
+    }
 
     const refresh = (updated?: PageDoc) => {
         if (updated) qc.setQueryData(["admin", "page", pageId], updated);

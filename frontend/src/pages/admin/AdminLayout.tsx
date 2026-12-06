@@ -151,6 +151,11 @@ export default function AdminLayout() {
     const [searchQuery, setSearchQuery] = useState("");
     const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(loadCollapsedState);
     const [mobileOpen, setMobileOpen] = useState(false);
+    const [drawerPath, setDrawerPath] = useState(location.pathname);
+    if (drawerPath !== location.pathname) {
+        setDrawerPath(location.pathname);
+        setMobileOpen(false);
+    }
 
     const mainScrollRef = useRef<HTMLElement>(null);
     const sidebarScrollRef = useRef<HTMLElement>(null);
@@ -187,7 +192,6 @@ export default function AdminLayout() {
             }
             mainScrollRef.current.scrollTop = 0;
         }
-        setMobileOpen(false);
     }, [location.pathname]);
 
     // Save collapsed states

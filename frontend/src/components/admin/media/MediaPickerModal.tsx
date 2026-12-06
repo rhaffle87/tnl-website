@@ -116,19 +116,23 @@ export function MediaPickerModal({
     }, [searchQuery]);
 
     // Keep active folder synced when modal opens
-    useEffect(() => {
+    const [previousOpening, setPreviousOpening] = useState({ open, defaultFolder });
+    if (previousOpening.open !== open || previousOpening.defaultFolder !== defaultFolder) {
+        setPreviousOpening({ open, defaultFolder });
         if (open) {
             if (defaultFolder && defaultFolder !== "all") {
                 setFolder(defaultFolder);
                 setUploadFolder(defaultFolder);
             }
         }
-    }, [open, defaultFolder]);
+    }
 
     // A folder / search / kind change starts a new paged result set.
-    useEffect(() => {
+    const [previousFilter, setPreviousFilter] = useState({ folder, debouncedSearch, kind, open });
+    if (previousFilter.folder !== folder || previousFilter.debouncedSearch !== debouncedSearch || previousFilter.kind !== kind || previousFilter.open !== open) {
+        setPreviousFilter({ folder, debouncedSearch, kind, open });
         setOffset(0);
-    }, [folder, debouncedSearch, kind, open]);
+    }
 
     // Fetch media from backend
     const { data, error, isLoading, refetch, isRefetching } = useQuery<{
@@ -153,19 +157,24 @@ export function MediaPickerModal({
         enabled: open,
     });
 
-    useEffect(() => {
+    const [previousPage, setPreviousPage] = useState<{ data: typeof data; offset: number }>({ data: undefined, offset: -1 });
+    if (previousPage.data !== data || previousPage.offset !== offset) {
+        setPreviousPage({ data, offset });
         const page = data?.items ?? [];
         setAllItems((prev) =>
             offset === 0 ? page : [...prev, ...page.filter((p) => !prev.some((old) => old.id === p.id))]
         );
-    }, [data, offset]);
+    }
 
     const items = allItems;
     const totalItems = data?.total ?? items.length;
     const focusedFolder = FOLDERS.find((entry) => entry.value === focusedAsset?.folder);
 
     // Pre-select assets matching selectedUrls if items are loaded
-    useEffect(() => {
+    const selectionKey = selectedUrls.join("\n");
+    const [previousPreselection, setPreviousPreselection] = useState({ open: false, items, selectionKey });
+    if (previousPreselection.open !== open || previousPreselection.items !== items || previousPreselection.selectionKey !== selectionKey) {
+        setPreviousPreselection({ open, items, selectionKey });
         if (open && items.length > 0 && selectedUrls.length > 0) {
             const matching = items.filter((it) => selectedUrls.includes(it.url));
             if (matching.length > 0) {
@@ -174,14 +183,16 @@ export function MediaPickerModal({
                 setAltDraft(matching[0].alt || "");
             }
         }
-    }, [open, items, selectedUrls]);
+    }
 
     // Update altDraft when focusedAsset changes
-    useEffect(() => {
+    const [previousFocusedAsset, setPreviousFocusedAsset] = useState(focusedAsset);
+    if (previousFocusedAsset !== focusedAsset) {
+        setPreviousFocusedAsset(focusedAsset);
         if (focusedAsset) {
             setAltDraft(focusedAsset.alt || "");
         }
-    }, [focusedAsset]);
+    }
 
     const handleSelectAsset = (asset: MediaAsset) => {
         setFocusedAsset(asset);

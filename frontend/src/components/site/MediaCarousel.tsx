@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut, Maximize2 } from "lucide-react";
 import { cn } from "@/lib/utils/utils";
 import { useLocale } from "@/lib/i18n/i18n";
@@ -81,11 +81,11 @@ export function ImageLightboxModal({
         typeof img === "string" ? { url: img, alt: "Activity full preview" } : img
     );
 
-    const lastImagesRef = useRef<CarouselImage[]>(normalized);
-    if (isOpen && normalized.length > 0) {
-        lastImagesRef.current = normalized;
+    const [lastImages, setLastImages] = useState({ input: images, normalized });
+    if (isOpen && normalized.length > 0 && images !== lastImages.input) {
+        setLastImages({ input: images, normalized });
     }
-    const renderedImages = isOpen && normalized.length > 0 ? normalized : lastImagesRef.current;
+    const renderedImages = isOpen && normalized.length > 0 ? normalized : lastImages.normalized;
 
     const [hasOpened, setHasOpened] = useState(isOpen);
     if (isOpen && !hasOpened) setHasOpened(true);
@@ -96,12 +96,14 @@ export function ImageLightboxModal({
     const dialogRef = useRef<HTMLDialogElement>(null);
     const closeButtonRef = useRef<HTMLButtonElement>(null);
     const onCloseRef = useRef(onClose);
-    onCloseRef.current = onClose;
+    useLayoutEffect(() => { onCloseRef.current = onClose; });
 
-    useEffect(() => {
+    const [previousSelection, setPreviousSelection] = useState({ initialIndex, isOpen });
+    if (initialIndex !== previousSelection.initialIndex || isOpen !== previousSelection.isOpen) {
+        setPreviousSelection({ initialIndex, isOpen });
         setCurrentIndex(initialIndex);
         setZoomed(false);
-    }, [initialIndex, isOpen]);
+    }
 
     // Handle ESC and arrows
     useEffect(() => {

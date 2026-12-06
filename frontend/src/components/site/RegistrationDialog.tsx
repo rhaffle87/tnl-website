@@ -1,6 +1,6 @@
 // Public registration dialog: modal chrome around the shared RegistrationForm.
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { useLocale, pick } from "@/lib/i18n/i18n";
 import type { LabEvent } from "@/lib/types/types";
@@ -12,7 +12,7 @@ export function RegistrationDialog({ event, onClose, open = true }: { event: Lab
     const dialogRef = useRef<HTMLDialogElement>(null);
     const titleRef = useRef<HTMLHeadingElement>(null);
     const onCloseRef = useRef(onClose);
-    onCloseRef.current = onClose;
+    useLayoutEffect(() => { onCloseRef.current = onClose; });
 
     useEffect(() => {
         if (!open) return;

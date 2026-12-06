@@ -216,7 +216,11 @@ export function SiteHeader() {
     const reducedMotion = useReducedMotion();
     const { isDark: dark, toggleTheme } = useThemeMode();
 
-    useEffect(() => setMobileOpen(false), [location.key]);
+    const [menuLocation, setMenuLocation] = useState(location.key);
+    if (menuLocation !== location.key) {
+        setMenuLocation(location.key);
+        setMobileOpen(false);
+    }
 
     useEffect(() => {
         const onScroll = () => setScrolled(window.scrollY > 24);
@@ -523,6 +527,7 @@ export function SiteFooter({
     const igHandle = settings?.instagram_handle || instagram?.handle || "@tnlab_its";
     const { scrollTo } = useSmoothScroll();
     const surabayaTime = useSurabayaTime();
+    const [copyrightYear] = useState(() => new Date().getFullYear());
     const footerRef = useRef<HTMLElement>(null);
     const reducedMotion = useReducedMotion();
     const [footerRevealed, setFooterRevealed] = useState(() => {
@@ -540,7 +545,7 @@ export function SiteFooter({
         const show = (element: Element) => element.setAttribute("data-revealed", "true");
         if (reducedMotion || typeof IntersectionObserver === "undefined" || targets.length === 0) {
             targets.forEach(show);
-            setFooterRevealed(true);
+            root.dataset.footerRevealed = "true";
             return;
         }
         const pending = new Set<Element>(targets);
@@ -568,7 +573,7 @@ export function SiteFooter({
         } catch {
             observer?.disconnect();
             targets.forEach(show);
-            setFooterRevealed(true);
+            root.dataset.footerRevealed = "true";
         }
         return () => {
             observer?.disconnect();
@@ -673,7 +678,7 @@ export function SiteFooter({
 
                     <div className="signal-footer-utility" data-reveal>
                         <p className="signal-footer-institution" data-testid="footer-institution-line">
-                            © {new Date().getFullYear()} {locale === "id" ? "Departemen Teknik Elektro, ITS Surabaya." : "Department of Electrical Engineering, ITS Surabaya."}
+                            © {copyrightYear} {locale === "id" ? "Departemen Teknik Elektro, ITS Surabaya." : "Department of Electrical Engineering, ITS Surabaya."}
                         </p>
                         <div className="signal-footer-legal">
                             <Link to="/terms" viewTransition className="signal-footer-link" data-testid="footer-terms-link">{t.terms}</Link>
@@ -739,11 +744,16 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
     const enabled = Boolean(announcement?.enabled && (!automatic || latestEvent));
     const key = enabled ? `tnl-announcement-${announcement!.version}${latestEvent ? `-event-${latestEvent.id}` : ""}` : "";
     const [openKey, setOpenKey] = useState("");
+    const [previousAnnouncement, setPreviousAnnouncement] = useState(key);
+    if (previousAnnouncement !== key) {
+        setPreviousAnnouncement(key);
+        setOpenKey("");
+    }
     const open = Boolean(enabled && key && openKey === key);
     // The shell needs to know when this surface is up so the registration bar never
     // competes for the same fixed bottom space.
     const onOpenChangeRef = useRef(onOpenChange);
-    onOpenChangeRef.current = onOpenChange;
+    useLayoutEffect(() => { onOpenChangeRef.current = onOpenChange; });
     const dialogRef = useRef<HTMLDivElement>(null);
     const show = useCallback((next: boolean) => {
         setOpenKey(next ? key : "");
@@ -754,7 +764,7 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
     const asCard = announcement?.style === "card";
 
     useEffect(() => {
-        show(false);
+        onOpenChangeRef.current?.(false);
         if (!enabled || !key) return;
         try {
             if (localStorage.getItem(key) === "dismissed") return;

@@ -1,6 +1,6 @@
 // Dashboard + Needs-review queue + Activity log + Maintainer guide.
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -300,10 +300,12 @@ export function AuditLogPage() {
         },
         onError: (err) => toast.error(adminError(err, t("adminAuditArchiveError"))),
     });
-    useEffect(() => {
+    const [previousFilter, setPreviousFilter] = useState({ period, includeArchived });
+    if (previousFilter.period !== period || previousFilter.includeArchived !== includeArchived) {
+        setPreviousFilter({ period, includeArchived });
         setLimit(50);
         setSelectedIds([]);
-    }, [period, includeArchived]);
+    }
     const items = data?.items ?? [];
     const total = data?.total ?? items.length;
     const canLoadMore = limit < 200 && items.length < total;

@@ -7,7 +7,7 @@
  * produces a `File` encoded as image/webp (quality 0.85) ready for the normal
  * /api/admin/media upload path — no external tools, no PNG round-trips.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Crop, Loader2, X } from "lucide-react";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -53,23 +53,22 @@ export function ImageCropDialog({
     const [rect, setRect] = useState<CropRect>({ x: 0, y: 0, w: 0, h: 0 });
     const [display, setDisplay] = useState({ w: 0, h: 0 });
     const [preset, setPreset] = useState<(typeof PRESETS)[number]["id"]>("free");
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(Boolean(open && source));
     const [error, setError] = useState<string | null>(null);
-
-    const loadImage = useCallback(async (src: CropSource | null) => {
-        if (!src) return;
-        setLoading(true);
+    const [previousSource, setPreviousSource] = useState({ open, source, loadError });
+    if (previousSource.open !== open || previousSource.source !== source || previousSource.loadError !== loadError) {
+        setPreviousSource({ open, source, loadError });
+        setLoading(Boolean(open && source));
         setError(null);
-        try {
-            const objectUrl = src.url ?? URL.createObjectURL(src.file!);
-            const img = new Image();
-            img.crossOrigin = "anonymous";
-            await new Promise<void>((resolve, reject) => {
-                img.onload = () => resolve();
-                img.onerror = () => reject(new Error(loadError));
-                img.src = objectUrl;
-            });
-            if (!src.url) URL.revokeObjectURL(objectUrl);
+    }
+
+    useEffect(() => {
+        imageRef.current = null;
+        if (!open || !source) return;
+        const objectUrl = source.url ?? URL.createObjectURL(source.file!);
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
             imageRef.current = img;
             const scale = Math.min(MAX_DISPLAY_W / img.naturalWidth, MAX_DISPLAY_H / img.naturalHeight, 1);
             const w = Math.max(1, Math.round(img.naturalWidth * scale));
@@ -81,20 +80,20 @@ export function ImageCropDialog({
             const ch = ratio ? Math.round(cw / ratio) : h;
             setRect({ x: Math.round((w - cw) / 2), y: Math.round((h - ch) / 2), w: cw, h: ch });
             setPreset("free");
-        } catch (err) {
-            setError(err instanceof Error ? err.message : loadError);
-        } finally {
             setLoading(false);
-        }
-    }, [loadError]);
-
-    useEffect(() => {
-        if (open && source) void loadImage(source);
-        if (!open) {
+        };
+        img.onerror = () => {
+            setError(loadError);
+            setLoading(false);
+        };
+        img.src = objectUrl;
+        return () => {
+            img.onload = null;
+            img.onerror = null;
             imageRef.current = null;
-            setError(null);
-        }
-    }, [open, source, loadImage]);
+            if (!source.url) URL.revokeObjectURL(objectUrl);
+        };
+    }, [open, source, loadError]);
 
     // Apply a preset ratio by shrinking the current rect around its centre.
     const applyPreset = (id: (typeof PRESETS)[number]["id"]) => {

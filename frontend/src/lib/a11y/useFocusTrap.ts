@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 const TABBABLE_SELECTOR = [
   "a[href]",
@@ -33,8 +33,10 @@ export function useFocusTrap(
 ): void {
   const onEscapeRef = useRef(options?.onEscape);
   const initialFocusRef = useRef(options?.initialFocusRef);
-  onEscapeRef.current = options?.onEscape;
-  initialFocusRef.current = options?.initialFocusRef;
+  useLayoutEffect(() => {
+    onEscapeRef.current = options?.onEscape;
+    initialFocusRef.current = options?.initialFocusRef;
+  });
 
   useEffect(() => {
     if (!active) return;

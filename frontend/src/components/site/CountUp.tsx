@@ -12,11 +12,15 @@ export function CountUp({ value }: { value: string }) {
     const target = /^\d+$/.test(value) ? Number(value) : null;
     const ref = useRef<HTMLSpanElement>(null);
     const [ticking, setTicking] = useState(false);
+    const [previousValue, setPreviousValue] = useState(value);
+    if (value !== previousValue) {
+        setPreviousValue(value);
+        setTicking(false);
+    }
     const progress = useMotionValue(0);
     const shown = useTransform(progress, (p) => (target === null ? value : String(Math.round(target * p))));
 
     useEffect(() => {
-        setTicking(false);
         progress.set(0);
         if (target === null || target === 0) return;
         if (typeof IntersectionObserver === "undefined") return;

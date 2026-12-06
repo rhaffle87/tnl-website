@@ -151,7 +151,6 @@ export function RichTextField({
 }: RichTextFieldProps) {
     const t = useAdminT();
     const resolvedPlaceholder = placeholder ?? t("adminBuilderArticlePlaceholder");
-    const placeholderRef = useRef(resolvedPlaceholder);
     const [mode, setMode] = useState<Mode>("write");
     const [pickerOpen, setPickerOpen] = useState(false);
     const [linkOpen, setLinkOpen] = useState(false);
@@ -159,6 +158,8 @@ export function RichTextField({
     const [linkError, setLinkError] = useState(false);
     const lastEmitted = useRef<string>(normalizeHtml(value));
 
+    const placeholderRef = useRef(resolvedPlaceholder);
+    const readPlaceholder = useCallback(() => placeholderRef.current, []);
     const editor = useEditor({
         extensions: [
             // h1/h2 are not in the backend allowlist, so headings start at h3.
@@ -167,7 +168,9 @@ export function RichTextField({
                 link: { openOnClick: false, autolink: false },
             }),
             Image.configure({ inline: false }),
-            Placeholder.configure({ placeholder: () => placeholderRef.current }),
+            // Tiptap invokes this callback when decorating its external editor, after render.
+            // eslint-disable-next-line react/refs
+            Placeholder.configure({ placeholder: readPlaceholder }),
         ],
         content: normalizeHtml(value),
         onUpdate: ({ editor: instance }) => {
@@ -198,7 +201,7 @@ export function RichTextField({
     const html = editor ? editor.getHTML() : normalizeHtml(value);
     const words = useMemo(() => countWords(html === "<p></p>" ? "" : html), [html]);
 
-    const applyLink = useCallback(() => {
+    const applyLink = () => {
         if (!editor) return;
         const href = linkDraft.trim();
         if (!isSafeHref(href)) {
@@ -209,10 +212,9 @@ export function RichTextField({
         setLinkError(false);
         setLinkOpen(false);
         setLinkDraft("");
-    }, [editor, linkDraft]);
+    };
 
-    const insertImage = useCallback(
-        (items: MediaAsset[]) => {
+    const insertImage = (items: MediaAsset[]) => {
             const asset = items[0];
             setPickerOpen(false);
             if (!editor || !asset) return;
@@ -221,9 +223,7 @@ export function RichTextField({
                 .focus()
                 .setImage({ src: asset.webp_url || asset.url, alt: asset.alt || asset.original_name || "" })
                 .run();
-        },
-        [editor],
-    );
+    };
 
     return (
         <div data-testid={testId}>

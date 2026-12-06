@@ -433,7 +433,6 @@ for (const locale of ["en", "id"] as const) {
         await expect(page.getByTestId("block-cta-band")).toBeVisible();
         await expect(page.getByTestId("cta-band-link")).toHaveAttribute("href", "/contact");
         await expect(page.getByTestId("footer-collab-cta-button")).toHaveCount(0);
-        const footer = page.getByTestId("site-footer");
         const footerGeometry = await page.evaluate(() => {
             const grid = document.querySelector(".signal-footer-grid")!;
             const navs = Array.from(grid.querySelectorAll(":scope > nav"));

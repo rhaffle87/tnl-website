@@ -44,15 +44,22 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
     const { data: settings } = useSettings();
     const isId = locale === "id";
     const mapLinks = getContactMapLinks(settings?.contact?.maps_url);
+    const [params] = useSearchParams();
+    const initialPill = TOPIC_PILLS.find((pill) => pill.id === params.get("topic"));
 
     // Form state
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
-    const [subject, setSubject] = useState("");
-    const [message, setMessage] = useState("");
+    const [subject, setSubject] = useState(() => initialPill ? (isId ? initialPill.label_id : initialPill.label_en) : "");
+    const [message, setMessage] = useState(() => {
+        const ref = params.get("ref");
+        return !ref ? "" : isId
+            ? `Halo, saya ingin meminta akses modul praktikum (referensi: ${ref}). Mohon informasinya. Terima kasih.`
+            : `Hello, I would like to request access to practicum modules (reference: ${ref}). Please advise. Thank you.`;
+    });
     const [consent, setConsent] = useState<typeof locale | null>(null);
     const [companyWebsite, setCompanyWebsite] = useState("");
-    const [activePill, setActivePill] = useState<string | null>(null);
+    const [activePill, setActivePill] = useState<string | null>(() => initialPill?.id ?? null);
 
     const [sending, setSending] = useState(false);
     const submitting = useRef(false);
@@ -65,24 +72,6 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
 
     // Deep-link prefill: /contact?topic=academic&ref=practicum-CISCO from the
     // practicum card's "Contact us" CTA selects the matching pill and seeds the message.
-    const [params] = useSearchParams();
-    useEffect(() => {
-        const topicId = params.get("topic");
-        const pill = TOPIC_PILLS.find((p) => p.id === topicId);
-        if (pill) {
-            setActivePill(pill.id);
-            setSubject(isId ? pill.label_id : pill.label_en);
-        }
-        const ref = params.get("ref");
-        if (ref) {
-            setMessage(
-                isId
-                    ? `Halo, saya ingin meminta akses modul praktikum (referensi: ${ref}). Mohon informasinya. Terima kasih.`
-                    : `Hello, I would like to request access to practicum modules (reference: ${ref}). Please advise. Thank you.`,
-            );
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- prefill only on first mount
-    }, []);
 
     // Copy states
     const [copiedAddress, setCopiedAddress] = useState(false);

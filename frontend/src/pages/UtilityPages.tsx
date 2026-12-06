@@ -1,6 +1,6 @@
 // Utility public pages: legal pages (CMS-driven), certificate verification, 404.
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import "./utility-editorial.css";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { BadgeCheck, Download, QrCode, RotateCcw, Search, ShieldAlert, ShieldCheck } from "lucide-react";
@@ -54,22 +54,37 @@ export function VerifyPage() {
     const [loading, setLoading] = useState(Boolean(code));
     const [searched, setSearched] = useState(Boolean(code));
     const [requestFailed, setRequestFailed] = useState(false);
-    const requestVersion = useRef(0);
+    const [request, setRequest] = useState({ code: code || "", attempt: 0 });
+    const [previousRoute, setPreviousRoute] = useState({ code, locale });
+    if (previousRoute.code !== code || previousRoute.locale !== locale) {
+        setPreviousRoute({ code, locale });
+        setInputCode(code || "");
+        setRequest({ code: code || "", attempt: 0 });
+        setData(null);
+        setLoading(Boolean(code));
+        setSearched(Boolean(code));
+        setRequestFailed(false);
+    }
 
     const runVerification = useCallback((targetCode: string) => {
         const clean = targetCode.trim();
         if (!clean) return;
-        const version = ++requestVersion.current;
+        setRequest((previous) => ({ code: clean, attempt: previous.attempt + 1 }));
         setLoading(true);
         setSearched(true);
         setRequestFailed(false);
         setData(null);
-        apiGet<VerifyResponse>(`/verify/${encodeURIComponent(clean)}`)
+    }, []);
+
+    useEffect(() => {
+        if (!request.code) return;
+        let active = true;
+        apiGet<VerifyResponse>(`/verify/${encodeURIComponent(request.code)}`)
             .then((res) => {
-                if (version === requestVersion.current) setData(res);
+                if (active) setData(res);
             })
             .catch((error: unknown) => {
-                if (version !== requestVersion.current) return;
+                if (!active) return;
                 if (!(error instanceof ApiError && error.status === 404)) {
                     setRequestFailed(true);
                     return;
@@ -82,22 +97,10 @@ export function VerifyPage() {
                 });
             })
             .finally(() => {
-                if (version === requestVersion.current) setLoading(false);
+                if (active) setLoading(false);
             });
-    }, [locale]);
-
-    useEffect(() => {
-        if (code) {
-            setInputCode(code);
-            runVerification(code);
-        } else {
-            setData(null);
-            setLoading(false);
-            setSearched(false);
-            setRequestFailed(false);
-        }
-        return () => { requestVersion.current++; };
-    }, [code, runVerification]);
+        return () => { active = false; };
+    }, [request, locale]);
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();

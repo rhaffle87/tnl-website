@@ -437,7 +437,10 @@ export function NewsFeedBlock({ props }: { props: Record<string, unknown> }) {
     const lastResult = Math.min(page * pageSize, total);
 
     const [masterCategories, setMasterCategories] = useState<string[]>([]);
-    useEffect(() => {
+    const categorySignature = JSON.stringify([data?.categories ?? [], posts.map((post) => post.category)]);
+    const [categorySource, setCategorySource] = useState("");
+    if (categorySource !== categorySignature) {
+        setCategorySource(categorySignature);
         if (data?.categories && data.categories.length > 0) {
             setMasterCategories((prev) => {
                 const incoming = data.categories as string[];
@@ -453,7 +456,7 @@ export function NewsFeedBlock({ props }: { props: Record<string, unknown> }) {
                 return merged.length > prev.length ? merged : prev;
             });
         }
-    }, [data?.categories, posts]);
+    }
 
     const categories = masterCategories.length > 0
         ? masterCategories
@@ -1165,10 +1168,13 @@ function CustomCollectionBlock({ props }: { props: Record<string, unknown> }) {
     const key = str(props, "collection_key");
     const pageSize = Math.min(100, Math.max(1, Math.floor(num(props, "count", 24))));
     const [page, setPage] = useState(1);
-    useEffect(() => setPage(1), [key]);
+    const [previousKey, setPreviousKey] = useState(key);
+    if (key !== previousKey) {
+        setPreviousKey(key);
+        setPage(1);
+    }
     const query = usePublicCollection(key || undefined, { limit: pageSize, offset: (page - 1) * pageSize });
     const { data, isLoading, isError, isFetching, refetch } = query;
-    if (!key) return null;
 
     const fields = data?.definition.fields ?? [];
     const items = data?.items.filter((item) => item.status === "published") ?? [];
@@ -1176,9 +1182,10 @@ function CustomCollectionBlock({ props }: { props: Record<string, unknown> }) {
     const pageCount = Math.max(1, Math.ceil(total / pageSize));
     const firstResult = total ? (page - 1) * pageSize + 1 : 0;
     const lastResult = Math.min(page * pageSize, total);
-    useEffect(() => setPage((current) => Math.min(current, pageCount)), [pageCount]);
+    if (data && page > pageCount) setPage(pageCount);
     const template = data?.definition.template;
     const title = pickProp(locale, props, "heading") || data?.definition.name;
+    if (!key) return null;
 
     return (
         <section className="tnl-section" data-testid={`block-collection-${key}`}>
