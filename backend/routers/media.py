@@ -393,7 +393,8 @@ async def upload_media(
     optimize: bool = Form(True),
     auto_alt: bool = Form(False),
 ):
-    data = await file.read()
+    # Read one extra byte to detect oversize files without loading their full body.
+    data = await file.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise HTTPException(status_code=413, detail="Files must be under 10 MB.")
 

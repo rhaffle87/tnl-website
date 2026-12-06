@@ -10,6 +10,8 @@ commit, not a later documentation or infrastructure-only change.
 
 ### CMS blocks and administration
 
+- Bound admin media-upload reads to the 10 MB limit plus one detection byte,
+  rejecting oversized files before storage or metadata writes.
 - Require affirmative contact-form consent on the server, record its language,
   source notice version and acceptance time for new messages, and keep contact
   responses private and non-cacheable. Historical consent is not backfilled.

@@ -64,6 +64,63 @@ async def test_media_file_size_limit_rejected(async_client, admin_cookies, temp_
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("reported_size", [None, 0, 16])
+async def test_media_size_limit_bounds_actual_read(
+    monkeypatch, mock_db, temp_media_dir, reported_size,
+):
+    from fastapi import HTTPException, UploadFile
+    from routers import media
+
+    limit = 32
+    monkeypatch.setattr(media, "MAX_BYTES", limit)
+    stream = io.BytesIO(b"x" * (100 * limit))
+    upload = UploadFile(file=stream, filename="oversized.txt", size=reported_size)
+    before = await mock_db.media.count_documents({})
+    try:
+        with pytest.raises(HTTPException) as rejected:
+            await media.upload_media(
+                request=None, file=upload, alt="Oversized document", folder="test",
+                attached_resource=None, attached_item_id=None, optimize=False, auto_alt=False,
+            )
+        assert rejected.value.status_code == 413
+        assert stream.tell() == limit + 1
+        assert await mock_db.media.count_documents({}) == before
+        assert not list(temp_media_dir.rglob("*"))
+    finally:
+        await upload.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("path", ["/admin/media", "/admin/media/upload"])
+@pytest.mark.parametrize("offset", [-1, 0, 1])
+async def test_media_upload_size_boundary_preserves_valid_bytes(
+    async_client, admin_cookies, temp_media_dir, monkeypatch, mock_db, path, offset,
+):
+    from routers import media
+
+    limit = 32
+    monkeypatch.setattr(media, "MAX_BYTES", limit)
+    payload = b"x" * (limit + offset)
+    before = await mock_db.media.count_documents({})
+    res = await async_client.post(
+        path,
+        data={"alt": "Boundary document", "folder": "test", "optimize": "false"},
+        files={"file": ("boundary.txt", payload, "text/plain")},
+        cookies=admin_cookies,
+    )
+    if offset > 0:
+        assert res.status_code == 413, res.text
+        assert await mock_db.media.count_documents({}) == before
+        assert not list(temp_media_dir.rglob("*"))
+    else:
+        assert res.status_code == 201, res.text
+        item = res.json()
+        assert item["bytes"] == len(payload)
+        assert (temp_media_dir / item["key"]).read_bytes() == payload
+        assert await mock_db.media.count_documents({}) == before + 1
+
+
+@pytest.mark.asyncio
 async def test_media_path_traversal_strictly_rejected(async_client, temp_media_dir):
     # Attempting to read outside MEDIA_DIR
     traversal_paths = [
