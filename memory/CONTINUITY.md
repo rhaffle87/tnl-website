@@ -1,5 +1,35 @@
 # TNL project continuation
 
+## Current checkpoint - 6 December 2026
+
+This checkpoint supersedes pending release statements in the historical sections
+below. Backend `d6def6e0e12964819dab189ccd22ac2203652303` is deployed and verified
+over Tailscale. Exact-main CI #196 passed all eleven jobs; backend/audit tests
+passed 873 with one environment skip, and live browser checks passed 12 cases /
+360 measurements. A 919-second observation recorded six healthy samples and zero
+new backend error lines. Its operator evidence is retained outside Git under
+`E:/Temp/tnl-media-upload-20261206/release-engine/media-upload/`.
+
+The mobile member-sheet and scroll-out dissolve commits `81126fb` and `f5eba02`
+were preserved from another thread. Their failed CI #197/#198 used the old exit
+opacity threshold against the new dissolve effect. The closeout separates both
+effects' behavior checks and adds scroll-back/reduced-motion checks. It also fixes
+a reproduced 320px/200%-text member-sheet overflow using dynamic viewport bounds,
+flexible portrait/identity tracks and wrapping role text. New browser checks cover
+320/390/640px, light/dark, reachable scroll content and close/focus restoration.
+Geometry diagnostics now use their own output directory, so running them cannot
+delete the accessibility suite's artifacts.
+
+This source checkpoint is a candidate; consult the closeout operator report for
+its later CI/integration/deployment status. Do not infer frontend provenance from
+the old public marker: the media-only release intentionally preserved an observed
+269-file frontend tree while deploying only backend media source. Release the
+reviewed exact-CI frontend artifact to establish a new frontend marker.
+
+Do not run historical attachment backfills, seed, CTA content migration, media URL
+migration, archive deletion or credential changes as a release side effect. Their
+compatibility paths remain intentional and need a separate reviewed data plan.
+
 Recovered on 5 December 2026 from project-scoped Codex sessions, the repository,
 GitHub CI and read-only production checks. Conversation summaries are historical
 context; the actual checkout, remote and live hashes take precedence.

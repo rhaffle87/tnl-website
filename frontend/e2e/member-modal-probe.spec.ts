@@ -30,13 +30,20 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-async function openMemberModal(page: Page, viewport: { width: number; height: number }) {
+async function openMemberModal(page: Page, viewport: { width: number; height: number }, presentation?: { dark: boolean; textScale: number }) {
   await page.setViewportSize(viewport);
   // Harness mode: the real MemberSections component against stubbed CMS data —
   // deterministic offline (the live /member route needs a running backend).
   await page.goto("/geom.html?only=member-modal", { waitUntil: "domcontentloaded" });
   // Wait for member cards to hydrate.
   await page.waitForSelector(".member-profile-action", { timeout: 30000 });
+  if (presentation) {
+    await page.evaluate(({ dark, textScale }) => {
+      document.documentElement.classList.toggle("dark", dark);
+      document.documentElement.style.fontSize = `${textScale}%`;
+    }, presentation);
+    await page.evaluate(() => document.fonts.ready);
+  }
   // Dismiss the announcement popup if it appeared over the page.
   const announcement = page.getByTestId("announcement-popup");
   if (await announcement.isVisible({ timeout: 1500 }).catch(() => false)) {
@@ -105,6 +112,58 @@ test("reduced motion skips native transitions and shows the dialog at its final 
   expect(await page.evaluate(() => window.memberTransitions)).toEqual([]);
   expect(await dialog.evaluate((element) => getComputedStyle(element).transform)).toBe("none");
   await expect(page.getByTestId("member-modal-close-button")).toBeFocused();
+});
+
+test("mobile profile keeps its close control and scrollable dossier reachable at 200% text", async ({ page }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 640, height: 900 }]) {
+    for (const dark of [false, true]) {
+      const { dialog, trigger } = await openMemberModal(page, viewport, { dark, textScale: 200 });
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      });
+      const close = page.getByTestId("member-modal-close-button");
+      const body = page.getByTestId("member-profile-body");
+      const bounds = await dialog.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const closeBox = el.querySelector('[data-testid="member-modal-close-button"]')!.getBoundingClientRect();
+        const body = el.querySelector<HTMLElement>('[data-testid="member-profile-body"]')!;
+        const bodyBox = body.getBoundingClientRect();
+        return { left: box.left, right: box.right, top: box.top, bottom: box.bottom,
+          closeTop: closeBox.top, closeBottom: closeBox.bottom, closeRight: closeBox.right,
+          closeWidth: closeBox.width, closeHeight: closeBox.height, bodyHeight: body.clientHeight,
+          bodyTop: bodyBox.top, bodyBottom: bodyBox.bottom, horizontalOverflow: body.scrollWidth - body.clientWidth,
+          scrollable: getComputedStyle(body).overflowY };
+      });
+      const context = `${viewport.width}px, ${dark ? "dark" : "light"}, 200%: ${JSON.stringify(bounds)}`;
+      expect(bounds.left, context).toBeGreaterThanOrEqual(-1);
+      expect(bounds.right, context).toBeLessThanOrEqual(viewport.width + 1);
+      expect(bounds.top, context).toBeGreaterThanOrEqual(-1);
+      expect(bounds.bottom, context).toBeLessThanOrEqual(viewport.height + 1);
+      expect(bounds.closeTop, context).toBeGreaterThanOrEqual(bounds.top);
+      expect(bounds.closeBottom, context).toBeLessThanOrEqual(bounds.bottom);
+      expect(bounds.closeRight, context).toBeLessThanOrEqual(bounds.right);
+      expect(bounds.closeWidth, context).toBeGreaterThanOrEqual(44);
+      expect(bounds.closeHeight, context).toBeGreaterThanOrEqual(44);
+      expect(bounds.bodyHeight, context).toBeGreaterThan(80);
+      expect(bounds.bodyTop, context).toBeGreaterThanOrEqual(bounds.top);
+      expect(bounds.bodyBottom, context).toBeLessThanOrEqual(bounds.bottom + 1);
+      expect(bounds.horizontalOverflow, context).toBeLessThanOrEqual(1);
+      expect(bounds.scrollable, context).toBe("auto");
+      await body.focus();
+      const lastLink = body.getByRole("link").last();
+      await lastLink.scrollIntoViewIfNeeded();
+      await lastLink.focus();
+      await expect(lastLink).toBeInViewport();
+      expect(await body.evaluate(el => el.scrollTop), context).toBeGreaterThan(0);
+      await expect(close).toBeVisible();
+      if (viewport.width === 320 && dark) await page.screenshot({ path: testInfo.outputPath("member-320-dark-200pct.png") });
+      await page.keyboard.press("Escape");
+      await expect(dialog).not.toBeVisible();
+      await expect(trigger).toBeFocused();
+    }
+  }
 });
 
 test("stats form a filled grid across desktop and mobile themes with live theme tokens", async ({ page }, testInfo) => {

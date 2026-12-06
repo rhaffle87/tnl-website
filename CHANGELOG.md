@@ -10,6 +10,10 @@ commit, not a later documentation or infrastructure-only change.
 
 ### CMS blocks and administration
 
+- Keep the mobile member profile inside the viewport at 200% text, with flexible
+  portrait sizing, wrapping role labels and reachable dossier content.
+- Verify the separate scroll-exit and scroll-dissolve effects, scroll-back and
+  reduced-motion behavior; isolate geometry test output from other browser suites.
 - Bound admin media-upload reads to the 10 MB limit plus one detection byte,
   rejecting oversized files before storage or metadata writes.
 - Require affirmative contact-form consent on the server, record its language,

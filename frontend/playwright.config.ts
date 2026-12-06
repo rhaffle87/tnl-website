@@ -14,6 +14,8 @@ const BASE_URL = `http://127.0.0.1:${PORT}`;
 
 export default defineConfig({
     testDir: "./e2e",
+    // Keep geometry cleanup away from the other browser suites' diagnostics.
+    outputDir: "test-results/geometry",
     testMatch: ["geometry.spec.ts", "member-modal-probe.spec.ts"],
     fullyParallel: false,
     workers: 1,

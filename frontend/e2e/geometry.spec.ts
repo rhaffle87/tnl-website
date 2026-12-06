@@ -164,11 +164,20 @@ test.describe("Signal hero motion", () => {
 });
 
 test.describe("Editorial motion visibility", () => {
-    test("keeps section content readable during scroll and disables exit motion on request", async ({ page }) => {
+    for (const effect of [
+        { className: "signal-scroll-exit", minimumOpacity: .59, maximumExitOpacity: .7 },
+        { className: "signal-scroll-fade", minimumOpacity: .15, maximumExitOpacity: .3 },
+    ]) {
+    test(`${effect.className}: preserves resting content, reverses on scroll back, and honors reduced motion`, async ({ page }) => {
         await page.emulateMedia({ reducedMotion: "no-preference" });
         await page.goto("/geom.html?only=member-modal");
         const section = page.getByTestId("head-of-lab-banner");
         await expect(section).toBeVisible();
+        // Exercise both shared effects on the same real section geometry.
+        await section.evaluate((el, className) => {
+            el.classList.remove("signal-scroll-exit", "signal-scroll-fade");
+            el.classList.add(className);
+        }, effect.className);
         // Allow the real section to pass the viewport edge without changing its geometry.
         await page.evaluate(() => {
             const spacer = document.createElement("div");
@@ -183,9 +192,17 @@ test.describe("Editorial motion visibility", () => {
             window.scrollTo({ top: window.scrollY + box.top + box.height * .8, behavior: "instant" });
         });
         if (supportsExit) {
-            await expect.poll(() => section.evaluate(el => Number(getComputedStyle(el).opacity))).toBeLessThan(.99);
+            await expect.poll(() => section.evaluate(el => Number(getComputedStyle(el).opacity))).toBeLessThan(effect.maximumExitOpacity);
+            expect(await section.evaluate(el => Number(getComputedStyle(el).opacity))).toBeGreaterThanOrEqual(effect.minimumOpacity);
+        } else {
+            expect(await section.evaluate(el => Number(getComputedStyle(el).opacity))).toBe(1);
         }
-        expect(await section.evaluate(el => Number(getComputedStyle(el).opacity))).toBeGreaterThanOrEqual(.59);
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+        await expect.poll(() => section.evaluate(el => Number(getComputedStyle(el).opacity))).toBe(1);
+        await section.evaluate(el => {
+            const box = el.getBoundingClientRect();
+            window.scrollTo({ top: window.scrollY + box.top + box.height * .8, behavior: "instant" });
+        });
         await page.emulateMedia({ reducedMotion: "reduce" });
         await expect.poll(() => section.evaluate(el => ({
             opacity: getComputedStyle(el).opacity,
@@ -193,6 +210,7 @@ test.describe("Editorial motion visibility", () => {
             translate: getComputedStyle(el).translate,
         }))).toEqual({ opacity: "1", animation: "none", translate: "none" });
     });
+    }
 
     test("clips media hover without moving layout and honors touch and reduced motion", async ({ page }) => {
         await page.emulateMedia({ reducedMotion: "no-preference" });
