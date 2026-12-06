@@ -154,9 +154,9 @@ describe("Member profile reading surface", () => {
     expect(sheetStart).toBeGreaterThan(-1);
     const sheetSection = css.slice(sheetStart);
     expect(sheetSection).toContain("max-height: 90dvh");
-    expect(sheetSection).toContain("border-radius: 20px 20px 0 0");
-    expect(sheetSection).toContain("aspect-ratio: 4 / 3");
-    expect(sheetSection).toContain("object-position: 50% 18%");
+    expect(sheetSection).toContain("border-radius: 24px 24px 0 0");
+    expect(sheetSection).toContain("aspect-ratio: 3 / 4");
+    expect(sheetSection).toContain("object-position: 50% 20%");
     expect(sheetSection).toContain("safe-area-inset-bottom");
     expect(sheetSection).toContain("prefers-reduced-motion: reduce");
   });

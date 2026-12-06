@@ -349,13 +349,15 @@
 }
 
 @media (max-width: 640px) {
-  /* Bottom sheet on narrow mobile viewports: compact fixed identity header with sticky close button and full scrollable dossier. */
+  /* Architectural editorial bottom sheet on narrow mobile viewports:
+     obsidian monograph cover header + calm warm-paper scrollable dossier. */
   .member-profile-overlay {
     padding: 0;
     place-items: end stretch;
   }
   .member-profile-backdrop {
-    backdrop-filter: blur(6px);
+    background: color-mix(in srgb, var(--gsm-obsidian) 76%, transparent);
+    backdrop-filter: blur(8px);
   }
   .member-profile-dialog {
     width: 100%;
@@ -363,62 +365,182 @@
     max-height: 90dvh;
     border-inline: 0;
     border-bottom: 0;
-    border-radius: 20px 20px 0 0;
+    border-top: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 14%, transparent);
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -24px 64px color-mix(in srgb, var(--gsm-obsidian) 42%, transparent);
   }
   .member-profile-header {
     position: relative;
     display: grid;
-    grid-template-columns: 112px minmax(0, 1fr);
-    align-items: center;
-    gap: 14px;
-    padding: 24px 64px 14px 16px;
-    background: var(--card);
+    grid-template-columns: 92px minmax(0, 1fr);
+    align-items: end;
+    gap: 18px;
+    padding: 30px 64px 20px 22px;
+    border-bottom: 1px solid color-mix(in srgb, var(--tnl-tan) 24%, transparent);
+    background:
+      radial-gradient(75% 110% at 100% 0%, color-mix(in srgb, var(--tnl-tan) 10%, transparent), transparent 68%),
+      var(--gsm-obsidian);
+    color: var(--tnl-inverse-foreground);
   }
   .member-profile-header::before {
     content: "";
     position: absolute;
-    top: 8px;
+    top: 10px;
     left: 50%;
-    width: 36px;
-    height: 4px;
+    width: 34px;
+    height: 3px;
     transform: translateX(-50%);
     border-radius: 999px;
-    background: var(--tnl-border-strong);
+    background: color-mix(in srgb, var(--tnl-inverse-foreground) 28%, transparent);
   }
   .member-profile-portrait {
-    width: 112px;
+    width: 92px;
     max-height: none;
-    aspect-ratio: 4 / 3;
-    border-radius: 10px;
+    aspect-ratio: 3 / 4;
+    border-radius: 2px;
+    border: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 16%, transparent);
+    background: color-mix(in srgb, var(--tnl-inverse-foreground) 6%, var(--gsm-obsidian));
+    box-shadow: 0 12px 28px color-mix(in srgb, var(--gsm-obsidian) 48%, transparent);
   }
   .member-profile-portrait img {
     object-fit: cover;
-    object-position: 50% 18%;
+    object-position: 50% 20%;
   }
   .member-profile-initials {
     min-height: 0;
     height: 100%;
+    font-family: var(--font-serif, var(--font-heading));
+    font-weight: 500;
     font-size: 1.5rem;
+    letter-spacing: 0.06em;
+    color: var(--tnl-tan);
+    background: color-mix(in srgb, var(--tnl-inverse-foreground) 6%, var(--gsm-obsidian));
   }
   .member-profile-identity {
-    padding: 0;
+    padding: 0 0 2px;
     border-top: 0;
     background: transparent;
-    gap: 6px;
+    gap: 8px;
+  }
+  .member-profile-role {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+    background: transparent !important;
+    color: var(--tnl-tan) !important;
+    font: var(--tnl-type-label)/1.4 var(--font-mono);
+    font-weight: 600;
+    letter-spacing: 0.16em;
+  }
+  .member-profile-role::before {
+    content: "";
+    width: 16px;
+    height: 1px;
+    background: currentColor;
+    flex-shrink: 0;
   }
   .member-profile-name {
-    font-size: 1.125rem;
-    line-height: 1.25;
+    font-family: var(--font-serif, var(--font-heading));
+    font-weight: 500;
+    font-size: clamp(1.375rem, 6vw, 1.6875rem);
+    line-height: 1.14;
+    letter-spacing: -0.02em;
+    color: var(--tnl-inverse-foreground);
+    text-wrap: balance;
   }
   .member-profile-close {
     position: absolute;
-    top: 12px;
-    right: 12px;
-    border-radius: 10px;
+    top: 16px;
+    right: 16px;
+    border-radius: 999px;
+    border-color: color-mix(in srgb, var(--tnl-inverse-foreground) 22%, transparent);
+    background: color-mix(in srgb, var(--gsm-obsidian) 48%, transparent);
+    color: var(--tnl-inverse-foreground);
+    backdrop-filter: blur(12px);
+  }
+  .member-profile-close:hover {
+    border-color: var(--tnl-tan);
+    background: color-mix(in srgb, var(--tnl-inverse-foreground) 10%, var(--gsm-obsidian));
+    color: var(--tnl-inverse-foreground);
   }
   .member-profile-body {
-    padding: 18px 18px max(24px, calc(20px + env(safe-area-inset-bottom, 0px)));
-    padding-right: 18px;
+    padding: 22px 22px max(28px, calc(22px + env(safe-area-inset-bottom, 0px)));
+    padding-right: 22px;
+    background: var(--card);
+  }
+  .member-profile-meta {
+    gap: 6px 0;
+    margin-bottom: 22px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--tnl-border);
+  }
+  .member-profile-meta > p {
+    padding: 0 14px 0 0;
+    border: 0;
+    background: transparent;
+    color: var(--tnl-tan-text);
+    font: var(--tnl-type-label)/1.5 var(--font-mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .member-profile-meta > p + p {
+    padding-left: 14px;
+    border-left: 1px solid var(--tnl-border);
+  }
+  .member-profile-section-title,
+  .member-profile-label {
+    letter-spacing: 0.16em;
+  }
+  .member-profile-bio {
+    margin-top: 10px;
+    font-size: 0.96875rem;
+    line-height: 1.78;
+    color: var(--tnl-body);
+  }
+  .member-profile-expertise {
+    margin-top: 22px;
+  }
+  .member-profile-tag {
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: transparent;
+    border-color: var(--tnl-border);
+    color: var(--foreground);
+    font-size: 0.78125rem;
+    letter-spacing: 0.01em;
+  }
+  .member-profile-contacts {
+    flex-direction: column;
+    gap: 0;
+    margin-top: 24px;
+    border-top: 1px solid var(--tnl-border);
+  }
+  .member-profile-contacts a {
+    width: 100%;
+    padding-block: 10px;
+    border-bottom: 1px solid var(--tnl-border);
+    color: var(--foreground) !important;
+    font-size: 0.875rem;
+    letter-spacing: -0.005em;
+  }
+  .member-profile-contacts a svg {
+    color: var(--tnl-tan-text);
+  }
+  .member-profile-section {
+    margin-top: 26px;
+    padding-top: 22px;
+  }
+  .member-profile-section > h3 {
+    font-family: var(--font-serif, var(--font-heading));
+    font-weight: 500;
+    font-size: 1.125rem;
+    letter-spacing: -0.015em;
+  }
+  .member-profile-social-link {
+    border-radius: 999px;
+    padding: 8px 16px;
+    background: transparent;
   }
 }
 
