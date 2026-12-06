@@ -776,12 +776,29 @@
     }
   }
 
+  /* 2c. Upward scroll-out dissolve for mastheads, editorial blocks, cards, and publication rows */
+  @keyframes signal-scroll-fade {
+    from {
+      opacity: 1;
+      translate: 0 0;
+    }
+    to {
+      opacity: 0.16;
+      translate: 0 calc(var(--signal-rise) * -2.25);
+    }
+  }
+
   @supports ((animation-timeline: view()) and (animation-range: exit)) {
     @media (prefers-reduced-motion: no-preference) {
       .signal-scroll-exit {
         animation: signal-scroll-exit linear both;
         animation-timeline: view();
         animation-range: exit 0% exit 70%;
+      }
+      .signal-scroll-fade {
+        animation: signal-scroll-fade linear both;
+        animation-timeline: view();
+        animation-range: exit 0% exit 85%;
       }
     }
   }
@@ -791,7 +808,8 @@
     .signal-reveal-rise,
     .signal-reveal-clip,
     .signal-reveal-rule,
-    .signal-scroll-exit {
+    .signal-scroll-exit,
+    .signal-scroll-fade {
       opacity: 1 !important;
       transform: none !important;
       translate: none !important;

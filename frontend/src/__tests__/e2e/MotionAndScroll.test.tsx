@@ -314,6 +314,10 @@ describe("Precision Engineering Motion Suite", () => {
             expect(css).toMatch(/@keyframes signal-scroll-exit\s*\{[\s\S]*?to\s*\{[\s\S]*?opacity:\s*0\.[56]\d*;[\s\S]*?translate:\s*0\s+calc\(var\(--signal-rise\)\s*\*\s*-1\);/);
             expect(css).toMatch(/@supports\s*\(\(animation-timeline:\s*view\(\)\)\s+and\s+\(animation-range:\s*exit\)\)\s*\{[\s\S]*?\.signal-scroll-exit\s*\{[\s\S]*?animation:\s*signal-scroll-exit linear both;[\s\S]*?animation-range:\s*exit 0% exit 70%;/);
             expect(css).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?\.signal-scroll-exit[\s\S]*?opacity:\s*1\s*!important;/);
+            expect(css).toMatch(/@keyframes signal-scroll-fade\s*\{[\s\S]*?from\s*\{[\s\S]*?opacity:\s*1;[\s\S]*?translate:\s*0\s+0;/);
+            expect(css).toMatch(/@keyframes signal-scroll-fade\s*\{[\s\S]*?to\s*\{[\s\S]*?opacity:\s*0\.1\d*;[\s\S]*?translate:\s*0\s+calc\(var\(--signal-rise\)\s*\*\s*-2\.25\);/);
+            expect(css).toMatch(/\.signal-scroll-fade\s*\{[\s\S]*?animation:\s*signal-scroll-fade linear both;[\s\S]*?animation-range:\s*exit 0% exit 85%;/);
+            expect(css).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?\.signal-scroll-fade[\s\S]*?opacity:\s*1\s*!important;/);
         });
 
         it("keeps exit separate from reveal-state nodes so revealed elements in the viewport remain fully visible", () => {

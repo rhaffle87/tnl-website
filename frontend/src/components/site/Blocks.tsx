@@ -104,7 +104,7 @@ function InnerHeroBlock({ props }: { props: Record<string, unknown> }) {
     const { locale } = useLocale();
     return (
         <section className="signal-inner-hero" data-testid="block-inner-hero">
-            <div className="tnl-container py-14 lg:py-20">
+            <div className="tnl-container signal-scroll-fade py-14 lg:py-20">
                 <h1 className="tnl-hero-title font-bold" style={{ color: "var(--tnl-heading)" }} data-testid="inner-hero-title">
                     {pickProp(locale, props, "title")}
                 </h1>
@@ -130,7 +130,7 @@ function StatsBlock() {
     return (
         <section className="border-y" style={{ background: "var(--gsm-obsidian)", borderColor: "var(--tnl-inverse-border)" }} data-testid="block-stats">
             <div className="tnl-container">
-            <div className="signal-scroll-exit grid grid-cols-2 lg:grid-cols-4 gap-px" style={{ backgroundColor: "var(--tnl-inverse-border)" }} data-testid="stats-grid">
+            <div className="signal-scroll-fade grid grid-cols-2 lg:grid-cols-4 gap-px" style={{ backgroundColor: "var(--tnl-inverse-border)" }} data-testid="stats-grid">
                 {failed ? (
                     <p className="col-span-full my-2 text-center text-sm" style={{ color: "var(--tnl-inverse-muted)" }}>
                         {t("no_backend_note")}
@@ -187,7 +187,7 @@ function AboutBlock({ props }: { props: Record<string, unknown> }) {
         <section className="tnl-section signal-about" data-testid="block-about">
             <div className="tnl-container">
                 <SectionHeading title={pickProp(locale, props, "heading")} testId="about-heading" />
-                <div className="signal-scroll-exit grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-14">
+                <div className="signal-scroll-fade grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-14">
                     <div className="tnl-scroll-reveal lg:col-span-7">
                         <p
                             className="signal-about-body max-w-[54ch] text-lg leading-[1.65] text-[var(--tnl-body)] sm:text-[1.15rem]"
@@ -511,6 +511,7 @@ export function NewsFeedBlock({ props }: { props: Record<string, unknown> }) {
                         stale={Boolean(data)}
                     />
                 ) : null}
+                <div className="signal-scroll-fade">
                 <AnimatePresence mode="wait" initial={false}>
                 {isLoading && !data ? (
                     <m.div
@@ -597,6 +598,7 @@ export function NewsFeedBlock({ props }: { props: Record<string, unknown> }) {
                     </m.div>
                 ) : null}
                 </AnimatePresence>
+                </div>
                 {showFilters && total > pageSize ? (
                     <nav className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-[var(--tnl-border)] pt-5 sm:flex-row" aria-label={locale === "id" ? "Halaman berita" : "News pages"} data-testid="news-pagination">
                         <p className="text-sm text-[var(--tnl-muted)]" aria-live="polite" data-testid="news-pagination-summary">
@@ -782,7 +784,7 @@ function CtaBandBlock({ props }: { props: Record<string, unknown> }) {
     const secondaryTarget = safeCtaTarget(str(props, "secondary_url"));
 
     return (
-        <section className="signal-cta-band signal-scroll-exit" data-testid="block-cta-band" aria-label={hasSplitTitle ? `${before} ${accent} ${after}`.trim() : plainTitle || t("cta_title")}>
+        <section className="signal-cta-band signal-scroll-fade" data-testid="block-cta-band" aria-label={hasSplitTitle ? `${before} ${accent} ${after}`.trim() : plainTitle || t("cta_title")}>
             <div className="tnl-container signal-cta-inner">
                 <div className="signal-cta-copy">
                     <p className="signal-cta-kicker tnl-scroll-reveal" data-testid="cta-band-kicker">
@@ -867,7 +869,7 @@ function ContactPanelBlock() {
 
     return (
         <section className="tnl-section" data-testid="block-contact-panel">
-            <div className="tnl-container grid gap-4 sm:grid-cols-2">
+            <div className="tnl-container signal-scroll-fade grid gap-4 sm:grid-cols-2">
                 {items.map(({ icon: Icon, label, value, href, key }) => (
                     <div key={key} className="tnl-card tnl-card-hover tnl-scroll-reveal flex gap-4 p-6" data-testid={`contact-tile-${key}`}>
                         <div

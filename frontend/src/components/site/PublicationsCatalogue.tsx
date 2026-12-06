@@ -137,7 +137,7 @@ export function PublicationsCatalogue() {
                     ) : (
                         <ol className="editorial-bibliography" aria-label={t("nav_publications")}>
                             {filtered.map((pub) => (
-                                <li key={pub.id}>
+                                <li key={pub.id} className="signal-scroll-fade">
                                 <article
                                     className="editorial-publication tnl-scroll-reveal"
                                     data-testid={`publication-${pub.id}`}
