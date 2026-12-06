@@ -180,6 +180,8 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
             { key: "end_date", label: "Ends on", type: "date" },
             { key: "reg_open_date", label: "Registration opens", type: "date" },
             { key: "registration_deadline", label: "Registration deadline", type: "date", help: "After this date the Register button closes itself. Kosongkan agar pendaftaran ditutup otomatis berdasarkan kuota saja." },
+            { key: "registration_extended_deadline", label: "Extended registration deadline", type: "date" },
+            ...BILINGUAL("registration_extended_note", "Extended registration note"),
             { key: "registration_open", label: "Registration open", type: "checkbox", help: "Untick to close registration manually, regardless of dates and capacity." },
             { key: "capacity", label: "Capacity", type: "number", help: "0 means no limit. Once full, registration automatically locks." },
             { key: "price", label: "Fee in rupiah", type: "number", help: "0 means free." },
@@ -537,9 +539,11 @@ function ContentList({ resource }: { resource: string }) {
     }, [searchInput]);
 
     // Page caches are scoped to the resource, search, and server-side filter.
-    useEffect(() => {
+    const [selectionFilter, setSelectionFilter] = useState({ search, tab });
+    if (selectionFilter.search !== search || selectionFilter.tab !== tab) {
+        setSelectionFilter({ search, tab });
         setSelected([]);
-    }, [search, tab]);
+    }
 
     const rows = useMemo(() => {
         const merged = new Map<string, Row>();
@@ -560,11 +564,9 @@ function ContentList({ resource }: { resource: string }) {
         const visibleIds = new Set(rows.map((row) => row.id));
         return new Set(selected.filter((id) => visibleIds.has(id)));
     }, [selected, rows]);
-    useEffect(() => {
-        setSelected((previous) => previous.every((id) => selectedIds.has(id))
-            ? previous
-            : previous.filter((id) => selectedIds.has(id)));
-    }, [selectedIds]);
+    if (selected.some((id) => !selectedIds.has(id))) {
+        setSelected(selected.filter((id) => selectedIds.has(id)));
+    }
     const allVisibleSelected = rows.length > 0 && rows.every((row) => selectedIds.has(row.id));
     const metaFor = useCallback((row: Row): string => {
         const candidates = ["authors", "venue", "year", "position_label", "role", "division", "category", "type", "kind", "start_date", "date", "location", "code", "semester"];

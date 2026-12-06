@@ -32,6 +32,12 @@ function EventPortalContent({ event, preview = false, submitRegistration }: {
     const heroImage = event.hero_image || "/assets/events/portal-network.svg";
     const { closed, waitlist } = getRegistrationState(event);
     const copy = getRegistrationCopy(event, locale);
+    const originalDeadline = (event.original_registration_deadline || event.registration_deadline || event.reg_close_date || "").trim();
+    const extendedDeadline = (event.registration_extended_deadline || "").trim();
+    const isExtended = Boolean(event.is_registration_extended || (extendedDeadline && (!originalDeadline || extendedDeadline > originalDeadline)));
+    const showExtendedActive = isExtended && !closed && Boolean(extendedDeadline);
+    const extendedNote = pick(locale, event.registration_extended_note, event.registration_extended_note_id)
+        || (locale === "id" ? "Waktu pendaftaran diperpanjang untuk peserta baru." : "Additional time is open for new registrations.");
     const images = [...new Set([event.cover_image, ...(event.poster_urls ?? []), ...(event.gallery_images ?? [])].filter((url): url is string => Boolean(url)))];
     const scheduleLabel = event.event_status === "ongoing" ? (locale === "id" ? "Berlangsung" : "In progress")
         : event.event_status === "past" ? t("reg_past") : t("reg_upcoming");
@@ -71,6 +77,7 @@ function EventPortalContent({ event, preview = false, submitRegistration }: {
                             <div className="portal-eyebrow">
                                 <p data-testid={`event-type-badge-${key}`}>{type}</p>
                                 {event.event_status ? <span className="portal-status" data-testid={`event-status-badge-${key}`}>{scheduleLabel}</span> : null}
+                                {showExtendedActive ? <span className="portal-extended-badge" data-testid={`event-extended-badge-${key}`}>{locale === "id" ? "Pendaftaran diperpanjang" : "Extended registration"}</span> : null}
                             </div>
                             <h1 className="utility-title portal-title" data-testid={`event-title-${key}`}>{title}</h1>
                             <div className="portal-host"><TnlLogo variant="white" className="size-9 shrink-0" /><p>Laboratorium Jaringan Telekomunikasi<span>Institut Teknologi Sepuluh Nopember</span></p></div>
@@ -87,6 +94,7 @@ function EventPortalContent({ event, preview = false, submitRegistration }: {
                             {event.end_date && event.end_date !== event.start_date ? <> – <time dateTime={event.end_date}>{formatDate(event.end_date, locale)}</time></> : null}
                         </dd></div>
                         {event.location || event.location_id ? <div><dt><MapPin aria-hidden="true" className="size-4" />{t("location")}</dt><dd>{pick(locale, event.location, event.location_id)}</dd></div> : null}
+                        {showExtendedActive ? <div className="portal-hero-fact-extended"><dt>{locale === "id" ? "Diperpanjang hingga" : "Extended until"}</dt><dd data-testid={`event-extended-deadline-${key}`}><time dateTime={extendedDeadline}>{formatDate(extendedDeadline, locale)}</time></dd></div> : null}
                     </dl>
                 </div>
             </header>
@@ -121,7 +129,24 @@ function EventPortalContent({ event, preview = false, submitRegistration }: {
                 <div className="tnl-container open-house-registration portal-section-grid">
                     <div className="portal-section-heading"><p className="portal-label">{registrationLabel}</p><p className="portal-registration-title">{locale === "id" ? "Mulai dari sini." : "Your place starts here."}</p>
                         <p className="portal-note">{locale === "id" ? "Lengkapi formulir sesuai data Anda. Informasi pendaftaran dan tindak lanjut akan ditampilkan setelah pengiriman berhasil." : "Complete the form with your details. Your registration status and next steps will appear after a successful submission."}</p>
-                        {event.registration_deadline ? <div className="portal-deadline"><span>{locale === "id" ? "Batas pendaftaran" : "Registration deadline"}</span><time dateTime={event.registration_deadline}>{formatDate(event.registration_deadline, locale)}</time></div> : null}
+                        {isExtended && extendedDeadline ? (
+                            <div className="portal-extended-card" data-testid={`event-extended-card-${key}`}>
+                                <img src="/assets/events/portal-extended-seal.svg" alt="" aria-hidden="true" className="portal-extended-seal" width={180} height={120} />
+                                <p className="portal-extended-eyebrow">{locale === "id" ? "Pendaftaran diperpanjang" : "Extended registration"}</p>
+                                <div className="portal-extended-dates">
+                                    {originalDeadline ? (
+                                        <>
+                                            <del className="portal-extended-old"><time dateTime={originalDeadline}>{formatDate(originalDeadline, locale)}</time></del>
+                                            <ArrowRight aria-hidden="true" className="size-4" />
+                                        </>
+                                    ) : null}
+                                    <time className="portal-extended-new" dateTime={extendedDeadline}>{formatDate(extendedDeadline, locale)}</time>
+                                </div>
+                                <p className="portal-extended-note">{extendedNote}</p>
+                            </div>
+                        ) : event.registration_deadline ? (
+                            <div className="portal-deadline"><span>{locale === "id" ? "Batas pendaftaran" : "Registration deadline"}</span><time dateTime={event.registration_deadline}>{formatDate(event.registration_deadline, locale)}</time></div>
+                        ) : null}
                     </div>
                     <div className="open-house-form portal-form">
                         <div className="portal-form-heading"><h2 id="form-section" tabIndex={-1}>{locale === "id" ? "Formulir Pendaftaran" : "Registration Form"}</h2>{waitlist ? <p className="portal-note">{copy.note}</p> : null}</div>

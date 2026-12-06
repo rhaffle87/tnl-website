@@ -80,6 +80,7 @@
 .assistant-story-media { background: var(--tnl-surface); border-radius: 2px; }
 .activity-editorial .activity-placeholder { background: var(--muted); color: var(--muted-foreground); }
 .activity-category { display: inline-flex; align-items: center; padding: .375rem .625rem; background: var(--muted); color: var(--foreground); font: var(--tnl-type-label)/1.5 var(--font-mono); letter-spacing: .045em; }
+.activity-category-extended { border: 1px solid color-mix(in srgb, var(--tnl-tan-text) 40%, transparent); background: color-mix(in srgb, var(--tnl-tan-text) 10%, transparent); color: var(--tnl-tan-text); }
 .activity-detail-link { display: inline-flex; align-items: center; min-height: 44px; gap: .5rem; font-size: .875rem; font-weight: 600; color: var(--tnl-link); text-decoration: underline; text-underline-offset: 4px; }
 .activity-detail-link:hover { text-decoration-thickness: 2px; }
 .event-collection { margin-top: 2rem; }

@@ -330,4 +330,37 @@ it("offers retry for a request failure without describing the event as missing",
   expect(screen.queryByTestId("event-detail-unavailable")).not.toBeInTheDocument();
 });
 
+it("renders the extended registration badge, editorial timeline card, and SVG seal when extended deadline is active", () => {
+  Object.assign(state.data!, {
+    registration_deadline: "2026-12-01",
+    registration_extended_deadline: "2026-12-20",
+    registration_extended_note: "More seats added through December 20.",
+    registration_extended_note_id: "Kuota tambahan dibuka hingga 20 Desember.",
+    is_registration_extended: true,
+    original_registration_deadline: "2026-12-01",
+    effective_registration_deadline: "2026-12-20",
+  });
+  const first = renderDetail();
+  expect(screen.getByTestId("event-extended-badge-cms-event")).toHaveTextContent("Extended registration");
+  expect(screen.getByTestId("event-extended-deadline-cms-event")).toHaveTextContent(formatDate("2026-12-20", "en"));
+  const card = screen.getByTestId("event-extended-card-cms-event");
+  expect(card.querySelector("img.portal-extended-seal")).toHaveAttribute("src", "/assets/events/portal-extended-seal.svg");
+  expect(card.querySelector("del.portal-extended-old")).toHaveTextContent(formatDate("2026-12-01", "en"));
+  expect(card.querySelector("time.portal-extended-new")).toHaveTextContent(formatDate("2026-12-20", "en"));
+  expect(card).toHaveTextContent("More seats added through December 20.");
+
+  first.unmount();
+  localStorage.setItem("tnl-locale", "id");
+  renderDetail();
+  expect(screen.getByTestId("event-extended-badge-cms-event")).toHaveTextContent("Pendaftaran diperpanjang");
+  expect(screen.getByTestId("event-extended-card-cms-event")).toHaveTextContent("Kuota tambahan dibuka hingga 20 Desember.");
+});
+
+it("omits extended registration assets when no extended deadline is set", () => {
+  Object.assign(state.data!, { registration_deadline: "2026-12-10" });
+  renderDetail();
+  expect(screen.queryByTestId("event-extended-badge-cms-event")).not.toBeInTheDocument();
+  expect(screen.queryByTestId("event-extended-card-cms-event")).not.toBeInTheDocument();
+});
+
 });

@@ -100,6 +100,9 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
                         : t("reg_closed");
 
     const { label: registerBtnLabel, note } = getRegistrationCopy(event, locale);
+    const originalDeadline = (event.original_registration_deadline || event.registration_deadline || event.reg_close_date || "").trim();
+    const extendedDeadline = (event.registration_extended_deadline || "").trim();
+    const isExtended = Boolean(event.is_registration_extended || (extendedDeadline && (!originalDeadline || extendedDeadline > originalDeadline)));
 
     const eventTypeLabel = useMemo(() => {
         const raw = (event.type || "").toLowerCase();
@@ -121,6 +124,11 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
             <div className="activity-record-header">
                 <span className="activity-category" data-testid={`event-type-badge-${eventKey}`}>{eventTypeLabel}</span>
                 <span className="activity-category" data-status={status} data-testid={`event-status-badge-${eventKey}`}>{statusLabel}</span>
+                {isExtended && canRegister ? (
+                    <span className="activity-category activity-category-extended" data-testid={`event-extended-badge-${eventKey}`}>
+                        {locale === "id" ? "DIPERPANJANG" : "EXTENDED"}
+                    </span>
+                ) : null}
                 {typeof event.seats_left === "number" ? (
                     <span className="ml-auto text-xs font-semibold" style={{ color: "var(--tnl-tan-text)" }} data-testid={`event-seats-${eventKey}`}>
                         {event.seats_left} {t("seats_left")}
@@ -183,6 +191,17 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
                             </dt>
                             <dd>{pick(locale, event.location, event.location_id) || "—"}</dd>
                         </div>
+                        {isExtended && extendedDeadline && canRegister ? (
+                            <div>
+                                <dt>
+                                    <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                                    {locale === "id" ? "Diperpanjang hingga" : "Extended until"}
+                                </dt>
+                                <dd data-testid={`event-extended-deadline-${eventKey}`}>
+                                    <time dateTime={extendedDeadline}>{formatDate(extendedDeadline, locale)}</time>
+                                </dd>
+                            </div>
+                        ) : null}
                     </dl>
 
                     <div className="event-actions">

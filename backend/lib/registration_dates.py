@@ -3,9 +3,30 @@
 from lib.dates import today_iso
 
 
-def registration_close_date(event: dict) -> str:
-    """Prefer the current deadline field and retain the older close-date alias."""
+def original_registration_close_date(event: dict) -> str:
+    """Return the initial registration deadline (retaining the older close-date alias)."""
     return (event.get("registration_deadline") or event.get("reg_close_date") or "").strip()
+
+
+def extended_registration_close_date(event: dict) -> str:
+    """Return the optional extended registration deadline."""
+    return (event.get("registration_extended_deadline") or "").strip()
+
+
+def is_registration_extended(event: dict) -> bool:
+    """True when an extended deadline is set and later than any initial deadline."""
+    extended = extended_registration_close_date(event)
+    if not extended:
+        return False
+    original = original_registration_close_date(event)
+    return not original or extended > original
+
+
+def registration_close_date(event: dict) -> str:
+    """Prefer an active extended deadline, otherwise the initial deadline / older close-date alias."""
+    if is_registration_extended(event):
+        return extended_registration_close_date(event)
+    return original_registration_close_date(event)
 
 
 def event_registration_availability(event: dict, registered_count: int = 0, today: str | None = None) -> dict:
@@ -17,6 +38,8 @@ def event_registration_availability(event: dict, registered_count: int = 0, toda
     start = (event.get("start_date") or "").strip()
     end = (event.get("end_date") or start).strip()
     opens = (event.get("reg_open_date") or "").strip()
+    original_deadline = original_registration_close_date(event)
+    extended = is_registration_extended(event)
     deadline = registration_close_date(event)
     event_status = "past" if end and today > end else "upcoming" if start and today < start else "ongoing"
     is_deadline_passed = bool(deadline and today > deadline)
@@ -42,6 +65,9 @@ def event_registration_availability(event: dict, registered_count: int = 0, toda
         "reg_status": status,
         "is_full": is_full,
         "is_deadline_passed": is_deadline_passed,
+        "is_registration_extended": extended,
+        "original_registration_deadline": original_deadline or None,
+        "effective_registration_deadline": deadline or None,
         "registration_closed": state != "open",
         "closed_reason": reason,
         "registered_count": registered_count,

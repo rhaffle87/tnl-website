@@ -9,7 +9,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 def now_utc() -> datetime:
@@ -157,6 +157,9 @@ class Event(BaseModel):
     reg_open_date: str | None = None
     reg_close_date: str | None = None
     registration_deadline: str | None = None
+    registration_extended_deadline: str | None = None
+    registration_extended_note: str | None = None
+    registration_extended_note_id: str | None = None
     registration_open: bool = True
     capacity: int = 0  # 0 = unlimited
     price: int = 0  # IDR, 0 = free
@@ -182,6 +185,29 @@ class Event(BaseModel):
         if not val.startswith("https://"):
             raise ValueError("whatsapp_group_url must start with https://")
         return val
+
+    @field_validator("registration_extended_deadline", mode="before")
+    @classmethod
+    def validate_extended_deadline_format(cls, v: Any) -> str | None:
+        if v is None:
+            return None
+        val = str(v).strip()
+        if not val:
+            return None
+        try:
+            datetime.strptime(val, "%Y-%m-%d")
+        except ValueError as exc:
+            raise ValueError("registration_extended_deadline must use YYYY-MM-DD format") from exc
+        return val
+
+    @model_validator(mode="after")
+    def validate_extended_deadline(self) -> "Event":
+        if not self.registration_extended_deadline:
+            return self
+        original = (self.registration_deadline or self.reg_close_date or "").strip()
+        if original and self.registration_extended_deadline <= original:
+            raise ValueError("Extended registration deadline must be later than the original registration deadline.")
+        return self
 
 
 class Activity(BaseModel):

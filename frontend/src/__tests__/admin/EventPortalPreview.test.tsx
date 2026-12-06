@@ -16,11 +16,23 @@ function wrap(children: React.ReactNode) {
 
 describe("Isolated event portal preview", () => {
     it("whitelists public draft data and drops private invites and history", () => {
-        const event = eventForPreview({ ...draft, whatsapp_group_url: "PRIVATE_INVITE", participants: ["PRIVATE_PERSON"], revisions: ["PRIVATE_HISTORY"] });
+        const event = eventForPreview({
+            ...draft,
+            registration_deadline: "2026-12-01",
+            registration_extended_deadline: "2026-12-20",
+            registration_extended_note: "Extra window open.",
+            registration_extended_note_id: "Perpanjangan dibuka.",
+            whatsapp_group_url: "PRIVATE_INVITE",
+            participants: ["PRIVATE_PERSON"],
+            revisions: ["PRIVATE_HISTORY"],
+        });
         expect(event.hero_image).toBe(draft.hero_image);
         expect(event.form_fields).toEqual(draft.form_fields);
         expect(JSON.stringify(event)).not.toContain("PRIVATE_");
         expect(event.registration_state).toBe("open");
+        expect(event.is_registration_extended).toBe(true);
+        expect(event.effective_registration_deadline).toBe("2026-12-20");
+        expect(event.registration_extended_note).toBe("Extra window open.");
         expect(eventForPreview({ ...draft, registration_open: false }).registration_state).toBe("closed_manual");
     });
 

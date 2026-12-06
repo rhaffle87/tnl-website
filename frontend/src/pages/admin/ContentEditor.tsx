@@ -392,6 +392,10 @@ function FieldBlock({ field, form, setField, ctx }: { field: FieldSpec; form: Re
     if (ctx.resource === "events") {
         if (field.key === "whatsapp_group_url") field = { ...field, label: t("adminEventWhatsApp"), help: t("adminEventWhatsAppHelp") };
         if (field.key === "registration_deadline") field = { ...field, help: t("adminEventDeadlineHelp") };
+        if (field.key === "registration_extended_deadline") field = { ...field, label: t("adminEventExtendedDeadline"), help: t("adminEventExtendedDeadlineHelp") };
+        if (field.key === "registration_extended_note" || field.key === "registration_extended_note_id") {
+            field = { ...field, label: t("adminEventExtendedNote"), help: t("adminEventExtendedNoteHelp") };
+        }
         if (field.key === "capacity") field = { ...field, help: t("adminEventCapacityHelp") };
         if (field.key === "cover_image") field = { ...field, label: t("adminEventPoster"), help: t("adminEventPosterHelp") };
         if (field.key === "hero_image") field = { ...field, label: t("adminEventHero"), help: t("adminEventHeroHelp") };
@@ -567,10 +571,8 @@ export default function ContentEditor() {
     });
 
     // Hydrate the form exactly once per item (or once for a new item).
-    useEffect(() => {
-        if (!spec || !me) return;
+    if (spec && me && (isNew || row) && loadedKey !== editorKey) {
         const key = editorKey;
-        if (!key || loadedKey === key) return;
         setSaveError(null);
         setSaveResult(null);
         setLocalDraftInfo(null);
@@ -582,16 +584,14 @@ export default function ContentEditor() {
             setSnapshot(JSON.stringify(draft));
             setLoadedKey(key);
             setIssues([]);
-            return;
-        }
-        if (row) {
+        } else if (row) {
             const next = toForm(row, spec);
             setForm(next);
             setSnapshot(JSON.stringify(next));
             setLoadedKey(key);
             setIssues((row.issues as QualityIssue[]) ?? []);
         }
-    }, [spec, isNew, routeId, row, loadedKey, me, resource, editorKey]);
+    }
 
     // Check for existing local autosave on hydration
     useEffect(() => {
@@ -602,6 +602,8 @@ export default function ContentEditor() {
             if (raw) {
                 const parsed = JSON.parse(raw);
                 if (parsed?.form && snapshot && JSON.stringify(parsed.form) !== snapshot && JSON.stringify(parsed.form) !== formSnapshot) {
+                    // Storage is an external system; hydrate only after the item identity is committed.
+                    // eslint-disable-next-line react/set-state-in-effect
                     setLocalDraftInfo({
                         timestamp: parsed.timestamp || new Date().toISOString(),
                         form: parsed.form,

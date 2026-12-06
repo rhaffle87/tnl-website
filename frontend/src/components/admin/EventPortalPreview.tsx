@@ -15,6 +15,9 @@ export function eventForPreview(input: Record<string, unknown>): LabEvent {
     const records = (key: string): Record<string, unknown>[] => Array.isArray(input[key]) ? input[key].filter((value): value is Record<string, unknown> => value !== null && typeof value === "object") : [];
     const modules = records("modules").map(value => ({ title: String(value.title || ""), title_id: String(value.title_id || ""), detail: String(value.detail || ""), detail_id: String(value.detail_id || ""), date: String(value.date || "") }));
     const contacts = records("contacts").map(value => ({ name: String(value.name || ""), email: String(value.email || ""), phone: String(value.phone || "") }));
+    const origDeadline = text("registration_deadline");
+    const extDeadline = text("registration_extended_deadline");
+    const isExtended = Boolean(extDeadline && (!origDeadline || extDeadline > origDeadline));
     return {
         id: text("id") || "draft-preview", title: text("title"), title_id: text("title_id"), type: text("type"),
         description: text("description"), description_id: text("description_id"), hero_image: text("hero_image"),
@@ -23,7 +26,13 @@ export function eventForPreview(input: Record<string, unknown>): LabEvent {
         cover_image: text("cover_image"), poster_urls: strings("poster_urls"), gallery_images: strings("gallery_images"),
         documentation: records("documentation").map(value => ({ url: String(value.url || ""), alt: String(value.alt || "") })), modules, contacts,
         form_fields: records("form_fields").filter(value => typeof value.label === "string" && typeof value.type === "string").map(value => ({ ...value, options: Array.isArray(value.options) ? value.options.filter(option => typeof option === "string") : [] })) as unknown as LabEvent["form_fields"],
-        start_date: text("start_date"), end_date: text("end_date"), registration_deadline: text("registration_deadline"),
+        start_date: text("start_date"), end_date: text("end_date"), registration_deadline: origDeadline,
+        registration_extended_deadline: extDeadline || null,
+        registration_extended_note: text("registration_extended_note") || null,
+        registration_extended_note_id: text("registration_extended_note_id") || null,
+        is_registration_extended: isExtended,
+        original_registration_deadline: origDeadline || null,
+        effective_registration_deadline: (isExtended ? extDeadline : origDeadline) || null,
         location: text("location"), location_id: text("location_id"), capacity: Number(input.capacity) || 0, price: Number(input.price) || 0,
         registration_state: input.registration_open === false ? "closed_manual" : "open",
         status: "draft", needs_review: false, issues: [], created_at: "", updated_at: "",

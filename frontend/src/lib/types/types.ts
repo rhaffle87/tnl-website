@@ -149,6 +149,9 @@ export interface LabEvent {
   reg_open_date?: string | null;
   reg_close_date?: string | null;
   registration_deadline?: string | null;
+  registration_extended_deadline?: string | null;
+  registration_extended_note?: string | null;
+  registration_extended_note_id?: string | null;
   registration_open?: boolean;
   capacity: number;
   price: number;
@@ -173,6 +176,9 @@ export interface LabEvent {
   registered_count?: number;
   is_full?: boolean;
   is_deadline_passed?: boolean;
+  is_registration_extended?: boolean;
+  original_registration_deadline?: string | null;
+  effective_registration_deadline?: string | null;
   registration_closed?: boolean;
   closed_reason?: "full" | "deadline" | "closed" | "upcoming" | "past" | null;
   waitlist_open?: boolean;
