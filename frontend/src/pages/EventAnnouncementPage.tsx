@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Check, Copy, ExternalLink, MessageCircle, RotateCcw, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Copy, ExternalLink, MessageCircle, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { ApiError, apiPost } from "@/lib/api/api";
 import { useEvent } from "@/lib/api/hooks";
@@ -54,8 +54,10 @@ export default function EventAnnouncementPage() {
         return (
             <div className="event-portal announcement-portal" data-testid="event-announcement-page">
                 <div className="announcement-stage">
-                    <div className="tnl-container announcement-shell announcement-center">
-                        <Spinner label={t("loading")} />
+                    <div className="tnl-container announcement-shell">
+                        <div className="announcement-main">
+                            <Spinner label={t("loading")} />
+                        </div>
                     </div>
                 </div>
             </div>
@@ -96,8 +98,8 @@ export default function EventAnnouncementPage() {
         || (locale === "id" ? "Pengumuman Hasil Seleksi" : "Selection Results Announcement");
     const pageIntro = pick(locale, event.announcement_intro, event.announcement_intro_id)
         || (locale === "id"
-            ? `Masukkan Nomor Registrasi Pokok (NRP) yang kamu gunakan saat mendaftar ${eventTitle} untuk melihat hasil seleksi dan arahan tahap selanjutnya.`
-            : `Enter the Student ID (NRP) you submitted during ${eventTitle} registration to view your selection status and next steps.`);
+            ? `Masukkan Nomor Registrasi Pokok (NRP) yang kamu gunakan saat mendaftar ${eventTitle} untuk melihat hasil seleksi.`
+            : `Enter the Student ID (NRP) you submitted during ${eventTitle} registration to view your selection status.`);
 
     const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -142,6 +144,17 @@ export default function EventAnnouncementPage() {
 
     const outcome = result?.status;
     const isAccepted = outcome === "accepted";
+    const resolvedEventTitle = result ? pick(locale, result.event_title, result.event_title_id) : eventTitle;
+    const resultMessage = result
+        ? (pick(locale, result.message, result.message_id)
+            || (isAccepted
+                ? (locale === "id"
+                    ? "Selamat bergabung di tahap selanjutnya bersama Laboratorium Jaringan Telekomunikasi ITS. Segera bergabung ke grup WhatsApp resmi di bawah untuk koordinasi dan jadwal onboarding."
+                    : "Welcome to the next stage with Telecommunication Network Laboratory ITS. Join the official WhatsApp group below for onboarding and team coordination.")
+                : (locale === "id"
+                    ? "Kami mengapresiasi antusiasme dan usaha kamu dalam proses seleksi ini. Tetap terhubung bersama Laboratorium Jaringan Telekomunikasi ITS untuk program dan kolaborasi riset mendatang."
+                    : "We appreciate your enthusiasm and effort throughout this selection. Stay connected with Telecommunication Network Laboratory ITS for upcoming programs and research opportunities.")))
+        : "";
 
     return (
         <article
@@ -150,7 +163,7 @@ export default function EventAnnouncementPage() {
             data-portal-accent={event.portal_accent || "sand"}
             data-outcome={outcome || "gate"}
         >
-            <div className="announcement-stage">
+            <header className="announcement-stage">
                 <div className="announcement-backdrop" aria-hidden="true">
                     <img src={heroImage} alt="" fetchPriority="high" width={1600} height={900} />
                 </div>
@@ -167,21 +180,21 @@ export default function EventAnnouncementPage() {
                         </div>
                     </div>
 
-                    <div className="announcement-center">
+                    <div className="announcement-main">
                         {!event.announcement_enabled ? (
-                            <section className="announcement-frame" data-testid="announcement-not-open">
-                                <img src="/assets/events/portal-selection-seal.svg" alt="" aria-hidden="true" className="announcement-seal" width={240} height={240} />
-                                <div className="announcement-kicker-row">
-                                    <span className="announcement-badge">{locale === "id" ? "SEGERA HADIR" : "COMING SOON"}</span>
-                                    <span className="announcement-event-tag">{eventTitle}</span>
+                            <section className="announcement-content" data-testid="announcement-not-open">
+                                <div className="announcement-eyebrow">
+                                    <span className="announcement-status-pill">{locale === "id" ? "Segera Hadir" : "Coming Soon"}</span>
+                                    <span className="announcement-sep" aria-hidden="true">/</span>
+                                    <span>{eventTitle}</span>
                                 </div>
                                 <h1 className="announcement-display">{pageTitle}</h1>
                                 <p className="announcement-lead">
                                     {locale === "id"
-                                        ? "Hasil seleksi untuk program ini belum dipublikasikan. Pantau terus pengumuman resmi di portal acara dan Instagram @tnlab_its."
-                                        : "Selection results for this programme have not been published yet. Stay tuned to the event portal and Instagram @tnlab_its."}
+                                        ? "Hasil seleksi untuk program ini belum dipublikasikan. Pantau pengumuman resmi di portal acara dan Instagram @tnlab_its."
+                                        : "Selection results for this programme have not been published yet. Follow official updates on the event portal and Instagram @tnlab_its."}
                                 </p>
-                                <div className="announcement-footer-actions">
+                                <div className="announcement-actions">
                                     <Link to={portalHref} className="announcement-secondary-btn">
                                         <ArrowLeft aria-hidden="true" className="size-4" />
                                         {locale === "id" ? "Kembali ke Portal Acara" : "Return to Event Portal"}
@@ -189,15 +202,14 @@ export default function EventAnnouncementPage() {
                                 </div>
                             </section>
                         ) : !result ? (
-                            /* STEP 1: NRP Verification Gate */
-                            <section className="announcement-frame" aria-labelledby="announcement-gate-title" data-testid="announcement-gate">
-                                <img src="/assets/events/portal-selection-seal.svg" alt="" aria-hidden="true" className="announcement-seal" width={240} height={240} />
-                                <div className="announcement-kicker-row">
-                                    <span className="announcement-badge">
-                                        <Sparkles aria-hidden="true" className="size-3.5" />
-                                        {locale === "id" ? "PENGUMUMAN SELEKSI" : "OFFICIAL SELECTION"}
+                            /* STEP 1: Whole-page NRP Verification Gate */
+                            <section className="announcement-content" aria-labelledby="announcement-gate-title" data-testid="announcement-gate">
+                                <div className="announcement-eyebrow">
+                                    <span className="announcement-status-pill">
+                                        {locale === "id" ? "Pengumuman Seleksi" : "Selection Results"}
                                     </span>
-                                    <span className="announcement-event-tag">{eventTitle}</span>
+                                    <span className="announcement-sep" aria-hidden="true">/</span>
+                                    <span>{eventTitle}</span>
                                 </div>
 
                                 <h1 id="announcement-gate-title" className="announcement-display">
@@ -206,42 +218,40 @@ export default function EventAnnouncementPage() {
                                 <p className="announcement-lead">{pageIntro}</p>
 
                                 <form className="announcement-form" onSubmit={handleSubmit} noValidate data-testid="announcement-check-form">
-                                    <div>
-                                        <label htmlFor="announcement-nrp" className="announcement-field-label">
-                                            {locale === "id" ? "Nomor Registrasi Pokok (NRP)" : "Student ID (NRP)"}
-                                        </label>
-                                        <div className="announcement-input-row">
-                                            <input
-                                                ref={nrpInputRef}
-                                                id="announcement-nrp"
-                                                name="nrp"
-                                                type="text"
-                                                inputMode="numeric"
-                                                autoComplete="off"
-                                                spellCheck={false}
-                                                value={nrpInput}
-                                                onChange={(e) => {
-                                                    setNrpInput(e.target.value);
-                                                    if (formError) setFormError(null);
-                                                }}
-                                                placeholder={locale === "id" ? "Contoh: 5048251007" : "e.g. 5048251007"}
-                                                className="announcement-nrp-input"
-                                                aria-invalid={Boolean(formError)}
-                                                aria-describedby={formError ? "announcement-nrp-error" : "announcement-nrp-privacy"}
-                                                data-testid="announcement-nrp-input"
-                                            />
-                                            <button
-                                                type="submit"
-                                                disabled={submitting || !nrpInput.trim()}
-                                                className="announcement-submit"
-                                                data-testid="announcement-check-submit"
-                                            >
-                                                {submitting
-                                                    ? (locale === "id" ? "Memeriksa…" : "Checking…")
-                                                    : (locale === "id" ? "Cek Hasil Seleksi" : "Check Selection Result")}
-                                                <ArrowRight aria-hidden="true" className="size-4" />
-                                            </button>
-                                        </div>
+                                    <label htmlFor="announcement-nrp" className="announcement-field-label">
+                                        {locale === "id" ? "Nomor Registrasi Pokok (NRP)" : "Student ID (NRP)"}
+                                    </label>
+                                    <div className="announcement-input-row">
+                                        <input
+                                            ref={nrpInputRef}
+                                            id="announcement-nrp"
+                                            name="nrp"
+                                            type="text"
+                                            inputMode="numeric"
+                                            autoComplete="off"
+                                            spellCheck={false}
+                                            value={nrpInput}
+                                            onChange={(e) => {
+                                                setNrpInput(e.target.value);
+                                                if (formError) setFormError(null);
+                                            }}
+                                            placeholder={locale === "id" ? "Contoh: 5048251007" : "e.g. 5048251007"}
+                                            className="announcement-nrp-input"
+                                            aria-invalid={Boolean(formError)}
+                                            aria-describedby={formError ? "announcement-nrp-error" : "announcement-nrp-privacy"}
+                                            data-testid="announcement-nrp-input"
+                                        />
+                                        <button
+                                            type="submit"
+                                            disabled={submitting || !nrpInput.trim()}
+                                            className="announcement-submit"
+                                            data-testid="announcement-check-submit"
+                                        >
+                                            {submitting
+                                                ? (locale === "id" ? "Memeriksa…" : "Checking…")
+                                                : (locale === "id" ? "Cek Hasil Seleksi" : "Check Result")}
+                                            <ArrowRight aria-hidden="true" className="size-4" />
+                                        </button>
                                     </div>
                                     {formError ? (
                                         <p id="announcement-nrp-error" role="alert" className="announcement-error" data-testid="announcement-error">
@@ -250,26 +260,26 @@ export default function EventAnnouncementPage() {
                                     ) : null}
                                     <p id="announcement-nrp-privacy" className="announcement-privacy">
                                         {locale === "id"
-                                            ? "NRP hanya digunakan untuk mencocokkan status kelulusan seleksi secara langsung dan tidak dipublikasikan."
+                                            ? "NRP hanya digunakan untuk verifikasi status secara langsung dan tidak dipublikasikan."
                                             : "Your NRP is used strictly for private status verification and is never publicly listed."}
                                     </p>
                                 </form>
                             </section>
                         ) : (
-                            /* STEP 2: Grandeur Result Stage */
+                            /* STEP 2: Whole-page Minimalist Result Reveal */
                             <section
-                                className="announcement-frame"
+                                className="announcement-content"
                                 aria-labelledby="announcement-result-heading"
                                 data-testid={`announcement-result-${result.status}`}
                             >
-                                <img src="/assets/events/portal-selection-seal.svg" alt="" aria-hidden="true" className="announcement-seal" width={240} height={240} />
-                                <div className="announcement-kicker-row">
-                                    <span className="announcement-badge" data-testid="announcement-result-badge">
+                                <div className="announcement-eyebrow">
+                                    <span className="announcement-status-pill" data-testid="announcement-result-badge">
                                         {isAccepted
-                                            ? (locale === "id" ? "LOLOS SELEKSI · OFFICIAL SELECTION" : "SELECTED · OFFICIAL SELECTION")
-                                            : (locale === "id" ? "HASIL SELEKSI · OFFICIAL NOTICE" : "SELECTION NOTICE")}
+                                            ? (locale === "id" ? "Lolos Seleksi" : "Official Selection")
+                                            : (locale === "id" ? "Hasil Seleksi" : "Selection Notice")}
                                     </span>
-                                    <span className="announcement-event-tag">{pick(locale, result.event_title, result.event_title_id)}</span>
+                                    <span className="announcement-sep" aria-hidden="true">/</span>
+                                    <span>{resolvedEventTitle}</span>
                                 </div>
 
                                 <h1
@@ -284,60 +294,13 @@ export default function EventAnnouncementPage() {
                                 <p className="announcement-subtitle" data-testid="announcement-result-subtitle">
                                     {pick(locale, result.subtitle, result.subtitle_id)}
                                 </p>
+                                <p className="announcement-lead" data-testid="announcement-result-message">
+                                    {resultMessage}
+                                </p>
 
-                                <dl className="announcement-dossier" data-testid="announcement-result-dossier">
-                                    {result.name ? (
-                                        <div>
-                                            <dt>{locale === "id" ? "Nama Peserta" : "Participant"}</dt>
-                                            <dd data-testid="announcement-result-name">{result.name}</dd>
-                                        </div>
-                                    ) : null}
-                                    <div>
-                                        <dt>NRP</dt>
-                                        <dd data-testid="announcement-result-nrp">{result.nrp}</dd>
-                                    </div>
-                                    <div>
-                                        <dt>{locale === "id" ? "Status Seleksi" : "Status"}</dt>
-                                        <dd>
-                                            {isAccepted
-                                                ? (locale === "id" ? "Dinyatakan Lolos" : "Accepted")
-                                                : (locale === "id" ? "Belum Lolos" : "Not Selected")}
-                                        </dd>
-                                    </div>
-                                </dl>
-
-                                {pick(locale, result.message, result.message_id) ? (
-                                    <p className="announcement-lead" data-testid="announcement-result-message">
-                                        {pick(locale, result.message, result.message_id)}
-                                    </p>
-                                ) : isAccepted ? (
-                                    <p className="announcement-lead" data-testid="announcement-result-message">
-                                        {locale === "id"
-                                            ? "Selamat bergabung dalam langkah lanjutan program ini bersama Laboratorium Jaringan Telekomunikasi ITS. Segera bergabung ke grup WhatsApp resmi di bawah ini untuk koordinasi briefing, pembagian tim, dan jadwal selanjutnya."
-                                            : "Welcome to the next stage with Telecommunication Network Laboratory ITS. Please join the official WhatsApp group below for onboarding, team placement, and upcoming schedules."}
-                                    </p>
-                                ) : (
-                                    <p className="announcement-lead" data-testid="announcement-result-message">
-                                        {locale === "id"
-                                            ? "Kami sangat mengapresiasi antusiasme, gagasan, dan waktu yang telah kamu curahkan dalam proses seleksi ini. Perjalanan inovasi tidak berhenti di sini — tetap terhubung bersama Laboratorium Jaringan Telekomunikasi ITS untuk kesempatan riset, pelatihan, dan kolaborasi mendatang."
-                                            : "We genuinely appreciate the enthusiasm, ideas, and effort you brought to this selection. Your journey does not end here — stay connected with Telecommunication Network Laboratory ITS for upcoming research, training, and collaboration opportunities."}
-                                    </p>
-                                )}
-
-                                {isAccepted && result.whatsapp_group_url ? (
-                                    <div className="announcement-wa-card" data-testid="announcement-whatsapp-card">
-                                        <p className="announcement-wa-eyebrow">
-                                            {locale === "id" ? "LANGKAH WAJIB SELANJUTNYA · KOORDINASI RESMI" : "REQUIRED NEXT STEP · OFFICIAL COORDINATION"}
-                                        </p>
-                                        <h2 className="announcement-wa-title">
-                                            {locale === "id" ? "Grup WhatsApp Resmi Peserta Lolos" : "Official Accepted Participants WhatsApp Group"}
-                                        </h2>
-                                        <p className="announcement-privacy">
-                                            {locale === "id"
-                                                ? "Gunakan tautan resmi di bawah untuk masuk ke grup koordinasi peserta terpilih. Mohon tidak membagikan tautan ini kepada pihak di luar daftar peserta lolos."
-                                                : "Use the official invite below to enter the coordination group. Please keep this link private to selected participants."}
-                                        </p>
-                                        <div className="announcement-wa-actions">
+                                <div className="announcement-actions">
+                                    {isAccepted && result.whatsapp_group_url ? (
+                                        <div className="announcement-action-row" data-testid="announcement-whatsapp-card">
                                             <a
                                                 href={result.whatsapp_group_url}
                                                 target="_blank"
@@ -360,63 +323,129 @@ export default function EventAnnouncementPage() {
                                                     ? (locale === "id" ? "Tautan Disalin" : "Copied")
                                                     : (locale === "id" ? "Salin Tautan" : "Copy Link")}
                                             </button>
+                                            <button
+                                                type="button"
+                                                onClick={handleReset}
+                                                className="announcement-ghost-btn"
+                                                data-testid="announcement-check-another"
+                                            >
+                                                <RotateCcw aria-hidden="true" className="size-4" />
+                                                {locale === "id" ? "Cek NRP Lain" : "Check Another NRP"}
+                                            </button>
                                         </div>
-                                    </div>
-                                ) : null}
+                                    ) : (
+                                        <div className="announcement-action-row">
+                                            <button
+                                                type="button"
+                                                onClick={handleReset}
+                                                className="announcement-secondary-btn"
+                                                data-testid="announcement-check-another"
+                                            >
+                                                <RotateCcw aria-hidden="true" className="size-4" />
+                                                {locale === "id" ? "Cek NRP Lain" : "Check Another NRP"}
+                                            </button>
+                                            {!isAccepted ? (
+                                                <Link to="/activity?tab=events" className="announcement-ghost-btn">
+                                                    {locale === "id" ? "Jelajahi Program TNL Lainnya" : "Explore Other TNL Programmes"}
+                                                    <ArrowRight aria-hidden="true" className="size-4" />
+                                                </Link>
+                                            ) : null}
+                                        </div>
+                                    )}
 
-                                {isAccepted && result.next_steps && result.next_steps.length > 0 ? (
-                                    <div className="announcement-next-steps" data-testid="announcement-next-steps">
-                                        <h3>{locale === "id" ? "Agenda & Langkah Selanjutnya" : "Post-Selection Schedule"}</h3>
-                                        <ol>
-                                            {result.next_steps.map((step, i) => (
-                                                <li key={i}>
-                                                    <span className="announcement-step-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
-                                                    <div>
-                                                        <p className="font-semibold text-[var(--tnl-inverse-foreground)]">{pick(locale, step.title, step.title_id)}</p>
-                                                        {pick(locale, step.detail, step.detail_id) ? (
-                                                            <p className="mt-1 text-sm leading-relaxed text-[var(--tnl-inverse-foreground)]/75 whitespace-pre-line">
-                                                                {pick(locale, step.detail, step.detail_id)}
-                                                            </p>
-                                                        ) : null}
-                                                        {step.date ? (
-                                                            <time dateTime={step.date} className="mt-1.5 block font-mono text-xs text-[var(--portal-accent)]">
-                                                                {formatDate(step.date, locale)}
-                                                            </time>
-                                                        ) : null}
-                                                    </div>
-                                                </li>
-                                            ))}
-                                        </ol>
-                                    </div>
-                                ) : null}
-
-                                <div className="announcement-footer-actions">
-                                    <button
-                                        type="button"
-                                        onClick={handleReset}
-                                        className="announcement-secondary-btn"
-                                        data-testid="announcement-check-another"
-                                    >
-                                        <RotateCcw aria-hidden="true" className="size-4" />
-                                        {locale === "id" ? "Cek NRP Lain" : "Check Another NRP"}
-                                    </button>
-                                    <div className="flex flex-wrap gap-3">
-                                        {!isAccepted ? (
-                                            <Link to="/activity?tab=events" className="announcement-secondary-btn">
-                                                {locale === "id" ? "Jelajahi Program TNL Lainnya" : "Explore Other TNL Programmes"}
-                                                <ArrowRight aria-hidden="true" className="size-4" />
-                                            </Link>
-                                        ) : null}
-                                        <Link to={portalHref} className="announcement-secondary-btn">
-                                            {locale === "id" ? "Kembali ke Portal Acara" : "Back to Event Portal"}
-                                        </Link>
-                                    </div>
+                                    {isAccepted && result.whatsapp_group_url ? (
+                                        <p className="announcement-privacy">
+                                            {locale === "id"
+                                                ? "Mohon menjaga tautan grup koordinasi ini khusus untuk peserta terpilih."
+                                                : "Please keep this official coordination group invite private to selected participants."}
+                                        </p>
+                                    ) : null}
                                 </div>
                             </section>
                         )}
                     </div>
+
+                    {/* Architectural bottom facts strip anchoring 100svh, matching EventPortal */}
+                    {result ? (
+                        <dl className="announcement-facts" data-testid="announcement-result-dossier">
+                            {result.name ? (
+                                <div>
+                                    <dt>{locale === "id" ? "Peserta" : "Participant"}</dt>
+                                    <dd data-testid="announcement-result-name">{result.name}</dd>
+                                </div>
+                            ) : null}
+                            <div>
+                                <dt>NRP</dt>
+                                <dd data-testid="announcement-result-nrp">{result.nrp}</dd>
+                            </div>
+                            <div>
+                                <dt>{locale === "id" ? "Status" : "Status"}</dt>
+                                <dd data-accent={isAccepted ? "true" : undefined}>
+                                    {isAccepted
+                                        ? (locale === "id" ? "Lolos Seleksi" : "Accepted")
+                                        : (locale === "id" ? "Belum Lolos" : "Not Selected")}
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>{locale === "id" ? "Program" : "Programme"}</dt>
+                                <dd>{resolvedEventTitle}</dd>
+                            </div>
+                        </dl>
+                    ) : (
+                        <dl className="announcement-facts">
+                            <div>
+                                <dt>{locale === "id" ? "Program" : "Programme"}</dt>
+                                <dd>{eventTitle}</dd>
+                            </div>
+                            <div>
+                                <dt>{locale === "id" ? "Tahap" : "Stage"}</dt>
+                                <dd>
+                                    {event.announcement_enabled
+                                        ? (locale === "id" ? "Pengumuman Seleksi Dibuka" : "Selection Results Open")
+                                        : (locale === "id" ? "Menunggu Publikasi" : "Pending Publication")}
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>{locale === "id" ? "Penyelenggara" : "Host"}</dt>
+                                <dd>Telecommunication Network Laboratory · ITS</dd>
+                            </div>
+                        </dl>
+                    )}
                 </div>
-            </div>
+            </header>
+
+            {result && isAccepted && result.next_steps && result.next_steps.length > 0 ? (
+                <section className="announcement-schedule-band" data-testid="announcement-next-steps">
+                    <div className="tnl-container">
+                        <div className="portal-section-grid">
+                            <div className="portal-section-heading">
+                                <p className="portal-label">{locale === "id" ? "Tahap Selanjutnya" : "Next Steps"}</p>
+                                <h2>{locale === "id" ? "Agenda Pasca-Seleksi" : "Post-Selection Schedule"}</h2>
+                            </div>
+                            <ol className="announcement-schedule-list">
+                                {result.next_steps.map((step, i) => (
+                                    <li key={i}>
+                                        <span className="portal-program-number" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+                                        <div>
+                                            <h3 className="text-base font-medium text-[var(--tnl-heading)]">{pick(locale, step.title, step.title_id)}</h3>
+                                            {pick(locale, step.detail, step.detail_id) ? (
+                                                <p className="mt-1.5 text-sm leading-relaxed text-[var(--tnl-body)] whitespace-pre-line">
+                                                    {pick(locale, step.detail, step.detail_id)}
+                                                </p>
+                                            ) : null}
+                                            {step.date ? (
+                                                <time dateTime={step.date} className="mt-2 block font-mono text-xs text-[var(--tnl-tan-text)]">
+                                                    {formatDate(step.date, locale)}
+                                                </time>
+                                            ) : null}
+                                        </div>
+                                    </li>
+                                ))}
+                            </ol>
+                        </div>
+                    </div>
+                </section>
+            ) : null}
         </article>
     );
 }

@@ -1,4 +1,4 @@
-/* Grandeur Selection Announcement Portal — extends .event-portal tokens & editorial rhythm. */
+/* Minimalist Editorial Selection Announcement — matches .event-portal masthead & 100svh rhythm. */
 .announcement-portal {
   min-block-size: 100svh;
   display: flex;
@@ -8,12 +8,15 @@
 }
 
 .announcement-portal .announcement-stage {
+  --tnl-heading: var(--tnl-inverse-foreground);
+  --tnl-body: var(--tnl-inverse-foreground);
+  --tnl-tan-text: color-mix(in srgb, var(--tnl-inverse-foreground) 64%, transparent);
+  --tnl-border: var(--tnl-inverse-border);
   position: relative;
-  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   min-block-size: 100svh;
-  padding-block: calc(1.5rem + 73px) clamp(3rem, 6vw, 5.5rem);
+  padding-block: calc(1rem + 73px) 0;
   overflow: clip;
   isolation: isolate;
 }
@@ -29,29 +32,32 @@
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
-  opacity: .34;
+  object-position: center;
+  opacity: .24;
+  filter: saturate(.65);
 }
 
 .announcement-portal .announcement-backdrop::after {
   content: "";
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(ellipse 70% 55% at 50% 18%, color-mix(in srgb, var(--portal-accent) 20%, transparent) 0%, transparent 72%),
-    linear-gradient(180deg, color-mix(in srgb, var(--gsm-obsidian) 82%, transparent) 0%, color-mix(in srgb, var(--gsm-obsidian) 92%, transparent) 55%, var(--gsm-obsidian) 100%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--gsm-obsidian) 82%, transparent) 0%,
+    color-mix(in srgb, var(--gsm-obsidian) 70%, transparent) 45%,
+    var(--gsm-obsidian) 100%
+  );
 }
 
 .announcement-portal[data-outcome="accepted"] .announcement-backdrop::after {
   background:
-    radial-gradient(ellipse 75% 60% at 50% 16%, color-mix(in srgb, var(--portal-accent) 30%, transparent) 0%, transparent 68%),
-    radial-gradient(ellipse 55% 45% at 85% 80%, color-mix(in srgb, var(--gsm-emerald) 22%, transparent) 0%, transparent 70%),
-    linear-gradient(180deg, color-mix(in srgb, var(--gsm-obsidian) 76%, transparent) 0%, color-mix(in srgb, var(--gsm-obsidian) 94%, transparent) 62%, var(--gsm-obsidian) 100%);
-}
-
-.announcement-portal[data-outcome="not_selected"] .announcement-backdrop::after {
-  background:
-    radial-gradient(ellipse 68% 50% at 50% 18%, color-mix(in srgb, var(--tnl-inverse-foreground) 9%, transparent) 0%, transparent 72%),
-    linear-gradient(180deg, color-mix(in srgb, var(--gsm-obsidian) 88%, transparent) 0%, var(--gsm-obsidian) 100%);
+    radial-gradient(ellipse 60% 42% at 18% 28%, color-mix(in srgb, var(--portal-accent) 12%, transparent) 0%, transparent 72%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--gsm-obsidian) 80%, transparent) 0%,
+      color-mix(in srgb, var(--gsm-obsidian) 72%, transparent) 46%,
+      var(--gsm-obsidian) 100%
+    );
 }
 
 .announcement-portal .announcement-shell {
@@ -60,211 +66,177 @@
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
+  min-inline-size: 0;
+  inline-size: 100%;
 }
 
-.announcement-portal .announcement-center {
+.announcement-portal .portal-topline {
+  padding-block-end: 1rem;
+}
+
+/* Whole-page editorial center — no floating box, fits cleanly in 100svh */
+.announcement-portal .announcement-main {
   flex: 1 0 auto;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   justify-content: center;
-  padding-block: clamp(2.5rem, 6vw, 4.75rem);
+  padding-block: clamp(1.75rem, 4.5vh, 3.5rem);
+  min-inline-size: 0;
 }
 
-/* Architectural hairline frame */
-.announcement-portal .announcement-frame {
-  position: relative;
-  inline-size: 100%;
-  max-inline-size: 56rem;
-  border: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 18%, transparent);
-  background: color-mix(in srgb, var(--gsm-obsidian) 84%, transparent);
-  backdrop-filter: blur(14px);
-  padding: clamp(1.75rem, 4.5vw, 4rem);
-  overflow: clip;
+.announcement-portal .announcement-content {
+  max-inline-size: 62rem;
+  min-inline-size: 0;
 }
 
-.announcement-portal .announcement-frame::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  block-size: 2px;
-  background: linear-gradient(90deg, transparent, var(--portal-accent), transparent);
-}
-
-.announcement-portal[data-outcome="accepted"] .announcement-frame {
-  border-color: color-mix(in srgb, var(--portal-accent) 46%, transparent);
-  box-shadow: 0 2rem 5rem color-mix(in srgb, var(--gsm-obsidian) 70%, transparent), 0 0 0 1px color-mix(in srgb, var(--portal-accent) 16%, transparent) inset;
-}
-
-.announcement-portal[data-outcome="accepted"] .announcement-frame::before {
-  block-size: 3px;
-  background: linear-gradient(90deg, transparent 0%, var(--portal-accent) 28%, var(--tnl-inverse-foreground) 50%, var(--portal-accent) 72%, transparent 100%);
-}
-
-.announcement-portal .announcement-seal {
-  position: absolute;
-  inset: -1.75rem -1.75rem auto auto;
-  inline-size: clamp(9rem, 18vw, 15rem);
-  block-size: auto;
-  pointer-events: none;
-  opacity: .34;
-}
-
-.announcement-portal[data-outcome="accepted"] .announcement-seal {
-  opacity: .52;
-}
-
-.announcement-portal .announcement-kicker-row {
+.announcement-portal .announcement-eyebrow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: .75rem 1.25rem;
-  margin-block-end: 1.5rem;
-}
-
-.announcement-portal .announcement-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: .5rem;
-  padding: .3rem .8rem;
-  border: 1px solid color-mix(in srgb, var(--portal-accent) 60%, transparent);
-  background: color-mix(in srgb, var(--portal-accent) 14%, transparent);
-  color: var(--portal-accent);
-  font: .72rem/1.4 var(--font-mono, monospace);
-  font-weight: 600;
-  letter-spacing: .16em;
-  text-transform: uppercase;
-}
-
-.announcement-portal[data-outcome="not_selected"] .announcement-badge {
-  border-color: color-mix(in srgb, var(--tnl-inverse-foreground) 28%, transparent);
-  background: color-mix(in srgb, var(--tnl-inverse-foreground) 6%, transparent);
-  color: color-mix(in srgb, var(--tnl-inverse-foreground) 84%, transparent);
-}
-
-.announcement-portal .announcement-event-tag {
+  gap: .5rem 1rem;
+  margin-block-end: clamp(.85rem, 2vh, 1.35rem);
   font: .75rem/1.5 var(--font-mono, monospace);
-  letter-spacing: .08em;
+  letter-spacing: .12em;
   text-transform: uppercase;
   color: color-mix(in srgb, var(--tnl-inverse-foreground) 68%, transparent);
 }
 
+.announcement-portal .announcement-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  color: var(--portal-accent);
+  font-weight: 600;
+}
+
+.announcement-portal .announcement-status-pill::before {
+  content: "";
+  inline-size: .375rem;
+  block-size: .375rem;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.announcement-portal[data-outcome="not_selected"] .announcement-status-pill {
+  color: color-mix(in srgb, var(--tnl-inverse-foreground) 78%, transparent);
+}
+
+.announcement-portal .announcement-sep {
+  opacity: .38;
+}
+
 .announcement-portal .announcement-display {
-  position: relative;
-  z-index: 1;
   font-family: var(--font-quote, Georgia, serif);
-  font-size: clamp(2.5rem, 1.4rem + 4.4vw, 5.25rem);
+  font-size: clamp(2.25rem, 1.35rem + 3.2vw, 4.5rem);
   font-weight: 500;
-  line-height: 1.04;
-  letter-spacing: -.03em;
+  line-height: 1.06;
+  letter-spacing: -.025em;
   color: var(--tnl-inverse-foreground);
   margin: 0;
   text-wrap: balance;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .announcement-portal[data-outcome="accepted"] .announcement-display {
-  font-size: clamp(3rem, 1.8rem + 5vw, 6rem);
   color: var(--portal-accent);
-  letter-spacing: .01em;
 }
 
 .announcement-portal .announcement-subtitle {
-  position: relative;
-  z-index: 1;
-  margin-block-start: 1rem;
+  margin-block-start: clamp(.6rem, 1.4vh, 1rem);
   font-family: var(--font-quote, Georgia, serif);
-  font-size: clamp(1.35rem, 1.05rem + 1.25vw, 2.25rem);
+  font-size: clamp(1.2rem, .95rem + 1vw, 1.85rem);
   font-weight: 400;
-  line-height: 1.28;
-  color: var(--tnl-inverse-foreground);
+  line-height: 1.3;
+  color: color-mix(in srgb, var(--tnl-inverse-foreground) 94%, transparent);
   text-wrap: balance;
 }
 
 .announcement-portal .announcement-lead {
-  position: relative;
-  z-index: 1;
-  margin-block-start: 1.25rem;
+  margin-block-start: clamp(.85rem, 1.8vh, 1.25rem);
   max-inline-size: 56ch;
-  font-size: 1rem;
-  line-height: 1.85;
-  color: color-mix(in srgb, var(--tnl-inverse-foreground) 80%, transparent);
+  font-size: clamp(.9375rem, .9rem + .15vw, 1.02rem);
+  line-height: 1.75;
+  color: color-mix(in srgb, var(--tnl-inverse-foreground) 76%, transparent);
   white-space: pre-line;
 }
 
-/* Step 1: NRP Verification Form */
+/* Step 1: Inline NRP verification directly on canvas */
 .announcement-portal .announcement-form {
-  position: relative;
-  z-index: 1;
-  margin-block-start: 2.25rem;
-  padding-block-start: 2rem;
-  border-top: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 16%, transparent);
+  margin-block-start: clamp(1.5rem, 3.2vh, 2.25rem);
+  max-inline-size: 40rem;
   display: grid;
-  gap: 1.25rem;
+  gap: .75rem;
 }
 
 .announcement-portal .announcement-field-label {
   display: block;
-  font: .75rem/1.5 var(--font-mono, monospace);
+  font: .72rem/1.4 var(--font-mono, monospace);
   letter-spacing: .12em;
   text-transform: uppercase;
-  color: var(--portal-accent);
-  margin-block-end: .625rem;
+  color: color-mix(in srgb, var(--tnl-inverse-foreground) 64%, transparent);
 }
 
 .announcement-portal .announcement-input-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: .875rem;
+  gap: .75rem;
   align-items: stretch;
 }
 
 .announcement-portal .announcement-nrp-input {
   inline-size: 100%;
-  min-block-size: 56px;
-  padding: .875rem 1.25rem;
-  border: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 26%, transparent);
-  background: color-mix(in srgb, var(--tnl-inverse-foreground) 6%, transparent);
+  min-block-size: 50px;
+  padding: .75rem 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 24%, transparent);
+  background: color-mix(in srgb, var(--tnl-inverse-foreground) 5%, transparent);
   color: var(--tnl-inverse-foreground);
-  font: 500 1.25rem/1.4 var(--font-mono, monospace);
-  letter-spacing: .14em;
+  font: 500 1.125rem/1.4 var(--font-mono, monospace);
+  letter-spacing: .12em;
   font-variant-numeric: tabular-nums;
+  border-radius: 0;
   outline: none;
-  transition: border-color 180ms ease, background-color 180ms ease;
+  transition: border-color 160ms ease, background-color 160ms ease;
 }
 
 .announcement-portal .announcement-nrp-input::placeholder {
-  color: color-mix(in srgb, var(--tnl-inverse-foreground) 38%, transparent);
-  letter-spacing: .08em;
+  color: color-mix(in srgb, var(--tnl-inverse-foreground) 36%, transparent);
+  letter-spacing: .06em;
 }
 
 .announcement-portal .announcement-nrp-input:focus {
   border-color: var(--portal-accent);
-  background: color-mix(in srgb, var(--tnl-inverse-foreground) 10%, transparent);
+  background: color-mix(in srgb, var(--tnl-inverse-foreground) 8%, transparent);
 }
 
-.announcement-portal .announcement-submit {
+.announcement-portal .announcement-submit,
+.announcement-portal .announcement-wa-cta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: .625rem;
-  min-block-size: 56px;
-  padding-inline: 1.75rem;
+  gap: .6rem;
+  min-block-size: 50px;
+  padding-inline: 1.5rem;
   border: 1px solid var(--portal-accent);
   background: var(--portal-accent);
   color: var(--gsm-accent-ink);
-  font-size: .9375rem;
+  font-size: .9rem;
   font-weight: 600;
-  letter-spacing: .02em;
+  letter-spacing: .01em;
+  text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
-  transition: filter 160ms ease, transform 160ms ease;
+  border-radius: 0;
+  transition: filter 160ms ease;
 }
 
-.announcement-portal .announcement-submit:hover:not(:disabled) {
+.announcement-portal :is(.announcement-submit, .announcement-wa-cta):hover:not(:disabled) {
   filter: brightness(1.06);
 }
 
 .announcement-portal .announcement-submit:disabled {
-  opacity: .55;
+  opacity: .5;
   cursor: not-allowed;
 }
 
@@ -272,101 +244,28 @@
   font-size: .875rem;
   color: var(--portal-accent);
   border-left: 2px solid var(--portal-accent);
-  padding-inline-start: .875rem;
+  padding-inline-start: .75rem;
 }
 
 .announcement-portal .announcement-privacy {
   font-size: .8125rem;
-  line-height: 1.65;
-  color: color-mix(in srgb, var(--tnl-inverse-foreground) 60%, transparent);
+  line-height: 1.6;
+  color: color-mix(in srgb, var(--tnl-inverse-foreground) 54%, transparent);
 }
 
-/* Step 2: Verified Dossier Strip */
-.announcement-portal .announcement-dossier {
-  position: relative;
-  z-index: 1;
-  margin-block-start: 2rem;
+/* Step 2: Whole-page action strip (no heavy nested card) */
+.announcement-portal .announcement-actions {
+  margin-block-start: clamp(1.5rem, 3.2vh, 2.25rem);
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-  gap: 1.25rem 2rem;
-  padding: 1.35rem 1.5rem;
-  border: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 16%, transparent);
-  background: color-mix(in srgb, var(--tnl-inverse-foreground) 4%, transparent);
+  gap: .85rem;
+  justify-items: start;
 }
 
-.announcement-portal[data-outcome="accepted"] .announcement-dossier {
-  border-color: color-mix(in srgb, var(--portal-accent) 34%, transparent);
-  background: color-mix(in srgb, var(--portal-accent) 7%, transparent);
-}
-
-.announcement-portal .announcement-dossier dt {
-  font: .7rem/1.4 var(--font-mono, monospace);
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--tnl-inverse-foreground) 62%, transparent);
-  margin-block-end: .35rem;
-}
-
-.announcement-portal .announcement-dossier dd {
-  font-size: 1.0625rem;
-  font-weight: 600;
-  color: var(--tnl-inverse-foreground);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Official WhatsApp Invitation Card */
-.announcement-portal .announcement-wa-card {
-  position: relative;
-  z-index: 1;
-  margin-block-start: 2rem;
-  padding: clamp(1.35rem, 3vw, 2rem);
-  border: 1px solid color-mix(in srgb, var(--gsm-emerald) 52%, transparent);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--gsm-emerald) 18%, transparent), color-mix(in srgb, var(--gsm-obsidian) 86%, transparent));
-  display: grid;
-  gap: 1.15rem;
-}
-
-.announcement-portal .announcement-wa-eyebrow {
-  font: .72rem/1.4 var(--font-mono, monospace);
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: var(--portal-accent);
-  font-weight: 600;
-}
-
-.announcement-portal .announcement-wa-title {
-  font-family: var(--font-quote, Georgia, serif);
-  font-size: clamp(1.25rem, 1.05rem + .8vw, 1.65rem);
-  font-weight: 500;
-  color: var(--tnl-inverse-foreground);
-  margin: 0;
-}
-
-.announcement-portal .announcement-wa-actions {
+.announcement-portal .announcement-action-row {
   display: flex;
   flex-wrap: wrap;
-  gap: .875rem;
   align-items: center;
-}
-
-.announcement-portal .announcement-wa-cta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: .625rem;
-  min-block-size: 52px;
-  padding-inline: 1.75rem;
-  background: var(--portal-accent);
-  border: 1px solid var(--portal-accent);
-  color: var(--gsm-accent-ink);
-  font-size: .95rem;
-  font-weight: 700;
-  text-decoration: none;
-  transition: filter 160ms ease, transform 160ms ease;
-}
-
-.announcement-portal .announcement-wa-cta:hover {
-  filter: brightness(1.06);
+  gap: .75rem;
 }
 
 .announcement-portal .announcement-secondary-btn {
@@ -374,86 +273,108 @@
   align-items: center;
   justify-content: center;
   gap: .5rem;
-  min-block-size: 48px;
+  min-block-size: 50px;
   padding-inline: 1.25rem;
-  border: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 28%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 24%, transparent);
   background: transparent;
   color: var(--tnl-inverse-foreground);
   font-size: .875rem;
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
+  border-radius: 0;
   transition: border-color 160ms ease, background-color 160ms ease;
 }
 
 .announcement-portal .announcement-secondary-btn:hover {
-  border-color: var(--portal-accent);
-  background: color-mix(in srgb, var(--tnl-inverse-foreground) 6%, transparent);
+  border-color: color-mix(in srgb, var(--tnl-inverse-foreground) 52%, transparent);
+  background: color-mix(in srgb, var(--tnl-inverse-foreground) 5%, transparent);
 }
 
-.announcement-portal .announcement-next-steps {
-  position: relative;
-  z-index: 1;
-  margin-block-start: 2rem;
-  padding-block-start: 1.75rem;
-  border-top: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 14%, transparent);
+.announcement-portal .announcement-ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-block-size: 44px;
+  padding-inline: .25rem;
+  border: 0;
+  background: transparent;
+  color: color-mix(in srgb, var(--tnl-inverse-foreground) 72%, transparent);
+  font-size: .875rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 160ms ease;
 }
 
-.announcement-portal .announcement-next-steps h3 {
-  font: .75rem/1.5 var(--font-mono, monospace);
-  letter-spacing: .14em;
+.announcement-portal .announcement-ghost-btn:hover {
+  color: var(--tnl-inverse-foreground);
+  text-decoration: underline;
+  text-underline-offset: .28em;
+}
+
+/* Bottom architectural facts strip — identical language to EventPortal .portal-hero-facts */
+.announcement-portal .announcement-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
+  gap: 1.25rem 2.25rem;
+  width: 100%;
+  margin-block-start: auto;
+  padding-block: 1.25rem clamp(1.25rem, 3vh, 2rem);
+  border-top: 1px solid var(--tnl-inverse-border);
+}
+
+.announcement-portal .announcement-facts dt {
+  font: .72rem/1.4 var(--font-mono, monospace);
+  letter-spacing: .1em;
   text-transform: uppercase;
-  color: var(--portal-accent);
-  margin-block-end: 1rem;
+  color: color-mix(in srgb, var(--tnl-inverse-foreground) 54%, transparent);
+  margin-block-end: .35rem;
 }
 
-.announcement-portal .announcement-next-steps ol {
+.announcement-portal .announcement-facts dd {
+  font-size: clamp(.95rem, .9rem + .3vw, 1.15rem);
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--tnl-inverse-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.announcement-portal[data-outcome="accepted"] .announcement-facts dd[data-accent="true"] {
+  color: var(--portal-accent);
+}
+
+/* Optional Post-Selection Schedule below the 100svh stage (only rendered when CMS next_steps exist) */
+.announcement-portal .announcement-schedule-band {
+  background: var(--gsm-bg-page);
+  color: var(--tnl-heading);
+  border-top: 1px solid var(--tnl-border);
+  padding-block: clamp(2.5rem, 5vw, 4.5rem);
+}
+
+.announcement-portal .announcement-schedule-list {
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+.announcement-portal .announcement-schedule-list li {
   display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
   gap: 1rem;
-}
-
-.announcement-portal .announcement-next-steps li {
-  display: grid;
-  grid-template-columns: 2.25rem minmax(0, 1fr);
-  gap: .875rem;
-  padding-block-start: 1rem;
-  border-top: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 12%, transparent);
-}
-
-.announcement-portal .announcement-step-num {
-  font: .8rem/1.6 var(--font-mono, monospace);
-  color: var(--portal-accent);
-}
-
-.announcement-portal .announcement-footer-actions {
-  position: relative;
-  z-index: 1;
-  margin-block-start: 2.25rem;
-  padding-block-start: 1.75rem;
-  border-top: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 14%, transparent);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  padding-block: 1.25rem;
+  border-top: 1px solid var(--tnl-border);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .announcement-portal .announcement-frame {
-    animation: signal-reveal-rise 620ms var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1)) backwards;
+  .announcement-portal .announcement-content > * {
+    animation: signal-reveal-rise 560ms var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1)) backwards;
   }
-  .announcement-portal .announcement-display {
-    animation: signal-reveal-rise 680ms var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1)) 60ms backwards;
-  }
-  .announcement-portal .announcement-subtitle {
-    animation: signal-reveal-rise 680ms var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1)) 130ms backwards;
-  }
-  .announcement-portal .announcement-dossier,
-  .announcement-portal .announcement-wa-card {
-    animation: signal-reveal-rise 680ms var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1)) 200ms backwards;
+  .announcement-portal .announcement-display { animation-delay: 45ms; }
+  .announcement-portal .announcement-subtitle { animation-delay: 90ms; }
+  .announcement-portal .announcement-lead { animation-delay: 130ms; }
+  .announcement-portal :is(.announcement-form, .announcement-actions) { animation-delay: 170ms; }
+  .announcement-portal .announcement-facts {
+    animation: signal-reveal-rise 560ms var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1)) 210ms backwards;
   }
 }
 
@@ -461,11 +382,15 @@
   .announcement-portal .announcement-input-row {
     grid-template-columns: minmax(0, 1fr);
   }
-  .announcement-portal .announcement-frame {
-    padding: 1.5rem 1.25rem;
+  .announcement-portal .announcement-display {
+    font-size: clamp(1.9rem, 1.2rem + 4vw, 2.75rem);
   }
-  .announcement-portal .announcement-footer-actions {
+  .announcement-portal .announcement-action-row {
     flex-direction: column;
     align-items: stretch;
+    inline-size: 100%;
+  }
+  .announcement-portal .announcement-actions {
+    justify-items: stretch;
   }
 }
