@@ -10,7 +10,6 @@ import {
     Eye,
     EyeOff,
     Lock,
-    Unlock,
     HelpCircle,
     ListFilter,
     CheckSquare,
@@ -71,7 +70,6 @@ export function FormFieldsBuilder({
     const [rawJsonText, setRawJsonText] = useState("");
     const [jsonError, setJsonError] = useState<AdminStringKey | null>(null);
     const [collapsedMap, setCollapsedMap] = useState<Record<number, boolean>>({});
-    const [unlockedKeys, setUnlockedKeys] = useState<Record<number, boolean>>({});
 
     // Normalize value to FormField[]
     const fields: FormField[] = (() => {
@@ -120,11 +118,28 @@ export function FormFieldsBuilder({
         };
         const next = [...fields];
         next.splice(idx + 1, 0, clone);
+        setCollapsedMap((prev) => {
+            const shifted: Record<number, boolean> = {};
+            for (const [k, v] of Object.entries(prev)) {
+                const i = Number(k);
+                shifted[i > idx ? i + 1 : i] = v;
+            }
+            return shifted;
+        });
         onChange(next);
     };
 
     const removeQuestion = (idx: number) => {
         const next = fields.filter((_, i) => i !== idx);
+        setCollapsedMap((prev) => {
+            const shifted: Record<number, boolean> = {};
+            for (const [k, v] of Object.entries(prev)) {
+                const i = Number(k);
+                if (i < idx) shifted[i] = v;
+                else if (i > idx) shifted[i - 1] = v;
+            }
+            return shifted;
+        });
         onChange(next);
     };
 
@@ -134,15 +149,16 @@ export function FormFieldsBuilder({
         const next = [...fields];
         const [moved] = next.splice(idx, 1);
         next.splice(target, 0, moved);
+        setCollapsedMap((prev) => ({
+            ...prev,
+            [idx]: Boolean(prev[target]),
+            [target]: Boolean(prev[idx]),
+        }));
         onChange(next);
     };
 
     const toggleCollapse = (idx: number) => {
         setCollapsedMap((prev) => ({ ...prev, [idx]: !prev[idx] }));
-    };
-
-    const toggleLockKey = (idx: number) => {
-        setUnlockedKeys((prev) => ({ ...prev, [idx]: !prev[idx] }));
     };
 
     // Options sub-builder helpers for select fields
@@ -332,7 +348,6 @@ export function FormFieldsBuilder({
                     ) : (
                         fields.map((field, idx) => {
                             const isCollapsed = Boolean(collapsedMap[idx]);
-                            const isKeyUnlocked = Boolean(unlockedKeys[idx]);
                             const derivedSlug = deriveKey(field.label);
                             const currentTypeObj = FIELD_TYPES.find((t) => t.value === field.type) || FIELD_TYPES[0];
                             const TypeIcon = currentTypeObj.icon;
@@ -445,31 +460,17 @@ export function FormFieldsBuilder({
                                                         <label className="block text-xs font-medium">
                                                             {t("adminBuilderFieldKey")}
                                                         </label>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => toggleLockKey(idx)}
-                                                            className="flex items-center gap-1 text-xs text-[var(--tnl-tan-text)] dark:text-[var(--gsm-accent)] hover:underline"
-                                                            title={t(isKeyUnlocked ? "adminBuilderLockSlug" : "adminBuilderUnlockSlug")}
-                                                        >
-                                                            {isKeyUnlocked ? (
-                                                                <>
-                                                                    <Unlock className="h-3 w-3" aria-hidden="true" />
-                                                                    <span>{t("adminBuilderUnlocked")}</span>
-                                                                </>
-                                                            ) : (
-                                                                <>
-                                                                    <Lock className="h-3 w-3" aria-hidden="true" />
-                                                                    <span>{t("adminBuilderLocked")}</span>
-                                                                </>
-                                                            )}
-                                                        </button>
+                                                        <span className="inline-flex items-center gap-1 text-xs text-[var(--tnl-tan-text)]">
+                                                            <Lock className="h-3 w-3" aria-hidden="true" />
+                                                            <span>{t("adminBuilderLocked")}</span>
+                                                        </span>
                                                     </div>
                                                     <input
                                                         type="text"
                                                         value={derivedSlug}
-                                                        readOnly={!isKeyUnlocked}
-                                                        disabled={!isKeyUnlocked}
-                                                        className="w-full rounded-lg border px-3 py-1.5 font-mono text-xs outline-none disabled:opacity-60 disabled:cursor-not-allowed"
+                                                        readOnly
+                                                        aria-readonly="true"
+                                                        className="w-full rounded-lg border px-3 py-1.5 font-mono text-xs outline-none opacity-75"
                                                         style={{ backgroundColor: "var(--card)", borderColor: "var(--tnl-border)" }}
                                                         data-testid={`${testId}-key-${idx}`}
                                                     />

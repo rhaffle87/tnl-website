@@ -142,7 +142,8 @@ describe("MemberSections Component", () => {
     // Research projects section rendered inside modal
     const projectsSection = screen.getByTestId("member-projects-lecturer-1");
     expect(projectsSection).toBeInTheDocument();
-    expect(screen.getByText(/5G Open RAN Testbed Deployment/i)).toBeInTheDocument();
+    expect(screen.getByText(/Pengembangan Testbed 5G Open RAN/i)).toBeInTheDocument();
+    expect(screen.getByText(/Ketua Peneliti/i)).toBeInTheDocument();
   });
 
   it("assistant card contact links (email, linkedin, instagram) render and stop propagation", () => {

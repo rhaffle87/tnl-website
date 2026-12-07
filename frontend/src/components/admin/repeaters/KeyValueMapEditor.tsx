@@ -140,6 +140,12 @@ export function KeyValueMapEditor({
         delete next[key];
         const remaining = invalidKeys.filter((k) => k !== key);
         setInvalidKeys(remaining);
+        if (key in fieldDrafts) {
+            const nextDrafts = { ...fieldDrafts };
+            delete nextDrafts[key];
+            setFieldDrafts(nextDrafts);
+            onDraftChange?.({ fields: nextDrafts });
+        }
         onValidityChange?.(remaining.length === 0);
         onChange(next);
     };
@@ -162,6 +168,16 @@ export function KeyValueMapEditor({
             return;
         }
         const next = Object.fromEntries(Object.entries(normalizedMap).map(([k, v]) => [k === oldKey ? newKey : k, v]));
+        if (invalidKeys.includes(oldKey)) {
+            const mappedInvalid = invalidKeys.map((k) => (k === oldKey ? newKey : k));
+            setInvalidKeys(mappedInvalid);
+            onValidityChange?.(mappedInvalid.length === 0);
+        }
+        if (oldKey in fieldDrafts) {
+            const nextDrafts = Object.fromEntries(Object.entries(fieldDrafts).map(([k, v]) => [k === oldKey ? newKey : k, v]));
+            setFieldDrafts(nextDrafts);
+            onDraftChange?.({ fields: nextDrafts });
+        }
         setJsonError(null);
         onChange(next);
     };

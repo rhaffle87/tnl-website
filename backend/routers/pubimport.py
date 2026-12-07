@@ -12,6 +12,7 @@ DOI already present is reported as a duplicate rather than inserted twice.
 
 import re
 from datetime import datetime, timezone
+from urllib.parse import quote
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -228,7 +229,7 @@ async def import_publications(payload: ImportRequest, request: Request):
             continue
         try:
             async with httpx.AsyncClient(timeout=25, follow_redirects=True) as client:
-                res = await client.get(f"{CROSSREF}/{doi}", params={"mailto": MAILTO},
+                res = await client.get(f"{CROSSREF}/{quote(doi, safe='/')}", params={"mailto": MAILTO},
                                        headers={"User-Agent": UA})
             if res.status_code != 200:
                 failed.append(doi)
@@ -251,7 +252,7 @@ async def import_publications(payload: ImportRequest, request: Request):
         ).model_dump()
         issues = run_scan("publications", pub)
         pub["issues"] = issues
-        pub["needs_review"] = bool(issues)
+        pub["needs_review"] = bool(publish_blockers(issues))
         pub["imported_from"] = "crossref"
         pub["imported_at"] = datetime.now(timezone.utc)
         await db.publications.insert_one(pub)

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Award, Download, ExternalLink, Eye, FileSpreadsheet, FileText, Mail, X } from "lucide-react";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { apiHref } from "@/lib/utils/utils";
 import { FEATURES } from "@/lib/utils/features";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AdminCard, AdminPageHeader, AdminSelect, AdminStatusBadge, Panel, adminError } from "@/pages/admin/AdminUI";
@@ -228,7 +229,7 @@ export function RegistrarPage() {
         queryKey: ["admin", "registrations", eventId, status],
         queryFn: () =>
             apiGet<{ items: Registration[]; total: number; counts: Record<string, number> }>(
-                `/admin/registrations?limit=200${eventId ? `&event_id=${eventId}` : ""}${status ? `&status=${status}` : ""}`,
+                `/admin/registrations?limit=200${eventId ? `&event_id=${encodeURIComponent(eventId)}` : ""}${status ? `&status=${encodeURIComponent(status)}` : ""}`,
             ),
         retry: false,
         refetchInterval: isLive ? 15_000 : false,
@@ -341,8 +342,8 @@ export function RegistrarPage() {
     if (eventId) exportParams.set("event_id", eventId);
     if (status) exportParams.set("status", status);
     const exportQuery = exportParams.toString();
-    const exportCsvUrl = `/api/admin/registrations/export${exportQuery ? `?${exportQuery}` : ""}`;
-    const exportExcelUrl = `/api/admin/registrations/export-excel${exportQuery ? `?${exportQuery}` : ""}`;
+    const exportCsvUrl = apiHref(`/admin/registrations/export${exportQuery ? `?${exportQuery}` : ""}`);
+    const exportExcelUrl = apiHref(`/admin/registrations/export-excel${exportQuery ? `?${exportQuery}` : ""}`);
     const exportScope = `${selectedEvent?.title || t("adminRegistrarAllEvents")}${status ? ` · ${status}` : ""} (${registered})`;
 
     const maintenanceActions: AdminAction[] = [];
@@ -420,7 +421,7 @@ export function RegistrarPage() {
             actions.push({
                 id: "download-certificate",
                 label: t("adminRegistrarDownloadCert"),
-                href: `/api/certificates/${reg.certificate_code}/pdf`,
+                href: apiHref(`/certificates/${encodeURIComponent(reg.certificate_code)}/pdf`),
                 download: true,
                 icon: Download,
                 testId: `download-cert${suffix}`,
@@ -513,8 +514,8 @@ export function RegistrarPage() {
                         <AdminActionMenu
                             label={t("adminRegistrarExport")}
                             items={[
-                                { id: "export-excel", label: `${t("adminRegistrarExportExcel")} — ${exportScope}`, href: exportExcelUrl, icon: FileSpreadsheet, testId: "registrations-export-excel-button" },
-                                { id: "export-csv", label: `${t("adminRegistrarExportCsv")} — ${exportScope}`, href: exportCsvUrl, icon: Download, testId: "registrations-export-button" },
+                                { id: "export-excel", label: t("adminRegistrarExportExcel"), hint: exportScope, href: exportExcelUrl, icon: FileSpreadsheet, testId: "registrations-export-excel-button" },
+                                { id: "export-csv", label: t("adminRegistrarExportCsv"), hint: exportScope, href: exportCsvUrl, icon: Download, testId: "registrations-export-button" },
                             ]}
                             testId="registrations-export-menu"
                         />

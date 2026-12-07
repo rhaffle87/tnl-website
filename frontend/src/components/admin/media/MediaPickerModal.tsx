@@ -17,6 +17,7 @@ import {
 import { toast } from "sonner";
 import { apiGet, apiPatch } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { apiHref } from "@/lib/utils/utils";
 import type { MediaAsset } from "@/lib/types/types";
 import {
     Dialog,
@@ -161,9 +162,13 @@ export function MediaPickerModal({
     if (previousPage.data !== data || previousPage.offset !== offset) {
         setPreviousPage({ data, offset });
         const page = data?.items ?? [];
-        setAllItems((prev) =>
-            offset === 0 ? page : [...prev, ...page.filter((p) => !prev.some((old) => old.id === p.id))]
-        );
+        setAllItems((prev) => {
+            if (offset === 0) return page;
+            const byId = new Map(page.map((item) => [item.id, item]));
+            const merged = prev.map((old) => byId.get(old.id) ?? old);
+            const unseen = page.filter((item) => !prev.some((old) => old.id === item.id));
+            return [...merged, ...unseen];
+        });
     }
 
     const items = allItems;
@@ -236,6 +241,7 @@ export function MediaPickerModal({
                 alt: altDraft.trim(),
             });
             setFocusedAsset(updated);
+            setAllItems((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
             setSelectedItems((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
             void qc.invalidateQueries({ queryKey: ["admin", "media"] });
             toast.success(t("adminMediaAltUpdated"));
@@ -312,7 +318,7 @@ export function MediaPickerModal({
                     }
                 }
 
-                const res = await fetch("/api/admin/media", {
+                const res = await fetch(apiHref("/admin/media"), {
                     method: "POST",
                     body: formData,
                 });

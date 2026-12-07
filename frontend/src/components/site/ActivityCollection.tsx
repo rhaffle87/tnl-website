@@ -332,6 +332,10 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
 // ---------------------------------------------------------------- assistant rows
 function ActivityRow({ activity, index }: { activity: Activity; index: number }) {
     const { locale, t } = useLocale();
+    const categoryLabel = activity.category === "academic" ? t("activity_academic")
+        : activity.category === "social" ? t("activity_social")
+        : activity.category === "internal" ? t("activity_internal")
+        : activity.category;
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
     const flip = index % 2 === 1;
 
@@ -364,7 +368,7 @@ function ActivityRow({ activity, index }: { activity: Activity; index: number })
                         className="activity-category capitalize"
                         data-testid={`activity-category-${activity.id}`}
                     >
-                        {activity.category}
+                        {categoryLabel}
                     </span>
                     {activity.date ? (
                         <span className="tnl-count-chip" data-testid={`activity-date-${activity.id}`}>
@@ -487,7 +491,9 @@ function EquipmentCard({ item }: { item: Equipment }) {
                         ? t("category_optical")
                         : item.category === "test_tool"
                             ? t("category_test_tool")
-                            : item.category;
+                            : item.category === "other"
+                                ? t("category_other")
+                                : item.category;
 
     const images: CarouselImage[] = useMemo(() => {
         const list: CarouselImage[] = [];
@@ -791,6 +797,7 @@ export function ActivityCollection() {
         { key: "networking", labelKey: "category_networking" as const },
         { key: "optical", labelKey: "category_optical" as const },
         { key: "test_tool", labelKey: "category_test_tool" as const },
+        { key: "other", labelKey: "category_other" as const },
     ];
 
     const filteredEquip = useMemo(() => {

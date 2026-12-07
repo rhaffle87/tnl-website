@@ -563,7 +563,7 @@ export function NewsFeedBlock({ props }: { props: Record<string, unknown> }) {
                         {posts.map((post) => (
                             <Link
                                 key={post.id}
-                                to={`/news/${post.slug}`}
+                                to={`/news/${encodeURIComponent(post.slug || post.id)}`}
                                 viewTransition
                                 className="tnl-card tnl-card-hover tnl-card-spotlight tnl-scroll-reveal group flex flex-col overflow-hidden p-0"
                                 onPointerMove={handleSpotlightPointerMove}

@@ -608,3 +608,44 @@ async def test_chain_lock_survives_mongo_failure(mock_db, monkeypatch):
     assert failures == 1
     assert saved is not None and saved["hash"], "audit must never be lost to a lock failure"
     assert (await lib.auth.verify_audit_chain())["ok"] is True
+
+
+@pytest.mark.asyncio
+async def test_serve_media_blocks_dot_segment_bypass(async_client, mock_db, temp_media_dir):
+    uploads_dir = temp_media_dir / "uploads"
+    academic_dir = temp_media_dir / "academic"
+    uploads_dir.mkdir(parents=True, exist_ok=True)
+    academic_dir.mkdir(parents=True, exist_ok=True)
+    (uploads_dir / "secret_cv.pdf").write_bytes(b"%PDF-1.4 secret")
+    (academic_dir / "module1.pdf").write_bytes(b"%PDF-1.4 module")
+
+    for url in (
+        "/media-files/%2e/uploads/secret_cv.pdf",
+        "/media-files/./uploads/secret_cv.pdf",
+        "/media-files/%2e/academic/module1.pdf",
+        "/media-files/./academic/module1.pdf",
+    ):
+        res = await async_client.get(url)
+        assert res.status_code in (400, 403, 404), f"{url} unexpectedly returned {res.status_code}"
+
+
+@pytest.mark.asyncio
+async def test_audit_pagination_and_v1_member_url_validation(async_client, admin_cookies, mock_db):
+    bad_offset = await async_client.get("/admin/audit?offset=-1", cookies=admin_cookies)
+    assert bad_offset.status_code == 422
+    bad_limit = await async_client.get("/admin/audit?limit=0", cookies=admin_cookies)
+    assert bad_limit.status_code == 422
+
+    from lib.crypto import sha256_hex
+    raw_key = "tnl_test_" + uuid4().hex
+    await mock_db.api_keys.insert_one({
+        "id": uuid4().hex, "name": "test-write", "key_hash": sha256_hex(raw_key),
+        "prefix": raw_key[:10], "scopes": ["read", "write"], "active": True,
+        "created_at": datetime.now(timezone.utc),
+    })
+    xss_member = await async_client.post(
+        "/v1/members",
+        json={"name": "Alice", "photo_url": "javascript:alert(1)"},
+        headers={"X-API-Key": raw_key},
+    )
+    assert xss_member.status_code == 422

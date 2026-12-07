@@ -199,7 +199,7 @@ export function UsersPage() {
                             </option>
                         ))}
                     </AdminSelect>
-                    <button type="button" onClick={() => invite.mutate()} className="tnl-btn tnl-btn-primary h-11 min-h-11" disabled={!name.trim() || !email.trim()} data-testid="invite-submit">
+                    <button type="button" onClick={() => invite.mutate()} className="tnl-btn tnl-btn-primary h-11 min-h-11" disabled={!name.trim() || !email.trim() || invite.isPending} data-testid="invite-submit">
                         {t("adminUsersSendInvite")}
                     </button>
                 </div>

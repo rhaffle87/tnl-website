@@ -16,6 +16,7 @@ import { MediaPickerModal } from "./MediaPickerModal";
 import { ImageCropDialog, type CropSource } from "./ImageCropDialog";
 import type { MediaAsset } from "@/lib/types/types";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { apiHref } from "@/lib/utils/utils";
 import { ADMIN_ACTION_BUTTON_CLASS, AdminActionMenu } from "@/components/admin/AdminActions";
 
 export interface InlineMediaFieldProps {
@@ -81,7 +82,7 @@ export function InlineMediaField({
                 }
             }
 
-            const res = await fetch("/api/admin/media", {
+            const res = await fetch(apiHref("/admin/media"), {
                 method: "POST",
                 body: formData,
             });

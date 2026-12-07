@@ -103,10 +103,14 @@ export function InboxPage() {
                                 <button
                                     type="button"
                                     onClick={() => {
-                                        void apiPatch(`/admin/messages/${msg.id}`, { status: "archived" }).then(() => {
-                                            refresh();
-                                            toast.success(t("adminInboxArchivedToast"));
-                                        });
+                                        void apiPatch(`/admin/messages/${msg.id}`, { status: "archived" })
+                                            .then(() => {
+                                                refresh();
+                                                toast.success(t("adminInboxArchivedToast"));
+                                            })
+                                            .catch((err) => {
+                                                toast.error(adminError(err, t("adminActionFailed")));
+                                            });
                                     }}
                                     className="tnl-btn tnl-btn-outline h-11 min-h-11 px-3 text-sm"
                                     data-testid={`message-archive-${msg.id}`}

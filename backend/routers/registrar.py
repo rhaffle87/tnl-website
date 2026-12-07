@@ -3,11 +3,12 @@ certificate issuing, and UU PDP tools (delete / anonymize per registrant, retent
 Plus the contact inbox with local triage and reply-by-email."""
 
 import csv
+import html
 import io
+import math
 import re
 import secrets
 from datetime import datetime, timedelta, timezone
-import math
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Query
 from fastapi.responses import Response
@@ -115,7 +116,11 @@ async def bulk_email(payload: BulkEmailIn, request: Request):
         if not reg.get("email") or reg.get("anonymized") or reg.get("privacy_pending"):
             skipped += 1
             continue
-        body = payload.body.replace("{name}", _display_name(reg)).replace("{event}", reg.get("event_title", ""))
+        body = (
+            payload.body
+            .replace("{name}", html.escape(_display_name(reg)))
+            .replace("{event}", html.escape(str(reg.get("event_title") or "")))
+        )
         try:
             job = await send_email(reg["email"], payload.subject, body, registration_id=reg["id"])
             queued += job["status"] == "queued"
@@ -627,8 +632,16 @@ async def checkin(payload: CheckinIn, request: Request):
         raise HTTPException(409, "Only accepted registrations may check in. An override requires an explicit reason.")
     await change_registration(reg["event_id"], reg["id"], status="attended")
     cert = reg.get("certificate_code") or secrets.token_hex(6).upper()
-    await db.registrations.update_one({"id": reg["id"], "status": "attended"},
-                                      {"$set": {"certificate_code": cert}})
+    await db.registrations.update_one(
+        {
+            "id": reg["id"],
+            "status": "attended",
+            "$or": [{"certificate_code": {"$exists": False}}, {"certificate_code": None}, {"certificate_code": ""}],
+        },
+        {"$set": {"certificate_code": cert}},
+    )
+    stored = await db.registrations.find_one({"id": reg["id"]}, {"certificate_code": 1})
+    cert = (stored or {}).get("certificate_code") or cert
     overridden = reg.get("status") != "accepted"
     await invalidate_public_cache("events")
     await audit(request, "checkin-override" if overridden else "checkin", "registrations", reg["id"],
@@ -795,13 +808,16 @@ async def update_message(msg_id: str, payload: MessagePatch, request: Request):
     if not msg:
         raise HTTPException(status_code=404, detail="Message not found.")
     patch = payload.model_dump(exclude_unset=True)
+    if "status" in patch and patch["status"] is None:
+        raise HTTPException(422, "A message status is required.")
     reply = patch.pop("reply_body", None)
     if reply is not None and not reply.strip():
         raise HTTPException(422, "Reply must contain text.")
     if reply:
         if len(reply.strip()) > 20000 or not reply.strip():
             raise HTTPException(422, "Reply must contain 1 to 20000 characters.")
-        job = await send_email(msg.get("email", ""), f"Re: {msg.get('subject', '')}", reply, message_id=msg_id)
+        safe_subject = re.sub(r"[\r\n]+", " ", str(msg.get("subject") or "")).strip() or "Inquiry"
+        job = await send_email(msg.get("email", ""), f"Re: {safe_subject}", reply, message_id=msg_id)
         patch["reply_delivery"] = job["status"]
         patch["reply_notification_id"] = job["id"]
         if patch.get("status") == "replied":

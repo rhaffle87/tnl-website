@@ -25,6 +25,7 @@ from lib.auth import allowed, audit, principal, require, user_for_request
 from lib.crypto import sha256_hex
 from lib.db import db
 from lib.publishing import sanitize_blocks
+from lib.settings import invalidate_settings_cache
 from lib.slugs import slugify
 from models.core import ThemeTokens
 from routers.siteadmin import _get_page, _save_page, theme_contrast_report
@@ -236,6 +237,7 @@ async def import_figma_tokens(
         {"$set": {"theme.draft": updated_tokens, "updated_at": datetime.now(timezone.utc)}},
         upsert=True,
     )
+    invalidate_settings_cache()
 
     await audit(
         request,

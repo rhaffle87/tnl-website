@@ -9,6 +9,8 @@ remain restricted to signed-in laboratory assistants.
 downloads so hiding the URL and gating the file stay in step.
 """
 
+import posixpath
+
 # URL fields on a PracticumResource that point at a downloadable module file.
 MODULE_URL_FIELDS = ("file_url",)
 
@@ -17,6 +19,14 @@ MODULE_URL_FIELDS = ("file_url",)
 RESTRICTED_MEDIA_PREFIXES = ("academic/",)
 
 RESTRICTED_MEDIA_NOTE = "Practicum modules are restricted to laboratory assistants."
+
+
+def _normalize_media_path(path: str) -> str:
+    cleaned = (path or "").replace("\\", "/").lstrip("/")
+    if not cleaned:
+        return ""
+    norm = posixpath.normpath(cleaned)
+    return "" if norm == "." else norm.lstrip("/")
 
 
 def public_practicum_doc(doc: dict, can_access: bool) -> dict:
@@ -49,11 +59,11 @@ def public_practicum_doc(doc: dict, can_access: bool) -> dict:
 
 def media_path_is_restricted(path: str) -> bool:
     """True when a media key lives under an assistant-only folder."""
-    cleaned = (path or "").lstrip("/")
+    cleaned = _normalize_media_path(path)
     return any(cleaned.startswith(prefix) for prefix in RESTRICTED_MEDIA_PREFIXES)
 
 
 def media_url_candidates(path: str) -> list[str]:
     """Return possible stored URL forms referencing a media path."""
-    cleaned = (path or "").lstrip("/")
+    cleaned = _normalize_media_path(path)
     return [f"/api/media-files/{cleaned}", f"/media-files/{cleaned}"]

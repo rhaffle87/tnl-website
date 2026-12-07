@@ -653,7 +653,7 @@ export default function ContentEditor() {
 
     const saveMutation = useMutation({
         mutationFn: async ({ payload }: { payload: Record<string, unknown>; submittedForm: Record<string, unknown>; action: SaveAction }) => {
-            if (!isNew && routeId) return apiPatch<Row>(`/admin/content/${resource}/${routeId}`, payload);
+            if (!isNew && routeId) return apiPatch<Row>(`/admin/content/${resource}/${encodeURIComponent(routeId)}`, payload);
             return apiPost<Row>(`/admin/content/${resource}`, payload);
         },
         onMutate: () => setSaveError(null),

@@ -19,6 +19,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
 from pydantic import ValidationError
+from pymongo.errors import DuplicateKeyError
 
 from lib.auth import allowed, audit, can_write_division, is_lab_assistant, principal, require
 from lib.cache import invalidate_public_cache
@@ -188,7 +189,7 @@ def _validate_content(resource: str, payload: dict) -> dict:
     try:
         doc = model(**{k: v for k, v in payload.items() if k in model.model_fields}).model_dump()
     except ValidationError as exc:
-        raise HTTPException(422, detail=exc.errors(include_url=False))
+        raise HTTPException(422, detail=jsonable(exc.errors(include_url=False)))
     if resource not in FLAG_RESOURCES and doc.get("status") not in {"draft", "published"}:
         raise HTTPException(422, detail="Status must be draft or published.")
     if resource == "events" and doc.get("capacity", 0) < 0:
@@ -428,8 +429,13 @@ async def undo_delete(resource: str, item_id: str, request: Request,
         draft = await _apply_gates(resource, _validate_content(resource, {**doc["draft"], "id": item_id}))
         set_publication(draft, False)
         restored["draft"] = draft
+    if resource in ("posts", "events"):
+        restored["slug"] = await unique_slug(resource, restored.get("slug") or restored.get(TITLE_FIELD[resource], ""), own_id=item_id)
     restored["revisions"] = doc.get("revisions") or []
-    await db[resource].insert_one(restored)
+    try:
+        await db[resource].insert_one(restored)
+    except DuplicateKeyError:
+        raise HTTPException(status_code=409, detail="An item with this identifier or slug already exists.")
     await _invalidate_resource(resource)
     await audit(request, "undo-delete", resource, item_id)
     return jsonable(_redact(resource, restored, user))
@@ -514,8 +520,13 @@ async def restore_content_revision(resource: str, item_id: str, revision_id: str
         raise HTTPException(404, detail="Revision not found.")
     candidate = _validate_content(resource, {**revision, "id": item_id})
     candidate = await _apply_gates(resource, candidate)
+    if resource in ("posts", "events"):
+        candidate["slug"] = await unique_slug(resource, candidate.get("slug") or candidate.get(TITLE_FIELD[resource], ""), own_id=item_id)
     updated = editorial_document(current, candidate, user.get("email", ""))
-    await _persist_content(resource, current, updated)
+    try:
+        await _persist_content(resource, current, updated)
+    except DuplicateKeyError:
+        raise HTTPException(status_code=409, detail="Another item already uses this slug.")
     await _invalidate_resource(resource)
     await audit(request, "restore-revision", resource, item_id, {"revision": revision_id})
     return jsonable(_redact(resource, updated, user))
@@ -647,7 +658,10 @@ async def create_collection(payload: dict, request: Request):
     if not isinstance(name, str) or not name.strip():
         raise HTTPException(status_code=422, detail="Give the collection a name.")
     name = name.strip()
-    key = slugify(payload.get("key") or name)
+    raw_key = payload.get("key")
+    if raw_key is not None and not isinstance(raw_key, str):
+        raise HTTPException(status_code=422, detail="Collection key must be a text string.")
+    key = slugify((raw_key or "").strip() or name)
     if key in RESOURCES or await db.collections_def.find_one({"key": key}):
         raise HTTPException(status_code=409, detail="A content type with this name already exists.")
     payload.setdefault("fields", [{"key": "title", "label": "Title", "type": "text", "required": True}])

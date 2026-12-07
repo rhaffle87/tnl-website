@@ -112,7 +112,9 @@ export function SettingsPage() {
                 contact: current.contact,
                 social: current.social,
                 seo: current.seo,
-                focus_areas: current.focus_areas,
+                focus_areas: (current.focus_areas ?? [])
+                    .map((item) => ({ name: item.name.trim(), name_id: (item.name_id ?? "").trim() }))
+                    .filter((item) => item.name || item.name_id),
                 language_default: current.language_default,
                 analytics_snippet: current.analytics_snippet,
                 web_vitals_enabled: Boolean(current.web_vitals_enabled),
@@ -333,9 +335,18 @@ export function SettingsPage() {
                                 className="tnl-field min-h-32"
                                 value={(current.focus_areas ?? []).map((item) => item.name).join("\n")}
                                 onChange={(e) => {
-                                    const names = e.target.value.split("\n").map((value) => value.trim()).filter(Boolean);
-                                    const ids = (current.focus_areas ?? []).map((item) => item.name_id ?? "");
-                                    set({ focus_areas: names.map((name, index) => ({ name, name_id: ids[index] ?? "" })) });
+                                    const lines = e.target.value.split("\n");
+                                    const existing = current.focus_areas ?? [];
+                                    const count = Math.max(
+                                        lines.length,
+                                        existing.reduce((last, item, idx) => ((item.name_id ?? "").trim() ? idx + 1 : last), 0),
+                                    );
+                                    set({
+                                        focus_areas: Array.from({ length: count }, (_, idx) => ({
+                                            name: lines[idx] ?? "",
+                                            name_id: existing[idx]?.name_id ?? "",
+                                        })),
+                                    });
                                 }}
                                 aria-label="Research focus areas in English"
                                 data-testid="settings-focus-areas-en"
@@ -347,9 +358,18 @@ export function SettingsPage() {
                                 className="tnl-field min-h-32"
                                 value={(current.focus_areas ?? []).map((item) => item.name_id ?? "").join("\n")}
                                 onChange={(e) => {
-                                    const ids = e.target.value.split("\n").map((value) => value.trim());
-                                    const names = (current.focus_areas ?? []).map((item) => item.name);
-                                    set({ focus_areas: names.map((name, index) => ({ name, name_id: ids[index] ?? "" })) });
+                                    const lines = e.target.value.split("\n");
+                                    const existing = current.focus_areas ?? [];
+                                    const count = Math.max(
+                                        lines.length,
+                                        existing.reduce((last, item, idx) => (item.name.trim() ? idx + 1 : last), 0),
+                                    );
+                                    set({
+                                        focus_areas: Array.from({ length: count }, (_, idx) => ({
+                                            name: existing[idx]?.name ?? "",
+                                            name_id: lines[idx] ?? "",
+                                        })),
+                                    });
                                 }}
                                 aria-label="Research focus areas in Indonesian"
                                 data-testid="settings-focus-areas-id"

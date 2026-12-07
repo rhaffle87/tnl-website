@@ -569,28 +569,36 @@ function MemberModal({ member, onClose, portraitTransition, isMobileSheet }: { m
                                     {locale === "id" ? "Proyek Penelitian & Hibah" : "Research Projects & Grants"} ({member.projects.length})
                                 </h3>
                                 <div className="member-profile-list">
-                                    {member.projects.map((proj, idx) => (
+                                {member.projects.map((proj, idx) => {
+                                        const projTitle = pick(locale, proj.title, proj.title_id);
+                                        const projRole = pick(locale, proj.role, proj.role_id);
+                                        const projDescription = pick(locale, proj.description, proj.description_id);
+                                        return (
                                         <article
                                             key={idx}
                                             className="member-profile-record"
                                             data-testid={`member-project-item-${idx}`}
                                         >
-                                            <h4>{proj.title}</h4>
+                                            <h4>{projTitle}</h4>
                                             <div className="member-profile-record-meta">
                                                 {proj.year ? (
                                                     <span>{proj.year}</span>
                                                 ) : null}
-                                            {proj.funding ? (
-                                                <span>{proj.funding}</span>
-                                            ) : null}
+                                                {projRole ? (
+                                                    <span>{projRole}</span>
+                                                ) : null}
+                                                {proj.funding ? (
+                                                    <span>{proj.funding}</span>
+                                                ) : null}
                                             </div>
-                                            {proj.description ? (
+                                            {projDescription ? (
                                                 <p>
-                                                    {proj.description}
+                                                    {projDescription}
                                                 </p>
                                             ) : null}
                                         </article>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             </section>
                         ) : null}

@@ -17,8 +17,8 @@ from lib.rate_limit import rate_limit_async
 from lib.practicum_access import public_practicum_doc
 from lib.db import db
 from lib.quality import publish_blockers, run_scan
-from lib.publishing import public_content_projection, sanitize_html
-from routers.content import unique_slug
+from lib.publishing import public_content_projection, safe_url, sanitize_html
+from routers.content import MEMBER_URL_FIELDS, unique_slug
 from lib.serialize import jsonable
 from models.content import Member, Post
 from models.core import ApiKeyCreate, V1Import, V1_IMPORT_MAX_ITEMS
@@ -199,6 +199,13 @@ async def v1_create(resource: str, payload: dict, principal: dict = Depends(requ
         doc = model(**payload).model_dump()
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(status_code=422, detail=str(exc))
+    if key == "posts" and doc.get("status") not in {"draft", "published"}:
+        raise HTTPException(status_code=422, detail="Status must be draft or published.")
+    if key == "members":
+        for field in MEMBER_URL_FIELDS:
+            value = doc.get(field)
+            if isinstance(value, str) and value:
+                doc[field] = safe_url(value, field)
     issues = run_scan(key, doc)
     doc["issues"] = issues
     doc["needs_review"] = bool(publish_blockers(issues))
@@ -235,6 +242,13 @@ async def v1_import(resource: str, payload: V1Import, principal: dict = Depends(
                     if isinstance(item.get(field), str):
                         item[field] = sanitize_html(item[field])
             doc = model(**item).model_dump()
+            if key == "posts" and doc.get("status") not in {"draft", "published"}:
+                raise HTTPException(status_code=422, detail="Status must be draft or published.")
+            if key == "members":
+                for field in MEMBER_URL_FIELDS:
+                    value = doc.get(field)
+                    if isinstance(value, str) and value:
+                        doc[field] = safe_url(value, field)
             issues = run_scan(key, doc)
             doc["issues"] = issues
             doc["needs_review"] = bool(publish_blockers(issues))
@@ -244,6 +258,8 @@ async def v1_import(resource: str, payload: V1Import, principal: dict = Depends(
                 continue
             if key == "posts":
                 doc["slug"] = await unique_slug("posts", doc.get("slug") or doc.get("title", ""))
+                if doc.get("status") == "published" and not doc.get("published_at"):
+                    doc["published_at"] = datetime.now(timezone.utc)
             await db[key].insert_one(doc)
             created += 1
         except Exception as exc:  # noqa: BLE001 — one bad row must not abort the import

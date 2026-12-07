@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { ArrowUpRight, BookOpen, Calendar, ClipboardList, Image, Layers, Palette, Plus, Search, ShieldCheck, UserPlus } from "lucide-react";
 import { AdminActionMenu, ADMIN_ACTION_BUTTON_CLASS } from "@/components/admin/AdminActions";
 import { apiGet, apiPost } from "@/lib/api/api";
+import { apiHref } from "@/lib/utils/utils";
 import { useMe } from "@/lib/api/hooks";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
 import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, AdminSectionHeader, AdminSelect, AdminStatusBadge, ConfirmButton, IssueList, adminError } from "@/pages/admin/AdminUI";
@@ -36,7 +37,8 @@ function canUseDashboardRoute(role: string | undefined, path: string): boolean {
 function reviewEditorPath(resource: string, id: string): string {
     const normalized = resource.replace(/s$/, "");
     if (normalized === "page") return `/admin/pages?selected=${encodeURIComponent(id)}`;
-    const collection = normalized === "publication" ? "publications" : `${normalized}s`;
+    const singular = normalized === "practicum" || normalized === "equipment";
+    const collection = normalized === "publication" ? "publications" : singular ? normalized : `${normalized}s`;
     return `/admin/content/${collection}/${encodeURIComponent(id)}`;
 }
 
@@ -381,7 +383,7 @@ export function AuditLogPage() {
                             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                             {t(verify.isPending ? "adminAuditVerifying" : "adminAuditVerify")}
                         </button>
-                        <a href={canExport ? `/api/admin/audit/export?${period ? `period=${period}&` : ""}limit=${limit}${includeArchived ? "&include_archived=true" : ""}` : undefined} aria-disabled={!canExport} className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="audit-export-button">
+                        <a href={canExport ? apiHref(`/admin/audit/export?${period ? `period=${encodeURIComponent(period)}&` : ""}limit=${limit}${includeArchived ? "&include_archived=true" : ""}`) : undefined} aria-disabled={!canExport} className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="audit-export-button">
                             {t("adminAuditExport")}
                         </a>
                     </div>

@@ -390,6 +390,14 @@ class ContactIn(BaseModel):
     def strip_text(cls, value):
         return value.strip() if isinstance(value, str) else value
 
+    @field_validator("subject")
+    @classmethod
+    def normalize_subject(cls, value: str) -> str:
+        cleaned = re.sub(r"[\r\n]+", " ", value).strip()
+        if not cleaned:
+            raise ValueError("Subject must not be empty.")
+        return cleaned
+
 
 @router.post("/contact")
 async def submit_contact(payload: ContactIn, request: Request):

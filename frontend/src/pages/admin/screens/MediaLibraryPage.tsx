@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { ExternalLink, Eye, FileText, Upload, X } from "lucide-react";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { apiHref } from "@/lib/utils/utils";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AdminActionMenu } from "@/components/admin/AdminActions";
 import { AdminErrorBanner, AdminPageHeader, AdminSectionHeader, AdminSelect, AdminStatusBadge, Panel, adminError } from "@/pages/admin/AdminUI";
@@ -51,7 +52,7 @@ export function MediaLibrary() {
         body.append("file", file);
         body.append("alt", alt.trim());
         body.append("folder", folder || "general");
-        const res = await fetch("/api/admin/media", { method: "POST", body });
+        const res = await fetch(apiHref("/admin/media"), { method: "POST", body });
         if (!res.ok) {
             const err = (await res.json().catch(() => null)) as { detail?: string } | null;
             toast.error(err?.detail ?? t("adminUploadFailed"));

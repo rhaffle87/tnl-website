@@ -555,8 +555,9 @@ async def delete_media(media_id: str, request: Request):
 @router.head("/media-files/{path:path}", include_in_schema=False)
 @router.get("/media-files/{path:path}")
 async def serve_media(path: str, request: Request):
-    """Serve locally stored media. Path traversal is strictly rejected before touching disk."""
-    if ".." in path or path.startswith("/") or "\\" in path:
+    """Serve locally stored media. Path traversal and dot-segment tricks are strictly rejected."""
+    parts = path.split("/") if path else []
+    if not parts or path.startswith("/") or "\\" in path or any(part in ("", ".", "..") for part in parts):
         raise HTTPException(status_code=400, detail="Invalid path.")
     full = os.path.realpath(local_path(path))
     media_root = os.path.realpath(MEDIA_DIR)
@@ -568,11 +569,13 @@ async def serve_media(path: str, request: Request):
     if not os.path.isfile(full):
         raise HTTPException(status_code=404, detail="File not found.")
 
+    rel_path = os.path.relpath(full, media_root).replace("\\", "/").lstrip("/")
+
     # Restrict uploads subfolder (participant registrations) to authorized staff or signed URLs
-    is_upload = path.startswith("uploads/") or path == "uploads"
+    is_upload = rel_path.startswith("uploads/") or rel_path == "uploads"
     if is_upload:
         from lib.privacy import upload_is_servable
-        if not await upload_is_servable(path):
+        if not await upload_is_servable(rel_path):
             raise HTTPException(status_code=404, detail="File not found.")
         sig = request.query_params.get("sig")
         filename = os.path.basename(full)
@@ -594,9 +597,9 @@ async def serve_media(path: str, request: Request):
 
     # Practicum module files live under academic/ — gated by lab-assistant session OR
     # published practicum module with available_to_download=True.
-    if media_path_is_restricted(path):
+    if media_path_is_restricted(rel_path):
         if await lab_assistant_for_request(request) is None:
-            candidates = media_url_candidates(path)
+            candidates = media_url_candidates(rel_path)
             public_mod = await db.practicum.find_one(
                 {
                     "published": True,

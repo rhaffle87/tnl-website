@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiDelete, apiGet, apiPost } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { apiHref } from "@/lib/utils/utils";
 import { AdminActionMenu } from "@/components/admin/AdminActions";
 import { AdminPageHeader, AdminSelect, AdminStatusBadge, AdminSwitch, Panel, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
@@ -58,7 +59,7 @@ export function ApiKeysPage() {
                 title={t("adminApiKeysTitle")}
                 description={t("adminApiKeysDescription")}
                 actions={
-                    <a href="/api/v1-docs/openapi" target="_blank" rel="noopener noreferrer" className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="api-docs-link">
+                    <a href={apiHref("/v1-docs/openapi")} target="_blank" rel="noopener noreferrer" className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="api-docs-link">
                         {t("adminApiKeysDocs")}
                     </a>
                 }

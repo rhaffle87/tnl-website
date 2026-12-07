@@ -6,7 +6,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 
 from lib.auth import allowed, audit, principal, require
 from lib.cache import invalidate_public_cache
@@ -291,6 +291,9 @@ async def admin_settings():
 @router.put("/settings", dependencies=[Depends(require("settings:write"))])
 async def update_settings(payload: SettingsUpdate, request: Request):
     patch = payload.model_dump(exclude_unset=True)
+    null_fields = [k for k, v in patch.items() if v is None]
+    if null_fields:
+        raise HTTPException(status_code=422, detail=f"Settings fields cannot be null: {', '.join(null_fields)}.")
     if patch.get("web_vitals_enabled") is True:
         from lib.performance import require_performance_retention
         await require_performance_retention()
@@ -368,12 +371,14 @@ async def preview_theme_contrast(payload: ThemeTokens):
 @router.get("/theme", dependencies=[Depends(require("settings:read"))])
 async def get_theme():
     s = await get_settings()
-    theme = s.get("theme") or {"draft": ThemeTokens().model_dump(), "published": ThemeTokens().model_dump()}
+    defaults = ThemeTokens().model_dump()
+    theme = s.get("theme") or {"draft": defaults, "published": defaults}
+    draft = {**defaults, **(theme.get("draft") or {})}
     return {
-        "draft": jsonable(theme.get("draft")),
-        "published": jsonable(theme.get("published")),
-        "contrast": theme_contrast_report(theme.get("draft") or {}),
-        "default": ThemeTokens().model_dump(),
+        "draft": jsonable(draft),
+        "published": jsonable(theme.get("published") or defaults),
+        "contrast": theme_contrast_report(draft),
+        "default": defaults,
     }
 
 
@@ -459,8 +464,9 @@ def _audit_query(action: str | None, period: str | None, include_archived: bool 
 
 
 @router.get("/audit", dependencies=[Depends(require("audit:read"))])
-async def list_audit(limit: int = 100, offset: int = 0, action: str | None = None,
-                     period: str | None = None, include_archived: bool = False):
+async def list_audit(limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0),
+                     action: str | None = None, period: str | None = None,
+                     include_archived: bool = False):
     q = _audit_query(action, period, include_archived)
     total = await db.audit_log.count_documents(q)
     docs = await db.audit_log.find(q).sort("created_at", -1).skip(offset).limit(min(limit, 500)).to_list(500)

@@ -11,6 +11,7 @@ import { Download, Link2, Plus, Search } from "lucide-react";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api/api";
 import { useMe } from "@/lib/api/hooks";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { apiHref } from "@/lib/utils/utils";
 import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, adminError } from "@/pages/admin/AdminUI";
 import { ADMIN_ACTION_BUTTON_CLASS, AdminActionMenu } from "@/components/admin/AdminActions";
 import { ContentTableRow } from "@/components/admin/ContentTableRow";
@@ -772,13 +773,13 @@ function ContentList({ resource }: { resource: string }) {
                                     {
                                         id: "export",
                                         label: t("adminContentExport"),
-                                        href: `/api/admin/content/${resource}/export/csv`,
+                                        href: apiHref(`/admin/content/${resource}/export/csv`),
                                         testId: "content-export-button",
                                     },
                                 ]}
                             />
                         ) : (
-                            <a href={`/api/admin/content/${resource}/export/csv`} className={ADMIN_ACTION_BUTTON_CLASS} data-testid="content-export-button">
+                            <a href={apiHref(`/admin/content/${resource}/export/csv`)} className={ADMIN_ACTION_BUTTON_CLASS} data-testid="content-export-button">
                                 {t("adminContentExport")}
                             </a>
                         )}

@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, Camera, Check, Download, ImageOff, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { apiHref } from "@/lib/utils/utils";
 import { apiDelete, apiGet, apiPost } from "@/lib/api/api";
 import { AdminCard, AdminErrorBanner, AdminPageHeader, AdminStatusBadge, AdminSwitch, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
@@ -56,7 +57,7 @@ function SlotCard({ slot, onChanged }: { slot: LabPhotoSlot; onChanged: () => vo
         if (file) body.append("file", file);
         if (selectedMedia) body.append("media_id", selectedMedia.id);
         body.append("alt", alt.trim());
-        const res = await fetch(`/api/admin/lab-photos/${slot.id}`, { method: "POST", body });
+        const res = await fetch(apiHref(`/admin/lab-photos/${encodeURIComponent(slot.id)}`), { method: "POST", body });
         setBusy(false);
         if (!res.ok) {
             const err = (await res.json().catch(() => null)) as { detail?: string } | null;
