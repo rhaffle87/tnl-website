@@ -103,6 +103,7 @@ async def generate_figma_token(request: Request):
         },
         upsert=True,
     )
+    invalidate_settings_cache()
     await audit(request, "generate_token", "figma_sync", detail={"prefix": prefix})
     return {
         "ok": True,

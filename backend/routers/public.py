@@ -21,7 +21,7 @@ from lib.rate_limit import rate_limit_async
 from lib.practicum_access import public_practicum_doc
 from lib.db import db
 from lib.dates import today_iso
-from lib.registration_forms import field_key, validate_registration_form
+from lib.registration_forms import field_key, is_nim_field, validate_registration_form
 from lib.registration_integrity import normalize_email, normalize_nim
 from lib.registration_dates import event_registration_availability
 from lib.registration_workflow import event_ledger, change_registration, queue_registration_notifications, OCCUPIED
@@ -42,6 +42,19 @@ EVENT_PRIVATE_PROJECTION = {
     "spreadsheet_webhook_url": 0,
     "announcement_whatsapp_url": 0,
     "announcement_accepted_list": 0,
+    "announcement_next_steps": 0,
+    "announcement_accepted_headline": 0,
+    "announcement_accepted_headline_id": 0,
+    "announcement_accepted_subtitle": 0,
+    "announcement_accepted_subtitle_id": 0,
+    "announcement_accepted_message": 0,
+    "announcement_accepted_message_id": 0,
+    "announcement_rejected_headline": 0,
+    "announcement_rejected_headline_id": 0,
+    "announcement_rejected_subtitle": 0,
+    "announcement_rejected_subtitle_id": 0,
+    "announcement_rejected_message": 0,
+    "announcement_rejected_message_id": 0,
 }
 
 
@@ -376,7 +389,7 @@ async def public_partners(response: Response):
 
 
 @router.get("/public/practicum", dependencies=[Depends(check_maintenance)])
-async def public_practicum(request: Request):
+async def public_practicum(request: Request, response: Response):
     """Public practicum catalog (never cached: role-dependent module access).
 
     The curriculum (code, title, semester, summary, cover image, module count) is public so a
@@ -384,6 +397,8 @@ async def public_practicum(request: Request):
     they are only attached for a signed-in laboratory assistant, and every response carries the
     `can_access_modules` flag so the client can render the locked state without guessing.
     """
+    response.headers["Cache-Control"] = "private, no-store, max-age=0"
+    response.headers["Vary"] = "Cookie"
     docs = await db.practicum.find({"published": True}).sort([("order", 1)]).to_list(100)
     can_access = await lab_assistant_for_request(request) is not None
     return [public_practicum_doc(jsonable(public_content_projection(doc)), can_access) for doc in docs]
@@ -548,9 +563,15 @@ async def submit_registration(event_id: str, request: Request):
         raise HTTPException(409, {"code": "consent_policy_changed", "message": "Reload and review the current privacy policy before agreeing again."})
     await archive_policy(policy)
     email = next((v for k, v in data.items() if isinstance(v, str) and EMAIL_OK.match(v)), "")
-    nim = next((data.get(field_key(f.get("label", "")), "") for f in ev.get("form_fields") or []
-                if f.get("type") == "nim" or "nim" in field_key(f.get("label", ""))
-                or "nrp" in field_key(f.get("label", ""))), "")
+    nim = next(
+        (
+            str(data.get(field_key(f.get("label", "")), "")).strip()
+            for f in ev.get("form_fields") or []
+            if is_nim_field(f) and isinstance(data.get(field_key(f.get("label", ""))), str)
+            and str(data.get(field_key(f.get("label", "")))).strip()
+        ),
+        "",
+    )
 
     email, nim = normalize_email(email), normalize_nim(nim)
     await rate_limit_async("registration", f"reg:{client_ip(request)}", 8, 3600)

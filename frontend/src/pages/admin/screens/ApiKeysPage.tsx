@@ -92,7 +92,7 @@ export function ApiKeysPage() {
                         onCheckedChange={setWrite}
                         testId="api-key-write-checkbox"
                     />
-                    <button type="button" onClick={() => create.mutate()} className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm" disabled={!name.trim()} data-testid="api-key-create-button">
+                    <button type="button" onClick={() => create.mutate()} className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm" disabled={!name.trim() || create.isPending} data-testid="api-key-create-button">
                         {t("adminApiKeysCreate")}
                     </button>
                 </div>

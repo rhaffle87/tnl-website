@@ -57,6 +57,7 @@ ALLOWED_FOLDERS = {
     "academic",
     "test",
     "lab-photos",
+    "video",
 }
 
 YOUTUBE = re.compile(r"(?:youtube\.com/watch\?v=|youtu\.be/|youtube\.com/embed/)([A-Za-z0-9_-]{6,})")
@@ -469,8 +470,18 @@ async def upload_media(
 
 @router.post("/admin/media/video", status_code=201, dependencies=[Depends(require("media:manage"))])
 async def add_video(payload: dict, request: Request):
-    url = (payload.get("url") or "").strip()
-    alt = (payload.get("alt") or "").strip()
+    raw_url = payload.get("url")
+    raw_alt = payload.get("alt")
+    raw_folder = payload.get("folder")
+    if raw_url is not None and not isinstance(raw_url, str):
+        raise HTTPException(status_code=422, detail="Video URL must be a string.")
+    if raw_alt is not None and not isinstance(raw_alt, str):
+        raise HTTPException(status_code=422, detail="Alt text must be a string.")
+    if raw_folder is not None and not isinstance(raw_folder, str):
+        raise HTTPException(status_code=422, detail="Folder must be a string.")
+    url = (raw_url or "").strip()
+    alt = (raw_alt or "").strip()
+    clean_folder = _clean_folder(raw_folder or "video")
     vid = youtube_id(url)
     if not vid:
         raise HTTPException(status_code=422, detail="Paste a YouTube link (youtube.com/watch?v=... or youtu.be/...).")
@@ -483,7 +494,7 @@ async def add_video(payload: dict, request: Request):
         "url": f"https://www.youtube.com/embed/{vid}",
         "key": "",
         "alt": alt,
-        "folder": payload.get("folder") or "video",
+        "folder": clean_folder,
         "kind": "video",
         "youtube_id": vid,
         "thumbnail": f"https://img.youtube.com/vi/{vid}/hqdefault.jpg",
@@ -507,11 +518,15 @@ async def patch_media(media_id: str, payload: dict, request: Request):
         raise HTTPException(status_code=404, detail="File not found.")
     patch: dict = {}
     if "alt" in payload:
-        if not (payload.get("alt") or "").strip():
+        raw_alt = payload.get("alt")
+        if not isinstance(raw_alt, str) or not raw_alt.strip():
             raise HTTPException(status_code=422, detail="Alt text cannot be empty.")
-        patch["alt"] = payload["alt"].strip()
+        patch["alt"] = raw_alt.strip()
     if "folder" in payload:
-        patch["folder"] = _clean_folder(payload.get("folder"))
+        raw_folder = payload.get("folder")
+        if raw_folder is not None and not isinstance(raw_folder, str):
+            raise HTTPException(status_code=422, detail="Folder must be a string.")
+        patch["folder"] = _clean_folder(raw_folder)
     if "attached_to" in payload:
         patch["attached_to"] = payload["attached_to"]
 

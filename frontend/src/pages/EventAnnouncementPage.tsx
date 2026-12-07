@@ -33,6 +33,10 @@ function extractErrorMessage(err: unknown, locale: "en" | "id"): string {
 
 export default function EventAnnouncementPage() {
     const { slug } = useParams<{ slug: string }>();
+    return <EventAnnouncementContent key={slug ?? "__none__"} slug={slug} />;
+}
+
+function EventAnnouncementContent({ slug }: { slug?: string }) {
     const { locale, t } = useLocale();
     const { data: event, isLoading, isError, error, refetch, isFetching } = useEvent(slug);
     const [nrpInput, setNrpInput] = useState("");
@@ -42,6 +46,12 @@ export default function EventAnnouncementPage() {
     const [copied, setCopied] = useState(false);
     const resultHeadingRef = useRef<HTMLHeadingElement>(null);
     const nrpInputRef = useRef<HTMLInputElement>(null);
+    const mountedRef = useRef(true);
+
+    useEffect(() => {
+        mountedRef.current = true;
+        return () => { mountedRef.current = false; };
+    }, []);
 
     useEffect(() => {
         if (result) {
@@ -115,11 +125,13 @@ export default function EventAnnouncementPage() {
                 `/public/events/${encodeURIComponent(eventKey)}/announcement/check`,
                 { nrp: digits },
             );
+            if (!mountedRef.current) return;
             setResult(payload);
         } catch (err) {
+            if (!mountedRef.current) return;
             setFormError(extractErrorMessage(err, locale));
         } finally {
-            setSubmitting(false);
+            if (mountedRef.current) setSubmitting(false);
         }
     };
 

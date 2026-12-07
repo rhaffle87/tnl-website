@@ -53,22 +53,27 @@ function SlotCard({ slot, onChanged }: { slot: LabPhotoSlot; onChanged: () => vo
             return;
         }
         setBusy(true);
-        const body = new FormData();
-        if (file) body.append("file", file);
-        if (selectedMedia) body.append("media_id", selectedMedia.id);
-        body.append("alt", alt.trim());
-        const res = await fetch(apiHref(`/admin/lab-photos/${encodeURIComponent(slot.id)}`), { method: "POST", body });
-        setBusy(false);
-        if (!res.ok) {
-            const err = (await res.json().catch(() => null)) as { detail?: string } | null;
-            toast.error(err?.detail ?? t("adminPagesUploadPhotoError"));
-            return;
+        try {
+            const body = new FormData();
+            if (file) body.append("file", file);
+            if (selectedMedia) body.append("media_id", selectedMedia.id);
+            body.append("alt", alt.trim());
+            const res = await fetch(apiHref(`/admin/lab-photos/${encodeURIComponent(slot.id)}`), { method: "POST", body });
+            if (!res.ok) {
+                const err = (await res.json().catch(() => null)) as { detail?: string } | null;
+                toast.error(err?.detail ?? t("adminPagesUploadPhotoError"));
+                return;
+            }
+            setFile(null);
+            setSelectedMedia(null);
+            setAlt("");
+            onChanged();
+            toast.success(`${slot.label} ${t("adminPagesPhotoUploadedSuffix")}`);
+        } catch (err) {
+            toast.error(adminError(err, t("adminPagesUploadPhotoError")));
+        } finally {
+            setBusy(false);
         }
-        setFile(null);
-        setSelectedMedia(null);
-        setAlt("");
-        onChanged();
-        toast.success(`${slot.label} ${t("adminPagesPhotoUploadedSuffix")}`);
     };
 
     const clear = useMutation({
@@ -199,7 +204,7 @@ export function LabPhotosPage() {
     });
     const refresh = () => {
         void qc.invalidateQueries({ queryKey: ["admin", "lab-photos"] });
-        void qc.invalidateQueries({ queryKey: ["page", "home"] });
+        void qc.invalidateQueries({ queryKey: ["public", "page", "home"] });
     };
 
     return (

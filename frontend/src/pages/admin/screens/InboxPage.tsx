@@ -121,7 +121,7 @@ export function InboxPage() {
                             {replyTo === msg.id ? (
                                 <div className="mt-3">
                                     <textarea className="tnl-field" rows={4} value={replyBody} onChange={(e) => setReplyBody(e.target.value)} aria-label={t("adminInboxReplyLabel")} data-testid={`message-reply-body-${msg.id}`} />
-                                    <button type="button" onClick={() => reply.mutate(msg.id)} className="tnl-btn tnl-btn-primary mt-2 h-11 min-h-11 text-sm" disabled={!replyBody.trim()} data-testid={`message-send-${msg.id}`}>
+                                    <button type="button" onClick={() => reply.mutate(msg.id)} className="tnl-btn tnl-btn-primary mt-2 h-11 min-h-11 text-sm" disabled={!replyBody.trim() || reply.isPending} data-testid={`message-send-${msg.id}`}>
                                         {t("adminInboxSendReply")}
                                     </button>
                                 </div>

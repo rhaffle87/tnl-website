@@ -137,7 +137,7 @@ async def erase_notifications(registration_id: str | None = None, email: str | N
         clauses.append({"registration_id": registration_id})
     if message_id:
         clauses.append({"message_id": message_id})
-    if email:
+    if not clauses and email:
         clauses.append({"to": {"$regex": "^" + re.escape(email.strip()) + "$", "$options": "i"}})
     if clauses:
         await db.outbox.update_many({"$or": clauses}, {

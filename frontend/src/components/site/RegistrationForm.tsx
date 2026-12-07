@@ -159,7 +159,10 @@ export function RegistrationForm({
             const value = data.get(key);
             if (typeof value !== "string") continue;
             const text = value.trim();
-            data.set(key, f.type === "nim" || /(?:nrp|nim)/i.test(key) ? text.replace(/\D/g, "") : text);
+            const isNim = f.type !== "checkbox" && (
+                f.type === "nim" || /(?:^|[^a-z0-9])(?:nrp|nim)(?:$|[^a-z0-9])/i.test(key.replace(/^f_/, ""))
+            );
+            data.set(key, isNim ? text.replace(/\D/g, "") : text);
         }
         setSubmitting(true);
         try {

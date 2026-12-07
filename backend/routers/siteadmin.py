@@ -283,9 +283,15 @@ async def delete_saved_block(block_id: str, request: Request):
 
 
 # ---------------------------------------------------------------- settings
+def _public_admin_settings(doc: dict) -> dict:
+    clean = dict(doc)
+    clean.pop("figma_sync_token_hash", None)
+    return jsonable(clean)
+
+
 @router.get("/settings", dependencies=[Depends(require("settings:read"))])
 async def admin_settings():
-    return jsonable(await get_settings())
+    return _public_admin_settings(await get_settings())
 
 
 @router.put("/settings", dependencies=[Depends(require("settings:write"))])
@@ -312,7 +318,7 @@ async def update_settings(payload: SettingsUpdate, request: Request):
     invalidate_settings_cache()
     await invalidate_public_cache("settings", "stats")
     await audit(request, "update", "settings", "settings", {"keys": list(patch.keys())})
-    return jsonable(await get_settings())
+    return _public_admin_settings(await get_settings())
 
 
 # ---------------------------------------------------------------- theme tokens

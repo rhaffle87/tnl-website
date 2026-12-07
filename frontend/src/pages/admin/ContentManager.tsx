@@ -406,8 +406,8 @@ export function toForm(row: Row, spec: ResourceSpec): Record<string, unknown> {
         if (field.key === "portal_accent") value = value || "sand";
         if (field.key === "registration_deadline" && !value) value = row.reg_close_date;
         if (field.key === "registration_open") value = row.registration_open !== false;
-        if (field.key === "gallery_images" && (spec === RESOURCE_SPECS.events || spec === RESOURCE_SPECS.activities)) value = mergedGallery(row);
-        if (field.key === "whatsapp_group_url" && !Object.hasOwn(row, field.key)) continue;
+        if (field.key === "gallery_images" && (spec.label === RESOURCE_SPECS.events.label || spec.label === RESOURCE_SPECS.activities.label)) value = mergedGallery(row);
+        if ((field.key === "whatsapp_group_url" || field.key === "announcement_whatsapp_url" || field.key === "announcement_accepted_list") && !Object.hasOwn(row, field.key)) continue;
         if (field.type === "tags" || field.type === "media_list") {
             out[field.key] = Array.isArray(value) ? value : (typeof value === "string" ? value.split(",").map((s) => s.trim()).filter(Boolean) : []);
         } else if (field.type === "media") {

@@ -147,10 +147,15 @@ async def render_ssr_shell(request: Request, path: str = Query("/", max_length=2
             if ev:
                 ev_title = localized(ev, "title")
                 if is_announcement:
-                    ann_title = localized(ev, "announcement_title") or ("Pengumuman Seleksi" if locale == "id" else "Selection Announcement")
-                    title = f"{ann_title} — {ev_title} — {suffix}"
-                    desc = localized(ev, "announcement_intro") or localized(ev, "description") or desc
-                    canonical_path = f"{content_path('/activity/events/', ev.get('slug') or ev['id'])}/announcement"
+                    if not ev.get("announcement_enabled"):
+                        status_code = 404
+                        title = f"{ev_title} — {suffix}"
+                        canonical_path = content_path("/activity/events/", ev.get("slug") or ev["id"])
+                    else:
+                        ann_title = localized(ev, "announcement_title") or ("Pengumuman Seleksi" if locale == "id" else "Selection Announcement")
+                        title = f"{ann_title} — {ev_title} — {suffix}"
+                        desc = localized(ev, "announcement_intro") or localized(ev, "description") or desc
+                        canonical_path = f"{content_path('/activity/events/', ev.get('slug') or ev['id'])}/announcement"
                 else:
                     title = f"{ev_title} — {suffix}"
                     desc = localized(ev, "description") or desc

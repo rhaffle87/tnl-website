@@ -12,6 +12,19 @@ TRUE_VALUES = {"1", "true", "on", "yes"}
 FALSE_VALUES = {"", "0", "false", "off", "no"}
 
 
+NIM_KEY_RE = re.compile(r"(?:^|[^a-z0-9])(?:nim|nrp)(?:$|[^a-z0-9])")
+
+
+def is_nim_field(field: dict) -> bool:
+    kind = str(field.get("type") or "text")
+    if kind in {"file", "checkbox"}:
+        return False
+    if kind == "nim":
+        return True
+    key = field_key(str(field.get("label") or ""))
+    return bool(NIM_KEY_RE.search(key.removeprefix("f_")))
+
+
 def field_key(label: str) -> str:
     slug = re.sub(r"[^a-z0-9]+", "-", (label or "").lower()).strip("-")
     return f"f_{slug or 'field'}"
@@ -103,7 +116,7 @@ async def validate_registration_form(fields: list[dict], form, header_ok) -> tup
             errors.append(f"{label}: choose one of the listed options.")
         if kind == "tel" and not 8 <= len(re.sub(r"\D", "", text)) <= 16:
             errors.append(f"{label}: please enter a valid phone/WhatsApp number.")
-        if kind == "nim" or "nrp" in key or "nim" in key:
+        if is_nim_field(field):
             text = normalize_nim(text)
             if not re.fullmatch(r"[0-9]{7,32}", text):
                 errors.append(f"{label}: NIM/NRP must contain 7 to 32 digits.")

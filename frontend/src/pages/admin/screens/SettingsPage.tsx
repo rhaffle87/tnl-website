@@ -101,8 +101,8 @@ export function SettingsPage() {
     };
 
     const save = useMutation({
-        mutationFn: () =>
-            apiPut<SiteSettings>("/admin/settings", {
+        mutationFn: () => {
+            const raw: Record<string, unknown> = {
                 site_title: current.site_title,
                 site_title_id: current.site_title_id,
                 short_name: current.short_name,
@@ -121,12 +121,18 @@ export function SettingsPage() {
                 maintenance_mode: current.maintenance_mode,
                 announcement: current.announcement,
                 retention_days: current.retention_days,
-            }),
+            };
+            const payload = Object.fromEntries(
+                Object.entries(raw).filter(([, value]) => value !== null && value !== undefined),
+            );
+            return apiPut<SiteSettings>("/admin/settings", payload);
+        },
     });
 
     const saveSettings = async () => {
         try {
             await save.mutateAsync();
+            setForm(null);
             void qc.invalidateQueries({ queryKey: ["admin", "settings"] });
             void qc.invalidateQueries({ queryKey: ["public", "settings"] });
             toast.success(t("adminSettingsSaved"));
@@ -135,6 +141,7 @@ export function SettingsPage() {
         }
     };
 
+    if (isLoading) return <Spinner label={t("adminLoading")} />;
     if (isError || !data) {
         return (
             <AdminErrorBanner
@@ -143,7 +150,6 @@ export function SettingsPage() {
             />
         );
     }
-    if (isLoading) return <Spinner label={t("adminLoading")} />;
 
     const set = (patch: Partial<SiteSettings>) => setForm({ ...(form ?? {}), ...patch });
 

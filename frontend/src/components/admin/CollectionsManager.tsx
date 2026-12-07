@@ -85,7 +85,7 @@ export function CollectionsManager() {
             await fn();
             await qc.invalidateQueries({ queryKey: ["admin", "collections"] });
             await qc.invalidateQueries({ queryKey: ["admin", "collection-items"] });
-            void qc.invalidateQueries({ queryKey: ["public", "collections"] });
+            void qc.invalidateQueries({ queryKey: ["public", "collection"] });
         } catch (err) {
             setError(adminError(err, t("adminCollectionError")));
             if (keepConfirmationOpen) throw err;

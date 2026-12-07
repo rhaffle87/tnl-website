@@ -447,7 +447,7 @@ function BilingualCard({
             <div className="inline-flex items-center gap-1 rounded-[10px] border p-1" style={{ borderColor: "var(--tnl-border)" }}>
                 {(["en", "id"] as const).map((code) => {
                     const active = lang === code;
-                    const otherHasContent = code === "en" ? idHas : enHas;
+                    const tabHasContent = code === "en" ? enHas : idHas;
                     return (
                         <button
                             key={code}
@@ -459,7 +459,7 @@ function BilingualCard({
                             data-testid={`content-lang-${code}`}
                         >
                             {code === "en" ? "English" : "Bahasa Indonesia"}
-                            {!active && otherHasContent ? (
+                            {!active && tabHasContent ? (
                                 <span className="h-1.5 w-1.5 rounded-full" style={{ background: "var(--tnl-green)" }} data-testid={`content-lang-dot-${code}`} />
                             ) : null}
                         </button>
@@ -686,7 +686,21 @@ export default function ContentEditor() {
     const { data: me } = useMe();
 
     const baseSpec = RESOURCE_SPECS[resource];
-    const spec = useMemo(() => baseSpec && ({ ...baseSpec, fields: baseSpec.fields.filter((field) => field.key !== "whatsapp_group_url" || ["super_admin", "editor", "contributor"].includes(me?.role ?? "")) }), [baseSpec, me?.role]);
+    const canSeePrivateEvents = useMemo(() => {
+        if (!me) return false;
+        if (me.role === "super_admin") return true;
+        if (!["editor", "contributor"].includes(me.role ?? "")) return false;
+        const divisions = me.divisions ?? [];
+        return divisions.length === 0 || divisions.includes("events") || divisions.includes("all");
+    }, [me]);
+    const spec = useMemo(() => {
+        if (!baseSpec) return baseSpec;
+        const privateEventKeys = new Set(["whatsapp_group_url", "announcement_whatsapp_url", "announcement_accepted_list"]);
+        return {
+            ...baseSpec,
+            fields: baseSpec.fields.filter((field) => !privateEventKeys.has(field.key) || canSeePrivateEvents),
+        };
+    }, [baseSpec, canSeePrivateEvents]);
     const listUrl = `/admin/content/${resource}`;
 
     const [form, setForm] = useState<Record<string, unknown>>({});

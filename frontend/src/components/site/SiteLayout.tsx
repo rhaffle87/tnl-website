@@ -171,7 +171,9 @@ function useHeadTags() {
         const basePath = import.meta.env.BASE_URL.endsWith("/") ? import.meta.env.BASE_URL.slice(0, -1) : import.meta.env.BASE_URL;
         const eventIdentifier = eventQuery.data?.slug || eventQuery.data?.id;
         const publishedPath = eventSlug && eventIdentifier
-            ? `/activity/events/${encodeURIComponent(eventIdentifier)}`
+            ? announcementSlug
+                ? `/activity/events/${encodeURIComponent(eventIdentifier)}/announcement`
+                : `/activity/events/${encodeURIComponent(eventIdentifier)}`
             : postSlug && postQuery.data?.slug
                 ? `/news/${encodeURIComponent(postQuery.data.slug)}`
                 : normalizedPath;

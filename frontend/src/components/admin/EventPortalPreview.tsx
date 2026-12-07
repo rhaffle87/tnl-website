@@ -19,7 +19,7 @@ export function eventForPreview(input: Record<string, unknown>): LabEvent {
     const extDeadline = text("registration_extended_deadline");
     const isExtended = Boolean(extDeadline && (!origDeadline || extDeadline > origDeadline));
     return {
-        id: text("id") || "draft-preview", title: text("title"), title_id: text("title_id"), type: text("type"),
+        id: text("id") || "draft-preview", slug: text("slug") || "draft-preview", title: text("title"), title_id: text("title_id"), type: text("type"),
         description: text("description"), description_id: text("description_id"), hero_image: text("hero_image"),
         hero_position: ["top", "bottom"].includes(text("hero_position")) ? text("hero_position") as "top" | "bottom" : "center",
         portal_accent: ["sage", "pearl"].includes(text("portal_accent")) ? text("portal_accent") as "sage" | "pearl" : "sand",
@@ -33,6 +33,11 @@ export function eventForPreview(input: Record<string, unknown>): LabEvent {
         is_registration_extended: isExtended,
         original_registration_deadline: origDeadline || null,
         effective_registration_deadline: (isExtended ? extDeadline : origDeadline) || null,
+        announcement_enabled: Boolean(input.announcement_enabled),
+        announcement_title: text("announcement_title"),
+        announcement_title_id: text("announcement_title_id"),
+        announcement_intro: text("announcement_intro"),
+        announcement_intro_id: text("announcement_intro_id"),
         location: text("location"), location_id: text("location_id"), capacity: Number(input.capacity) || 0, price: Number(input.price) || 0,
         registration_state: input.registration_open === false ? "closed_manual" : "open",
         status: "draft", needs_review: false, issues: [], created_at: "", updated_at: "",

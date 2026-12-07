@@ -116,14 +116,18 @@ export function MediaPickerModal({
         return () => clearTimeout(timer);
     }, [searchQuery]);
 
-    // Keep active folder synced when modal opens
+    // Keep active folder synced when modal opens and clear completed uploads on reopen
     const [previousOpening, setPreviousOpening] = useState({ open, defaultFolder });
     if (previousOpening.open !== open || previousOpening.defaultFolder !== defaultFolder) {
+        const reopened = !previousOpening.open && open;
         setPreviousOpening({ open, defaultFolder });
         if (open) {
             if (defaultFolder && defaultFolder !== "all") {
                 setFolder(defaultFolder);
                 setUploadFolder(defaultFolder);
+            }
+            if (reopened) {
+                setUploadQueue((prev) => prev.filter((item) => item.status !== "done"));
             }
         }
     }
@@ -290,8 +294,7 @@ export function MediaPickerModal({
 
         for (let i = 0; i < uploadQueue.length; i++) {
             const qItem = uploadQueue[i];
-            if (qItem.status === "done" && qItem.resultAsset) {
-                uploadedAssets.push(qItem.resultAsset);
+            if (qItem.status === "done") {
                 continue;
             }
 

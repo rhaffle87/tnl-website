@@ -171,7 +171,7 @@ async def _finish_login(user: dict, request: Request, response: Response) -> Non
 async def google_config():
     config = _configuration()
     return {"enabled": config is not None, "allowed_domains": allowed_domains(),
-            "allowed_emails": allowed_emails(), "auth_base": "/api/auth/google/start" if config else None}
+            "auth_base": "/api/auth/google/start" if config else None}
 
 
 @router.get("/auth/google/start")

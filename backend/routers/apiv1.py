@@ -17,8 +17,8 @@ from lib.rate_limit import rate_limit_async
 from lib.practicum_access import public_practicum_doc
 from lib.db import db
 from lib.quality import publish_blockers, run_scan
-from lib.publishing import public_content_projection, safe_url, sanitize_html
-from routers.content import MEMBER_URL_FIELDS, unique_slug
+from lib.publishing import public_content_projection, sanitize_html
+from routers.content import sanitize_member_urls, unique_slug
 from lib.serialize import jsonable
 from models.content import Member, Post
 from models.core import ApiKeyCreate, V1Import, V1_IMPORT_MAX_ITEMS
@@ -137,11 +137,22 @@ V1_READ = {
 }
 
 
-# Fields never returned by the public v1 reads. The WhatsApp group URL must only be revealed
-# post-registration, so a read-scope key must not be able to see it.
-V1_PROJECTION = {"issues": 0, "ai_review": 0, "nim": 0, "email_personal": 0, "phone": 0,
-                 "whatsapp_group_url": 0, "draft": 0, "revisions": 0, "_cms_version": 0,
-                 "needs_review": 0, "has_draft": 0, "live_status": 0}
+# Fields never returned by the public v1 reads. Private post-registration/selection URLs,
+# participant acceptance lists, and write credentials must never be exposed to read keys.
+V1_PROJECTION = {
+    "issues": 0, "ai_review": 0, "nim": 0, "email_personal": 0, "phone": 0,
+    "whatsapp_group_url": 0, "spreadsheet_webhook_url": 0,
+    "announcement_whatsapp_url": 0, "announcement_accepted_list": 0,
+    "announcement_next_steps": 0,
+    "announcement_accepted_headline": 0, "announcement_accepted_headline_id": 0,
+    "announcement_accepted_subtitle": 0, "announcement_accepted_subtitle_id": 0,
+    "announcement_accepted_message": 0, "announcement_accepted_message_id": 0,
+    "announcement_rejected_headline": 0, "announcement_rejected_headline_id": 0,
+    "announcement_rejected_subtitle": 0, "announcement_rejected_subtitle_id": 0,
+    "announcement_rejected_message": 0, "announcement_rejected_message_id": 0,
+    "draft": 0, "revisions": 0, "_cms_version": 0,
+    "needs_review": 0, "has_draft": 0, "live_status": 0,
+}
 
 
 async def _practicum_view(request: Request, items: list) -> list:
@@ -202,10 +213,7 @@ async def v1_create(resource: str, payload: dict, principal: dict = Depends(requ
     if key == "posts" and doc.get("status") not in {"draft", "published"}:
         raise HTTPException(status_code=422, detail="Status must be draft or published.")
     if key == "members":
-        for field in MEMBER_URL_FIELDS:
-            value = doc.get(field)
-            if isinstance(value, str) and value:
-                doc[field] = safe_url(value, field)
+        sanitize_member_urls(doc)
     issues = run_scan(key, doc)
     doc["issues"] = issues
     doc["needs_review"] = bool(publish_blockers(issues))
@@ -245,10 +253,7 @@ async def v1_import(resource: str, payload: V1Import, principal: dict = Depends(
             if key == "posts" and doc.get("status") not in {"draft", "published"}:
                 raise HTTPException(status_code=422, detail="Status must be draft or published.")
             if key == "members":
-                for field in MEMBER_URL_FIELDS:
-                    value = doc.get(field)
-                    if isinstance(value, str) and value:
-                        doc[field] = safe_url(value, field)
+                sanitize_member_urls(doc)
             issues = run_scan(key, doc)
             doc["issues"] = issues
             doc["needs_review"] = bool(publish_blockers(issues))

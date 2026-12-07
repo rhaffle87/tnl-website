@@ -272,7 +272,7 @@ async def import_publications(payload: ImportRequest, request: Request):
     })
 
 
-@router.post("/admin/publications/relink-authors", dependencies=[Depends(require("content:create"))])
+@router.post("/admin/publications/relink-authors", dependencies=[Depends(require("content:publish"))])
 async def relink_publication_authors(request: Request):
     """Re-scan all publications and automatically match authors with internal lab members."""
     all_members = await db.members.find({}, {"id": 1, "name": 1}).to_list(1000)
