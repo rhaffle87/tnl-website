@@ -249,7 +249,7 @@ export function SiteHeader() {
 
     return (
         <>
-            <header className="signal-header" data-event-portal={/^\/activity\/events\/[^/]+\/?$/.test(location.pathname) ? "true" : undefined} data-scrolled={scrolled ? "true" : undefined} data-testid="site-header">
+            <header className="signal-header" data-event-portal={/^(\/activity\/events\/[^/]+(?:\/announcement)?|\/announcement\/[^/]+)\/?$/.test(location.pathname) ? "true" : undefined} data-scrolled={scrolled ? "true" : undefined} data-testid="site-header">
                 <div className="tnl-container signal-header-row">
                     <Link ref={logoRef} to="/" viewTransition className="signal-brand" title={title} data-testid="header-logo-link">
                         <LogoMark />
