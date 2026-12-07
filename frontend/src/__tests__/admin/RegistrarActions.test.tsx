@@ -33,12 +33,12 @@ let registrations: Registration[];
 let counts: Record<string, number>;
 const clients: QueryClient[] = [];
 
-function mount(locale: Locale = "en") {
+function mount(locale: Locale = "en", initialRoute = "/admin/registrations") {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } } });
     clients.push(client);
     const invalidate = vi.spyOn(client, "invalidateQueries");
     render(<QueryClientProvider client={client}>
-        <MemoryRouter>
+        <MemoryRouter initialEntries={[initialRoute]}>
             <LocaleContext value={{ locale, setLocale: vi.fn(), t: (key) => STRINGS[locale][key] }}>
                 <AdminLocaleProvider><RegistrarPage /></AdminLocaleProvider>
             </LocaleContext>
@@ -358,5 +358,16 @@ describe("registrar permissions and existing flows", () => {
         await user.click(screen.getByRole("button", { name: "Privacy cleanup" }));
         await user.click(await screen.findByRole("button", { name: "Retry cleanup" }));
         await waitFor(() => expect(mocks.post).toHaveBeenCalledWith("/admin/privacy-jobs/job%2F1/retry", {}));
+    });
+
+    it("restores event and status filters from URL params and displays active export scope", async () => {
+        const { user } = mount("en", "/admin/registrations?event_id=event-1&status=accepted");
+        await screen.findByTestId("registration-row-reg-1");
+        expect(screen.getByTestId("registrations-event-filter")).toHaveValue("event-1");
+        expect(screen.getByTestId("registrations-status-filter")).toHaveValue("accepted");
+        await openMenu(user, "registrations-export-menu");
+        const excelBtn = screen.getByTestId("registrations-export-excel-button");
+        expect(excelBtn).toHaveAttribute("href", "/api/admin/registrations/export-excel?event_id=event-1&status=accepted");
+        expect(excelBtn).toHaveTextContent("Open House · accepted (1)");
     });
 });

@@ -6,7 +6,8 @@ import csv
 import io
 import re
 import secrets
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+import math
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Query
 from fastapi.responses import Response
@@ -16,6 +17,8 @@ from lib.cache import invalidate_public_cache
 from lib.db import db
 from lib.advisor import triage_message
 from lib.mailer import send_email, public_delivery, retry_email
+from lib.registration_forms import field_key
+from lib.registration_integrity import normalize_email, normalize_nim
 from lib.registration_workflow import event_ledger, sync_ledger, change_registration, queue_registration_notifications
 from lib.privacy import (delete_private_upload as delete_object,
                          request_erasure, run_retention_sweep, erase_notifications)
@@ -137,23 +140,181 @@ async def withdraw_registration(reg_id: str, request: Request):
     return {"ok": True, "status": "rejected"}
 
 
-async def _load_export_registrations(event_id: str | None, status: str | None) -> tuple[list[dict], list[str]]:
+WIB = timezone(timedelta(hours=7))
+AUDIT_SHEET_TITLE = "Audit Consent PDP"
+CONSENT_EXPORT_HEADERS = ["consent_timestamp", "consent_policy_revision",
+                          "consent_revision_verified", "consent_locale"]
+_LABEL_ACRONYMS = {
+    "nrp": "NRP", "nim": "NIM", "pkm": "PKM", "tnl": "TNL", "cv": "CV",
+    "its": "ITS", "ig": "IG", "id": "ID", "wa": "WA", "ui": "UI", "ux": "UX",
+    "ai": "AI", "iot": "IoT", "pdf": "PDF", "url": "URL", "ipk": "IPK",
+}
+_SAFE_HYPERLINK_PREFIXES = ("https://", "http://", "/")
+
+
+def _to_wib(value) -> datetime | None:
+    if isinstance(value, datetime):
+        dt = value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
+        return dt.astimezone(WIB)
+    if isinstance(value, str) and value.strip():
+        try:
+            dt = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return dt.astimezone(WIB)
+        except ValueError:
+            return None
+    return None
+
+
+def _format_wib_display(value) -> str:
+    dt = _to_wib(value)
+    if dt is not None:
+        return dt.strftime("%Y-%m-%d %H:%M:%S")
+    return "" if value is None else str(value)
+
+
+def _format_wib_iso(value) -> str:
+    dt = _to_wib(value)
+    if dt is not None:
+        return dt.isoformat(timespec="seconds")
+    return "" if value is None else str(value)
+
+
+def _format_fallback_label(key: str) -> str:
+    raw = re.sub(r"^f_", "", key or "")
+    parts = [p for p in re.split(r"[-_\s]+", raw) if p]
+    return " ".join(_LABEL_ACRONYMS.get(p.lower(), p.capitalize()) for p in parts) or key
+
+
+def _extract_attachment(value) -> tuple[str, str] | None:
+    if not isinstance(value, dict):
+        return None
+    url = str(value.get("absolute_url") or value.get("url") or "").strip()
+    name = str(value.get("name") or "").strip()
+    if not url and not name:
+        return None
+    if not name and url:
+        name = url.split("?", 1)[0].rsplit("/", 1)[-1] or "Lampiran"
+    return (name, url)
+
+
+def _is_redundant_nim_key(key: str, field_meta: dict | None, regs: list[dict]) -> bool:
+    is_nim_field = (field_meta or {}).get("type") == "nim" or "nim" in key.lower() or "nrp" in key.lower()
+    if not is_nim_field:
+        return False
+    for reg in regs:
+        raw = (reg.get("data") or {}).get(key)
+        if raw in (None, ""):
+            continue
+        if isinstance(raw, dict):
+            return False
+        base_nim = normalize_nim(str(reg.get("nim") or ""))
+        if not base_nim or normalize_nim(str(raw)) != base_nim:
+            return False
+    return True
+
+
+def _is_redundant_email_key(key: str, field_meta: dict | None, regs: list[dict]) -> bool:
+    ftype = (field_meta or {}).get("type")
+    is_email_field = ftype == "email" or "email" in key.lower() or "e-mail" in key.lower()
+    if not is_email_field:
+        return False
+    for reg in regs:
+        raw = (reg.get("data") or {}).get(key)
+        if raw in (None, ""):
+            continue
+        if isinstance(raw, dict):
+            return False
+        base_email = normalize_email(str(reg.get("email") or ""))
+        if not base_email or normalize_email(str(raw)) != base_email:
+            return False
+    return True
+
+
+def _build_event_schema(regs: list[dict], event: dict | None) -> tuple[list[dict], dict[str, bool]]:
+    """Return ordered, deduplicated dynamic field descriptors and base-column flags."""
+    fields = (event or {}).get("form_fields") or []
+    ordered: list[dict] = []
+    seen: set[str] = set()
+    for f in fields:
+        label = (f.get("label") or "").strip()
+        if not label:
+            continue
+        k = field_key(label)
+        if k in seen:
+            continue
+        seen.add(k)
+        ordered.append({"key": k, "label": label, "type": f.get("type") or "text", "meta": f})
+    for r in regs:
+        for k in (r.get("data") or {}):
+            if k not in seen:
+                seen.add(k)
+                ordered.append({"key": k, "label": _format_fallback_label(k), "type": "text", "meta": None})
+
+    active_fields: list[dict] = []
+    for item in ordered:
+        k = item["key"]
+        if _is_redundant_nim_key(k, item["meta"], regs):
+            continue
+        if _is_redundant_email_key(k, item["meta"], regs):
+            continue
+        if regs and not any((r.get("data") or {}).get(k) not in (None, "") for r in regs):
+            continue
+        active_fields.append(item)
+
+    if regs:
+        flags = {
+            "email": any((r.get("email") or "").strip() for r in regs),
+            "nim": any((r.get("nim") or "").strip() for r in regs),
+            "certificate_code": any((r.get("certificate_code") or "").strip() for r in regs),
+        }
+    else:
+        flags = {"email": True, "nim": True, "certificate_code": False}
+    return active_fields, flags
+
+
+def _safe_sheet_title(title: str, used: set[str]) -> str:
+    cleaned = re.sub(r"[\\/?*\[\]:]+", " ", (title or "").strip())
+    cleaned = re.sub(r"\s+", " ", cleaned).strip() or "Pendaftaran TNL"
+    base = cleaned[:31].rstrip()
+    candidate = base
+    n = 2
+    while candidate.lower() in used:
+        suffix = f" ({n})"
+        candidate = f"{base[:31 - len(suffix)].rstrip()}{suffix}"
+        n += 1
+    used.add(candidate.lower())
+    return candidate
+
+
+def _export_filename(event: dict | None, event_id: str | None, status: str | None, ext: str) -> str:
+    date_part = datetime.now(WIB).strftime("%Y-%m-%d")
+    if event_id:
+        raw_slug = (event or {}).get("slug") or (event or {}).get("title") or event_id
+    else:
+        raw_slug = "semua-event"
+    slug = re.sub(r"[^a-z0-9]+", "-", str(raw_slug).lower()).strip("-")[:60] or "event"
+    status_part = f"-{status}" if status in STATUSES else ""
+    return f"pendaftaran-{slug}{status_part}-{date_part}.{ext}"
+
+
+async def _load_export_context(event_id: str | None, status: str | None) -> tuple[list[dict], dict[str, dict], dict | None]:
     query: dict = {}
     if event_id:
         query["event_id"] = event_id
     if status in STATUSES:
         query["status"] = status
     regs = await db.registrations.find(query).sort("created_at", 1).to_list(5000)
-    keys: list[str] = []
-    for r in regs:
-        for k in (r.get("data") or {}):
-            if k not in keys:
-                keys.append(k)
-    return regs, keys
-
-
-CONSENT_EXPORT_HEADERS = ["consent_timestamp", "consent_policy_revision",
-                          "consent_revision_verified", "consent_locale"]
+    event_ids = {r.get("event_id") for r in regs if r.get("event_id")}
+    if event_id:
+        event_ids.add(event_id)
+    events_by_id: dict[str, dict] = {}
+    if event_ids:
+        ev_docs = await db.events.find({"id": {"$in": list(event_ids)}}).to_list(200)
+        events_by_id = {e["id"]: e for e in ev_docs if e.get("id")}
+    selected_event = events_by_id.get(event_id) if event_id else None
+    return regs, events_by_id, selected_event
 
 
 def _export_consent_cells(reg: dict) -> list:
@@ -173,80 +334,273 @@ def _export_data_cells(reg: dict, keys: list[str]) -> list:
     data = reg.get("data") or {}
     for k in keys:
         v = data.get(k, "")
-        cells.append(_formula_safe(
-            (v.get("absolute_url") or v.get("url") or v.get("name") or "") if isinstance(v, dict) else v
-        ))
+        attachment = _extract_attachment(v)
+        if attachment is not None:
+            name, url = attachment
+            cells.append(_formula_safe(url or name))
+        else:
+            cells.append(_formula_safe(v))
     return cells
 
 
 @router.get("/registrations/export", dependencies=[Depends(require("registrations:read"))])
 async def export_registrations(event_id: str | None = None, status: str | None = None, request: Request = None):
-    regs, keys = await _load_export_registrations(event_id, status)
-    await audit(request, "export", "registrations", None, {"format": "csv", "count": len(regs)})
+    regs, events_by_id, selected_event = await _load_export_context(event_id, status)
+    await audit(request, "export", "registrations", None, {"format": "csv", "count": len(regs), "event_id": event_id, "status": status})
+
+    single_event = bool(event_id) or len({r.get("event_id") for r in regs if r.get("event_id")}) <= 1
+    if single_event:
+        ev_id = event_id or (regs[0].get("event_id") if regs else None)
+        schema_fields, flags = _build_event_schema(regs, events_by_id.get(ev_id) if ev_id else selected_event)
+    else:
+        schema_fields = []
+        seen_keys: set[str] = set()
+        for r in regs:
+            ev = events_by_id.get(r.get("event_id", ""))
+            ev_fields, _ = _build_event_schema([r], ev)
+            for item in ev_fields:
+                if item["key"] not in seen_keys:
+                    seen_keys.add(item["key"])
+                    schema_fields.append(item)
+        flags = {
+            "email": any((r.get("email") or "").strip() for r in regs),
+            "nim": any((r.get("nim") or "").strip() for r in regs),
+            "certificate_code": any((r.get("certificate_code") or "").strip() for r in regs),
+        }
+
+    keys = [f["key"] for f in schema_fields]
+    headers = ["registered_at"]
+    if not single_event:
+        headers.append("event")
+    headers.append("status")
+    if flags["email"]:
+        headers.append("email")
+    if flags["nim"]:
+        headers.append("nim")
+    if flags["certificate_code"]:
+        headers.append("certificate_code")
+    headers.extend(f["label"] for f in schema_fields)
+    headers.extend(CONSENT_EXPORT_HEADERS)
+
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["registered_at", "event", "status", "email", "nim", "certificate_code"] +
-               [k.replace("f_", "").replace("-", " ") for k in keys] + CONSENT_EXPORT_HEADERS)
+    w.writerow(headers)
     for r in regs:
-        when = r.get("created_at")
-        row = [_formula_safe(when.isoformat() if hasattr(when, "isoformat") else when),
-               _formula_safe(r.get("event_title", "")), r.get("status", ""), _formula_safe(r.get("email", "")),
-               _formula_safe(r.get("nim", "")), _formula_safe(r.get("certificate_code") or "")]
+        row = [_formula_safe(_format_wib_iso(r.get("created_at")))]
+        if not single_event:
+            row.append(_formula_safe(r.get("event_title", "")))
+        row.append(r.get("status", ""))
+        if flags["email"]:
+            row.append(_formula_safe(r.get("email", "")))
+        if flags["nim"]:
+            row.append(_formula_safe(r.get("nim", "")))
+        if flags["certificate_code"]:
+            row.append(_formula_safe(r.get("certificate_code") or ""))
         row.extend(_export_data_cells(r, keys))
         row.extend(_export_consent_cells(r))
         w.writerow(row)
-    return Response(content=buf.getvalue(), media_type="text/csv",
-                    headers={"Content-Disposition": 'attachment; filename="tnl-registrations.csv"'})
+
+    filename = _export_filename(selected_event, event_id, status, "csv")
+    return Response(
+        content=buf.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
+        },
+    )
 
 
-@router.get("/registrations/export-excel", dependencies=[Depends(require("registrations:read"))])
-async def export_registrations_excel(event_id: str | None = None, status: str | None = None, request: Request = None):
-    import openpyxl
-    from openpyxl.styles import Font, PatternFill, Alignment
+def _style_excel_sheet(ws, col_specs: list[dict]) -> None:
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.utils import get_column_letter
 
-    regs, keys = await _load_export_registrations(event_id, status)
-    await audit(request, "export", "registrations", None, {"format": "xlsx", "count": len(regs)})
-
-    wb = openpyxl.Workbook()
-    ws = wb.active
-    ws.title = "Pendaftaran TNL"
-
     header_fill = PatternFill(start_color="223027", end_color="223027", fill_type="solid")
-    header_font = Font(name="Arial", size=11, bold=True, color="F4F4F0")
+    header_font = Font(name="Arial", size=10.5, bold=True, color="F4F4F0")
     header_align = Alignment(horizontal="center", vertical="center", wrap_text=True)
-
-    headers = ["No", "Waktu Daftar", "Event", "Status", "Email", "NRP / NIM", "Certificate Code"] + \
-              [k.replace("f_", "").replace("-", " ").title() for k in keys] + CONSENT_EXPORT_HEADERS
-    ws.append(headers)
+    body_font = Font(name="Arial", size=10, color="1C1917")
+    link_font = Font(name="Arial", size=10, color="1155CC", underline="single")
+    zebra_fill = PatternFill(start_color="FAF9F6", end_color="FAF9F6", fill_type="solid")
+    thin = Side(style="thin", color="E5E1D8")
+    cell_border = Border(left=thin, right=thin, top=thin, bottom=thin)
 
     for cell in ws[1]:
         cell.fill = header_fill
         cell.font = header_font
         cell.alignment = header_align
+        cell.border = cell_border
 
+    for row_idx in range(2, ws.max_row + 1):
+        is_zebra = row_idx % 2 == 1
+        for col_idx, spec in enumerate(col_specs, 1):
+            cell = ws.cell(row=row_idx, column=col_idx)
+            cell.border = cell_border
+            if is_zebra:
+                cell.fill = zebra_fill
+            if cell.hyperlink is not None:
+                cell.font = link_font
+            else:
+                cell.font = body_font
+            align_h = spec.get("align", "left")
+            cell.alignment = Alignment(horizontal=align_h, vertical="top", wrap_text=True)
+            if spec.get("as_text"):
+                cell.number_format = "@"
+
+    max_header_lines = 1
+    for col_idx, spec in enumerate(col_specs, 1):
+        col_letter = get_column_letter(col_idx)
+        header_text = str(ws.cell(row=1, column=col_idx).value or "")
+        data_lens = [len(str(ws.cell(row=r, column=col_idx).value or "")) for r in range(2, ws.max_row + 1)]
+        max_data_len = max(data_lens, default=0)
+
+        fixed_width = spec.get("width")
+        if fixed_width is not None:
+            width = fixed_width
+        elif spec.get("is_long") or max_data_len > 80:
+            width = 48
+        elif spec.get("is_file"):
+            width = min(max(max_data_len + 4, 20), 34)
+        else:
+            width = min(max(max_data_len + 4, min(len(header_text) + 4, 26), 14), 34)
+
+        ws.column_dimensions[col_letter].width = width
+        usable = max(width - 3, 8)
+        header_lines = sum(max(1, math.ceil(len(part) / usable)) for part in header_text.splitlines()) or 1
+        if header_lines > max_header_lines:
+            max_header_lines = header_lines
+
+    ws.row_dimensions[1].height = max(28, min(78, max_header_lines * 15 + 10))
+    ws.freeze_panes = "A2"
+    ws.auto_filter.ref = f"A1:{get_column_letter(len(col_specs))}{max(1, ws.max_row)}"
+
+
+@router.get("/registrations/export-excel", dependencies=[Depends(require("registrations:read"))])
+async def export_registrations_excel(event_id: str | None = None, status: str | None = None, request: Request = None):
+    import openpyxl
+
+    regs, events_by_id, selected_event = await _load_export_context(event_id, status)
+    await audit(request, "export", "registrations", None, {"format": "xlsx", "count": len(regs), "event_id": event_id, "status": status})
+
+    groups: list[tuple[str, str, list[dict]]] = []
+    if regs:
+        grouped: dict[str, list[dict]] = {}
+        order: list[str] = []
+        for r in regs:
+            eid = r.get("event_id") or "_unknown"
+            if eid not in grouped:
+                grouped[eid] = []
+                order.append(eid)
+            grouped[eid].append(r)
+        for eid in order:
+            ev = events_by_id.get(eid)
+            title = (ev or {}).get("title") or grouped[eid][0].get("event_title") or "Pendaftaran TNL"
+            groups.append((eid, title, grouped[eid]))
+    else:
+        title = (selected_event or {}).get("title") or "Pendaftaran TNL"
+        groups.append((event_id or "_empty", title, []))
+
+    wb = openpyxl.Workbook()
+    used_titles: set[str] = {AUDIT_SHEET_TITLE.lower()}
+
+    for group_idx, (eid, title, group_regs) in enumerate(groups):
+        ws = wb.active if group_idx == 0 else wb.create_sheet()
+        ws.title = _safe_sheet_title(title, used_titles)
+        ev = events_by_id.get(eid) if eid in events_by_id else (selected_event if eid == event_id else None)
+        schema_fields, flags = _build_event_schema(group_regs, ev)
+
+        col_specs: list[dict] = [
+            {"header": "No", "width": 7, "align": "center"},
+            {"header": "Waktu Daftar (WIB)", "width": 21, "align": "center"},
+            {"header": "Status", "width": 13, "align": "center"},
+        ]
+        if flags["nim"]:
+            col_specs.append({"header": "NRP / NIM", "width": 16, "as_text": True})
+        if flags["email"]:
+            col_specs.append({"header": "Email", "width": 28})
+        if flags["certificate_code"]:
+            col_specs.append({"header": "Certificate Code", "width": 18, "as_text": True})
+        for f in schema_fields:
+            label_lower = f["label"].lower()
+            is_short_center = f["type"] == "select" and any(w in label_lower for w in ("angkatan", "batch", "semester"))
+            col_specs.append({
+                "header": f["label"],
+                "key": f["key"],
+                "is_long": f["type"] == "textarea",
+                "is_file": f["type"] == "file",
+                "align": "center" if is_short_center else "left",
+            })
+
+        ws.append([spec["header"] for spec in col_specs])
+
+        for idx, r in enumerate(group_regs, 1):
+            row_idx = idx + 1
+            col_cursor = 1
+            ws.cell(row=row_idx, column=col_cursor, value=idx); col_cursor += 1
+            ws.cell(row=row_idx, column=col_cursor, value=_formula_safe(_format_wib_display(r.get("created_at")))); col_cursor += 1
+            ws.cell(row=row_idx, column=col_cursor, value=_formula_safe(r.get("status", ""))); col_cursor += 1
+            if flags["nim"]:
+                ws.cell(row=row_idx, column=col_cursor, value=_formula_safe(r.get("nim", ""))); col_cursor += 1
+            if flags["email"]:
+                ws.cell(row=row_idx, column=col_cursor, value=_formula_safe(r.get("email", ""))); col_cursor += 1
+            if flags["certificate_code"]:
+                ws.cell(row=row_idx, column=col_cursor, value=_formula_safe(r.get("certificate_code") or "")); col_cursor += 1
+
+            data = r.get("data") or {}
+            for f in schema_fields:
+                raw_val = data.get(f["key"], "")
+                cell = ws.cell(row=row_idx, column=col_cursor)
+                attachment = _extract_attachment(raw_val)
+                if attachment is not None:
+                    name, url = attachment
+                    cell.value = _formula_safe(name or url)
+                    if url and url.startswith(_SAFE_HYPERLINK_PREFIXES):
+                        cell.hyperlink = url
+                else:
+                    cell.value = _formula_safe(raw_val)
+                col_cursor += 1
+
+        _style_excel_sheet(ws, col_specs)
+
+    # Dedicated UU PDP consent evidence sheet keeps the main operational sheet clean
+    # while preserving full legal auditability in the same workbook.
+    audit_ws = wb.create_sheet(title=AUDIT_SHEET_TITLE)
+    audit_specs = [
+        {"header": "No", "width": 7, "align": "center"},
+        {"header": "Event", "width": 30},
+        {"header": "Waktu Daftar (WIB)", "width": 21, "align": "center"},
+        {"header": "NRP / NIM", "width": 16, "as_text": True},
+        {"header": "Email", "width": 28},
+        {"header": "consent_timestamp", "width": 30},
+        {"header": "consent_policy_revision", "width": 36},
+        {"header": "consent_revision_verified", "width": 22, "align": "center"},
+        {"header": "consent_locale", "width": 16, "align": "center"},
+    ]
+    audit_ws.append([spec["header"] for spec in audit_specs])
     for idx, r in enumerate(regs, 1):
-        when = r.get("created_at")
-        when_str = when.strftime("%Y-%m-%d %H:%M:%S") if hasattr(when, "strftime") else str(when)
-        row = [idx, _formula_safe(when_str), _formula_safe(r.get("event_title", "")), r.get("status", ""),
-               _formula_safe(r.get("email", "")), _formula_safe(r.get("nim", "")),
-               _formula_safe(r.get("certificate_code") or "")]
-        row.extend(_export_data_cells(r, keys))
-        row.extend(_export_consent_cells(r))
-        ws.append(row)
-
-    for col in ws.columns:
-        max_len = max(len(str(cell.value or '')) for cell in col)
-        col_letter = get_column_letter(col[0].column)
-        ws.column_dimensions[col_letter].width = min(max(max_len + 3, 12), 45)
+        ev = events_by_id.get(r.get("event_id", ""))
+        ev_title = (ev or {}).get("title") or r.get("event_title", "")
+        audit_row = [
+            idx,
+            _formula_safe(ev_title),
+            _formula_safe(_format_wib_display(r.get("created_at"))),
+            _formula_safe(r.get("nim", "")),
+            _formula_safe(r.get("email", "")),
+        ]
+        audit_row.extend(_export_consent_cells(r))
+        audit_ws.append(audit_row)
+    _style_excel_sheet(audit_ws, audit_specs)
 
     buf = io.BytesIO()
     wb.save(buf)
     buf.seek(0)
+    filename = _export_filename(selected_event, event_id, status, "xlsx")
     return Response(
         content=buf.getvalue(),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": 'attachment; filename="data-pendaftaran-labtnl.xlsx"'}
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
+        },
     )
 
 

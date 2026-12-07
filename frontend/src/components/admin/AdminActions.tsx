@@ -87,7 +87,7 @@ export function AdminActionMenu({ label, items, testId, primary = false, iconOnl
                         <Menu.Popup
                             finalFocus={confirmation ? false : undefined}
                             aria-label={label}
-                            className="max-h-[var(--available-height)] w-60 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1 shadow-lg"
+                            className="max-h-[var(--available-height)] min-w-60 w-max max-w-[min(24rem,calc(100vw-1rem))] overflow-y-auto rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1 shadow-lg"
                             data-testid={`${testId}-menu`}
                         >
                             {items.map((item, index) => {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Award, Download, ExternalLink, Eye, FileSpreadsheet, FileText, Mail, X } from "lucide-react";
@@ -179,8 +180,25 @@ export function RegistrarPage() {
     const qc = useQueryClient();
     const { data: me } = useMe();
     const canManage = ["super_admin", "admin", "registrar"].includes(me?.role ?? "");
-    const [eventId, setEventId] = useState("");
-    const [status, setStatus] = useState("");
+    const [searchParams, setSearchParams] = useSearchParams();
+    const eventId = searchParams.get("event_id") ?? "";
+    const status = searchParams.get("status") ?? "";
+    const setEventId = (next: string) => {
+        setSearchParams((prev) => {
+            const updated = new URLSearchParams(prev);
+            if (next) updated.set("event_id", next);
+            else updated.delete("event_id");
+            return updated;
+        }, { replace: true });
+    };
+    const setStatus = (next: string) => {
+        setSearchParams((prev) => {
+            const updated = new URLSearchParams(prev);
+            if (next) updated.set("status", next);
+            else updated.delete("status");
+            return updated;
+        }, { replace: true });
+    };
     const [checkinCode, setCheckinCode] = useState("");
     const [checkinResult, setCheckinResult] = useState<{ ok: boolean; text: string } | null>(null);
     const [bulkOpen, setBulkOpen] = useState(false);
@@ -319,8 +337,13 @@ export function RegistrarPage() {
         ? quotaEvents.map((ev) => `${ev.title}: ${ev.capacity || 0}`).join(" · ")
         : "";
     const rejected = counts.rejected ?? items.filter((reg) => reg.status === "rejected").length;
-    const exportCsvUrl = `/api/admin/registrations/export${eventId ? `?event_id=${eventId}` : ""}${status ? `${eventId ? "&" : "?"}status=${status}` : ""}`;
-    const exportExcelUrl = `/api/admin/registrations/export-excel${eventId ? `?event_id=${eventId}` : ""}${status ? `${eventId ? "&" : "?"}status=${status}` : ""}`;
+    const exportParams = new URLSearchParams();
+    if (eventId) exportParams.set("event_id", eventId);
+    if (status) exportParams.set("status", status);
+    const exportQuery = exportParams.toString();
+    const exportCsvUrl = `/api/admin/registrations/export${exportQuery ? `?${exportQuery}` : ""}`;
+    const exportExcelUrl = `/api/admin/registrations/export-excel${exportQuery ? `?${exportQuery}` : ""}`;
+    const exportScope = `${selectedEvent?.title || t("adminRegistrarAllEvents")}${status ? ` · ${status}` : ""} (${registered})`;
 
     const maintenanceActions: AdminAction[] = [];
     if (FEATURES.certificates) {
@@ -490,8 +513,8 @@ export function RegistrarPage() {
                         <AdminActionMenu
                             label={t("adminRegistrarExport")}
                             items={[
-                                { id: "export-excel", label: t("adminRegistrarExportExcel"), href: exportExcelUrl, icon: FileSpreadsheet, testId: "registrations-export-excel-button" },
-                                { id: "export-csv", label: t("adminRegistrarExportCsv"), href: exportCsvUrl, icon: Download, testId: "registrations-export-button" },
+                                { id: "export-excel", label: `${t("adminRegistrarExportExcel")} — ${exportScope}`, href: exportExcelUrl, icon: FileSpreadsheet, testId: "registrations-export-excel-button" },
+                                { id: "export-csv", label: `${t("adminRegistrarExportCsv")} — ${exportScope}`, href: exportCsvUrl, icon: Download, testId: "registrations-export-button" },
                             ]}
                             testId="registrations-export-menu"
                         />

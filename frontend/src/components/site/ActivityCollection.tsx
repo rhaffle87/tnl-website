@@ -103,6 +103,26 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
     const originalDeadline = (event.original_registration_deadline || event.registration_deadline || event.reg_close_date || "").trim();
     const extendedDeadline = (event.registration_extended_deadline || "").trim();
     const isExtended = Boolean(event.is_registration_extended || (extendedDeadline && (!originalDeadline || extendedDeadline > originalDeadline)));
+    const legacyClosure = !event.registration_state && Boolean(
+        event.is_deadline_passed ||
+        ["closed", "past"].includes(event.reg_status ?? "") ||
+        ["deadline", "closed", "past"].includes(event.closed_reason ?? ""),
+    );
+    const notYetOpen = event.registration_state === "not_yet_open" || (!event.registration_state && !legacyClosure &&
+        (event.reg_status === "upcoming" || event.closed_reason === "upcoming"));
+    const isPastOrClosed = isClosed && !notYetOpen && (!registration.full || legacyClosure || event.event_status === "past");
+    const isSlotsFull = !isPastOrClosed && !notYetOpen && (
+        registration.full || (typeof event.seats_left === "number" && event.seats_left <= 0)
+    );
+    const seatsBadgeLabel = isPastOrClosed
+        ? t("reg_closed")
+        : notYetOpen
+            ? t("reg_not_yet_open")
+            : isSlotsFull
+                ? (registration.waitlist ? t("reg_full_waitlist") : t("reg_full_label"))
+                : typeof event.seats_left === "number"
+                    ? `${event.seats_left} ${t("seats_left")}`
+                    : null;
 
     const eventTypeLabel = useMemo(() => {
         const raw = (event.type || "").toLowerCase();
@@ -129,9 +149,9 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
                         {locale === "id" ? "DIPERPANJANG" : "EXTENDED"}
                     </span>
                 ) : null}
-                {typeof event.seats_left === "number" ? (
+                {seatsBadgeLabel ? (
                     <span className="ml-auto text-xs font-semibold" style={{ color: "var(--tnl-tan-text)" }} data-testid={`event-seats-${eventKey}`}>
-                        {event.seats_left} {t("seats_left")}
+                        {seatsBadgeLabel}
                     </span>
                 ) : null}
             </div>

@@ -104,9 +104,12 @@ async def test_both_registration_exports_include_consent_evidence(async_client, 
     response = await async_client.get("/admin/registrations/export-excel", params={"event_id": event_id}, cookies=admin_cookies)
     assert response.status_code == 200
     workbook = openpyxl.load_workbook(io.BytesIO(response.content))
-    rows = list(workbook.active.values)
-    assert list(rows[0][-4:]) == expected_headers
-    assert list(rows[1][-4:]) == expected
+    main_headers = [cell.value for cell in workbook.active[1]]
+    assert all(h not in main_headers for h in expected_headers)
+    assert "Audit Consent PDP" in workbook.sheetnames
+    audit_rows = list(workbook["Audit Consent PDP"].values)
+    assert list(audit_rows[0][-4:]) == expected_headers
+    assert list(audit_rows[1][-4:]) == expected
 
 
 @pytest.mark.parametrize("revision,locale", [("", "en"), ("bad-revision", "en"), ("current", None), ("current", "other")])
