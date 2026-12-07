@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240" fill="none">
+  <g stroke="#d9c39b">
+    <circle cx="120" cy="120" r="108" stroke-opacity=".22" stroke-width="1"/>
+    <circle cx="120" cy="120" r="94" stroke-opacity=".35" stroke-width="1" stroke-dasharray="2 7"/>
+    <circle cx="120" cy="120" r="76" stroke-opacity=".26" stroke-width="1"/>
+    <circle cx="120" cy="120" r="52" stroke-opacity=".42" stroke-width="1.15"/>
+    <circle cx="120" cy="120" r="24" stroke-opacity=".62" stroke-width="1.25"/>
+    <path d="M12 120H228" stroke-opacity=".22" stroke-width="1"/>
+    <path d="M120 12V228" stroke-opacity=".22" stroke-width="1"/>
+    <path d="M44 44L196 196" stroke-opacity=".14" stroke-width="1"/>
+    <path d="M196 44L44 196" stroke-opacity=".14" stroke-width="1"/>
+    <polygon points="120,44 139,101 196,120 139,139 120,196 101,139 44,120 101,101" stroke-opacity=".48" stroke-width="1.15"/>
+  </g>
+  <g fill="#f0dfbd">
+    <circle cx="120" cy="12" r="3" fill-opacity=".6"/>
+    <circle cx="228" cy="120" r="3" fill-opacity=".6"/>
+    <circle cx="120" cy="228" r="3" fill-opacity=".6"/>
+    <circle cx="12" cy="120" r="3" fill-opacity=".6"/>
+    <circle cx="120" cy="120" r="5"/>
+  </g>
+</svg>

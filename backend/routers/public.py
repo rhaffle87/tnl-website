@@ -37,7 +37,12 @@ router = APIRouter(tags=["public"])
 # Fields that must never leave the server through the public event endpoints. The sheet webhook
 # is a write credential: anyone holding it can append rows to the registrant spreadsheet.
 # The WhatsApp group invite URL must only be revealed upon successful registration.
-EVENT_PRIVATE_PROJECTION = {"whatsapp_group_url": 0, "spreadsheet_webhook_url": 0}
+EVENT_PRIVATE_PROJECTION = {
+    "whatsapp_group_url": 0,
+    "spreadsheet_webhook_url": 0,
+    "announcement_whatsapp_url": 0,
+    "announcement_accepted_list": 0,
+}
 
 
 async def check_maintenance(request: Request) -> None:
@@ -230,6 +235,69 @@ async def public_event(slug: str, response: Response):
     data, hit = await cached_public_json("events", {"route": "detail", "slug": slug, "today": today}, _load, ttl_seconds=15)
     response.headers["X-Cache"] = "HIT" if hit else "MISS"
     return {**data, **await _public_registration_policy()}
+
+
+class AnnouncementCheckIn(BaseModel):
+    nrp: str = Field(min_length=3, max_length=64)
+
+
+@router.post("/public/events/{slug}/announcement/check", dependencies=[Depends(check_maintenance)])
+async def check_event_announcement(slug: str, payload: AnnouncementCheckIn, request: Request, response: Response):
+    """Verify whether a participant's NRP is on the event's accepted selection list."""
+    await rate_limit_async("announcement_check", f"announce:{client_ip(request)}", 25, 600)
+    ev = await db.events.find_one({"$or": [{"slug": slug}, {"id": slug}], "status": "published"})
+    if not ev:
+        raise HTTPException(status_code=404, detail="Event not found.")
+    if not ev.get("announcement_enabled"):
+        raise HTTPException(status_code=404, detail="Selection announcement is not open for this event.")
+
+    nrp_norm = normalize_nim(payload.nrp)
+    if len(nrp_norm) < 5:
+        raise HTTPException(status_code=422, detail="Please enter a valid NRP / NIM.")
+
+    accepted_list = ev.get("announcement_accepted_list") or []
+    match = next(
+        (
+            entry for entry in accepted_list
+            if isinstance(entry, dict) and normalize_nim(str(entry.get("nrp") or "")) == nrp_norm
+        ),
+        None,
+    )
+
+    response.headers["Cache-Control"] = "no-store"
+    if match:
+        wa_url = (ev.get("announcement_whatsapp_url") or ev.get("whatsapp_group_url") or "").strip()
+        return {
+            "status": "accepted",
+            "nrp": nrp_norm,
+            "name": str(match.get("name") or "").strip(),
+            "event_title": ev.get("title", ""),
+            "event_title_id": ev.get("title_id"),
+            "headline": ev.get("announcement_accepted_headline") or "CONGRATULATIONS!",
+            "headline_id": ev.get("announcement_accepted_headline_id") or "SELAMAT!",
+            "subtitle": ev.get("announcement_accepted_subtitle") or "You Have Passed the Selection",
+            "subtitle_id": ev.get("announcement_accepted_subtitle_id") or "Kamu Dinyatakan Lolos Seleksi",
+            "message": ev.get("announcement_accepted_message") or "",
+            "message_id": ev.get("announcement_accepted_message_id") or "",
+            "whatsapp_group_url": wa_url if wa_url.startswith("https://") else "",
+            "next_steps": jsonable(ev.get("announcement_next_steps") or []),
+        }
+
+    return {
+        "status": "not_selected",
+        "nrp": nrp_norm,
+        "name": None,
+        "event_title": ev.get("title", ""),
+        "event_title_id": ev.get("title_id"),
+        "headline": ev.get("announcement_rejected_headline") or "Thank You for Applying",
+        "headline_id": ev.get("announcement_rejected_headline_id") or "Terima kasih sudah mendaftar",
+        "subtitle": ev.get("announcement_rejected_subtitle") or "We Regret to Inform You That You Were Not Selected",
+        "subtitle_id": ev.get("announcement_rejected_subtitle_id") or "Mohon Maaf, Kamu Belum Lolos Seleksi",
+        "message": ev.get("announcement_rejected_message") or "",
+        "message_id": ev.get("announcement_rejected_message_id") or "",
+        "whatsapp_group_url": "",
+        "next_steps": [],
+    }
 
 
 @router.get("/public/consent-policies/{revision}", dependencies=[Depends(check_maintenance)])

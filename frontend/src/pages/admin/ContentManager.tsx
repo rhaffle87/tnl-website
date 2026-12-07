@@ -83,6 +83,11 @@ const EVENT_CONTACT_FIELDS: RepeaterFieldSpec[] = [
     { key: "phone", label: "Phone / WhatsApp", type: "text", placeholder: "e.g. +628****7890", width: "half" },
 ];
 
+const EVENT_ACCEPTED_FIELDS: RepeaterFieldSpec[] = [
+    { key: "name", label: "Full Name", type: "text", placeholder: "e.g. Maesiela P", width: "half" },
+    { key: "nrp", label: "NRP / NIM", type: "text", placeholder: "e.g. 5028241051", width: "half" },
+];
+
 const MEDIA_ITEM_FIELDS: RepeaterFieldSpec[] = [
     { key: "url", label: "Photo / Asset", type: "media", folder: "events", aspect: "video" },
     { key: "alt", label: "Description / Alt text", type: "text", placeholder: "Short description of photo" },
@@ -190,6 +195,18 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
             { key: "modules", label: "Agenda & Modules", type: "repeater", repeaterFields: EVENT_MODULE_FIELDS, itemTitleField: "title", itemSubtitleField: "date", addButtonLabel: "+ Add Agenda / Module", emptyMessage: "No agenda or module items yet." },
             { key: "contacts", label: "Contact People", type: "repeater", repeaterFields: EVENT_CONTACT_FIELDS, itemTitleField: "name", itemSubtitleField: "phone", addButtonLabel: "+ Add Contact Person", emptyMessage: "No contact people listed." },
             { key: "form_fields", label: "Registration Form", type: "form_fields", help: "Visual builder for registration questions. Real-time preview available." },
+            { key: "announcement_enabled", label: "Enable Selection Announcement Page", type: "checkbox", help: "Activate the post-registration NRP lookup & selection result page for this event." },
+            ...BILINGUAL("announcement_title", "Announcement Page Title"),
+            ...BILINGUAL("announcement_intro", "Announcement Intro", "textarea", "Brief guidance displayed above the NRP verification input."),
+            ...BILINGUAL("announcement_accepted_headline", "Accepted Headline", "text", "Default: SELAMAT! / CONGRATULATIONS!"),
+            ...BILINGUAL("announcement_accepted_subtitle", "Accepted Subtitle", "text", "Default: Kamu Dinyatakan Lolos Seleksi"),
+            ...BILINGUAL("announcement_accepted_message", "Accepted Follow-Up Message", "textarea", "Welcome instructions, onboarding guidance, or next steps for accepted participants."),
+            ...BILINGUAL("announcement_rejected_headline", "Not-Selected Headline", "text", "Default: Terima kasih sudah mendaftar"),
+            ...BILINGUAL("announcement_rejected_subtitle", "Not-Selected Subtitle", "text", "Default: Mohon Maaf, Kamu Belum Lolos Seleksi"),
+            ...BILINGUAL("announcement_rejected_message", "Not-Selected Appreciation Message", "textarea", "Warm closing note and encouragement for participants who were not selected."),
+            { key: "announcement_whatsapp_url", label: "Accepted Participants WhatsApp Group Link", type: "text", help: "Private invite link (https://chat.whatsapp.com/...) revealed ONLY when a participant's NRP matches the accepted list." },
+            { key: "announcement_accepted_list", label: "Accepted Participants (Private NRP List)", type: "repeater", repeaterFields: EVENT_ACCEPTED_FIELDS, itemTitleField: "name", itemSubtitleField: "nrp", addButtonLabel: "+ Add Accepted Participant", emptyMessage: "No accepted participants added yet." },
+            { key: "announcement_next_steps", label: "Post-Selection Next Steps / Schedule", type: "repeater", repeaterFields: EVENT_MODULE_FIELDS, itemTitleField: "title", itemSubtitleField: "date", addButtonLabel: "+ Add Next Step", emptyMessage: "No post-selection schedule items yet." },
             { key: "status", label: "Status", type: "select", options: ["draft", "published"] },
         ],
     },

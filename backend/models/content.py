@@ -135,6 +135,17 @@ class MediaItem(BaseModel):
     alt: str = ""
 
 
+class AcceptedParticipant(BaseModel):
+    model_config = {"extra": "forbid"}
+    name: str
+    nrp: str
+
+    @field_validator("name", "nrp", mode="before")
+    @classmethod
+    def strip_fields(cls, v: Any) -> str:
+        return str(v or "").strip()
+
+
 class Event(BaseModel):
     model_config = {"extra": "forbid"}
     id: str = Field(default_factory=_uuid)
@@ -168,13 +179,33 @@ class Event(BaseModel):
     modules: list[EventModule] = []
     contacts: list[EventContact] = []
     form_fields: list[FormField] = []
+    announcement_enabled: bool = False
+    announcement_title: str | None = None
+    announcement_title_id: str | None = None
+    announcement_intro: str | None = None
+    announcement_intro_id: str | None = None
+    announcement_accepted_headline: str | None = None
+    announcement_accepted_headline_id: str | None = None
+    announcement_accepted_subtitle: str | None = None
+    announcement_accepted_subtitle_id: str | None = None
+    announcement_accepted_message: str | None = None
+    announcement_accepted_message_id: str | None = None
+    announcement_rejected_headline: str | None = None
+    announcement_rejected_headline_id: str | None = None
+    announcement_rejected_subtitle: str | None = None
+    announcement_rejected_subtitle_id: str | None = None
+    announcement_rejected_message: str | None = None
+    announcement_rejected_message_id: str | None = None
+    announcement_whatsapp_url: str | None = None
+    announcement_accepted_list: list[AcceptedParticipant] = []
+    announcement_next_steps: list[EventModule] = []
     status: str = "draft"  # draft | published
     needs_review: bool = False
     issues: list[dict] = []
     created_at: datetime = Field(default_factory=now_utc)
     updated_at: datetime = Field(default_factory=now_utc)
 
-    @field_validator("whatsapp_group_url", mode="before")
+    @field_validator("whatsapp_group_url", "announcement_whatsapp_url", mode="before")
     @classmethod
     def validate_whatsapp_group_url(cls, v: Any) -> str:
         if v is None:
@@ -183,7 +214,7 @@ class Event(BaseModel):
         if not val:
             return ""
         if not val.startswith("https://"):
-            raise ValueError("whatsapp_group_url must start with https://")
+            raise ValueError("WhatsApp group URL must start with https://")
         return val
 
     @field_validator("registration_extended_deadline", mode="before")

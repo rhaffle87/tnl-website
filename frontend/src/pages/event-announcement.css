@@ -1,0 +1,471 @@
+/* Grandeur Selection Announcement Portal — extends .event-portal tokens & editorial rhythm. */
+.announcement-portal {
+  min-block-size: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--gsm-obsidian);
+  color: var(--tnl-inverse-foreground);
+}
+
+.announcement-portal .announcement-stage {
+  position: relative;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100svh;
+  padding-block: calc(1.5rem + 73px) clamp(3rem, 6vw, 5.5rem);
+  overflow: clip;
+  isolation: isolate;
+}
+
+.announcement-portal .announcement-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.announcement-portal .announcement-backdrop img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  opacity: .34;
+}
+
+.announcement-portal .announcement-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 18%, color-mix(in srgb, var(--portal-accent) 20%, transparent) 0%, transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--gsm-obsidian) 82%, transparent) 0%, color-mix(in srgb, var(--gsm-obsidian) 92%, transparent) 55%, var(--gsm-obsidian) 100%);
+}
+
+.announcement-portal[data-outcome="accepted"] .announcement-backdrop::after {
+  background:
+    radial-gradient(ellipse 75% 60% at 50% 16%, color-mix(in srgb, var(--portal-accent) 30%, transparent) 0%, transparent 68%),
+    radial-gradient(ellipse 55% 45% at 85% 80%, color-mix(in srgb, var(--gsm-emerald) 22%, transparent) 0%, transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--gsm-obsidian) 76%, transparent) 0%, color-mix(in srgb, var(--gsm-obsidian) 94%, transparent) 62%, var(--gsm-obsidian) 100%);
+}
+
+.announcement-portal[data-outcome="not_selected"] .announcement-backdrop::after {
+  background:
+    radial-gradient(ellipse 68% 50% at 50% 18%, color-mix(in srgb, var(--tnl-inverse-foreground) 9%, transparent) 0%, transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--gsm-obsidian) 88%, transparent) 0%, var(--gsm-obsidian) 100%);
+}
+
+.announcement-portal .announcement-shell {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.announcement-portal .announcement-center {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-block: clamp(2.5rem, 6vw, 4.75rem);
+}
+
+/* Architectural hairline frame */
+.announcement-portal .announcement-frame {
+  position: relative;
+  inline-size: 100%;
+  max-inline-size: 56rem;
+  border: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 18%, transparent);
+  background: color-mix(in srgb, var(--gsm-obsidian) 84%, transparent);
+  backdrop-filter: blur(14px);
+  padding: clamp(1.75rem, 4.5vw, 4rem);
+  overflow: clip;
+}
+
+.announcement-portal .announcement-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  block-size: 2px;
+  background: linear-gradient(90deg, transparent, var(--portal-accent), transparent);
+}
+
+.announcement-portal[data-outcome="accepted"] .announcement-frame {
+  border-color: color-mix(in srgb, var(--portal-accent) 46%, transparent);
+  box-shadow: 0 2rem 5rem color-mix(in srgb, var(--gsm-obsidian) 70%, transparent), 0 0 0 1px color-mix(in srgb, var(--portal-accent) 16%, transparent) inset;
+}
+
+.announcement-portal[data-outcome="accepted"] .announcement-frame::before {
+  block-size: 3px;
+  background: linear-gradient(90deg, transparent 0%, var(--portal-accent) 28%, var(--tnl-inverse-foreground) 50%, var(--portal-accent) 72%, transparent 100%);
+}
+
+.announcement-portal .announcement-seal {
+  position: absolute;
+  inset: -1.75rem -1.75rem auto auto;
+  inline-size: clamp(9rem, 18vw, 15rem);
+  block-size: auto;
+  pointer-events: none;
+  opacity: .34;
+}
+
+.announcement-portal[data-outcome="accepted"] .announcement-seal {
+  opacity: .52;
+}
+
+.announcement-portal .announcement-kicker-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem 1.25rem;
+  margin-block-end: 1.5rem;
+}
+
+.announcement-portal .announcement-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .3rem .8rem;
+  border: 1px solid color-mix(in srgb, var(--portal-accent) 60%, transparent);
+  background: color-mix(in srgb, var(--portal-accent) 14%, transparent);
+  color: var(--portal-accent);
+  font: .72rem/1.4 var(--font-mono, monospace);
+  font-weight: 600;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.announcement-portal[data-outcome="not_selected"] .announcement-badge {
+  border-color: color-mix(in srgb, var(--tnl-inverse-foreground) 28%, transparent);
+  background: color-mix(in srgb, var(--tnl-inverse-foreground) 6%, transparent);
+  color: color-mix(in srgb, var(--tnl-inverse-foreground) 84%, transparent);
+}
+
+.announcement-portal .announcement-event-tag {
+  font: .75rem/1.5 var(--font-mono, monospace);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--tnl-inverse-foreground) 68%, transparent);
+}
+
+.announcement-portal .announcement-display {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-quote, Georgia, serif);
+  font-size: clamp(2.5rem, 1.4rem + 4.4vw, 5.25rem);
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: -.03em;
+  color: var(--tnl-inverse-foreground);
+  margin: 0;
+  text-wrap: balance;
+}
+
+.announcement-portal[data-outcome="accepted"] .announcement-display {
+  font-size: clamp(3rem, 1.8rem + 5vw, 6rem);
+  color: var(--portal-accent);
+  letter-spacing: .01em;
+}
+
+.announcement-portal .announcement-subtitle {
+  position: relative;
+  z-index: 1;
+  margin-block-start: 1rem;
+  font-family: var(--font-quote, Georgia, serif);
+  font-size: clamp(1.35rem, 1.05rem + 1.25vw, 2.25rem);
+  font-weight: 400;
+  line-height: 1.28;
+  color: var(--tnl-inverse-foreground);
+  text-wrap: balance;
+}
+
+.announcement-portal .announcement-lead {
+  position: relative;
+  z-index: 1;
+  margin-block-start: 1.25rem;
+  max-inline-size: 56ch;
+  font-size: 1rem;
+  line-height: 1.85;
+  color: color-mix(in srgb, var(--tnl-inverse-foreground) 80%, transparent);
+  white-space: pre-line;
+}
+
+/* Step 1: NRP Verification Form */
+.announcement-portal .announcement-form {
+  position: relative;
+  z-index: 1;
+  margin-block-start: 2.25rem;
+  padding-block-start: 2rem;
+  border-top: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 16%, transparent);
+  display: grid;
+  gap: 1.25rem;
+}
+
+.announcement-portal .announcement-field-label {
+  display: block;
+  font: .75rem/1.5 var(--font-mono, monospace);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--portal-accent);
+  margin-block-end: .625rem;
+}
+
+.announcement-portal .announcement-input-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .875rem;
+  align-items: stretch;
+}
+
+.announcement-portal .announcement-nrp-input {
+  inline-size: 100%;
+  min-block-size: 56px;
+  padding: .875rem 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 26%, transparent);
+  background: color-mix(in srgb, var(--tnl-inverse-foreground) 6%, transparent);
+  color: var(--tnl-inverse-foreground);
+  font: 500 1.25rem/1.4 var(--font-mono, monospace);
+  letter-spacing: .14em;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.announcement-portal .announcement-nrp-input::placeholder {
+  color: color-mix(in srgb, var(--tnl-inverse-foreground) 38%, transparent);
+  letter-spacing: .08em;
+}
+
+.announcement-portal .announcement-nrp-input:focus {
+  border-color: var(--portal-accent);
+  background: color-mix(in srgb, var(--tnl-inverse-foreground) 10%, transparent);
+}
+
+.announcement-portal .announcement-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .625rem;
+  min-block-size: 56px;
+  padding-inline: 1.75rem;
+  border: 1px solid var(--portal-accent);
+  background: var(--portal-accent);
+  color: var(--gsm-accent-ink);
+  font-size: .9375rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 160ms ease, transform 160ms ease;
+}
+
+.announcement-portal .announcement-submit:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.announcement-portal .announcement-submit:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.announcement-portal .announcement-error {
+  font-size: .875rem;
+  color: var(--portal-accent);
+  border-left: 2px solid var(--portal-accent);
+  padding-inline-start: .875rem;
+}
+
+.announcement-portal .announcement-privacy {
+  font-size: .8125rem;
+  line-height: 1.65;
+  color: color-mix(in srgb, var(--tnl-inverse-foreground) 60%, transparent);
+}
+
+/* Step 2: Verified Dossier Strip */
+.announcement-portal .announcement-dossier {
+  position: relative;
+  z-index: 1;
+  margin-block-start: 2rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1.25rem 2rem;
+  padding: 1.35rem 1.5rem;
+  border: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 16%, transparent);
+  background: color-mix(in srgb, var(--tnl-inverse-foreground) 4%, transparent);
+}
+
+.announcement-portal[data-outcome="accepted"] .announcement-dossier {
+  border-color: color-mix(in srgb, var(--portal-accent) 34%, transparent);
+  background: color-mix(in srgb, var(--portal-accent) 7%, transparent);
+}
+
+.announcement-portal .announcement-dossier dt {
+  font: .7rem/1.4 var(--font-mono, monospace);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--tnl-inverse-foreground) 62%, transparent);
+  margin-block-end: .35rem;
+}
+
+.announcement-portal .announcement-dossier dd {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--tnl-inverse-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Official WhatsApp Invitation Card */
+.announcement-portal .announcement-wa-card {
+  position: relative;
+  z-index: 1;
+  margin-block-start: 2rem;
+  padding: clamp(1.35rem, 3vw, 2rem);
+  border: 1px solid color-mix(in srgb, var(--gsm-emerald) 52%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--gsm-emerald) 18%, transparent), color-mix(in srgb, var(--gsm-obsidian) 86%, transparent));
+  display: grid;
+  gap: 1.15rem;
+}
+
+.announcement-portal .announcement-wa-eyebrow {
+  font: .72rem/1.4 var(--font-mono, monospace);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--portal-accent);
+  font-weight: 600;
+}
+
+.announcement-portal .announcement-wa-title {
+  font-family: var(--font-quote, Georgia, serif);
+  font-size: clamp(1.25rem, 1.05rem + .8vw, 1.65rem);
+  font-weight: 500;
+  color: var(--tnl-inverse-foreground);
+  margin: 0;
+}
+
+.announcement-portal .announcement-wa-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .875rem;
+  align-items: center;
+}
+
+.announcement-portal .announcement-wa-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .625rem;
+  min-block-size: 52px;
+  padding-inline: 1.75rem;
+  background: var(--portal-accent);
+  border: 1px solid var(--portal-accent);
+  color: var(--gsm-accent-ink);
+  font-size: .95rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: filter 160ms ease, transform 160ms ease;
+}
+
+.announcement-portal .announcement-wa-cta:hover {
+  filter: brightness(1.06);
+}
+
+.announcement-portal .announcement-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-block-size: 48px;
+  padding-inline: 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 28%, transparent);
+  background: transparent;
+  color: var(--tnl-inverse-foreground);
+  font-size: .875rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.announcement-portal .announcement-secondary-btn:hover {
+  border-color: var(--portal-accent);
+  background: color-mix(in srgb, var(--tnl-inverse-foreground) 6%, transparent);
+}
+
+.announcement-portal .announcement-next-steps {
+  position: relative;
+  z-index: 1;
+  margin-block-start: 2rem;
+  padding-block-start: 1.75rem;
+  border-top: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 14%, transparent);
+}
+
+.announcement-portal .announcement-next-steps h3 {
+  font: .75rem/1.5 var(--font-mono, monospace);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--portal-accent);
+  margin-block-end: 1rem;
+}
+
+.announcement-portal .announcement-next-steps ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.announcement-portal .announcement-next-steps li {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  gap: .875rem;
+  padding-block-start: 1rem;
+  border-top: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 12%, transparent);
+}
+
+.announcement-portal .announcement-step-num {
+  font: .8rem/1.6 var(--font-mono, monospace);
+  color: var(--portal-accent);
+}
+
+.announcement-portal .announcement-footer-actions {
+  position: relative;
+  z-index: 1;
+  margin-block-start: 2.25rem;
+  padding-block-start: 1.75rem;
+  border-top: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 14%, transparent);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .announcement-portal .announcement-frame {
+    animation: signal-reveal-rise 620ms var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1)) backwards;
+  }
+  .announcement-portal .announcement-display {
+    animation: signal-reveal-rise 680ms var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1)) 60ms backwards;
+  }
+  .announcement-portal .announcement-subtitle {
+    animation: signal-reveal-rise 680ms var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1)) 130ms backwards;
+  }
+  .announcement-portal .announcement-dossier,
+  .announcement-portal .announcement-wa-card {
+    animation: signal-reveal-rise 680ms var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1)) 200ms backwards;
+  }
+}
+
+@media (max-width: 40rem) {
+  .announcement-portal .announcement-input-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .announcement-portal .announcement-frame {
+    padding: 1.5rem 1.25rem;
+  }
+  .announcement-portal .announcement-footer-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

@@ -99,6 +99,7 @@ type Bucket =
     | "tags"
     | "links"
     | "repeater"
+    | "followup"
     | "galleries"
     | "publish"
     | "media"
@@ -107,6 +108,7 @@ type Bucket =
 
 function bucketOf(group: FieldGroup, spec: ResourceSpec): Bucket {
     const field = group.primary;
+    if (field.key.startsWith("announcement_")) return "followup";
     if (group.secondary) return "bilingual";
     if (/private|internal/i.test(field.label)) return "private";
     switch (field.type) {
@@ -143,6 +145,7 @@ function bucketize(groups: FieldGroup[], spec: ResourceSpec): Record<Bucket, Fie
         tags: [],
         links: [],
         repeater: [],
+        followup: [],
         galleries: [],
         publish: [],
         media: [],
@@ -154,7 +157,7 @@ function bucketize(groups: FieldGroup[], spec: ResourceSpec): Record<Bucket, Fie
 }
 
 const EMPTY_BUCKETS: Record<Bucket, FieldGroup[]> = {
-    basic: [], bilingual: [], richtext: [], tags: [], links: [], repeater: [],
+    basic: [], bilingual: [], richtext: [], tags: [], links: [], repeater: [], followup: [],
     galleries: [], publish: [], media: [], classification: [], private: [],
 };
 
@@ -470,6 +473,190 @@ function BilingualCard({
                     return <FieldBlock key={group.primary.key} field={field} form={form} setField={setField} ctx={ctx} />;
                 })}
             </div>
+        </SectionCard>
+    );
+}
+
+function parseAcceptedSpreadsheetPaste(raw: string): Array<{ name: string; nrp: string }> {
+    const rows: Array<{ name: string; nrp: string }> = [];
+    for (const line of raw.split(/\r?\n/)) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        let name = "";
+        let nrp = "";
+        if (trimmed.includes("\t")) {
+            const parts = trimmed.split("\t").map((p) => p.trim()).filter(Boolean);
+            if (parts.length >= 2) {
+                const nrpPart = parts.find((p) => /\d{5,}/.test(p.replace(/\D/g, "")));
+                const namePart = parts.find((p) => p !== nrpPart);
+                if (nrpPart && namePart) {
+                    name = namePart;
+                    nrp = nrpPart.replace(/\D/g, "");
+                }
+            }
+        } else if (trimmed.includes(",")) {
+            const parts = trimmed.split(",").map((p) => p.trim()).filter(Boolean);
+            if (parts.length >= 2) {
+                const nrpPart = parts.find((p) => /\d{5,}/.test(p.replace(/\D/g, "")));
+                const namePart = parts.find((p) => p !== nrpPart);
+                if (nrpPart && namePart) {
+                    name = namePart;
+                    nrp = nrpPart.replace(/\D/g, "");
+                }
+            }
+        } else {
+            const match = trimmed.match(/^(.*?)\s+(\d{5,})$/);
+            if (match) {
+                name = match[1].trim();
+                nrp = match[2].trim();
+            }
+        }
+        if (name && nrp) rows.push({ name, nrp });
+    }
+    return rows;
+}
+
+function FollowUpAnnouncementCard({
+    groups,
+    form,
+    setField,
+    ctx,
+    publicSlug,
+    publishedNow,
+}: {
+    groups: FieldGroup[];
+    form: Record<string, unknown>;
+    setField: SetField;
+    ctx: Ctx;
+    publicSlug?: string;
+    publishedNow: boolean;
+}) {
+    const [lang, setLang] = useState<"id" | "en">("id");
+    const [bulkPaste, setBulkPaste] = useState("");
+    const enabled = Boolean(form.announcement_enabled);
+    const toggleGroup = groups.find((g) => g.primary.key === "announcement_enabled");
+    const bilingualGroups = groups.filter((g) => Boolean(g.secondary));
+    const otherGroups = groups.filter((g) => g.primary.key !== "announcement_enabled" && !g.secondary);
+    const acceptedList = Array.isArray(form.announcement_accepted_list)
+        ? (form.announcement_accepted_list as Array<{ name?: string; nrp?: string }>)
+        : [];
+
+    const applyBulkPaste = (mode: "merge" | "replace") => {
+        const parsed = parseAcceptedSpreadsheetPaste(bulkPaste);
+        if (!parsed.length) {
+            toast.error("Format tidak terbaca. Gunakan satu baris per peserta: Nama[TAB]NRP atau Nama, NRP.");
+            return;
+        }
+        const byNrp = new Map<string, { name: string; nrp: string }>();
+        if (mode === "merge") {
+            for (const item of acceptedList) {
+                const key = String(item.nrp ?? "").replace(/\D/g, "");
+                if (key) byNrp.set(key, { name: String(item.name ?? "").trim(), nrp: key });
+            }
+        }
+        for (const row of parsed) {
+            byNrp.set(row.nrp, row);
+        }
+        const merged = Array.from(byNrp.values());
+        setField("announcement_accepted_list", merged);
+        setBulkPaste("");
+        toast.success(`${parsed.length} peserta lolos berhasil dimuat (total ${merged.length}).`);
+    };
+
+    const announcementPath = publicSlug ? `/activity/events/${encodeURIComponent(publicSlug)}/announcement` : "";
+    const shortAnnouncementPath = publicSlug ? `/announcement/${encodeURIComponent(publicSlug)}` : "";
+
+    return (
+        <SectionCard
+            title="Follow-Up & Selection Announcement"
+            description="Configure the post-registration selection verification portal (NRP lookup, grandeur result screens, private WhatsApp group invite, and accepted participant list)."
+            testId="content-section-followup"
+        >
+            {toggleGroup ? <FieldBlock field={toggleGroup.primary} form={form} setField={setField} ctx={ctx} /> : null}
+
+            {publishedNow && enabled && announcementPath ? (
+                <div className="rounded-lg border p-3 text-xs space-y-2" style={{ borderColor: "var(--tnl-border)", background: "var(--tnl-surface-2)" }} data-testid="content-announcement-links">
+                    <p className="font-semibold text-[var(--tnl-heading)]">Public Selection Announcement Links</p>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <Link to={announcementPath} className="font-mono text-[var(--tnl-link)] underline underline-offset-4">
+                            {announcementPath}
+                        </Link>
+                        <Link to={shortAnnouncementPath} className="font-mono text-[var(--tnl-link)] underline underline-offset-4">
+                            {shortAnnouncementPath}
+                        </Link>
+                    </div>
+                </div>
+            ) : null}
+
+            {bilingualGroups.length ? (
+                <div className="space-y-4 rounded-lg border p-4" style={{ borderColor: "var(--tnl-border)" }}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--tnl-tan-text)]">Announcement Copy (ID / EN)</p>
+                        <div className="inline-flex items-center gap-1 rounded-[10px] border p-1" style={{ borderColor: "var(--tnl-border)" }}>
+                            {(["id", "en"] as const).map((code) => {
+                                const active = lang === code;
+                                return (
+                                    <button
+                                        key={code}
+                                        type="button"
+                                        onClick={() => setLang(code)}
+                                        aria-pressed={active}
+                                        className="rounded-[8px] px-2.5 py-1 text-xs font-medium transition-colors"
+                                        style={active ? { background: "var(--tnl-green)", color: "var(--primary-foreground)" } : { color: "var(--tnl-body)" }}
+                                        data-testid={`followup-lang-${code}`}
+                                    >
+                                        {code === "id" ? "Bahasa Indonesia" : "English"}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+                    {bilingualGroups.map((group) => {
+                        const field = lang === "en" ? group.primary : group.secondary ?? group.primary;
+                        return <FieldBlock key={group.primary.key} field={field} form={form} setField={setField} ctx={ctx} />;
+                    })}
+                </div>
+            ) : null}
+
+            {otherGroups.map((group) => (
+                <div key={group.primary.key} className="space-y-3">
+                    {group.primary.key === "announcement_accepted_list" ? (
+                        <div className="rounded-lg border p-3.5 space-y-2.5" style={{ borderColor: "var(--tnl-border)", background: "var(--tnl-surface-2)" }} data-testid="announcement-bulk-paste-box">
+                            <p className="text-xs font-semibold text-[var(--tnl-heading)]">Quick Paste from Google Sheets (Nama + NRP)</p>
+                            <p className="text-xs text-[var(--tnl-body)]">Tempel langsung kolom Nama dan NRP dari Spreadsheet (format <code>Nama[TAB]NRP</code> atau <code>Nama, NRP</code>, satu baris per peserta).</p>
+                            <textarea
+                                rows={4}
+                                value={bulkPaste}
+                                onChange={(e) => setBulkPaste(e.target.value)}
+                                placeholder={"Maesiela P\t5028241051\nAisyah Nurjingga Dewantara\t5008241100"}
+                                className="tnl-field font-mono text-xs"
+                                data-testid="announcement-bulk-paste-input"
+                            />
+                            <div className="flex flex-wrap gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => applyBulkPaste("merge")}
+                                    disabled={!bulkPaste.trim()}
+                                    className="tnl-btn tnl-btn-primary h-10 min-h-10 px-3 text-xs"
+                                    data-testid="announcement-bulk-paste-merge"
+                                >
+                                    Add / Merge Rows
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => applyBulkPaste("replace")}
+                                    disabled={!bulkPaste.trim()}
+                                    className="tnl-btn tnl-btn-outline h-10 min-h-10 px-3 text-xs"
+                                    data-testid="announcement-bulk-paste-replace"
+                                >
+                                    Replace Entire List
+                                </button>
+                            </div>
+                        </div>
+                    ) : null}
+                    <FieldBlock field={group.primary} form={form} setField={setField} ctx={ctx} />
+                </div>
+            ))}
         </SectionCard>
     );
 }
@@ -1013,6 +1200,17 @@ export default function ContentEditor() {
                             <FieldBlock field={group.primary} form={form} setField={setField} ctx={ctx} />
                         </SectionCard>
                     ))}
+
+                    {buckets.followup.length ? (
+                        <FollowUpAnnouncementCard
+                            groups={buckets.followup}
+                            form={form}
+                            setField={setField}
+                            ctx={ctx}
+                            publicSlug={row ? String(row.slug || row.id || "") : undefined}
+                            publishedNow={publishedNow}
+                        />
+                    ) : null}
 
                     {buckets.tags.length ? (
                         <SectionCard title="Tags" description="Keywords used for filtering and search." testId="content-section-tags">

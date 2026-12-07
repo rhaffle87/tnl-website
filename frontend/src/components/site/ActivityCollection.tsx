@@ -149,6 +149,11 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
                         {locale === "id" ? "DIPERPANJANG" : "EXTENDED"}
                     </span>
                 ) : null}
+                {event.announcement_enabled ? (
+                    <span className="activity-category activity-category-extended" data-testid={`event-announcement-badge-${eventKey}`}>
+                        {locale === "id" ? "PENGUMUMAN SELEKSI" : "RESULTS ANNOUNCED"}
+                    </span>
+                ) : null}
                 {seatsBadgeLabel ? (
                     <span className="ml-auto text-xs font-semibold" style={{ color: "var(--tnl-tan-text)" }} data-testid={`event-seats-${eventKey}`}>
                         {seatsBadgeLabel}
@@ -225,6 +230,13 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
                     </dl>
 
                     <div className="event-actions">
+                        {!detail && event.announcement_enabled ? (
+                            <Link to={`/activity/events/${encodeURIComponent(eventKey)}/announcement`} viewTransition className="tnl-btn tnl-btn-primary inline-flex min-h-11 items-center gap-2" data-testid={`event-announcement-link-${eventKey}`}>
+                                <span>{locale === "id" ? "Cek Hasil Seleksi" : "Check Selection Result"}</span>
+                                <span className="sr-only">: {pick(locale, event.title, event.title_id)}</span>
+                                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                            </Link>
+                        ) : null}
                         {!detail ? (
                             <Link to={`/activity/events/${encodeURIComponent(eventKey)}`} viewTransition className="tnl-btn tnl-btn-tan inline-flex min-h-11 items-center gap-2" data-testid={`event-portal-link-${eventKey}`}>
                                 <span>{locale === "id" ? "Portal acara" : "Event portal"}</span>

@@ -46,7 +46,7 @@ def needs_review_query() -> dict:
 # Secrets and personal data that only roles able to edit content may read back through the admin API.
 # Read-only roles (viewer, registrar) get the item without these fields.
 PRIVATE_FIELDS = {
-    "events": ("whatsapp_group_url",),
+    "events": ("whatsapp_group_url", "announcement_whatsapp_url", "announcement_accepted_list"),
     "members": ("phone", "email_personal", "nim"),
     # Practicum module files and shift schedules are laboratory-assistant material, so a
     # read-only CMS session never receives the download URLs.
