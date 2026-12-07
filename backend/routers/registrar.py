@@ -291,7 +291,9 @@ def _safe_sheet_title(title: str, used: set[str]) -> str:
 def _export_filename(event: dict | None, event_id: str | None, status: str | None, ext: str) -> str:
     date_part = datetime.now(WIB).strftime("%Y-%m-%d")
     if event_id:
-        raw_slug = (event or {}).get("slug") or (event or {}).get("title") or event_id
+        slug_val = str((event or {}).get("slug") or "").strip()
+        title_val = str((event or {}).get("title") or "").strip()
+        raw_slug = slug_val if (slug_val and slug_val.lower() not in {"item", "event", "untitled"}) else (title_val or event_id)
     else:
         raw_slug = "semua-event"
     slug = re.sub(r"[^a-z0-9]+", "-", str(raw_slug).lower()).strip("-")[:60] or "event"
