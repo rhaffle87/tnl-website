@@ -373,13 +373,12 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
 
 export type Row = Record<string, unknown> & { id: string; issues?: QualityIssue[]; needs_review?: boolean };
 
-export function emptyDraft(spec: ResourceSpec): Record<string, unknown> {
+export function emptyDraft(spec: ResourceSpec, allowDefaultPublish = true): Record<string, unknown> {
     const draft: Record<string, unknown> = {};
     for (const field of spec.fields) {
-        if (field.type === "checkbox") draft[field.key] = field.key === "published" || field.key === "registration_open";
+        if (field.type === "checkbox") draft[field.key] = field.key === "published" ? allowDefaultPublish : field.key === "registration_open";
         else if (field.type === "number") draft[field.key] = 0;
-        else if (field.type === "tags") draft[field.key] = [];
-        else if (field.type === "media_list") draft[field.key] = [];
+        else if (field.type === "tags" || field.type === "media_list" || field.type === "member_multiselect") draft[field.key] = [];
         else if (field.type === "media") draft[field.key] = "";
         else if (field.type === "key_value") draft[field.key] = {};
         else if (field.type === "repeater" || field.type === "form_fields") draft[field.key] = [];
@@ -423,7 +422,7 @@ export function toForm(row: Row, spec: ResourceSpec): Record<string, unknown> {
             out[field.key] = String(value ?? "");
         } else if (field.type === "key_value") {
             out[field.key] = typeof value === "object" && value !== null ? value : {};
-        } else if (field.type === "repeater" || field.type === "form_fields") {
+        } else if (field.type === "repeater" || field.type === "form_fields" || field.type === "member_multiselect") {
             out[field.key] = Array.isArray(value) ? value : [];
         } else if (field.type === "json") {
             out[field.key] = value === undefined ? "" : JSON.stringify(value, null, 2);
@@ -469,7 +468,7 @@ export function toPayload(form: Record<string, unknown>, spec: ResourceSpec): Re
             } else {
                 out[field.key] = {};
             }
-        } else if (field.type === "repeater" || field.type === "form_fields") {
+        } else if (field.type === "repeater" || field.type === "form_fields" || field.type === "member_multiselect") {
             if (typeof value === "string") {
                 const text = value.trim();
                 out[field.key] = text ? JSON.parse(text) : [];
@@ -533,6 +532,10 @@ function ContentList({ resource }: { resource: string }) {
     const canDuplicateEvents = me?.active !== false && (me?.role === "super_admin" || (
         ["editor", "contributor"].includes(me?.role ?? "") && (!me?.divisions?.length || me.divisions.includes("event"))
     ));
+    const meRole = me?.role;
+    const canCreateContent = !meRole || ["super_admin", "editor", "contributor"].includes(meRole);
+    const canPublishContent = !meRole || ["super_admin", "editor"].includes(meRole);
+    const canDeleteContent = !meRole || ["super_admin", "editor"].includes(meRole);
     const listKey = ["admin", "content", resource, "list"] as const;
 
     const relinkMutation = useMutation({
@@ -781,21 +784,21 @@ function ContentList({ resource }: { resource: string }) {
                                 label={t("adminMoreActions")}
                                 testId="publications-more-actions"
                                 items={[
-                                    {
+                                    ...(canPublishContent ? [{
                                         id: "relink",
                                         label: relinkMutation.isPending ? "Matching..." : "Re-link Authors",
                                         icon: Link2,
                                         disabled: relinkMutation.isPending,
                                         onSelect: () => relinkMutation.mutate(),
                                         testId: "publications-relink-button",
-                                    },
-                                    {
+                                    }] : []),
+                                    ...(canCreateContent ? [{
                                         id: "import",
                                         label: "Import from Crossref",
                                         icon: Download,
                                         to: "/admin/publications/import",
                                         testId: "publications-import-link",
-                                    },
+                                    }] : []),
                                     {
                                         id: "export",
                                         label: t("adminContentExport"),
@@ -809,14 +812,16 @@ function ContentList({ resource }: { resource: string }) {
                                 {t("adminContentExport")}
                             </a>
                         )}
-                        <Link
-                            to={`/admin/content/${resource}/new`}
-                            className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm"
-                            data-testid="content-add-button"
-                        >
-                            <Plus className="h-4 w-4" aria-hidden="true" />
-                            Add new
-                        </Link>
+                        {canCreateContent ? (
+                            <Link
+                                to={`/admin/content/${resource}/new`}
+                                className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm"
+                                data-testid="content-add-button"
+                            >
+                                <Plus className="h-4 w-4" aria-hidden="true" />
+                                Add new
+                            </Link>
+                        ) : null}
                     </>
                 }
                 testId={`content-header-${resource}`}
@@ -881,7 +886,7 @@ function ContentList({ resource }: { resource: string }) {
                     ) : null}
                 </div>
 
-                {selectedIds.size ? (
+                {selectedIds.size && (canPublishContent || canDeleteContent) ? (
                     <div
                         className="flex flex-wrap items-center gap-2 rounded-[10px] border px-3 py-1.5"
                         style={{ borderColor: "var(--tnl-border)", background: "var(--tnl-surface)" }}
@@ -890,29 +895,35 @@ function ContentList({ resource }: { resource: string }) {
                         <span className="text-sm" style={{ color: "var(--tnl-tan-text)" }}>
                             {selectedIds.size} {t("adminSelected")}
                         </span>
-                        <button type="button" onClick={() => bulkMutation.mutate("publish")} disabled={bulkMutation.isPending} className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="bulk-publish-button">
-                            {t("adminPublish")}
-                        </button>
-                        <button type="button" onClick={() => bulkMutation.mutate("unpublish")} disabled={bulkMutation.isPending} className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="bulk-unpublish-button">
-                            {t("adminUnpublish")}
-                        </button>
-                        <AdminActionMenu
-                            label={t("adminMoreActions")}
-                            testId="bulk-actions-menu"
-                            disabled={bulkMutation.isPending}
-                            items={[{
-                                id: "delete",
-                                label: t("adminDelete"),
-                                danger: true,
-                                separatorBefore: true,
-                                confirm: {
-                                    confirmLabel: t("adminDeleteThem"),
-                                    question: `${t("adminDelete")} ${selectedIds.size} ${t("adminItems")}?`,
-                                },
-                                onSelect: () => bulkMutation.mutateAsync("delete"),
-                                testId: "bulk-delete-button",
-                            }]}
-                        />
+                        {canPublishContent ? (
+                            <>
+                                <button type="button" onClick={() => bulkMutation.mutate("publish")} disabled={bulkMutation.isPending} className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="bulk-publish-button">
+                                    {t("adminPublish")}
+                                </button>
+                                <button type="button" onClick={() => bulkMutation.mutate("unpublish")} disabled={bulkMutation.isPending} className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="bulk-unpublish-button">
+                                    {t("adminUnpublish")}
+                                </button>
+                            </>
+                        ) : null}
+                        {canDeleteContent ? (
+                            <AdminActionMenu
+                                label={t("adminMoreActions")}
+                                testId="bulk-actions-menu"
+                                disabled={bulkMutation.isPending}
+                                items={[{
+                                    id: "delete",
+                                    label: t("adminDelete"),
+                                    danger: true,
+                                    separatorBefore: true,
+                                    confirm: {
+                                        confirmLabel: t("adminDeleteThem"),
+                                        question: `${t("adminDelete")} ${selectedIds.size} ${t("adminItems")}?`,
+                                    },
+                                    onSelect: () => bulkMutation.mutateAsync("delete"),
+                                    testId: "bulk-delete-button",
+                                }]}
+                            />
+                        ) : null}
                     </div>
                 ) : null}
             </div>
@@ -980,6 +991,9 @@ function ContentList({ resource }: { resource: string }) {
                                     pending={pendingIds.includes(row.id)}
                                     duplicating={duplicatingIds.includes(row.id)}
                                     canDuplicateEvents={canDuplicateEvents}
+                                    canEdit={canCreateContent}
+                                    canPublish={canPublishContent}
+                                    canDelete={canDeleteContent}
                                     onSelect={selectRow}
                                     onToggle={toggleRow}
                                     onDuplicate={duplicateRow}

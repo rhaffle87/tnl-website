@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     Check,
@@ -49,7 +49,6 @@ const FOLDERS = [
     { value: "pages", label: "adminMediaFolderPages" as const },
     { value: "general", label: "adminMediaFolderGeneral" as const },
 ].filter((f) => f.value !== "test");
-const LAB_PHOTOS_FOLDER = { value: "lab-photos", label: "adminPagesLabPhotos" as const };
 
 function formatBytes(bytes?: number): string {
     if (!bytes || bytes <= 0) return "0 B";
@@ -80,7 +79,14 @@ export function MediaPickerModal({
 }: MediaPickerModalProps) {
     const qc = useQueryClient();
     const t = useAdminT();
-    const folderOptions = defaultFolder === "lab-photos" ? [...FOLDERS, LAB_PHOTOS_FOLDER] : FOLDERS;
+    const extraUploadFolders = useMemo(
+        () =>
+            defaultFolder && defaultFolder !== "all" && !FOLDERS.some((f) => f.value === defaultFolder)
+                ? [{ value: defaultFolder, label: defaultFolder === "lab-photos" ? ("adminPagesLabPhotos" as const) : defaultFolder }]
+                : [],
+        [defaultFolder],
+    );
+    const folderOptions = useMemo(() => [...FOLDERS, ...extraUploadFolders], [extraUploadFolders]);
     const [activeTab, setActiveTab] = useState<"library" | "upload">("library");
 
     // Search and filter states
@@ -127,7 +133,17 @@ export function MediaPickerModal({
                 setUploadFolder(defaultFolder);
             }
             if (reopened) {
-                setUploadQueue((prev) => prev.filter((item) => item.status !== "done"));
+                setUploadQueue((prev) => {
+                    const next: UploadQueueItem[] = [];
+                    for (const item of prev) {
+                        if (item.status === "done") {
+                            if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+                        } else {
+                            next.push(item);
+                        }
+                    }
+                    return next;
+                });
             }
         }
     }
@@ -177,14 +193,15 @@ export function MediaPickerModal({
 
     const items = allItems;
     const totalItems = data?.total ?? items.length;
-    const focusedFolder = FOLDERS.find((entry) => entry.value === focusedAsset?.folder);
+    const focusedFolder = folderOptions.find((entry) => entry.value === focusedAsset?.folder);
 
-    // Pre-select assets matching selectedUrls if items are loaded
+    // Pre-select assets matching selectedUrls once per modal open / selectionKey when items load
     const selectionKey = selectedUrls.join("\n");
-    const [previousPreselection, setPreviousPreselection] = useState({ open: false, items, selectionKey });
-    if (previousPreselection.open !== open || previousPreselection.items !== items || previousPreselection.selectionKey !== selectionKey) {
-        setPreviousPreselection({ open, items, selectionKey });
-        if (open && items.length > 0 && selectedUrls.length > 0) {
+    const [previousPreselection, setPreviousPreselection] = useState({ open: false, selectionKey, hydrated: false });
+    if (previousPreselection.open !== open || previousPreselection.selectionKey !== selectionKey || (open && !previousPreselection.hydrated && items.length > 0)) {
+        const hasLoaded = items.length > 0;
+        setPreviousPreselection({ open, selectionKey, hydrated: Boolean(open && hasLoaded) });
+        if (open && hasLoaded && selectedUrls.length > 0) {
             const matching = items.filter((it) => selectedUrls.includes(it.url));
             if (matching.length > 0) {
                 setSelectedItems(matching);
@@ -269,7 +286,12 @@ export function MediaPickerModal({
         }));
 
         if (mode === "single") {
-            setUploadQueue([newItems[0]]);
+            setUploadQueue((prev) => {
+                for (const item of prev) {
+                    if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+                }
+                return [newItems[0]];
+            });
         } else {
             setUploadQueue((prev) => [...prev, ...newItems]);
         }
@@ -465,7 +487,7 @@ export function MediaPickerModal({
                                 >
                                     {folderOptions.map((f) => (
                                         <option key={f.value} value={f.value}>
-                                            {t(f.label)}
+                                            {f.label.startsWith("admin") ? t(f.label as never) : f.label}
                                         </option>
                                     ))}
                                 </AdminSelect>
@@ -647,7 +669,11 @@ export function MediaPickerModal({
                                         <div className="grid grid-cols-2 gap-2">
                                             <div>
                                                 <span className="block text-xs uppercase tracking-wider opacity-60">{t("adminFolder")}</span>
-                                                <span className="capitalize">{focusedFolder ? t(focusedFolder.label) : focusedAsset.folder}</span>
+                                                <span className="capitalize">
+                                                    {focusedFolder
+                                                        ? (focusedFolder.label.startsWith("admin") ? t(focusedFolder.label as never) : focusedFolder.label)
+                                                        : focusedAsset.folder}
+                                                </span>
                                             </div>
                                             <div>
                                                 <span className="block text-xs uppercase tracking-wider opacity-60">{t("adminMediaSize")}</span>
@@ -762,6 +788,7 @@ export function MediaPickerModal({
                                 accept={accept === "image" ? "image/*" : undefined}
                                 onChange={(e) => {
                                     if (e.target.files) handleFilesEnqueued(e.target.files);
+                                    e.target.value = "";
                                 }}
                                 className="hidden"
                                 data-testid="media-picker-file-input"
@@ -782,7 +809,7 @@ export function MediaPickerModal({
                                 >
                                     {folderOptions.filter((f) => f.value !== "all").map((f) => (
                                         <option key={f.value} value={f.value}>
-                                            {t(f.label)}
+                                            {f.label.startsWith("admin") ? t(f.label as never) : f.label}
                                         </option>
                                     ))}
                                 </AdminSelect>

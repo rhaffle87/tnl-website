@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ExternalLink, Eye, FileText, Upload, X } from "lucide-react";
@@ -29,6 +29,7 @@ export function MediaLibrary() {
     const [filterFolder, setFilterFolder] = useState("all");
     const [offset, setOffset] = useState(0);
     const [previewAsset, setPreviewAsset] = useState<ExtendedMediaAsset | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
     const limit = 48;
 
     const { data, isLoading, error, refetch } = useQuery({
@@ -63,6 +64,7 @@ export function MediaLibrary() {
                 return;
             }
             setFile(null);
+            if (fileInputRef.current) fileInputRef.current.value = "";
             setAlt("");
             refresh();
             toast.success(t("adminMediaLibUploaded"));
@@ -86,6 +88,9 @@ export function MediaLibrary() {
     const remove = useMutation({
         mutationFn: (id: string) => apiDelete<{ ok: boolean }>(`/admin/media/${id}`),
         onSuccess: () => {
+            if (items.length <= 1 && offset > 0) {
+                setOffset((v) => Math.max(0, v - limit));
+            }
             refresh();
             toast.success(t("adminMediaLibDeleted"));
         },
@@ -108,7 +113,7 @@ export function MediaLibrary() {
             <Panel className="mb-6">
                 <AdminSectionHeader title={t("adminMediaLibUploadHeading")} />
                 <div className="mt-3 grid gap-3 lg:grid-cols-4">
-                    <input type="file" className="tnl-field pt-3" onChange={(e) => setFile(e.target.files?.[0] ?? null)} aria-label={t("adminMediaLibChooseFile")} data-testid="media-file-input" />
+                    <input ref={fileInputRef} type="file" className="tnl-field pt-3" onChange={(e) => setFile(e.target.files?.[0] ?? null)} aria-label={t("adminMediaLibChooseFile")} data-testid="media-file-input" />
                     <input className="tnl-field" placeholder={t("adminMediaLibWhatShows")} value={alt} onChange={(e) => setAlt(e.target.value)} aria-label={t("adminAltText")} data-testid="media-alt-input" />
                     <input className="tnl-field" placeholder={t("adminMediaLibFolderPlaceholder")} value={folder} onChange={(e) => setFolder(e.target.value)} aria-label={t("adminFolder")} data-testid="media-folder-input" />
                     <button type="button" onClick={() => void upload()} disabled={uploading} className="tnl-btn tnl-btn-primary h-11 min-h-11" data-testid="media-upload-button">
@@ -219,6 +224,7 @@ export function MediaLibrary() {
                             </p>
                             {!isRegUpload ? (
                                 <input
+                                    key={`${asset.id}:${asset.alt ?? ""}`}
                                     className="tnl-field mt-2 h-11 min-h-11 text-sm"
                                     defaultValue={asset.alt}
                                     onBlur={(e) => {
@@ -279,7 +285,7 @@ export function MediaLibrary() {
                     })}
                 </div>
             )}
-            {!error && !isLoading && total > limit ? (
+            {!error && !isLoading && (offset > 0 || total > limit) ? (
                 <div className="mt-5 flex items-center justify-between gap-3">
                     <span className="text-xs text-[var(--tnl-body)]">
                         {offset + 1}-{Math.min(offset + items.length, total)} / {total}

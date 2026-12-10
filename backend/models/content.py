@@ -24,6 +24,8 @@ class MemberSocial(BaseModel):
     scholar: str | None = None
     sinta: str | None = None
     scopus: str | None = None
+    orcid: str | None = None
+    website: str | None = None
     instagram: str | None = None
     linkedin: str | None = None
     github: str | None = None
@@ -39,6 +41,9 @@ class MemberProject(BaseModel):
     role_id: str | None = None
     description: str | None = None
     description_id: str | None = None
+    verified: bool = False
+    verified_by: str | None = None
+    verified_date: str | None = None
 
 
 class Member(BaseModel):
@@ -67,7 +72,7 @@ class Member(BaseModel):
     is_head: bool = False
     quote: str | None = None
     quote_id: str | None = None
-    status: str = "active"  # active | alumni
+    status: Literal["active", "alumni"] = "active"
     order: int = 0
     published: bool = True
     needs_review: bool = False
@@ -309,6 +314,14 @@ class Publication(BaseModel):
     created_at: datetime = Field(default_factory=now_utc)
     updated_at: datetime = Field(default_factory=now_utc)
 
+    @field_validator("doi", mode="before")
+    @classmethod
+    def normalize_doi(cls, v: Any) -> str | None:
+        if v is None:
+            return None
+        val = str(v).strip().lower()
+        return val or None
+
 
 class Partner(BaseModel):
     model_config = {"extra": "forbid"}
@@ -403,7 +416,7 @@ class Equipment(BaseModel):
     gallery_images: list[str] = []
     quantity: int = 1
     location: str = "Ruang B-301"
-    status: str = "available"  # available | in_use | maintenance
+    status: Literal["available", "in_use", "maintenance"] = "available"
     # Internal inventory fields (stripped from public responses)
     serial_number: str | None = None
     asset_code: str | None = None

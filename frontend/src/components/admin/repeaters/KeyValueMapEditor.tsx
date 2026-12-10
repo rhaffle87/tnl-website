@@ -104,7 +104,17 @@ export function KeyValueMapEditor({
     const [rawMode, setRawMode] = useState(initialDraft?.rawText !== undefined);
     const [rawJsonText, setRawJsonText] = useState(initialDraft?.rawText ?? "");
     const [fieldDrafts, setFieldDrafts] = useState<Record<string, string>>(initialDraft?.fields ?? {});
-    const [jsonError, setJsonError] = useState<string | null>(null);
+    const [jsonError, setJsonError] = useState<string | null>(() => {
+        if (initialDraft?.rawText === undefined) return null;
+        try {
+            const parsed = initialDraft.rawText.trim() ? JSON.parse(initialDraft.rawText) : {};
+            return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
+                ? null
+                : t("adminPropsObject");
+        } catch {
+            return t("adminPagesInvalidJson");
+        }
+    });
 
     const [invalidKeys, setInvalidKeys] = useState<string[]>(() => Object.entries(initialDraft?.fields ?? {}).filter(([key, text]) => {
         const field = typeof value === "object" && value !== null ? (value as Record<string, unknown>)[key] : undefined;
@@ -160,12 +170,12 @@ export function KeyValueMapEditor({
         onChange(next);
     };
 
-    const renameCustomKey = (oldKey: string, newKeyRaw: string) => {
+    const renameCustomKey = (oldKey: string, newKeyRaw: string): boolean => {
         const newKey = newKeyRaw.trim();
-        if (!newKey || newKey === oldKey) return;
+        if (!newKey || newKey === oldKey) return true;
         if (Object.hasOwn(normalizedMap, newKey)) {
             setJsonError(t("adminPropsKeyExists"));
-            return;
+            return false;
         }
         const next = Object.fromEntries(Object.entries(normalizedMap).map(([k, v]) => [k === oldKey ? newKey : k, v]));
         if (invalidKeys.includes(oldKey)) {
@@ -180,6 +190,7 @@ export function KeyValueMapEditor({
         }
         setJsonError(null);
         onChange(next);
+        return true;
     };
 
     const toggleRawMode = () => {
@@ -338,7 +349,11 @@ export function KeyValueMapEditor({
                                         <input
                                             type="text"
                                             defaultValue={keyName}
-                                            onBlur={(e) => renameCustomKey(keyName, e.target.value)}
+                                            onBlur={(e) => {
+                                                if (!renameCustomKey(keyName, e.target.value)) {
+                                                    e.target.value = keyName;
+                                                }
+                                            }}
                                             placeholder={keyHint}
                                             aria-label={`${keyHint}: ${keyName}`}
                                             className="min-h-11 w-full rounded-lg border px-2.5 py-1.5 font-mono text-sm outline-none focus:ring-2 focus:ring-[var(--gsm-emerald)]/30 focus:border-[var(--gsm-emerald)] sm:w-1/3"

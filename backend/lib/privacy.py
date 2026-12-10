@@ -188,12 +188,15 @@ async def process_erasure(reg_id: str, *, delete_file=None) -> dict:
             if await db.registrations.find_one({"id": reg_id}, {"id": 1}):
                 raise RuntimeError("Erasure row deletion was not confirmed")
         elif row:
-            await db.registrations.update_one({"id": reg_id, "privacy_pending": True}, {"$set": {
+            anonymized_set = {
                 "data": {"f_full-name": "[anonymized]"}, "email": "", "nim": "", "notes": "",
                 "attachment_keys": [],
                 "email_normalized": "", "nim_normalized": "", "anonymized": True,
                 "anonymized_at": datetime.now(timezone.utc), "privacy_pending": False, "uploads_ready": False,
-            }})
+            }
+            if row.get("status") != "attended":
+                anonymized_set["status"] = "rejected"
+            await db.registrations.update_one({"id": reg_id, "privacy_pending": True}, {"$set": anonymized_set})
         completed = await db.privacy_jobs.update_one({"_id": reg_id, "delete": job["delete"]}, {"$set": {
             "status": "completed", "completed_at": datetime.now(timezone.utc), "keys": [],
             "key_hashes": sorted(set(job.get("key_hashes", [])) | {hashlib.sha256(key.encode()).hexdigest() for key in job["keys"]})},

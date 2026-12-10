@@ -274,20 +274,25 @@ describe("registrar permissions and existing flows", () => {
         mocks.flags.certificates = true;
         const { user } = mount();
         await screen.findByTestId("registration-row-reg-1");
-        const canManage = role !== "editor";
+        const canManage = role === "super_admin" || role === "registrar";
         expect(Boolean(screen.queryByTestId("registrar-bulk-email-open"))).toBe(canManage);
+        expect(Boolean(screen.queryByTestId("checkin-code-input"))).toBe(canManage);
         expect(screen.queryByTestId("registration-qr-reg-1")).not.toBeInTheDocument();
         await openMenu(user, "registration-actions-reg-1");
         expect(Boolean(screen.queryByTestId("registration-delete-reg-1"))).toBe(canManage);
         expect(screen.queryByTestId("registration-withdraw-reg-1")).not.toBeInTheDocument();
         expect(screen.queryByTestId("registration-anonymize-reg-1")).not.toBeInTheDocument();
-        expect(screen.getByTestId("registration-rejected-reg-1")).toBeInTheDocument();
-        expect(screen.getByTestId("registration-attended-reg-1")).toBeInTheDocument();
+        expect(Boolean(screen.queryByTestId("registration-rejected-reg-1"))).toBe(canManage);
+        expect(Boolean(screen.queryByTestId("registration-attended-reg-1"))).toBe(canManage);
         expect(screen.getByTestId("download-cert-reg-1")).toBeInTheDocument();
         await user.keyboard("{Escape}");
-        await openMenu(user, "registrar-more-menu");
-        expect(Boolean(screen.queryByTestId("registrar-retention-sweep"))).toBe(canManage);
-        expect(screen.getByTestId("issue-certificates-btn")).toBeInTheDocument();
+        if (canManage) {
+            await openMenu(user, "registrar-more-menu");
+            expect(screen.getByTestId("registrar-retention-sweep")).toBeInTheDocument();
+            expect(screen.getByTestId("issue-certificates-btn")).toBeInTheDocument();
+        } else {
+            expect(screen.queryByTestId("registrar-more-menu")).not.toBeInTheDocument();
+        }
     });
 
     it.each([false, true])("preserves anonymized and rejected entry restrictions (mobile=%s)", async (mobile) => {

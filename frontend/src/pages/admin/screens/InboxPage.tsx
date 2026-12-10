@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import { Sparkles } from "lucide-react";
 import { apiGet, apiPatch, apiPost } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { AdminPageHeader, AdminStatusBadge, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminErrorBanner, AdminPageHeader, AdminStatusBadge, Panel, adminError } from "@/pages/admin/AdminUI";
+import { useMe } from "@/lib/api/hooks";
 import { Spinner } from "@/components/site/Primitives";
 import { MailOutbox } from "@/components/admin/MailOutbox";
 import type { ContactMessage } from "@/lib/types/types";
@@ -12,7 +13,9 @@ import type { ContactMessage } from "@/lib/types/types";
 export function InboxPage() {
     const t = useAdminT();
     const qc = useQueryClient();
-    const { data, isLoading } = useQuery({
+    const { data: me } = useMe();
+    const canReadOutbox = !me?.role || me.role === "super_admin";
+    const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: ["admin", "messages"],
         queryFn: () => apiGet<{ items: (ContactMessage & { reply_delivery?: string })[]; counts: Record<string, number> }>("/admin/messages"),
         retry: false,
@@ -49,6 +52,15 @@ export function InboxPage() {
         onError: (err) => toast.error(adminError(err, t("adminInboxReplyError"))),
     });
 
+    const archive = useMutation({
+        mutationFn: (id: string) => apiPatch<ContactMessage>(`/admin/messages/${id}`, { status: "archived" }),
+        onSuccess: () => {
+            refresh();
+            toast.success(t("adminInboxArchivedToast"));
+        },
+        onError: (err) => toast.error(adminError(err, t("adminActionFailed"))),
+    });
+
     const items = data?.items ?? [];
 
     return (
@@ -66,6 +78,11 @@ export function InboxPage() {
             />
             {isLoading ? (
                 <Spinner label={t("adminLoading")} />
+            ) : isError ? (
+                <AdminErrorBanner
+                    message={adminError(error, t("adminActionFailed"))}
+                    onRetry={() => void refetch()}
+                />
             ) : items.length === 0 ? (
                 <Panel>
                     <p className="text-sm text-[var(--tnl-body)]" data-testid="inbox-empty">{t("adminInboxEmpty")}</p>
@@ -97,21 +114,13 @@ export function InboxPage() {
                             <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-[var(--tnl-body)]">{msg.body}</p>
                             {msg.reply_delivery ? <p className="mt-2 text-xs" role="status">{t("adminOutbox")}: {msg.reply_delivery}</p> : null}
                             <div className="mt-4 flex flex-wrap gap-2">
-                                <button type="button" onClick={() => setReplyTo(replyTo === msg.id ? null : msg.id)} className="tnl-btn tnl-btn-outline h-11 min-h-11 px-3 text-sm" data-testid={`message-reply-${msg.id}`}>
+                                <button type="button" onClick={() => { setReplyBody(""); setReplyTo(replyTo === msg.id ? null : msg.id); }} className="tnl-btn tnl-btn-outline h-11 min-h-11 px-3 text-sm" data-testid={`message-reply-${msg.id}`}>
                                     {t("adminInboxReplyByEmail")}
                                 </button>
                                 <button
                                     type="button"
-                                    onClick={() => {
-                                        void apiPatch(`/admin/messages/${msg.id}`, { status: "archived" })
-                                            .then(() => {
-                                                refresh();
-                                                toast.success(t("adminInboxArchivedToast"));
-                                            })
-                                            .catch((err) => {
-                                                toast.error(adminError(err, t("adminActionFailed")));
-                                            });
-                                    }}
+                                    disabled={archive.isPending && archive.variables === msg.id}
+                                    onClick={() => archive.mutate(msg.id)}
                                     className="tnl-btn tnl-btn-outline h-11 min-h-11 px-3 text-sm"
                                     data-testid={`message-archive-${msg.id}`}
                                 >
@@ -130,7 +139,7 @@ export function InboxPage() {
                     ))}
                 </div>
             )}
-            <MailOutbox />
+            {canReadOutbox ? <MailOutbox /> : null}
         </div>
     );
 }

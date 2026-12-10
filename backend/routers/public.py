@@ -366,7 +366,7 @@ async def public_publications(response: Response, year: int | None = None, ptype
                 "role": m.get("role", "assistant"),
                 "division": m.get("division"),
             }
-            for m in await db.members.find({}, {"id": 1, "name": 1, "role": 1, "division": 1}).to_list(1000)
+            for m in await db.members.find({"published": True}, {"id": 1, "name": 1, "role": 1, "division": 1}).to_list(1000)
         }
         for d in docs:
             d["linked_members"] = [

@@ -513,7 +513,7 @@ function BilingualCard({
             <div className="space-y-4" data-testid="content-bilingual-fields">
                 {groups.map((group) => {
                     const field = lang === "en" ? group.primary : group.secondary ?? group.primary;
-                    return <FieldBlock key={group.primary.key} field={field} form={form} setField={setField} ctx={ctx} />;
+                    return <FieldBlock key={field.key} field={field} form={form} setField={setField} ctx={ctx} />;
                 })}
             </div>
         </SectionCard>
@@ -656,7 +656,7 @@ function FollowUpAnnouncementCard({
                     </div>
                     {bilingualGroups.map((group) => {
                         const field = lang === "en" ? group.primary : group.secondary ?? group.primary;
-                        return <FieldBlock key={group.primary.key} field={field} form={form} setField={setField} ctx={ctx} />;
+                        return <FieldBlock key={field.key} field={field} form={form} setField={setField} ctx={ctx} />;
                     })}
                 </div>
             ) : null}
@@ -729,12 +729,15 @@ export default function ContentEditor() {
     const { data: me } = useMe();
 
     const baseSpec = RESOURCE_SPECS[resource];
+    const meRole = me?.role;
+    const canEditContent = !meRole || ["super_admin", "editor", "contributor"].includes(meRole);
+    const canPublishContent = !meRole || ["super_admin", "editor"].includes(meRole);
     const canSeePrivateEvents = useMemo(() => {
         if (!me) return false;
         if (me.role === "super_admin") return true;
         if (!["editor", "contributor"].includes(me.role ?? "")) return false;
         const divisions = me.divisions ?? [];
-        return divisions.length === 0 || divisions.includes("events") || divisions.includes("all");
+        return divisions.length === 0 || divisions.includes("event");
     }, [me]);
     const spec = useMemo(() => {
         if (!baseSpec) return baseSpec;
@@ -787,6 +790,12 @@ export default function ContentEditor() {
                 setForm(next);
                 setSnapshot(JSON.stringify(next));
             }
+            try {
+                localStorage.removeItem(draftKey);
+            } catch {
+                /* ignore storage errors */
+            }
+            setLocalDraftInfo(null);
             setIssues((restored?.issues as QualityIssue[]) ?? []);
             setSaveError(null);
             setSaveResult(null);
@@ -823,7 +832,7 @@ export default function ContentEditor() {
         setBrowserCopy(null);
         setBrowserCopyError(false);
         if (isNew) {
-            const draft = emptyDraft(spec);
+            const draft = emptyDraft(spec, canPublishContent);
             setForm(draft);
             setSnapshot(JSON.stringify(draft));
             setLoadedKey(key);
@@ -977,10 +986,16 @@ export default function ContentEditor() {
     };
 
     const submit = () => {
-        if (!spec || saveMutation.isPending || restoreRevision.isPending) return;
+        if (!spec || !canEditContent || saveMutation.isPending || restoreRevision.isPending) return;
         try {
             const payload = toPayload(form, spec);
-            if (publishedNow) payload.save_as_draft = true;
+            if (publishedNow) {
+                const wasLiveValue = spec.publishField === "published" ? row?.published === true : row?.status === "published";
+                const requestedUnpublish = spec.publishField === "published" ? form.published === false : form.status === "draft";
+                if (!(canPublishContent && wasLiveValue && requestedUnpublish)) {
+                    payload.save_as_draft = true;
+                }
+            }
             saveMutation.mutate({ payload, submittedForm: form, action: "save" });
         } catch (err) {
             setSaveError({ message: adminError(err, t("adminEditorSaveFailed")), action: "save" });
@@ -1076,23 +1091,25 @@ export default function ContentEditor() {
                             <Eye className="h-4 w-4" aria-hidden="true" />
                             {t("adminPagesPreview")}
                         </button>
-                        <button
-                            type="button"
-                            onClick={submit}
-                            disabled={saveMutation.isPending || restoreRevision.isPending}
-                            aria-busy={saveMutation.isPending && statusAction === "save"}
-                            className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm"
-                            data-testid="content-save-button"
-                        >
-                            <Save className="h-4 w-4" aria-hidden="true" />
-                            {saveMutation.isPending && statusAction === "save"
-                                ? t("adminEditorSavingServer")
-                                : isNew
-                                    ? willPublish
-                                        ? t("adminEditorCreatePublish")
-                                        : t("adminEditorCreateDraft")
-                                    : publishedNow ? t("adminDraftSave") : willPublish ? t("adminEditorSavePublish") : t("adminEditorSaveChanges")}
-                        </button>
+                        {canEditContent ? (
+                            <button
+                                type="button"
+                                onClick={submit}
+                                disabled={saveMutation.isPending || restoreRevision.isPending}
+                                aria-busy={saveMutation.isPending && statusAction === "save"}
+                                className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm"
+                                data-testid="content-save-button"
+                            >
+                                <Save className="h-4 w-4" aria-hidden="true" />
+                                {saveMutation.isPending && statusAction === "save"
+                                    ? t("adminEditorSavingServer")
+                                    : isNew
+                                        ? willPublish
+                                            ? t("adminEditorCreatePublish")
+                                            : t("adminEditorCreateDraft")
+                                        : publishedNow ? t("adminDraftSave") : willPublish ? t("adminEditorSavePublish") : t("adminEditorSaveChanges")}
+                            </button>
+                        ) : null}
                         <AdminActionMenu
                             label={t("adminMoreActions")}
                             testId="content-editor-more-actions"
@@ -1109,7 +1126,7 @@ export default function ContentEditor() {
                                     onSelect: onCancel,
                                     testId: "content-cancel-button",
                                 },
-                                ...(!isNew && (row?.has_draft || publishedNow) && ["editor", "super_admin"].includes(me?.role ?? "") ? [{
+                                ...(!isNew && (row?.has_draft || !publishedNow) && ["editor", "super_admin"].includes(me?.role ?? "") ? [{
                                     id: "publish",
                                     label: statusAction === "publish" ? t("adminEditorPublishing") : t("adminDraftPublish"),
                                     busy: saveMutation.isPending && statusAction === "publish",
@@ -1368,13 +1385,15 @@ export default function ContentEditor() {
                                                                 {rev.saved_at ? ` · ${new Date(rev.saved_at).toLocaleString()}` : ""}
                                                             </p>
                                                         </div>
-                                                        <ConfirmButton
-                                                            label={t("adminContentRevisionsRestore")}
-                                                            confirmLabel={t("adminConfirm")}
-                                                            question={t("adminContentRevisionsRestoreQuestion")}
-                                                            onConfirm={() => restoreRevision.mutate(rev.id)}
-                                                            testId={`content-revision-restore-${rev.id}`}
-                                                        />
+                                                        {canEditContent ? (
+                                                            <ConfirmButton
+                                                                label={t("adminContentRevisionsRestore")}
+                                                                confirmLabel={t("adminConfirm")}
+                                                                question={t("adminContentRevisionsRestoreQuestion")}
+                                                                onConfirm={async () => { await restoreRevision.mutateAsync(rev.id); }}
+                                                                testId={`content-revision-restore-${rev.id}`}
+                                                            />
+                                                        ) : null}
                                                     </li>
                                                 );
                                             })}

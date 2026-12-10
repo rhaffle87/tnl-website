@@ -30,6 +30,7 @@ export function SettingsPage() {
         retry: false,
     });
     const [form, setForm] = useState<Partial<SiteSettings> | null>(null);
+    const [retentionDraft, setRetentionDraft] = useState<string | null>(null);
     const [figmaRawJson, setFigmaRawJson] = useState("");
     const [jsonImportPreview, setJsonImportPreview] = useState<Record<string, unknown> | null>(null);
     const [generatedToken, setGeneratedToken] = useState<string | null>(null);
@@ -102,6 +103,9 @@ export function SettingsPage() {
 
     const save = useMutation({
         mutationFn: () => {
+            const resolvedRetention =
+                retentionDraft !== null ? Number.parseInt(retentionDraft, 10) : Number(current.retention_days ?? 90);
+            const safeRetention = Number.isFinite(resolvedRetention) ? Math.max(1, Math.min(3650, resolvedRetention)) : 90;
             const raw: Record<string, unknown> = {
                 site_title: current.site_title,
                 site_title_id: current.site_title_id,
@@ -120,7 +124,7 @@ export function SettingsPage() {
                 web_vitals_enabled: Boolean(current.web_vitals_enabled),
                 maintenance_mode: current.maintenance_mode,
                 announcement: current.announcement,
-                retention_days: current.retention_days,
+                retention_days: safeRetention,
             };
             const payload = Object.fromEntries(
                 Object.entries(raw).filter(([, value]) => value !== null && value !== undefined),
@@ -131,8 +135,10 @@ export function SettingsPage() {
 
     const saveSettings = async () => {
         try {
-            await save.mutateAsync();
+            const saved = await save.mutateAsync();
+            qc.setQueryData(["admin", "settings"], saved);
             setForm(null);
+            setRetentionDraft(null);
             void qc.invalidateQueries({ queryKey: ["admin", "settings"] });
             void qc.invalidateQueries({ queryKey: ["public", "settings"] });
             toast.success(t("adminSettingsSaved"));
@@ -151,7 +157,7 @@ export function SettingsPage() {
         );
     }
 
-    const set = (patch: Partial<SiteSettings>) => setForm({ ...(form ?? {}), ...patch });
+    const set = (patch: Partial<SiteSettings>) => setForm((prev) => ({ ...(prev ?? {}), ...patch }));
 
     return (
         <div data-testid="settings-page">
@@ -307,8 +313,14 @@ export function SettingsPage() {
                         <Field
                             label={t("adminSettingsRetention")}
                             type="number"
-                            value={String(current.retention_days ?? 90)}
-                            onChange={(v) => set({ retention_days: Number(v) || 90 })}
+                            value={retentionDraft ?? String(current.retention_days ?? 90)}
+                            onChange={(v) => {
+                                setRetentionDraft(v);
+                                const parsed = Number.parseInt(v, 10);
+                                if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 3650) {
+                                    set({ retention_days: parsed });
+                                }
+                            }}
                             help={t("adminSettingsRetentionHelp")}
                             testId="settings-retention"
                         />

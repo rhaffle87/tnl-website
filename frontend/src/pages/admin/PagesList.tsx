@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useInRouterContext } from "react-router-dom";
+import { Link, useInRouterContext, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
     ArrowDown,
@@ -82,14 +82,44 @@ const CTA_BAND_PRESETS: PresetKeyConfig[] = [
 
 export default function PagesList() {
     const inRouter = useInRouterContext();
+    return inRouter ? <PagesListWithRouter /> : <PagesListStandalone />;
+}
+
+function PagesListWithRouter() {
+    const [searchParams, setSearchParams] = useSearchParams();
+    const selected = searchParams.get("selected");
+    const setSelected = (nextId: string | null) => {
+        setSearchParams((prev) => {
+            const updated = new URLSearchParams(prev);
+            if (nextId) updated.set("selected", nextId);
+            else updated.delete("selected");
+            return updated;
+        }, { replace: true });
+    };
+    return <PagesListContent inRouter selected={selected} setSelected={setSelected} />;
+}
+
+function PagesListStandalone() {
+    const [selected, setSelected] = useState<string | null>(() => new URLSearchParams(window.location.search).get("selected"));
+    return <PagesListContent inRouter={false} selected={selected} setSelected={setSelected} />;
+}
+
+function PagesListContent({
+    inRouter,
+    selected,
+    setSelected,
+}: {
+    inRouter: boolean;
+    selected: string | null;
+    setSelected: (nextId: string | null) => void;
+}) {
     const t = useAdminT();
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: ["admin", "pages"],
         queryFn: () => apiGet<ListResponse<PageDoc>>("/admin/pages"),
         retry: false,
     });
     const qc = useQueryClient();
-    const [selected, setSelected] = useState<string | null>(() => new URLSearchParams(window.location.search).get("selected"));
     const [newSlug, setNewSlug] = useState("");
     const [newTitle, setNewTitle] = useState("");
 
@@ -160,6 +190,11 @@ export default function PagesList() {
 
             {isLoading ? (
                 <Spinner label={t("adminPagesLoading")} />
+            ) : isError ? (
+                <AdminErrorBanner
+                    message={adminError(error, t("adminActionFailed"))}
+                    onRetry={() => void refetch()}
+                />
             ) : (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {pages.map((page) => (
@@ -534,7 +569,7 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                 if (busyRef.current || !confirmDiscard()) return;
                 busyRef.current = true;
                 setBusy(true);
-                return apiDelete(`/admin/pages/${pageId}`).then(() => { void qc.invalidateQueries({ queryKey: ["admin", "pages"] }); onBack(); }, (err) => { toast.error(adminError(err, t("adminPagesSaveError"))); }).finally(() => { busyRef.current = false; setBusy(false); });
+                return apiDelete(`/admin/pages/${pageId}`).then(() => { discardRecovery(); void qc.invalidateQueries({ queryKey: ["admin", "pages"] }); onBack(); }, (err) => { toast.error(adminError(err, t("adminPagesSaveError"))); }).finally(() => { busyRef.current = false; setBusy(false); });
             }} />
 
             {issues.length ? (

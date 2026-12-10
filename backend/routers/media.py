@@ -98,7 +98,7 @@ def _validate_magic_bytes(data: bytes, ctype: str, ext: str) -> bool:
     return ext in DOC_EXTENSIONS and ext not in EXECUTABLE_EXTENSIONS
 
 
-def _derive(data: bytes, base_key: str) -> dict:
+def _derive(data: bytes, base_key: str, *, skip_master_webp: bool = False, master_url: str | None = None) -> dict:
     """WebP master + responsive widths. Pillow missing -> originals only, never an error."""
     out: dict = {}
     try:
@@ -110,9 +110,12 @@ def _derive(data: bytes, base_key: str) -> dict:
             img = img.convert("RGBA" if "transparency" in img.info or img.mode in ("P", "LA") else "RGB")
         width, height = img.size
         out["width"], out["height"] = width, height
-        buf = io.BytesIO()
-        img.save(buf, format="WEBP", quality=82, method=4)
-        out["webp_url"] = put_object(buf.getvalue(), f"{base_key}.webp", "image/webp")
+        if skip_master_webp and master_url:
+            out["webp_url"] = master_url
+        else:
+            buf = io.BytesIO()
+            img.save(buf, format="WEBP", quality=82, method=4)
+            out["webp_url"] = put_object(buf.getvalue(), f"{base_key}.webp", "image/webp")
         sizes = {}
         for target in DERIVATIVES:
             if width <= target:
@@ -378,7 +381,7 @@ def build_media_doc(data: bytes, ctype: str, ext: str, original_filename: str,
         "created_at": datetime.now(timezone.utc),
     }
     if kind == "image":
-        doc.update(_derive(final_data, key.rsplit(".", 1)[0]))
+        doc.update(_derive(final_data, key.rsplit(".", 1)[0], skip_master_webp=(final_ctype == "image/webp"), master_url=url))
     return doc
 
 
@@ -418,8 +421,11 @@ async def upload_media(
     requested_ext = os.path.splitext(original_filename)[1].lower()
     sniffed = sniff_content_type(data)
     if sniffed:
-        # The bytes are the authority. A PNG called evil.html is stored as a PNG.
+        # The bytes are the authority. A PNG called evil.html is stored as a PNG,
+        # while ZIP-based Cisco Packet Tracer .pkt files retain their .pkt extension.
         ctype, ext = sniffed
+        if ctype == "application/zip" and requested_ext == ".pkt":
+            ext = ".pkt"
     else:
         if ctype in IMAGE_TYPES or ctype == "application/pdf":
             raise HTTPException(
@@ -434,17 +440,17 @@ async def upload_media(
         if ext not in DOC_EXTENSIONS or (ctype not in DOC_TYPES and ctype != "application/octet-stream"):
             raise HTTPException(
                 status_code=415,
-                detail="Only images (JPG, PNG, WebP, GIF) and academic/lab documents (PDF, Word, PKT, Python, ZIP) are allowed.",
+                detail="Only images (JPG, PNG, WebP, GIF, AVIF) and academic/lab documents (PDF, Word, PKT, Python, ZIP) are allowed.",
             )
         if ctype not in DOC_TYPES:
             ctype = "application/octet-stream"
 
     is_image = ctype in IMAGE_TYPES
-    is_doc = not is_image
+    is_doc = (ctype in DOC_TYPES or ctype == "application/octet-stream") and ext in DOC_EXTENSIONS
     if not (is_image or is_doc):
         raise HTTPException(
             status_code=415,
-            detail="Only images (JPG, PNG, WebP, GIF) and academic/lab documents (PDF, Word, PKT, Python, ZIP) are allowed.",
+            detail="Only images (JPG, PNG, WebP, GIF, AVIF) and academic/lab documents (PDF, Word, PKT, Python, ZIP) are allowed.",
         )
 
     if not _validate_magic_bytes(data, ctype, ext):
@@ -524,16 +530,30 @@ async def patch_media(media_id: str, payload: dict, request: Request):
         patch["alt"] = raw_alt.strip()
     if "folder" in payload:
         raw_folder = payload.get("folder")
-        if raw_folder is not None and not isinstance(raw_folder, str):
-            raise HTTPException(status_code=422, detail="Folder must be a string.")
-        patch["folder"] = _clean_folder(raw_folder)
+        if not isinstance(raw_folder, str) or not raw_folder.strip():
+            raise HTTPException(status_code=422, detail="Folder must be a non-empty folder name.")
+        clean_next = _clean_folder(raw_folder)
+        old_folder = (doc.get("folder") or "").strip().lower()
+        if (clean_next == "academic") != (old_folder == "academic"):
+            raise HTTPException(status_code=422, detail="Cannot move files across restricted academic folder boundaries.")
+        patch["folder"] = clean_next
     if "attached_to" in payload:
-        patch["attached_to"] = payload["attached_to"]
+        att = payload["attached_to"]
+        if att is not None:
+            if not isinstance(att, dict) or not isinstance(att.get("resource"), str) or not att["resource"].strip():
+                raise HTTPException(status_code=422, detail="attached_to must be null or an object with a resource name.")
+            att = {
+                "resource": att["resource"].strip(),
+                "item_id": att["item_id"].strip() if isinstance(att.get("item_id"), str) and att["item_id"].strip() else None,
+            }
+        patch["attached_to"] = att
 
     if patch:
         await db.media.update_one({"id": media_id}, {"$set": patch})
     await audit(request, "update", "media", media_id, patch)
     fresh = await db.media.find_one({"id": media_id})
+    if not fresh:
+        raise HTTPException(status_code=404, detail="File not found.")
     fresh["used_in"] = await usage_count(fresh.get("url", ""))
     fresh.setdefault("size_bytes", fresh.get("bytes", 0))
     fresh.setdefault("bytes", fresh.get("size_bytes", 0))

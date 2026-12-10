@@ -5,7 +5,7 @@ import { apiDelete, apiGet, apiPost } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
 import { apiHref } from "@/lib/utils/utils";
 import { AdminActionMenu } from "@/components/admin/AdminActions";
-import { AdminPageHeader, AdminSelect, AdminStatusBadge, AdminSwitch, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminErrorBanner, AdminPageHeader, AdminSelect, AdminStatusBadge, AdminSwitch, Panel, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
 import type { ApiKeyRecord } from "@/lib/types/types";
 
@@ -13,7 +13,7 @@ export function ApiKeysPage() {
     const t = useAdminT();
     const qc = useQueryClient();
     const [status, setStatus] = useState("");
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: ["admin", "api-keys", status],
         queryFn: () => apiGet<{ items: ApiKeyRecord[]; counts: { active: number; revoked: number } }>(`/admin/api-keys${status ? `?status=${status}` : ""}`),
         retry: false,
@@ -106,6 +106,11 @@ export function ApiKeysPage() {
 
             {isLoading ? (
                 <Spinner label={t("adminLoading")} />
+            ) : isError ? (
+                <AdminErrorBanner
+                    message={adminError(error, t("adminActionFailed"))}
+                    onRetry={() => void refetch()}
+                />
             ) : keys.length === 0 ? (
                 <Panel>
                     <p className="text-sm text-[var(--tnl-body)]" data-testid="api-keys-empty">

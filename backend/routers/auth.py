@@ -26,6 +26,7 @@ from lib.crypto import sha256_hex
 from lib.db import db
 from lib.rate_limit import rate_limit_async
 from lib.mailer import send_email
+from lib.quality import EMAIL_OK
 from lib.serialize import jsonable
 from models.core import InviteAccept, LoginIn, UserCreate, UserUpdate
 
@@ -128,7 +129,13 @@ async def _update_security(user: dict, patch: dict, request: Request, *, conditi
     if not fresh:
         raise HTTPException(409, detail="Account authentication changed. Reload before continuing.")
     token = request.cookies.get("tnl_session")
-    await db.sessions.update_one({**session_query(token), "user_id": user["id"], "auth_version": user.get("auth_version", 0)},
+    current_version = user.get("auth_version", 0)
+    version_match = (
+        {"$or": [{"auth_version": 0}, {"auth_version": {"$exists": False}}]}
+        if current_version == 0
+        else {"auth_version": current_version}
+    )
+    await db.sessions.update_one({**session_query(token), "user_id": user["id"], **version_match},
                                  {"$set": {"auth_version": fresh["auth_version"]}})
     await db.sessions.delete_many({"user_id": user["id"], "$nor": [session_query(token)]})
     return fresh
@@ -227,11 +234,16 @@ async def list_users():
 async def create_user(payload: UserCreate, request: Request):
     if payload.role not in VALID_ROLES:
         raise HTTPException(status_code=422, detail="Unknown role.")
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(status_code=422, detail="Name is required.")
     email = payload.email.strip().lower()
+    if not EMAIL_OK.fullmatch(email):
+        raise HTTPException(status_code=422, detail="Enter a valid email address.")
     if await db.users.find_one({"email": email}):
         raise HTTPException(status_code=409, detail="A user with this email already exists.")
     doc: dict = {
-        "id": str(uuid4()), "name": payload.name.strip(), "email": email,
+        "id": str(uuid4()), "name": name, "email": email,
         "role": payload.role, "divisions": payload.divisions, "active": True,
         "password_hash": "", "invite_token": None, "invite_expires_at": None,
         "created_at": datetime.now(timezone.utc), "last_login_at": None,
@@ -286,6 +298,8 @@ async def update_user(user_id: str, payload: UserUpdate, request: Request):
         await db.sessions.delete_many({"user_id": user_id})
     await audit(request, "update", "users", user_id, {k: v for k, v in patch.items() if k != "password_hash"})
     fresh = await db.users.find_one({"id": user_id})
+    if not fresh:
+        raise HTTPException(status_code=404, detail="User not found.")
     return public_user(fresh)
 
 

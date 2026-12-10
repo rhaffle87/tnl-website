@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiGet, apiPost, apiPut } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { AdminPageHeader, AdminSectionHeader, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminErrorBanner, AdminPageHeader, AdminSectionHeader, Panel, adminError } from "@/pages/admin/AdminUI";
 import { AdminActionMenu } from "@/components/admin/AdminActions";
 import { AdminColorField, opaqueColorForContrast } from "@/components/admin/AdminColorField";
 import { applyThemeTokens } from "@/lib/theme/theme";
@@ -24,7 +24,7 @@ export function ThemePage() {
     const t = useAdminT();
     const qc = useQueryClient();
     const writeLock = useRef(false);
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: ["admin", "theme"],
         queryFn: () => apiGet<ThemeResponse>("/admin/theme"),
         retry: false,
@@ -96,7 +96,15 @@ export function ThemePage() {
         }
     };
 
-    if (isLoading || !tokens) return <Spinner label={t("adminLoading")} />;
+    if (isLoading) return <Spinner label={t("adminLoading")} />;
+    if (isError || !tokens) {
+        return (
+            <AdminErrorBanner
+                message={adminError(error, "Could not load theme settings.")}
+                onRetry={() => void refetch()}
+            />
+        );
+    }
 
     const colorKeys: { key: keyof ThemeTokens; label: string }[] = [
         { key: "color_tan_text", label: t("adminThemeAccentTextLabel") },

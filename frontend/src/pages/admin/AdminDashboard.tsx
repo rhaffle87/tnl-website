@@ -46,7 +46,7 @@ export default function AdminDashboard() {
     const t = useAdminT();
     const { data: me } = useMe();
     const canReadAudit = Boolean(me && (AUDIT_ROLES as readonly string[]).includes(me.role));
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: ["admin", "dashboard"],
         queryFn: () => apiGet<DashboardStats>("/admin/dashboard"),
         retry: false,
@@ -102,6 +102,11 @@ export default function AdminDashboard() {
             {/* Layer 2: Metric Cards Grid */}
             {isLoading ? (
                 <Spinner label="Loading…" />
+            ) : isError ? (
+                <AdminErrorBanner
+                    message={adminError(error, t("adminActionFailed"))}
+                    onRetry={() => void refetch()}
+                />
             ) : (
                 <div className="grid gap-3 sm:auto-rows-fr sm:grid-cols-2 lg:grid-cols-3" data-testid="dashboard-metrics-grid">
                     {cards.map((card) => (
@@ -184,9 +189,15 @@ export default function AdminDashboard() {
                                 <span className="text-[var(--tnl-body)]">Needs Review Queue:</span>
                                  <span className="ml-auto text-right font-medium tabular-nums">
                                     {data?.needs_review ? (
-                                        <Link to="/admin/review" className="text-[var(--tnl-warning)] underline">
-                                            {data.needs_review} item(s) pending
-                                        </Link>
+                                        canUseDashboardRoute(me?.role, "/admin/review") ? (
+                                            <Link to="/admin/review" className="text-[var(--tnl-warning)] underline">
+                                                {data.needs_review} item(s) pending
+                                            </Link>
+                                        ) : (
+                                            <span className="text-[var(--tnl-warning)]">
+                                                {data.needs_review} item(s) pending
+                                            </span>
+                                        )
                                     ) : (
                                         <span className="text-[var(--tnl-muted)]">All items passed checks</span>
                                     )}
@@ -196,9 +207,15 @@ export default function AdminDashboard() {
                                 <span className="text-[var(--tnl-body)]">Contact Inbox:</span>
                                 <span className="ml-auto text-right font-medium tabular-nums">
                                     {data?.new_messages ? (
-                                        <Link to="/admin/inbox" className="text-[var(--tnl-link)] underline">
-                                            {data.new_messages} unread message(s)
-                                        </Link>
+                                        canUseDashboardRoute(me?.role, "/admin/inbox") ? (
+                                            <Link to="/admin/inbox" className="text-[var(--tnl-link)] underline">
+                                                {data.new_messages} unread message(s)
+                                            </Link>
+                                        ) : (
+                                            <span className="text-[var(--tnl-link)]">
+                                                {data.new_messages} unread message(s)
+                                            </span>
+                                        )
                                     ) : (
                                         <span className="text-[var(--tnl-muted)]">0 unread</span>
                                     )}

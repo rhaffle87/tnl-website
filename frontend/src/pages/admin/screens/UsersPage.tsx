@@ -351,7 +351,7 @@ export function UsersPage() {
                                                                 label: t("adminInviteRotate"),
                                                                 testId: `invite-rotate-${user.id}`,
                                                                 disabled: invitation.isPending,
-                                                                onSelect: () => invitation.mutateAsync({ id: user.id, revoke: false }),
+                                                                onSelect: () => { invitation.mutate({ id: user.id, revoke: false }); },
                                                             },
                                                             {
                                                                 id: `invite-revoke-${user.id}`,

@@ -152,6 +152,7 @@ export function RichTextField({
     const t = useAdminT();
     const resolvedPlaceholder = placeholder ?? t("adminBuilderArticlePlaceholder");
     const [mode, setMode] = useState<Mode>("write");
+    const [rawHtml, setRawHtml] = useState<string>(() => normalizeHtml(value));
     const [pickerOpen, setPickerOpen] = useState(false);
     const [linkOpen, setLinkOpen] = useState(false);
     const [linkDraft, setLinkDraft] = useState("");
@@ -198,8 +199,24 @@ export function RichTextField({
         lastEmitted.current = next;
     }, [editor, value]);
 
-    const html = editor ? editor.getHTML() : normalizeHtml(value);
+    const html = mode === "html" ? rawHtml : editor ? editor.getHTML() : normalizeHtml(value);
     const words = useMemo(() => countWords(html === "<p></p>" ? "" : html), [html]);
+
+    const switchMode = useCallback(
+        (next: Mode) => {
+            if (next === mode) return;
+            if (mode === "html" && next !== "html") {
+                const normalized = normalizeHtml(rawHtml);
+                lastEmitted.current = normalized;
+                editor?.commands.setContent(normalized || "", { emitUpdate: false });
+            } else if (next === "html") {
+                const current = editor ? editor.getHTML() : normalizeHtml(value);
+                setRawHtml(current === "<p></p>" ? "" : current);
+            }
+            setMode(next);
+        },
+        [editor, mode, rawHtml, value],
+    );
 
     const applyLink = () => {
         if (!editor) return;
@@ -284,7 +301,7 @@ export function RichTextField({
                         <button
                             key={option}
                             type="button"
-                            onClick={() => setMode(option)}
+                            onClick={() => switchMode(option)}
                             data-testid={`${testId}-mode-${option}`}
                             aria-pressed={mode === option}
                             className="rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
@@ -346,13 +363,14 @@ export function RichTextField({
                 <textarea
                     id={id}
                     className="tnl-field min-h-[220px] rounded-b-[var(--tnl-radius-button)] font-mono text-xs"
-                    value={html === "<p></p>" ? "" : html}
+                    value={rawHtml === "<p></p>" ? "" : rawHtml}
                     aria-label={t("adminBuilderRawHtml")}
                     data-testid={`${testId}-html-source`}
                     onChange={(e) => {
-                        lastEmitted.current = e.target.value;
-                        onChange(e.target.value);
-                        editor?.commands.setContent(e.target.value || "", { emitUpdate: false });
+                        const nextHtml = e.target.value;
+                        setRawHtml(nextHtml);
+                        lastEmitted.current = nextHtml;
+                        onChange(nextHtml);
                     }}
                 />
             )}

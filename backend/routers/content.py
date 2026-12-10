@@ -32,7 +32,7 @@ from lib.publishing import (
     admin_document, document_content, editorial_document, is_published,
     replace_editorial, safe_url, sanitize_html, set_publication, working_document,
 )
-from lib.serialize import jsonable
+from lib.serialize import formula_safe, jsonable
 from models.content import CONTENT_MODELS, TITLE_FIELD, PageDoc
 
 router = APIRouter(prefix="/admin", tags=["content"])
@@ -43,7 +43,13 @@ REVIEW_TITLE_FIELDS = {**TITLE_FIELD, "pages": "title"}
 
 
 def needs_review_query() -> dict:
-    return {"$or": [{"needs_review": True}, {"draft.needs_review": True}]}
+    return {
+        "$or": [
+            {"draft.needs_review": True},
+            {"draft": {"$exists": False}, "needs_review": True},
+            {"draft": None, "needs_review": True},
+        ]
+    }
 # Secrets and personal data that only roles able to edit content may read back through the admin API.
 # Read-only roles (viewer, registrar) get the item without these fields.
 PRIVATE_FIELDS = {
@@ -56,7 +62,7 @@ PRIVATE_FIELDS = {
 HTML_FIELDS = {"posts": ("body", "body_id")}
 # Member profile fields rendered as links on the public site; every value must pass the
 # site URL policy so a javascript:/data: URI can never reach a visitor's click.
-MEMBER_SOCIAL_URL_FIELDS = ("cv_url", "linkedin", "instagram", "github", "scholar", "sinta", "scopus")
+MEMBER_SOCIAL_URL_FIELDS = ("cv_url", "orcid", "website", "linkedin", "instagram", "github", "scholar", "sinta", "scopus")
 MEMBER_URL_FIELDS = ("photo_url", *MEMBER_SOCIAL_URL_FIELDS)
 
 
@@ -267,6 +273,8 @@ async def _delete_content(resource: str, current: dict) -> None:
     result = await db[resource].delete_one(query)
     if not result.deleted_count:
         raise HTTPException(409, detail="This item changed or is being published. Reload before deleting.")
+    if resource == "events":
+        await db.workflow_events.delete_one({"_id": current["id"]})
 
 
 # ---------------------------------------------------------------- list / read
@@ -338,7 +346,10 @@ async def create_item(resource: str, payload: dict, request: Request,
         _check_publish(doc)
         if resource == "posts" and not doc.get("published_at"):
             doc["published_at"] = datetime.now(timezone.utc)
-    await db[resource].insert_one(doc)
+    try:
+        await db[resource].insert_one(doc)
+    except DuplicateKeyError:
+        raise HTTPException(status_code=409, detail="An item with this slug already exists.") from None
     await _invalidate_resource(resource)
     await audit(request, "create", resource, doc["id"], {"title": doc.get(TITLE_FIELD[resource])})
     return jsonable(_redact(resource, doc, user))
@@ -373,7 +384,10 @@ async def duplicate_event(item_id: str, request: Request,
     doc["slug"] = await unique_slug("events", payload.get("slug") or doc["title"])
     doc = await _apply_gates("events", doc)
     set_publication(doc, False)
-    await db.events.insert_one(doc)
+    try:
+        await db.events.insert_one(doc)
+    except DuplicateKeyError:
+        raise HTTPException(status_code=409, detail="An event with this slug already exists.") from None
     await _invalidate_resource("events")
     await audit(request, "duplicate", "events", doc["id"], {
         "source_id": item_id,
@@ -404,6 +418,8 @@ async def update_item(resource: str, item_id: str, payload: dict, request: Reque
     for key in ("id", "issues", "needs_review", "ai_review", "created_at", "updated_at", "draft", "revisions", "has_draft", "live_status"):
         payload.pop(key, None)
     merged = {**document_content(working_document(current)), **payload}
+    if resource == "events" and "registration_deadline" in payload and "reg_close_date" not in payload:
+        merged["reg_close_date"] = None
     if "gallery_images" in payload and isinstance(payload.get("gallery_images"), list):
         kept_urls = {
             u.strip()
@@ -429,14 +445,17 @@ async def update_item(resource: str, item_id: str, payload: dict, request: Reque
     merged["updated_at"] = datetime.now(timezone.utc)
     doc = _validate_content(resource, merged)
     if resource in ("posts", "events"):
-        doc["slug"] = await unique_slug(resource, payload.get("slug") or current.get("slug") or doc.get("title", ""), item_id)
+        doc["slug"] = await unique_slug(resource, payload.get("slug") or doc.get("slug") or current.get("slug") or doc.get("title", ""), item_id)
     doc = await _apply_gates(resource, doc)
     if publish:
         _check_publish(doc)
         if resource == "posts" and not doc.get("published_at"):
             doc["published_at"] = datetime.now(timezone.utc)
     updated = editorial_document(current, doc, user.get("email", ""), publish=publish, unpublish=unpublish)
-    await _persist_content(resource, current, updated, publish=publish)
+    try:
+        await _persist_content(resource, current, updated, publish=publish)
+    except DuplicateKeyError:
+        raise HTTPException(status_code=409, detail="Another item already uses this slug.") from None
     await _invalidate_resource(resource)
     await audit(request, "update", resource, item_id, {"title": doc.get(TITLE_FIELD[resource])})
     return jsonable(_redact(resource, updated, user))
@@ -545,18 +564,37 @@ async def bulk_action(resource: str, payload: dict, request: Request,
                 done += 1
                 continue
             if action == "publish":
-                candidate = await _apply_gates(resource, _validate_content(resource, document_content(working_document(doc))))
-                if publish_blockers(candidate["issues"]):
-                    skipped.append({"id": item_id, "title": candidate.get(TITLE_FIELD[resource]),
-                                     "reason": "Failed the content quality checks."})
+                try:
+                    candidate = await _apply_gates(resource, _validate_content(resource, document_content(working_document(doc))))
+                    if resource in ("posts", "events"):
+                        candidate["slug"] = await unique_slug(
+                            resource,
+                            candidate.get("slug") or doc.get("slug") or candidate.get(TITLE_FIELD[resource], ""),
+                            own_id=item_id,
+                        )
+                    if publish_blockers(candidate["issues"]):
+                        skipped.append({"id": item_id, "title": candidate.get(TITLE_FIELD[resource]),
+                                         "reason": "Failed the content quality checks."})
+                        continue
+                    if resource == "posts" and not candidate.get("published_at"):
+                        candidate["published_at"] = datetime.now(timezone.utc)
+                    updated = editorial_document(doc, candidate, user.get("email", ""), publish=True, unpublish=False)
+                    await _persist_content(resource, doc, updated, publish=True)
+                    done += 1
+                except (HTTPException, DuplicateKeyError) as exc:
+                    reason = exc.detail if isinstance(exc, HTTPException) and isinstance(exc.detail, str) else "Could not publish item."
+                    skipped.append({"id": item_id, "title": doc.get(TITLE_FIELD[resource]), "reason": reason})
                     continue
             else:
-                candidate = _validate_content(resource, document_content(working_document(doc)))
-            if resource == "posts" and action == "publish" and not candidate.get("published_at"):
-                candidate["published_at"] = datetime.now(timezone.utc)
-            updated = editorial_document(doc, candidate, user.get("email", ""), publish=action == "publish", unpublish=action == "unpublish")
-            await _persist_content(resource, doc, updated, publish=action == "publish")
-            done += 1
+                try:
+                    candidate = _validate_content(resource, document_content(working_document(doc)))
+                    updated = editorial_document(doc, candidate, user.get("email", ""), publish=False, unpublish=action == "unpublish")
+                    await _persist_content(resource, doc, updated, publish=False)
+                    done += 1
+                except (HTTPException, DuplicateKeyError) as exc:
+                    reason = exc.detail if isinstance(exc, HTTPException) and isinstance(exc.detail, str) else "Could not update item."
+                    skipped.append({"id": item_id, "title": doc.get(TITLE_FIELD[resource]), "reason": reason})
+                    continue
     finally:
         if done:
             await _invalidate_resource(resource)
@@ -609,7 +647,7 @@ async def export_resource(resource: str, user: dict = Depends(require("content:r
     w = csv.writer(buf)
     w.writerow(cols)
     for d in docs:
-        w.writerow([str(d.get(c, "")) for c in cols])
+        w.writerow([formula_safe(d.get(c, "")) for c in cols])
     return Response(content=buf.getvalue(), media_type="text/csv",
                     headers={"Content-Disposition": f'attachment; filename="tnl-{resource}.csv"'})
 
@@ -733,7 +771,10 @@ async def create_collection(payload: dict, request: Request):
         raise HTTPException(status_code=409, detail="A content type with this name already exists.")
     payload.setdefault("fields", [{"key": "title", "label": "Title", "type": "text", "required": True}])
     doc = {"id": str(uuid4()), "key": key, **_collection_schema(payload), "created_at": datetime.now(timezone.utc)}
-    await db.collections_def.insert_one(doc)
+    try:
+        await db.collections_def.insert_one(doc)
+    except DuplicateKeyError:
+        raise HTTPException(status_code=409, detail="A content type with this name already exists.") from None
     await invalidate_public_cache("collections")
     await audit(request, "create", "collections", doc["id"], {"name": name})
     return jsonable(doc)
@@ -744,10 +785,11 @@ async def get_collection(coll_id: str):
     return jsonable(await _collection_definition(coll_id))
 
 
-@router.put("/collections/{coll_id}", dependencies=[Depends(require("settings:write"))])
-@router.patch("/collections/{coll_id}", dependencies=[Depends(require("settings:write"))])
-async def update_collection(coll_id: str, payload: dict, request: Request):
+@router.put("/collections/{coll_id}")
+@router.patch("/collections/{coll_id}")
+async def update_collection(coll_id: str, payload: dict, request: Request, user: dict = Depends(require("settings:write"))):
     current = await _collection_definition(coll_id)
+    _collection_scope(current, user)
     if "key" in payload and payload["key"] != current["key"]:
         raise HTTPException(422, detail="A collection key cannot change after creation.")
     update = _collection_schema(payload, current)
@@ -760,9 +802,10 @@ async def update_collection(coll_id: str, payload: dict, request: Request):
     return jsonable({**current, **update})
 
 
-@router.delete("/collections/{coll_id}", dependencies=[Depends(require("content:delete"))])
-async def delete_collection(coll_id: str, request: Request):
+@router.delete("/collections/{coll_id}")
+async def delete_collection(coll_id: str, request: Request, user: dict = Depends(require("content:delete"))):
     doc = await _collection_definition(coll_id)
+    _collection_scope(doc, user)
     await db.collections_def.delete_one({"id": doc["id"]})
     await db.collection_items.delete_many({"collection_key": doc["key"]})
     await invalidate_public_cache("collections")

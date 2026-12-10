@@ -53,7 +53,9 @@ async def list_registrations(event_id: str | None = None, status: str | None = N
                              q: str | None = None, limit: int = Query(100, ge=1, le=200),
                              offset: int = Query(0, ge=0)):
     if event_id:
-        await sync_ledger(await event_ledger(event_id))
+        ledger = await db.workflow_events.find_one({"_id": event_id})
+        if ledger:
+            await sync_ledger(ledger)
     query: dict = {}
     if event_id:
         query["event_id"] = event_id
@@ -98,16 +100,20 @@ async def update_registration(reg_id: str, payload: RegistrationPatch, request: 
     await invalidate_public_cache("events")
     await audit(request, "update", "registrations", reg_id, {"status": payload.status})
     fresh = await db.registrations.find_one({"id": reg_id})
+    if not fresh:
+        raise HTTPException(status_code=404, detail="Registration not found.")
     fresh["display_name"] = _display_name(fresh)
     return jsonable(fresh)
 
 
 @router.post("/registrations/bulk-email", dependencies=[Depends(require("registrations:manage"))])
 async def bulk_email(payload: BulkEmailIn, request: Request):
-    if not payload.subject.strip() or len(payload.subject) > 200 or not payload.body.strip() or len(payload.body) > 20000:
-        raise HTTPException(422, "Subject must contain 1 to 200 characters and body 1 to 20000 characters.")
+    if not payload.subject.strip() or len(payload.subject) > 200 or any(c in payload.subject for c in ("\r", "\n")) or not payload.body.strip() or len(payload.body) > 20000:
+        raise HTTPException(422, "Subject must contain 1 to 200 single-line characters and body 1 to 20000 characters.")
+    if payload.status_filter and payload.status_filter not in STATUSES:
+        raise HTTPException(422, "Invalid status filter.")
     query: dict = {"event_id": payload.event_id}
-    if payload.status_filter in STATUSES:
+    if payload.status_filter:
         query["status"] = payload.status_filter
     regs = await db.registrations.find(query).to_list(1000)
     queued = failed = skipped = 0
@@ -137,6 +143,8 @@ async def withdraw_registration(reg_id: str, request: Request):
     reg = await db.registrations.find_one({"id": reg_id})
     if not reg:
         raise HTTPException(404, "Registration not found.")
+    if reg.get("privacy_pending") or reg.get("anonymized"):
+        raise HTTPException(409, "Personal data has been erased or is pending erasure.")
     ledger = await change_registration(reg["event_id"], reg_id, status="rejected")
     await db.registrations.update_one({"id": reg_id}, {"$set": {"withdrawn_at": datetime.now(timezone.utc)}})
     await queue_registration_notifications(ledger)
@@ -615,6 +623,8 @@ async def export_registrations_excel(event_id: str | None = None, status: str | 
 async def checkin(payload: CheckinIn, request: Request):
     """QR check-in: the QR encodes the registration id or certificate code."""
     code = payload.code.strip()
+    if not code:
+        raise HTTPException(status_code=422, detail="Enter a registration ID or certificate code.")
     reg = await db.registrations.find_one({"$or": [{"id": code}, {"certificate_code": code.upper()}]})
     if not reg:
         raise HTTPException(status_code=404, detail="No registration matches this code.")
@@ -623,6 +633,8 @@ async def checkin(payload: CheckinIn, request: Request):
     ledger = await event_ledger(reg["event_id"])
     await sync_ledger(ledger)
     reg = await db.registrations.find_one({"id": reg["id"]})
+    if not reg:
+        raise HTTPException(status_code=404, detail="Registration not found.")
     if reg.get("status") == "attended":
         return {"ok": True, "already": True, "name": _display_name(reg),
                 "event_title": reg.get("event_title"), "message": "Already checked in."}
@@ -682,6 +694,8 @@ async def issue_certificates(payload: IssueCertificatesIn, request: Request):
     query = {
         "event_id": payload.event_id,
         "status": {"$in": ["attended"]},
+        "anonymized": {"$ne": True},
+        "privacy_pending": {"$ne": True},
         "$or": [
             {"certificate_issued_at": {"$exists": False}},
             {"certificate_issued_at": None},
@@ -753,6 +767,7 @@ async def retry_privacy_job(reg_id: str, request: Request):
     if not await db.privacy_jobs.find_one({"_id": reg_id}):
         raise HTTPException(404, "Privacy job not found.")
     result = await process_erasure(reg_id, delete_file=delete_object)
+    await invalidate_public_cache("events")
     await audit(request, "privacy-retry", "registrations", reg_id, result)
     return {"ok": True, **result}
 
@@ -816,8 +831,9 @@ async def update_message(msg_id: str, payload: MessagePatch, request: Request):
     if reply:
         if len(reply.strip()) > 20000 or not reply.strip():
             raise HTTPException(422, "Reply must contain 1 to 20000 characters.")
-        safe_subject = re.sub(r"[\r\n]+", " ", str(msg.get("subject") or "")).strip() or "Inquiry"
-        job = await send_email(msg.get("email", ""), f"Re: {safe_subject}", reply, message_id=msg_id)
+        safe_subject = (re.sub(r"[\r\n]+", " ", str(msg.get("subject") or "")).strip() or "Inquiry")[:496]
+        safe_html = "<p>" + html.escape(reply.strip()).replace("\n", "<br>") + "</p>"
+        job = await send_email(msg.get("email", ""), f"Re: {safe_subject}", safe_html, message_id=msg_id)
         patch["reply_delivery"] = job["status"]
         patch["reply_notification_id"] = job["id"]
         if patch.get("status") == "replied":

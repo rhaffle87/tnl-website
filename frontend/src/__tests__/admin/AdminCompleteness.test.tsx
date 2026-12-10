@@ -250,12 +250,12 @@ describe("account and invitation workflows", () => {
         const inviteDivision = screen.getByRole("group", { name: "Divisions" });
         fireEvent.click(within(inviteDivision).getByLabelText("Research"));
         fireEvent.click(screen.getByTestId("invite-submit"));
-        await waitFor(() => expect(mocks.post).toHaveBeenCalledWith("/admin/users", { name: "New member", email: "new@example.com", role: "contributor", divisions: ["Research"] }));
+        await waitFor(() => expect(mocks.post).toHaveBeenCalledWith("/admin/users", { name: "New member", email: "new@example.com", role: "contributor", divisions: ["research"] }));
         const row = await screen.findByTestId("user-row-pending");
-        fireEvent.click(within(row).getByLabelText("External"));
+        fireEvent.click(within(row).getByLabelText("Media"));
         fireEvent.click(within(row).getByTestId("users-actions-pending"));
         fireEvent.click(await screen.findByTestId("divisions-save-pending")); fireEvent.click(await screen.findByTestId("confirm-accept"));
-        await waitFor(() => expect(mocks.patch).toHaveBeenCalledWith("/admin/users/pending", { divisions: ["Academic", "External"] }));
+        await waitFor(() => expect(mocks.patch).toHaveBeenCalledWith("/admin/users/pending", { divisions: ["Academic", "media"] }));
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         fireEvent.click(within(row).getByTestId("users-actions-pending"));
         fireEvent.click(await screen.findByTestId("invite-rotate-pending"));

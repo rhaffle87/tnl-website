@@ -5,6 +5,7 @@ import logging
 import os
 
 from lib import db as database
+from lib.cache import invalidate_public_cache
 from lib.mailer import deliver_pending, reconcile_reply_delivery
 from lib.privacy import run_retention_sweep
 from lib.registration_workflow import reconcile_registrations, queue_registration_notifications
@@ -15,6 +16,8 @@ logger = logging.getLogger(__name__)
 async def workflow_tick() -> dict:
     reconciled = await reconcile_registrations()
     retention = await run_retention_sweep()
+    if reconciled or retention.get("anonymized"):
+        await invalidate_public_cache("events")
     async for ledger in database.db.workflow_events.find({}):
         await queue_registration_notifications(ledger)
     deliveries = await deliver_pending(int(os.environ.get("MAIL_BATCH_SIZE", "25")))

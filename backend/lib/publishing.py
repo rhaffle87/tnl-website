@@ -67,7 +67,7 @@ def safe_url(value: str, field: str = "url") -> str:
     raise HTTPException(422, detail=f"{field} must be a safe site path or http(s) URL.")
 
 
-def _clean_props(value, key: str = "", depth: int = 0):
+def _clean_props(value, key: str = "", depth: int = 0, block_type: str = ""):
     if depth > 12:
         raise HTTPException(422, detail="Block properties are nested too deeply.")
     base_key = key.removesuffix("_id")
@@ -78,15 +78,15 @@ def _clean_props(value, key: str = "", depth: int = 0):
     if isinstance(value, dict):
         if len(value) > 100:
             raise HTTPException(422, detail="Too many block properties.")
-        return {str(k): _clean_props(v, str(k), depth + 1) for k, v in value.items() if not str(k).startswith(("$", "_"))}
+        return {str(k): _clean_props(v, str(k), depth + 1, block_type) for k, v in value.items() if not str(k).startswith(("$", "_"))}
     if isinstance(value, list):
         if len(value) > 500:
             raise HTTPException(422, detail="A block list may contain at most 500 entries.")
-        return [_clean_props(v, key, depth + 1) for v in value]
+        return [_clean_props(v, key, depth + 1, block_type) for v in value]
     if isinstance(value, str):
         if len(value) > 500_000:
             raise HTTPException(422, detail="Block text is too long.")
-        if key in {"html", "body", "content", "html_id", "body_id", "content_id"}:
+        if block_type in {"rich_text", "html"} and key in {"html", "body", "content", "html_id", "body_id", "content_id"}:
             return sanitize_html(value)
         if base_key in URL_PROPS or base_key.endswith(("_url", "_href")):
             return safe_url(value, key)
@@ -126,7 +126,7 @@ def sanitize_block(block: dict) -> dict:
     hidden = block.get("hidden", False)
     if not isinstance(hidden, bool):
         raise HTTPException(422, detail="Block hidden must be a boolean.")
-    props = _clean_props(props)
+    props = _clean_props(props, block_type=block["type"])
     if block["type"] == "cta_band":
         try:
             CtaBandProps.model_validate(props)
@@ -157,13 +157,15 @@ def sanitize_blocks(blocks: list) -> list[dict]:
 
 
 def is_published(doc: dict) -> bool:
-    return doc.get("status") == "published" or doc.get("published") is True
+    if isinstance(doc.get("published"), bool):
+        return doc["published"]
+    return doc.get("status") == "published"
 
 
 def set_publication(doc: dict, published: bool) -> None:
-    if "published" in doc and "status" not in doc:
+    if isinstance(doc.get("published"), bool):
         doc["published"] = published
-    elif "published" in doc and doc.get("status") not in {"draft", "published"}:
+    elif "published" in doc and "status" not in doc:
         doc["published"] = published
     else:
         doc["status"] = "published" if published else "draft"
