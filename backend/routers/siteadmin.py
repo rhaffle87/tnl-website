@@ -6,7 +6,8 @@ import re
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from pymongo.errors import DuplicateKeyError
 
 from lib.auth import allowed, audit, principal, require
 from lib.cache import invalidate_public_cache
@@ -17,7 +18,7 @@ from lib.publishing import (
     admin_document, editorial_document, public_page_projection, replace_editorial,
     sanitize_block, sanitize_blocks,
 )
-from lib.serialize import jsonable
+from lib.serialize import formula_safe, jsonable
 from lib.settings import get_settings, invalidate_settings_cache
 from models.content import PageDoc
 from models.core import BlockAdd, BlockPatch, PagePatch, PageUpsert, ReorderIn, SettingsUpdate, ThemeTokens
@@ -91,7 +92,10 @@ async def create_page(payload: PageUpsert, request: Request):
     page = PageDoc(slug=slug, title=payload.title, title_id=payload.title_id, status="draft").model_dump()
     page.update({"meta_description": getattr(payload, "meta_description", None),
                  "meta_description_id": getattr(payload, "meta_description_id", None)})
-    await db.pages.insert_one(page)
+    try:
+        await db.pages.insert_one(page)
+    except DuplicateKeyError:
+        raise HTTPException(status_code=409, detail="A page with this web address already exists.") from None
     await invalidate_public_cache("pages")
     await audit(request, "create", "pages", page["id"], {"slug": slug})
     return jsonable(page)
@@ -283,33 +287,50 @@ async def delete_saved_block(block_id: str, request: Request):
 
 
 # ---------------------------------------------------------------- settings
+def _public_admin_settings(doc: dict) -> dict:
+    clean = dict(doc)
+    clean.pop("figma_sync_token_hash", None)
+    return jsonable(clean)
+
+
 @router.get("/settings", dependencies=[Depends(require("settings:read"))])
 async def admin_settings():
-    return jsonable(await get_settings())
+    return _public_admin_settings(await get_settings())
 
 
 @router.put("/settings", dependencies=[Depends(require("settings:write"))])
 async def update_settings(payload: SettingsUpdate, request: Request):
     patch = payload.model_dump(exclude_unset=True)
+    null_fields = [k for k, v in patch.items() if v is None]
+    if null_fields:
+        raise HTTPException(status_code=422, detail=f"Settings fields cannot be null: {', '.join(null_fields)}.")
     if patch.get("web_vitals_enabled") is True:
         from lib.performance import require_performance_retention
         await require_performance_retention()
+    current = await get_settings()
     if "theme_tokens" in patch:
         if patch["theme_tokens"] is None:
             raise HTTPException(status_code=422, detail="Theme tokens cannot be null.")
-        patch["theme.draft"] = patch.pop("theme_tokens")
+        candidate_theme = {**ThemeTokens().model_dump(), **patch.pop("theme_tokens")}
+        theme_contrast_report(candidate_theme)
+        patch["theme.draft"] = candidate_theme
     if "analytics_snippet" in patch and patch["analytics_snippet"]:
         patch["analytics_snippet"] = patch["analytics_snippet"][:4000]
     if patch.get("announcement"):
-        current = await get_settings()
-        prev = (current.get("announcement") or {}).get("version", 0)
-        patch["announcement"]["version"] = prev + 1
+        prev_ann = dict(current.get("announcement") or {})
+        prev_version = int(prev_ann.pop("version", 0) or 0)
+        next_ann = dict(patch["announcement"])
+        next_ann.pop("version", None)
+        if next_ann != prev_ann:
+            patch["announcement"]["version"] = prev_version + 1
+        else:
+            patch["announcement"]["version"] = prev_version
     patch["updated_at"] = datetime.now(timezone.utc)
     await db.settings.update_one({"id": "settings"}, {"$set": patch}, upsert=True)
     invalidate_settings_cache()
     await invalidate_public_cache("settings", "stats")
     await audit(request, "update", "settings", "settings", {"keys": list(patch.keys())})
-    return jsonable(await get_settings())
+    return _public_admin_settings(await get_settings())
 
 
 # ---------------------------------------------------------------- theme tokens
@@ -368,17 +389,20 @@ async def preview_theme_contrast(payload: ThemeTokens):
 @router.get("/theme", dependencies=[Depends(require("settings:read"))])
 async def get_theme():
     s = await get_settings()
-    theme = s.get("theme") or {"draft": ThemeTokens().model_dump(), "published": ThemeTokens().model_dump()}
+    defaults = ThemeTokens().model_dump()
+    theme = s.get("theme") or {"draft": defaults, "published": defaults}
+    draft = {**defaults, **(theme.get("draft") or {})}
     return {
-        "draft": jsonable(theme.get("draft")),
-        "published": jsonable(theme.get("published")),
-        "contrast": theme_contrast_report(theme.get("draft") or {}),
-        "default": ThemeTokens().model_dump(),
+        "draft": jsonable(draft),
+        "published": jsonable(theme.get("published") or defaults),
+        "contrast": theme_contrast_report(draft),
+        "default": defaults,
     }
 
 
 @router.put("/theme/draft", dependencies=[Depends(require("settings:write"))])
 async def save_theme_draft(payload: ThemeTokens, request: Request):
+    await get_settings()
     tokens = payload.model_dump()
     report = theme_contrast_report(tokens)
     await db.settings.update_one({"id": "settings"}, {"$set": {"theme.draft": tokens}}, upsert=True)
@@ -390,7 +414,8 @@ async def save_theme_draft(payload: ThemeTokens, request: Request):
 @router.post("/theme/publish", dependencies=[Depends(require("settings:write"))])
 async def publish_theme(request: Request, payload: ThemeTokens | None = None):
     s = await get_settings()
-    draft = payload.model_dump() if payload is not None else (s.get("theme") or {}).get("draft") or ThemeTokens().model_dump()
+    defaults = ThemeTokens().model_dump()
+    draft = payload.model_dump() if payload is not None else {**defaults, **((s.get("theme") or {}).get("draft") or {})}
     report = theme_contrast_report(draft)
     failing = [c for c in report if not c["passes"]]
     if failing:
@@ -407,6 +432,7 @@ async def publish_theme(request: Request, payload: ThemeTokens | None = None):
 
 @router.post("/theme/reset", dependencies=[Depends(require("settings:write"))])
 async def reset_theme(request: Request):
+    await get_settings()
     tokens = ThemeTokens().model_dump()
     await db.settings.update_one({"id": "settings"}, {"$set": {"theme.draft": tokens}}, upsert=True)
     invalidate_settings_cache()
@@ -459,8 +485,9 @@ def _audit_query(action: str | None, period: str | None, include_archived: bool 
 
 
 @router.get("/audit", dependencies=[Depends(require("audit:read"))])
-async def list_audit(limit: int = 100, offset: int = 0, action: str | None = None,
-                     period: str | None = None, include_archived: bool = False):
+async def list_audit(limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0),
+                     action: str | None = None, period: str | None = None,
+                     include_archived: bool = False):
     q = _audit_query(action, period, include_archived)
     total = await db.audit_log.count_documents(q)
     docs = await db.audit_log.find(q).sort("created_at", -1).skip(offset).limit(min(limit, 500)).to_list(500)
@@ -508,9 +535,14 @@ async def export_audit(period: str | None = None, limit: int = 1000, offset: int
     w.writerow(["when", "who", "action", "resource", "target", "detail"])
     for d in docs:
         when = d.get("created_at")
-        w.writerow([when.isoformat() if hasattr(when, "isoformat") else when,
-                    d.get("actor_email"), d.get("action"), d.get("resource"),
-                    d.get("target_id") or "", str(_redacted_audit_detail(d) or "")])
+        w.writerow([
+            formula_safe(when.isoformat() if hasattr(when, "isoformat") else when),
+            formula_safe(d.get("actor_email")),
+            formula_safe(d.get("action")),
+            formula_safe(d.get("resource")),
+            formula_safe(d.get("target_id") or ""),
+            formula_safe(str(_redacted_audit_detail(d) or "")),
+        ])
     return Response(content=buf.getvalue(), media_type="text/csv",
                     headers={"Content-Disposition": 'attachment; filename="tnl-audit-log.csv"',
                              **({"X-Audit-Truncated": "true"} if len(docs) >= limit else {})})

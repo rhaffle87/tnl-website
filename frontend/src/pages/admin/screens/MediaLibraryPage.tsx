@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ExternalLink, Eye, FileText, Upload, X } from "lucide-react";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { apiHref } from "@/lib/utils/utils";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AdminActionMenu } from "@/components/admin/AdminActions";
 import { AdminErrorBanner, AdminPageHeader, AdminSectionHeader, AdminSelect, AdminStatusBadge, Panel, adminError } from "@/pages/admin/AdminUI";
@@ -22,11 +23,13 @@ export function MediaLibrary() {
     const [alt, setAlt] = useState("");
     const [folder, setFolder] = useState("general");
     const [file, setFile] = useState<File | null>(null);
+    const [uploading, setUploading] = useState(false);
     const [videoUrl, setVideoUrl] = useState("");
     const [search, setSearch] = useState("");
     const [filterFolder, setFilterFolder] = useState("all");
     const [offset, setOffset] = useState(0);
     const [previewAsset, setPreviewAsset] = useState<ExtendedMediaAsset | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
     const limit = 48;
 
     const { data, isLoading, error, refetch } = useQuery({
@@ -43,24 +46,33 @@ export function MediaLibrary() {
     const refresh = () => void qc.invalidateQueries({ queryKey: ["admin", "media"] });
 
     const upload = async () => {
+        if (uploading) return;
         if (!file || !alt.trim()) {
             toast.error(t("adminMediaLibNeedFileAndAlt"));
             return;
         }
-        const body = new FormData();
-        body.append("file", file);
-        body.append("alt", alt.trim());
-        body.append("folder", folder || "general");
-        const res = await fetch("/api/admin/media", { method: "POST", body });
-        if (!res.ok) {
-            const err = (await res.json().catch(() => null)) as { detail?: string } | null;
-            toast.error(err?.detail ?? t("adminUploadFailed"));
-            return;
+        setUploading(true);
+        try {
+            const body = new FormData();
+            body.append("file", file);
+            body.append("alt", alt.trim());
+            body.append("folder", folder || "general");
+            const res = await fetch(apiHref("/admin/media"), { method: "POST", body });
+            if (!res.ok) {
+                const err = (await res.json().catch(() => null)) as { detail?: string } | null;
+                toast.error(err?.detail ?? t("adminUploadFailed"));
+                return;
+            }
+            setFile(null);
+            if (fileInputRef.current) fileInputRef.current.value = "";
+            setAlt("");
+            refresh();
+            toast.success(t("adminMediaLibUploaded"));
+        } catch (err) {
+            toast.error(adminError(err, t("adminUploadFailed")));
+        } finally {
+            setUploading(false);
         }
-        setFile(null);
-        setAlt("");
-        refresh();
-        toast.success(t("adminMediaLibUploaded"));
     };
 
     const addVideo = useMutation({
@@ -76,6 +88,9 @@ export function MediaLibrary() {
     const remove = useMutation({
         mutationFn: (id: string) => apiDelete<{ ok: boolean }>(`/admin/media/${id}`),
         onSuccess: () => {
+            if (items.length <= 1 && offset > 0) {
+                setOffset((v) => Math.max(0, v - limit));
+            }
             refresh();
             toast.success(t("adminMediaLibDeleted"));
         },
@@ -98,17 +113,17 @@ export function MediaLibrary() {
             <Panel className="mb-6">
                 <AdminSectionHeader title={t("adminMediaLibUploadHeading")} />
                 <div className="mt-3 grid gap-3 lg:grid-cols-4">
-                    <input type="file" className="tnl-field pt-3" onChange={(e) => setFile(e.target.files?.[0] ?? null)} aria-label={t("adminMediaLibChooseFile")} data-testid="media-file-input" />
+                    <input ref={fileInputRef} type="file" className="tnl-field pt-3" onChange={(e) => setFile(e.target.files?.[0] ?? null)} aria-label={t("adminMediaLibChooseFile")} data-testid="media-file-input" />
                     <input className="tnl-field" placeholder={t("adminMediaLibWhatShows")} value={alt} onChange={(e) => setAlt(e.target.value)} aria-label={t("adminAltText")} data-testid="media-alt-input" />
                     <input className="tnl-field" placeholder={t("adminMediaLibFolderPlaceholder")} value={folder} onChange={(e) => setFolder(e.target.value)} aria-label={t("adminFolder")} data-testid="media-folder-input" />
-                    <button type="button" onClick={upload} className="tnl-btn tnl-btn-primary h-11 min-h-11" data-testid="media-upload-button">
+                    <button type="button" onClick={() => void upload()} disabled={uploading} className="tnl-btn tnl-btn-primary h-11 min-h-11" data-testid="media-upload-button">
                         <Upload className="h-4 w-4" aria-hidden="true" />
                         {t("adminUpload")}
                     </button>
                 </div>
                 <div className="mt-4 grid gap-3 lg:grid-cols-[1fr_auto]">
                     <input className="tnl-field" placeholder={t("adminMediaLibYoutubePlaceholder")} value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} aria-label="YouTube link" data-testid="media-video-input" />
-                    <button type="button" onClick={() => addVideo.mutate()} className="tnl-btn tnl-btn-outline h-11 min-h-11" disabled={!videoUrl.trim()} data-testid="media-video-add-button">
+                    <button type="button" onClick={() => addVideo.mutate()} className="tnl-btn tnl-btn-outline h-11 min-h-11" disabled={!videoUrl.trim() || addVideo.isPending} data-testid="media-video-add-button">
                         {t("adminMediaLibAddVideo")}
                     </button>
                 </div>
@@ -209,6 +224,7 @@ export function MediaLibrary() {
                             </p>
                             {!isRegUpload ? (
                                 <input
+                                    key={`${asset.id}:${asset.alt ?? ""}`}
                                     className="tnl-field mt-2 h-11 min-h-11 text-sm"
                                     defaultValue={asset.alt}
                                     onBlur={(e) => {
@@ -269,7 +285,7 @@ export function MediaLibrary() {
                     })}
                 </div>
             )}
-            {!error && !isLoading && total > limit ? (
+            {!error && !isLoading && (offset > 0 || total > limit) ? (
                 <div className="mt-5 flex items-center justify-between gap-3">
                     <span className="text-xs text-[var(--tnl-body)]">
                         {offset + 1}-{Math.min(offset + items.length, total)} / {total}

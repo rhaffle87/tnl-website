@@ -38,6 +38,8 @@ def sniff_content_type(data: bytes) -> tuple[str, str] | None:
         return "image/gif", ".gif"
     if data.startswith(b"RIFF") and len(data) >= 12 and data[8:12] == b"WEBP":
         return "image/webp", ".webp"
+    if len(data) >= 12 and data[4:8] == b"ftyp" and data[8:12] in {b"avif", b"avis"}:
+        return "image/avif", ".avif"
     if data.startswith(b"%PDF-"):
         return "application/pdf", ".pdf"
     if data.startswith((b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")):

@@ -57,6 +57,7 @@ ALLOWED_FOLDERS = {
     "academic",
     "test",
     "lab-photos",
+    "video",
 }
 
 YOUTUBE = re.compile(r"(?:youtube\.com/watch\?v=|youtu\.be/|youtube\.com/embed/)([A-Za-z0-9_-]{6,})")
@@ -97,7 +98,7 @@ def _validate_magic_bytes(data: bytes, ctype: str, ext: str) -> bool:
     return ext in DOC_EXTENSIONS and ext not in EXECUTABLE_EXTENSIONS
 
 
-def _derive(data: bytes, base_key: str) -> dict:
+def _derive(data: bytes, base_key: str, *, skip_master_webp: bool = False, master_url: str | None = None) -> dict:
     """WebP master + responsive widths. Pillow missing -> originals only, never an error."""
     out: dict = {}
     try:
@@ -109,9 +110,12 @@ def _derive(data: bytes, base_key: str) -> dict:
             img = img.convert("RGBA" if "transparency" in img.info or img.mode in ("P", "LA") else "RGB")
         width, height = img.size
         out["width"], out["height"] = width, height
-        buf = io.BytesIO()
-        img.save(buf, format="WEBP", quality=82, method=4)
-        out["webp_url"] = put_object(buf.getvalue(), f"{base_key}.webp", "image/webp")
+        if skip_master_webp and master_url:
+            out["webp_url"] = master_url
+        else:
+            buf = io.BytesIO()
+            img.save(buf, format="WEBP", quality=82, method=4)
+            out["webp_url"] = put_object(buf.getvalue(), f"{base_key}.webp", "image/webp")
         sizes = {}
         for target in DERIVATIVES:
             if width <= target:
@@ -377,7 +381,7 @@ def build_media_doc(data: bytes, ctype: str, ext: str, original_filename: str,
         "created_at": datetime.now(timezone.utc),
     }
     if kind == "image":
-        doc.update(_derive(final_data, key.rsplit(".", 1)[0]))
+        doc.update(_derive(final_data, key.rsplit(".", 1)[0], skip_master_webp=(final_ctype == "image/webp"), master_url=url))
     return doc
 
 
@@ -417,8 +421,11 @@ async def upload_media(
     requested_ext = os.path.splitext(original_filename)[1].lower()
     sniffed = sniff_content_type(data)
     if sniffed:
-        # The bytes are the authority. A PNG called evil.html is stored as a PNG.
+        # The bytes are the authority. A PNG called evil.html is stored as a PNG,
+        # while ZIP-based Cisco Packet Tracer .pkt files retain their .pkt extension.
         ctype, ext = sniffed
+        if ctype == "application/zip" and requested_ext == ".pkt":
+            ext = ".pkt"
     else:
         if ctype in IMAGE_TYPES or ctype == "application/pdf":
             raise HTTPException(
@@ -433,17 +440,17 @@ async def upload_media(
         if ext not in DOC_EXTENSIONS or (ctype not in DOC_TYPES and ctype != "application/octet-stream"):
             raise HTTPException(
                 status_code=415,
-                detail="Only images (JPG, PNG, WebP, GIF) and academic/lab documents (PDF, Word, PKT, Python, ZIP) are allowed.",
+                detail="Only images (JPG, PNG, WebP, GIF, AVIF) and academic/lab documents (PDF, Word, PKT, Python, ZIP) are allowed.",
             )
         if ctype not in DOC_TYPES:
             ctype = "application/octet-stream"
 
     is_image = ctype in IMAGE_TYPES
-    is_doc = not is_image
+    is_doc = (ctype in DOC_TYPES or ctype == "application/octet-stream") and ext in DOC_EXTENSIONS
     if not (is_image or is_doc):
         raise HTTPException(
             status_code=415,
-            detail="Only images (JPG, PNG, WebP, GIF) and academic/lab documents (PDF, Word, PKT, Python, ZIP) are allowed.",
+            detail="Only images (JPG, PNG, WebP, GIF, AVIF) and academic/lab documents (PDF, Word, PKT, Python, ZIP) are allowed.",
         )
 
     if not _validate_magic_bytes(data, ctype, ext):
@@ -469,8 +476,18 @@ async def upload_media(
 
 @router.post("/admin/media/video", status_code=201, dependencies=[Depends(require("media:manage"))])
 async def add_video(payload: dict, request: Request):
-    url = (payload.get("url") or "").strip()
-    alt = (payload.get("alt") or "").strip()
+    raw_url = payload.get("url")
+    raw_alt = payload.get("alt")
+    raw_folder = payload.get("folder")
+    if raw_url is not None and not isinstance(raw_url, str):
+        raise HTTPException(status_code=422, detail="Video URL must be a string.")
+    if raw_alt is not None and not isinstance(raw_alt, str):
+        raise HTTPException(status_code=422, detail="Alt text must be a string.")
+    if raw_folder is not None and not isinstance(raw_folder, str):
+        raise HTTPException(status_code=422, detail="Folder must be a string.")
+    url = (raw_url or "").strip()
+    alt = (raw_alt or "").strip()
+    clean_folder = _clean_folder(raw_folder or "video")
     vid = youtube_id(url)
     if not vid:
         raise HTTPException(status_code=422, detail="Paste a YouTube link (youtube.com/watch?v=... or youtu.be/...).")
@@ -483,7 +500,7 @@ async def add_video(payload: dict, request: Request):
         "url": f"https://www.youtube.com/embed/{vid}",
         "key": "",
         "alt": alt,
-        "folder": payload.get("folder") or "video",
+        "folder": clean_folder,
         "kind": "video",
         "youtube_id": vid,
         "thumbnail": f"https://img.youtube.com/vi/{vid}/hqdefault.jpg",
@@ -507,18 +524,36 @@ async def patch_media(media_id: str, payload: dict, request: Request):
         raise HTTPException(status_code=404, detail="File not found.")
     patch: dict = {}
     if "alt" in payload:
-        if not (payload.get("alt") or "").strip():
+        raw_alt = payload.get("alt")
+        if not isinstance(raw_alt, str) or not raw_alt.strip():
             raise HTTPException(status_code=422, detail="Alt text cannot be empty.")
-        patch["alt"] = payload["alt"].strip()
+        patch["alt"] = raw_alt.strip()
     if "folder" in payload:
-        patch["folder"] = _clean_folder(payload.get("folder"))
+        raw_folder = payload.get("folder")
+        if not isinstance(raw_folder, str) or not raw_folder.strip():
+            raise HTTPException(status_code=422, detail="Folder must be a non-empty folder name.")
+        clean_next = _clean_folder(raw_folder)
+        old_folder = (doc.get("folder") or "").strip().lower()
+        if (clean_next == "academic") != (old_folder == "academic"):
+            raise HTTPException(status_code=422, detail="Cannot move files across restricted academic folder boundaries.")
+        patch["folder"] = clean_next
     if "attached_to" in payload:
-        patch["attached_to"] = payload["attached_to"]
+        att = payload["attached_to"]
+        if att is not None:
+            if not isinstance(att, dict) or not isinstance(att.get("resource"), str) or not att["resource"].strip():
+                raise HTTPException(status_code=422, detail="attached_to must be null or an object with a resource name.")
+            att = {
+                "resource": att["resource"].strip(),
+                "item_id": att["item_id"].strip() if isinstance(att.get("item_id"), str) and att["item_id"].strip() else None,
+            }
+        patch["attached_to"] = att
 
     if patch:
         await db.media.update_one({"id": media_id}, {"$set": patch})
     await audit(request, "update", "media", media_id, patch)
     fresh = await db.media.find_one({"id": media_id})
+    if not fresh:
+        raise HTTPException(status_code=404, detail="File not found.")
     fresh["used_in"] = await usage_count(fresh.get("url", ""))
     fresh.setdefault("size_bytes", fresh.get("bytes", 0))
     fresh.setdefault("bytes", fresh.get("size_bytes", 0))
@@ -555,8 +590,9 @@ async def delete_media(media_id: str, request: Request):
 @router.head("/media-files/{path:path}", include_in_schema=False)
 @router.get("/media-files/{path:path}")
 async def serve_media(path: str, request: Request):
-    """Serve locally stored media. Path traversal is strictly rejected before touching disk."""
-    if ".." in path or path.startswith("/") or "\\" in path:
+    """Serve locally stored media. Path traversal and dot-segment tricks are strictly rejected."""
+    parts = path.split("/") if path else []
+    if not parts or path.startswith("/") or "\\" in path or any(part in ("", ".", "..") for part in parts):
         raise HTTPException(status_code=400, detail="Invalid path.")
     full = os.path.realpath(local_path(path))
     media_root = os.path.realpath(MEDIA_DIR)
@@ -568,11 +604,13 @@ async def serve_media(path: str, request: Request):
     if not os.path.isfile(full):
         raise HTTPException(status_code=404, detail="File not found.")
 
+    rel_path = os.path.relpath(full, media_root).replace("\\", "/").lstrip("/")
+
     # Restrict uploads subfolder (participant registrations) to authorized staff or signed URLs
-    is_upload = path.startswith("uploads/") or path == "uploads"
+    is_upload = rel_path.startswith("uploads/") or rel_path == "uploads"
     if is_upload:
         from lib.privacy import upload_is_servable
-        if not await upload_is_servable(path):
+        if not await upload_is_servable(rel_path):
             raise HTTPException(status_code=404, detail="File not found.")
         sig = request.query_params.get("sig")
         filename = os.path.basename(full)
@@ -594,9 +632,9 @@ async def serve_media(path: str, request: Request):
 
     # Practicum module files live under academic/ — gated by lab-assistant session OR
     # published practicum module with available_to_download=True.
-    if media_path_is_restricted(path):
+    if media_path_is_restricted(rel_path):
         if await lab_assistant_for_request(request) is None:
-            candidates = media_url_candidates(path)
+            candidates = media_url_candidates(rel_path)
             public_mod = await db.practicum.find_one(
                 {
                     "published": True,

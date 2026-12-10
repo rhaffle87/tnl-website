@@ -36,6 +36,30 @@ import type { Activity, Equipment, LabEvent, PracticumModule, Project } from "@/
 
 type TabKey = "rd" | "practicum" | "events" | "assistant";
 
+const PRESET_EQUIP_LABELS = {
+    server: "category_server",
+    sdr: "category_sdr",
+    networking: "category_networking",
+    optical: "category_optical",
+    test_tool: "category_test_tool",
+    other: "category_other",
+} as const;
+type PresetEquipKey = keyof typeof PRESET_EQUIP_LABELS;
+
+function equipmentCategoryLabel(
+    category: string,
+    categoryId: string | null | undefined,
+    locale: "en" | "id",
+    t: ReturnType<typeof useLocale>["t"],
+): string {
+    const norm = (category || "").trim().toLowerCase();
+    if (norm in PRESET_EQUIP_LABELS) {
+        if (locale === "id" && categoryId?.trim()) return categoryId.trim();
+        return t(PRESET_EQUIP_LABELS[norm as PresetEquipKey]);
+    }
+    return pick(locale, category, categoryId).trim() || t("category_other");
+}
+
 
 function normalizeTab(raw: string | null): TabKey {
     if (raw === "training") return "practicum";
@@ -103,6 +127,26 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
     const originalDeadline = (event.original_registration_deadline || event.registration_deadline || event.reg_close_date || "").trim();
     const extendedDeadline = (event.registration_extended_deadline || "").trim();
     const isExtended = Boolean(event.is_registration_extended || (extendedDeadline && (!originalDeadline || extendedDeadline > originalDeadline)));
+    const legacyClosure = !event.registration_state && Boolean(
+        event.is_deadline_passed ||
+        ["closed", "past"].includes(event.reg_status ?? "") ||
+        ["deadline", "closed", "past"].includes(event.closed_reason ?? ""),
+    );
+    const notYetOpen = event.registration_state === "not_yet_open" || (!event.registration_state && !legacyClosure &&
+        (event.reg_status === "upcoming" || event.closed_reason === "upcoming"));
+    const isPastOrClosed = isClosed && !notYetOpen && (!registration.full || legacyClosure || event.event_status === "past");
+    const isSlotsFull = !isPastOrClosed && !notYetOpen && (
+        registration.full || (typeof event.seats_left === "number" && event.seats_left <= 0)
+    );
+    const seatsBadgeLabel = isPastOrClosed
+        ? t("reg_closed")
+        : notYetOpen
+            ? t("reg_not_yet_open")
+            : isSlotsFull
+                ? (registration.waitlist ? t("reg_full_waitlist") : t("reg_full_label"))
+                : typeof event.seats_left === "number"
+                    ? `${event.seats_left} ${t("seats_left")}`
+                    : null;
 
     const eventTypeLabel = useMemo(() => {
         const raw = (event.type || "").toLowerCase();
@@ -129,9 +173,14 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
                         {locale === "id" ? "DIPERPANJANG" : "EXTENDED"}
                     </span>
                 ) : null}
-                {typeof event.seats_left === "number" ? (
+                {event.announcement_enabled ? (
+                    <span className="activity-category activity-category-extended" data-testid={`event-announcement-badge-${eventKey}`}>
+                        {locale === "id" ? "PENGUMUMAN SELEKSI" : "RESULTS ANNOUNCED"}
+                    </span>
+                ) : null}
+                {seatsBadgeLabel ? (
                     <span className="ml-auto text-xs font-semibold" style={{ color: "var(--tnl-tan-text)" }} data-testid={`event-seats-${eventKey}`}>
-                        {event.seats_left} {t("seats_left")}
+                        {seatsBadgeLabel}
                     </span>
                 ) : null}
             </div>
@@ -205,6 +254,13 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
                     </dl>
 
                     <div className="event-actions">
+                        {!detail && event.announcement_enabled ? (
+                            <Link to={`/activity/events/${encodeURIComponent(eventKey)}/announcement`} viewTransition className="tnl-btn tnl-btn-primary inline-flex min-h-11 items-center gap-2" data-testid={`event-announcement-link-${eventKey}`}>
+                                <span>{locale === "id" ? "Cek Hasil Seleksi" : "Check Selection Result"}</span>
+                                <span className="sr-only">: {pick(locale, event.title, event.title_id)}</span>
+                                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                            </Link>
+                        ) : null}
                         {!detail ? (
                             <Link to={`/activity/events/${encodeURIComponent(eventKey)}`} viewTransition className="tnl-btn tnl-btn-tan inline-flex min-h-11 items-center gap-2" data-testid={`event-portal-link-${eventKey}`}>
                                 <span>{locale === "id" ? "Portal acara" : "Event portal"}</span>
@@ -312,6 +368,10 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
 // ---------------------------------------------------------------- assistant rows
 function ActivityRow({ activity, index }: { activity: Activity; index: number }) {
     const { locale, t } = useLocale();
+    const categoryLabel = activity.category === "academic" ? t("activity_academic")
+        : activity.category === "social" ? t("activity_social")
+        : activity.category === "internal" ? t("activity_internal")
+        : activity.category;
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
     const flip = index % 2 === 1;
 
@@ -344,7 +404,7 @@ function ActivityRow({ activity, index }: { activity: Activity; index: number })
                         className="activity-category capitalize"
                         data-testid={`activity-category-${activity.id}`}
                     >
-                        {activity.category}
+                        {categoryLabel}
                     </span>
                     {activity.date ? (
                         <span className="tnl-count-chip" data-testid={`activity-date-${activity.id}`}>
@@ -456,18 +516,8 @@ function EquipmentCard({ item }: { item: Equipment }) {
                 ? t("status_in_use")
                 : t("status_maintenance");
 
-    const categoryLabel =
-        item.category === "server"
-            ? t("category_server")
-            : item.category === "sdr"
-                ? t("category_sdr")
-                : item.category === "networking"
-                    ? t("category_networking")
-                    : item.category === "optical"
-                        ? t("category_optical")
-                        : item.category === "test_tool"
-                            ? t("category_test_tool")
-                            : item.category;
+    const categoryLabel = equipmentCategoryLabel(item.category, item.category_id, locale, t);
+    const normCategory = (item.category || "").trim().toLowerCase();
 
     const images: CarouselImage[] = useMemo(() => {
         const list: CarouselImage[] = [];
@@ -517,11 +567,11 @@ function EquipmentCard({ item }: { item: Equipment }) {
                     </div>
                 ) : (
                     <div className="mb-4 flex aspect-[16/10] w-full items-center justify-center rounded-xl border border-dashed border-[var(--tnl-border)] bg-[var(--tnl-surface)]/50">
-                        {item.category === "server" ? (
+                        {normCategory === "server" ? (
                             <Server className="h-10 w-10 text-[var(--tnl-tan)]/40" />
-                        ) : item.category === "sdr" ? (
+                        ) : normCategory === "sdr" ? (
                             <Radio className="h-10 w-10 text-[var(--tnl-tan)]/40" />
-                        ) : item.category === "optical" ? (
+                        ) : normCategory === "optical" ? (
                             <FlaskConical className="h-10 w-10 text-[var(--tnl-tan)]/40" />
                         ) : (
                             <Cpu className="h-10 w-10 text-[var(--tnl-tan)]/40" />
@@ -764,19 +814,35 @@ export function ActivityCollection() {
     const testbeds = useMemo(() => (projects ?? []).filter((p) => p.is_testbed), [projects]);
     const outreach = useMemo(() => (projects ?? []).filter((p) => p.kind === "social" && !p.is_testbed), [projects]);
 
-    const EQUIP_CATEGORIES = [
-        { key: "all", labelKey: "all_equipment" as const },
-        { key: "server", labelKey: "category_server" as const },
-        { key: "sdr", labelKey: "category_sdr" as const },
-        { key: "networking", labelKey: "category_networking" as const },
-        { key: "optical", labelKey: "category_optical" as const },
-        { key: "test_tool", labelKey: "category_test_tool" as const },
-    ];
+    const equipmentCategories = useMemo(() => {
+        const primaryPresets: PresetEquipKey[] = ["server", "sdr", "networking", "optical", "test_tool"];
+        const list: Array<{ key: string; testIdKey: string; label: string }> = [
+            { key: "all", testIdKey: "all", label: t("all_equipment") },
+            ...primaryPresets.map((key) => ({
+                key,
+                testIdKey: key,
+                label: t(PRESET_EQUIP_LABELS[key]),
+            })),
+        ];
+        const seen = new Set<string>(Object.keys(PRESET_EQUIP_LABELS));
+        for (const eq of equipment ?? []) {
+            const norm = (eq.category || "").trim().toLowerCase();
+            if (!norm || seen.has(norm)) continue;
+            seen.add(norm);
+            list.push({
+                key: norm,
+                testIdKey: norm.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "custom",
+                label: equipmentCategoryLabel(eq.category, eq.category_id, locale, t),
+            });
+        }
+        list.push({ key: "other", testIdKey: "other", label: t("category_other") });
+        return list;
+    }, [equipment, locale, t]);
 
     const filteredEquip = useMemo(() => {
         if (!equipment) return [];
         if (equipCat === "all") return equipment;
-        return equipment.filter((eq) => eq.category === equipCat);
+        return equipment.filter((eq) => (eq.category || "").trim().toLowerCase() === equipCat);
     }, [equipment, equipCat]);
 
     return (
@@ -849,7 +915,7 @@ export function ActivityCollection() {
                                 />
 
                                 <div className="equipment-filters" role="group" aria-label={t("lab_equipment")}>
-                                    {EQUIP_CATEGORIES.map((cat) => (
+                                    {equipmentCategories.map((cat) => (
                                         <button
                                             key={cat.key}
                                             type="button"
@@ -861,9 +927,9 @@ export function ActivityCollection() {
                                                     ? { background: "var(--primary)", color: "var(--primary-foreground)", borderColor: "var(--primary)" }
                                                     : { background: "var(--background)", color: "var(--tnl-body)", borderColor: "var(--tnl-border)" }
                                             }
-                                            data-testid={`equipment-cat-filter-${cat.key}`}
+                                            data-testid={`equipment-cat-filter-${cat.testIdKey}`}
                                         >
-                                            {t(cat.labelKey)}
+                                            {cat.label}
                                         </button>
                                     ))}
                                 </div>

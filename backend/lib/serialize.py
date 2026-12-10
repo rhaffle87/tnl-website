@@ -16,3 +16,11 @@ def jsonable(node):
     if isinstance(node, ObjectId):
         return str(node)
     return node
+
+
+def formula_safe(value) -> str:
+    """Neutralize CSV/XLSX formula injection while preserving visible text."""
+    text = "" if value is None else str(value)
+    if text[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + text
+    return text

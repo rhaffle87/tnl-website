@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { MediaPickerModal } from "./MediaPickerModal";
 import type { MediaAsset } from "@/lib/types/types";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { apiHref } from "@/lib/utils/utils";
 import { ADMIN_ACTION_BUTTON_CLASS, AdminActionMenu } from "@/components/admin/AdminActions";
 
 export interface MultiMediaFieldProps {
@@ -27,6 +28,55 @@ export interface MultiMediaFieldProps {
     help?: string;
     testId?: string;
     disabled?: boolean;
+}
+
+interface RawUrlsTextareaProps {
+    id: string;
+    urlList: string[];
+    onCommit: (urls: string[]) => void;
+    label?: string;
+    disabled: boolean;
+    testId: string;
+    t: ReturnType<typeof useAdminT>;
+}
+
+function RawUrlsTextarea({ id, urlList, onCommit, label, disabled, testId, t }: RawUrlsTextareaProps) {
+    const externalKey = urlList.join(", ");
+    const [rawText, setRawText] = useState(externalKey);
+    const [prevKey, setPrevKey] = useState(externalKey);
+    const [lastEmittedKey, setLastEmittedKey] = useState(externalKey);
+    if (prevKey !== externalKey) {
+        setPrevKey(externalKey);
+        if (lastEmittedKey !== externalKey) {
+            setRawText(externalKey);
+            setLastEmittedKey(externalKey);
+        }
+    }
+
+    return (
+        <div className="pt-1.5 space-y-1">
+            <textarea
+                id={id}
+                rows={3}
+                value={rawText}
+                onChange={(e) => {
+                    const raw = e.target.value;
+                    setRawText(raw);
+                    const split = raw.split(",").map((s) => s.trim()).filter(Boolean);
+                    setLastEmittedKey(split.join(", "));
+                    onCommit(split);
+                }}
+                placeholder="https://..., https://..."
+                aria-label={label ? t("adminMediaRawUrlsFor").replace("{label}", label) : t("adminMediaRawUrls")}
+                className="tnl-field font-mono text-xs py-1.5"
+                disabled={disabled}
+                data-testid={`${testId}-raw-textarea`}
+            />
+            <p className="text-xs text-[var(--tnl-body)]">
+                {t("adminMediaRawHelp")}
+            </p>
+        </div>
+    );
 }
 
 export function MultiMediaField({
@@ -113,7 +163,7 @@ export function MultiMediaField({
                     }
                 }
 
-                const res = await fetch("/api/admin/media", {
+                const res = await fetch(apiHref("/admin/media"), {
                     method: "POST",
                     body: formData,
                 });
@@ -128,10 +178,15 @@ export function MultiMediaField({
         }
 
         setIsUploadingBatch(false);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+        const failedCount = fileArr.length - uploadedUrls.length;
         if (uploadedUrls.length > 0) {
             const merged = [...urlList, ...uploadedUrls];
             emitChange(merged);
             toast.success(t("adminMediaGalleryUploaded").replace("{count}", String(uploadedUrls.length)));
+            if (failedCount > 0) {
+                toast.error(`${t("adminMediaGalleryUploadError")} (${failedCount}/${fileArr.length})`);
+            }
         } else {
             toast.error(t("adminMediaGalleryUploadError"));
         }
@@ -304,26 +359,15 @@ export function MultiMediaField({
 
             {/* Raw URLs fallback */}
             {rawOpen && (
-                <div className="pt-1.5 space-y-1">
-                    <textarea
-                        id={rawId}
-                        rows={3}
-                        value={urlList.join(", ")}
-                        onChange={(e) => {
-                            const raw = e.target.value;
-                            const split = raw.split(",").map((s) => s.trim()).filter(Boolean);
-                            emitChange(split);
-                        }}
-                        placeholder="https://..., https://..."
-                        aria-label={label ? t("adminMediaRawUrlsFor").replace("{label}", label) : t("adminMediaRawUrls")}
-                        className="tnl-field font-mono text-xs py-1.5"
-                        disabled={disabled || isUploadingBatch}
-                        data-testid={`${testId}-raw-textarea`}
-                    />
-                    <p className="text-xs text-[var(--tnl-body)]">
-                        {t("adminMediaRawHelp")}
-                    </p>
-                </div>
+                <RawUrlsTextarea
+                    id={rawId}
+                    urlList={urlList}
+                    onCommit={emitChange}
+                    label={label}
+                    disabled={disabled || isUploadingBatch}
+                    testId={testId}
+                    t={t}
+                />
             )}
 
             {help && !rawOpen && (

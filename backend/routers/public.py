@@ -21,7 +21,7 @@ from lib.rate_limit import rate_limit_async
 from lib.practicum_access import public_practicum_doc
 from lib.db import db
 from lib.dates import today_iso
-from lib.registration_forms import field_key, validate_registration_form
+from lib.registration_forms import field_key, is_nim_field, validate_registration_form
 from lib.registration_integrity import normalize_email, normalize_nim
 from lib.registration_dates import event_registration_availability
 from lib.registration_workflow import event_ledger, change_registration, queue_registration_notifications, OCCUPIED
@@ -37,7 +37,25 @@ router = APIRouter(tags=["public"])
 # Fields that must never leave the server through the public event endpoints. The sheet webhook
 # is a write credential: anyone holding it can append rows to the registrant spreadsheet.
 # The WhatsApp group invite URL must only be revealed upon successful registration.
-EVENT_PRIVATE_PROJECTION = {"whatsapp_group_url": 0, "spreadsheet_webhook_url": 0}
+EVENT_PRIVATE_PROJECTION = {
+    "whatsapp_group_url": 0,
+    "spreadsheet_webhook_url": 0,
+    "announcement_whatsapp_url": 0,
+    "announcement_accepted_list": 0,
+    "announcement_next_steps": 0,
+    "announcement_accepted_headline": 0,
+    "announcement_accepted_headline_id": 0,
+    "announcement_accepted_subtitle": 0,
+    "announcement_accepted_subtitle_id": 0,
+    "announcement_accepted_message": 0,
+    "announcement_accepted_message_id": 0,
+    "announcement_rejected_headline": 0,
+    "announcement_rejected_headline_id": 0,
+    "announcement_rejected_subtitle": 0,
+    "announcement_rejected_subtitle_id": 0,
+    "announcement_rejected_message": 0,
+    "announcement_rejected_message_id": 0,
+}
 
 
 async def check_maintenance(request: Request) -> None:
@@ -232,6 +250,69 @@ async def public_event(slug: str, response: Response):
     return {**data, **await _public_registration_policy()}
 
 
+class AnnouncementCheckIn(BaseModel):
+    nrp: str = Field(min_length=3, max_length=64)
+
+
+@router.post("/public/events/{slug}/announcement/check", dependencies=[Depends(check_maintenance)])
+async def check_event_announcement(slug: str, payload: AnnouncementCheckIn, request: Request, response: Response):
+    """Verify whether a participant's NRP is on the event's accepted selection list."""
+    await rate_limit_async("announcement_check", f"announce:{client_ip(request)}", 25, 600)
+    ev = await db.events.find_one({"$or": [{"slug": slug}, {"id": slug}], "status": "published"})
+    if not ev:
+        raise HTTPException(status_code=404, detail="Event not found.")
+    if not ev.get("announcement_enabled"):
+        raise HTTPException(status_code=404, detail="Selection announcement is not open for this event.")
+
+    nrp_norm = normalize_nim(payload.nrp)
+    if len(nrp_norm) < 5:
+        raise HTTPException(status_code=422, detail="Please enter a valid NRP / NIM.")
+
+    accepted_list = ev.get("announcement_accepted_list") or []
+    match = next(
+        (
+            entry for entry in accepted_list
+            if isinstance(entry, dict) and normalize_nim(str(entry.get("nrp") or "")) == nrp_norm
+        ),
+        None,
+    )
+
+    response.headers["Cache-Control"] = "no-store"
+    if match:
+        wa_url = (ev.get("announcement_whatsapp_url") or ev.get("whatsapp_group_url") or "").strip()
+        return {
+            "status": "accepted",
+            "nrp": nrp_norm,
+            "name": str(match.get("name") or "").strip(),
+            "event_title": ev.get("title", ""),
+            "event_title_id": ev.get("title_id"),
+            "headline": ev.get("announcement_accepted_headline") or "CONGRATULATIONS!",
+            "headline_id": ev.get("announcement_accepted_headline_id") or "SELAMAT!",
+            "subtitle": ev.get("announcement_accepted_subtitle") or "You Have Passed the Selection",
+            "subtitle_id": ev.get("announcement_accepted_subtitle_id") or "Kamu Dinyatakan Lolos Seleksi",
+            "message": ev.get("announcement_accepted_message") or "",
+            "message_id": ev.get("announcement_accepted_message_id") or "",
+            "whatsapp_group_url": wa_url if wa_url.startswith("https://") else "",
+            "next_steps": jsonable(ev.get("announcement_next_steps") or []),
+        }
+
+    return {
+        "status": "not_selected",
+        "nrp": nrp_norm,
+        "name": None,
+        "event_title": ev.get("title", ""),
+        "event_title_id": ev.get("title_id"),
+        "headline": ev.get("announcement_rejected_headline") or "Thank You for Applying",
+        "headline_id": ev.get("announcement_rejected_headline_id") or "Terima kasih sudah mendaftar",
+        "subtitle": ev.get("announcement_rejected_subtitle") or "We Regret to Inform You That You Were Not Selected",
+        "subtitle_id": ev.get("announcement_rejected_subtitle_id") or "Mohon Maaf, Kamu Belum Lolos Seleksi",
+        "message": ev.get("announcement_rejected_message") or "",
+        "message_id": ev.get("announcement_rejected_message_id") or "",
+        "whatsapp_group_url": "",
+        "next_steps": [],
+    }
+
+
 @router.get("/public/consent-policies/{revision}", dependencies=[Depends(check_maintenance)])
 async def public_consent_policy(revision: str, response: Response):
     policy = await policy_by_revision(revision)
@@ -285,7 +366,7 @@ async def public_publications(response: Response, year: int | None = None, ptype
                 "role": m.get("role", "assistant"),
                 "division": m.get("division"),
             }
-            for m in await db.members.find({}, {"id": 1, "name": 1, "role": 1, "division": 1}).to_list(1000)
+            for m in await db.members.find({"published": True}, {"id": 1, "name": 1, "role": 1, "division": 1}).to_list(1000)
         }
         for d in docs:
             d["linked_members"] = [
@@ -308,7 +389,7 @@ async def public_partners(response: Response):
 
 
 @router.get("/public/practicum", dependencies=[Depends(check_maintenance)])
-async def public_practicum(request: Request):
+async def public_practicum(request: Request, response: Response):
     """Public practicum catalog (never cached: role-dependent module access).
 
     The curriculum (code, title, semester, summary, cover image, module count) is public so a
@@ -316,6 +397,8 @@ async def public_practicum(request: Request):
     they are only attached for a signed-in laboratory assistant, and every response carries the
     `can_access_modules` flag so the client can render the locked state without guessing.
     """
+    response.headers["Cache-Control"] = "private, no-store, max-age=0"
+    response.headers["Vary"] = "Cookie"
     docs = await db.practicum.find({"published": True}).sort([("order", 1)]).to_list(100)
     can_access = await lab_assistant_for_request(request) is not None
     return [public_practicum_doc(jsonable(public_content_projection(doc)), can_access) for doc in docs]
@@ -389,6 +472,14 @@ class ContactIn(BaseModel):
     @classmethod
     def strip_text(cls, value):
         return value.strip() if isinstance(value, str) else value
+
+    @field_validator("subject")
+    @classmethod
+    def normalize_subject(cls, value: str) -> str:
+        cleaned = re.sub(r"[\r\n]+", " ", value).strip()
+        if not cleaned:
+            raise ValueError("Subject must not be empty.")
+        return cleaned
 
 
 @router.post("/contact")
@@ -472,9 +563,15 @@ async def submit_registration(event_id: str, request: Request):
         raise HTTPException(409, {"code": "consent_policy_changed", "message": "Reload and review the current privacy policy before agreeing again."})
     await archive_policy(policy)
     email = next((v for k, v in data.items() if isinstance(v, str) and EMAIL_OK.match(v)), "")
-    nim = next((data.get(field_key(f.get("label", "")), "") for f in ev.get("form_fields") or []
-                if f.get("type") == "nim" or "nim" in field_key(f.get("label", ""))
-                or "nrp" in field_key(f.get("label", ""))), "")
+    nim = next(
+        (
+            str(data.get(field_key(f.get("label", "")), "")).strip()
+            for f in ev.get("form_fields") or []
+            if is_nim_field(f) and isinstance(data.get(field_key(f.get("label", ""))), str)
+            and str(data.get(field_key(f.get("label", "")))).strip()
+        ),
+        "",
+    )
 
     email, nim = normalize_email(email), normalize_nim(nim)
     await rate_limit_async("registration", f"reg:{client_ip(request)}", 8, 3600)

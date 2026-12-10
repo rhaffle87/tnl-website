@@ -16,6 +16,7 @@ import { MediaPickerModal } from "./MediaPickerModal";
 import { ImageCropDialog, type CropSource } from "./ImageCropDialog";
 import type { MediaAsset } from "@/lib/types/types";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { apiHref } from "@/lib/utils/utils";
 import { ADMIN_ACTION_BUTTON_CLASS, AdminActionMenu } from "@/components/admin/AdminActions";
 
 export interface InlineMediaFieldProps {
@@ -55,6 +56,7 @@ export function InlineMediaField({
     const [isDragging, setIsDragging] = useState(false);
     const [cropOpen, setCropOpen] = useState(false);
     const [cropSource, setCropSource] = useState<CropSource | null>(null);
+    const [failedUrl, setFailedUrl] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const hasValue = Boolean(value && value.trim());
@@ -81,7 +83,7 @@ export function InlineMediaField({
                 }
             }
 
-            const res = await fetch("/api/admin/media", {
+            const res = await fetch(apiHref("/admin/media"), {
                 method: "POST",
                 body: formData,
             });
@@ -185,15 +187,16 @@ export function InlineMediaField({
                                 <FileIcon className="h-8 w-8 text-[var(--tnl-danger)] mb-1" />
                                 <span className="text-xs font-mono truncate max-w-[120px]">{value.split("/").pop()}</span>
                             </div>
+                        ) : failedUrl === value ? (
+                            <div className="flex flex-col items-center justify-center p-2 text-center text-[var(--tnl-body)]">
+                                <span className="text-[11px] font-medium">{t("adminGenericAlt")}</span>
+                            </div>
                         ) : (
                             <img
                                 src={value ?? ""}
                                 alt={altValue || label || t("adminGenericAlt")}
                                 className="w-full h-full object-cover"
-                                onError={(e) => {
-                                    // Fallback if image fails to load
-                                    (e.target as HTMLElement).style.display = "none";
-                                }}
+                                onError={() => setFailedUrl(value ?? "")}
                             />
                         )}
                     </div>

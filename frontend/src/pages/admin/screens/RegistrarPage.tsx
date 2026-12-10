@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Award, Download, ExternalLink, Eye, FileSpreadsheet, FileText, Mail, X } from "lucide-react";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { apiHref } from "@/lib/utils/utils";
 import { FEATURES } from "@/lib/utils/features";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { AdminCard, AdminPageHeader, AdminSelect, AdminStatusBadge, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminCard, AdminErrorBanner, AdminPageHeader, AdminSelect, AdminStatusBadge, Panel, adminError } from "@/pages/admin/AdminUI";
 import { useMe } from "@/lib/api/hooks";
 import { Spinner } from "@/components/site/Primitives";
 import { AdminActionMenu, type AdminAction } from "@/components/admin/AdminActions";
@@ -178,9 +180,30 @@ export function RegistrarPage() {
     const t = useAdminT();
     const qc = useQueryClient();
     const { data: me } = useMe();
-    const canManage = ["super_admin", "admin", "registrar"].includes(me?.role ?? "");
-    const [eventId, setEventId] = useState("");
-    const [status, setStatus] = useState("");
+    const canManage = ["super_admin", "registrar"].includes(me?.role ?? "");
+    const [searchParams, setSearchParams] = useSearchParams();
+    const eventId = searchParams.get("event_id") ?? "";
+    const status = searchParams.get("status") ?? "";
+    const limit = 200;
+    const [offset, setOffset] = useState(0);
+    const setEventId = (next: string) => {
+        setOffset(0);
+        setSearchParams((prev) => {
+            const updated = new URLSearchParams(prev);
+            if (next) updated.set("event_id", next);
+            else updated.delete("event_id");
+            return updated;
+        }, { replace: true });
+    };
+    const setStatus = (next: string) => {
+        setOffset(0);
+        setSearchParams((prev) => {
+            const updated = new URLSearchParams(prev);
+            if (next) updated.set("status", next);
+            else updated.delete("status");
+            return updated;
+        }, { replace: true });
+    };
     const [checkinCode, setCheckinCode] = useState("");
     const [checkinResult, setCheckinResult] = useState<{ ok: boolean; text: string } | null>(null);
     const [bulkOpen, setBulkOpen] = useState(false);
@@ -206,11 +229,11 @@ export function RegistrarPage() {
     }, [checkinResult]);
 
     const [isLive, setIsLive] = useState(true);
-    const { data, isLoading, dataUpdatedAt } = useQuery({
-        queryKey: ["admin", "registrations", eventId, status],
+    const { data, isLoading, isError, error, refetch, dataUpdatedAt } = useQuery({
+        queryKey: ["admin", "registrations", eventId, status, offset],
         queryFn: () =>
             apiGet<{ items: Registration[]; total: number; counts: Record<string, number> }>(
-                `/admin/registrations?limit=200${eventId ? `&event_id=${eventId}` : ""}${status ? `&status=${status}` : ""}`,
+                `/admin/registrations?limit=${limit}&offset=${offset}${eventId ? `&event_id=${encodeURIComponent(eventId)}` : ""}${status ? `&status=${encodeURIComponent(status)}` : ""}`,
             ),
         retry: false,
         refetchInterval: isLive ? 15_000 : false,
@@ -319,11 +342,16 @@ export function RegistrarPage() {
         ? quotaEvents.map((ev) => `${ev.title}: ${ev.capacity || 0}`).join(" · ")
         : "";
     const rejected = counts.rejected ?? items.filter((reg) => reg.status === "rejected").length;
-    const exportCsvUrl = `/api/admin/registrations/export${eventId ? `?event_id=${eventId}` : ""}${status ? `${eventId ? "&" : "?"}status=${status}` : ""}`;
-    const exportExcelUrl = `/api/admin/registrations/export-excel${eventId ? `?event_id=${eventId}` : ""}${status ? `${eventId ? "&" : "?"}status=${status}` : ""}`;
+    const exportParams = new URLSearchParams();
+    if (eventId) exportParams.set("event_id", eventId);
+    if (status) exportParams.set("status", status);
+    const exportQuery = exportParams.toString();
+    const exportCsvUrl = apiHref(`/admin/registrations/export${exportQuery ? `?${exportQuery}` : ""}`);
+    const exportExcelUrl = apiHref(`/admin/registrations/export-excel${exportQuery ? `?${exportQuery}` : ""}`);
+    const exportScope = `${selectedEvent?.title || t("adminRegistrarAllEvents")}${status ? ` · ${status}` : ""} (${registered})`;
 
     const maintenanceActions: AdminAction[] = [];
-    if (FEATURES.certificates) {
+    if (canManage && FEATURES.certificates) {
         maintenanceActions.push({
             id: "issue-certificates",
             label: !eventId
@@ -331,7 +359,7 @@ export function RegistrarPage() {
                 : t(issueCerts.isPending ? "adminRegistrarIssuingCerts" : "adminRegistrarIssueCerts"),
             icon: Award,
             disabled: !eventId || issueCerts.isPending,
-            onSelect: async () => { await issueCerts.mutateAsync(); },
+            onSelect: () => { issueCerts.mutate(); },
             testId: "issue-certificates-btn",
         });
     }
@@ -397,35 +425,35 @@ export function RegistrarPage() {
             actions.push({
                 id: "download-certificate",
                 label: t("adminRegistrarDownloadCert"),
-                href: `/api/certificates/${reg.certificate_code}/pdf`,
+                href: apiHref(`/certificates/${encodeURIComponent(reg.certificate_code)}/pdf`),
                 download: true,
                 icon: Download,
                 testId: `download-cert${suffix}`,
             });
         }
-        if (FEATURES.doorCheckIn) {
+        if (canManage && FEATURES.doorCheckIn) {
             actions.push({
                 id: "attended",
                 label: t("adminRegistrarAttended"),
                 disabled: rowPending,
-                onSelect: async () => { await setRegStatus.mutateAsync({ id: reg.id, next: "attended" }); },
+                onSelect: () => { setRegStatus.mutate({ id: reg.id, next: "attended" }); },
                 testId: `registration-${mobile ? "checkin" : "attended"}-${reg.id}`,
             });
         }
-        actions.push({
-            id: "reject",
-            label: t("adminRegistrarReject"),
-            separatorBefore: actions.length > 0,
-            danger: true,
-            disabled: rowPending,
-            onSelect: async () => { await setRegStatus.mutateAsync({ id: reg.id, next: "rejected" }); },
-            confirm: {
-                question: t("adminRegistrarRejectQuestion").replace("{email}", reg.email || displayNameFor(reg)),
-                confirmLabel: t("adminRegistrarReject"),
-            },
-            testId: `registration-${mobile ? "reject" : "rejected"}-${reg.id}`,
-        });
         if (canManage) {
+            actions.push({
+                id: "reject",
+                label: t("adminRegistrarReject"),
+                separatorBefore: actions.length > 0,
+                danger: true,
+                disabled: rowPending,
+                onSelect: async () => { await setRegStatus.mutateAsync({ id: reg.id, next: "rejected" }); },
+                confirm: {
+                    question: t("adminRegistrarRejectQuestion").replace("{email}", reg.email || displayNameFor(reg)),
+                    confirmLabel: t("adminRegistrarReject"),
+                },
+                testId: `registration-${mobile ? "reject" : "rejected"}-${reg.id}`,
+            });
             actions.push({
                 id: "delete",
                 label: t("adminDelete"),
@@ -490,8 +518,8 @@ export function RegistrarPage() {
                         <AdminActionMenu
                             label={t("adminRegistrarExport")}
                             items={[
-                                { id: "export-excel", label: t("adminRegistrarExportExcel"), href: exportExcelUrl, icon: FileSpreadsheet, testId: "registrations-export-excel-button" },
-                                { id: "export-csv", label: t("adminRegistrarExportCsv"), href: exportCsvUrl, icon: Download, testId: "registrations-export-button" },
+                                { id: "export-excel", label: t("adminRegistrarExportExcel"), hint: exportScope, href: exportExcelUrl, icon: FileSpreadsheet, testId: "registrations-export-excel-button" },
+                                { id: "export-csv", label: t("adminRegistrarExportCsv"), hint: exportScope, href: exportCsvUrl, icon: Download, testId: "registrations-export-button" },
                             ]}
                             testId="registrations-export-menu"
                         />
@@ -626,7 +654,7 @@ export function RegistrarPage() {
                         ))}
                     </AdminSelect>
                 </div>
-                {FEATURES.doorCheckIn ? (
+                {canManage && FEATURES.doorCheckIn ? (
                 <div className="mt-4 rounded-xl border border-[var(--tnl-green)]/40 bg-[var(--tnl-green)]/5 p-3">
                     <p className="mb-2 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--tnl-link)" }}>{t("adminDoorCheckIn")}</p>
                     <div className="flex flex-col gap-2 sm:flex-row">
@@ -681,6 +709,11 @@ export function RegistrarPage() {
 
             {isLoading ? (
                 <Spinner label={t("adminLoading")} />
+            ) : isError ? (
+                <AdminErrorBanner
+                    message={adminError(error, t("adminActionFailed"))}
+                    onRetry={() => void refetch()}
+                />
             ) : items.length === 0 ? (
                 <Panel>
                     <p className="text-sm text-[var(--tnl-body)]" data-testid="registrations-empty">{t("adminRegistrationsEmpty")}</p>
@@ -797,6 +830,21 @@ export function RegistrarPage() {
                         </table>
                     </div>
                 </Panel>
+                {offset > 0 || registered > limit ? (
+                    <div className="mt-4 flex items-center justify-between gap-3">
+                        <span className="text-xs text-[var(--tnl-body)]">
+                            {offset + 1}-{Math.min(offset + items.length, registered)} / {registered}
+                        </span>
+                        <div className="flex gap-2">
+                            <button type="button" className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" disabled={offset === 0} onClick={() => setOffset((value) => Math.max(0, value - limit))}>
+                                {t("adminPrevious")}
+                            </button>
+                            <button type="button" className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" disabled={offset + limit >= registered} onClick={() => setOffset((value) => value + limit)}>
+                                {t("adminNext")}
+                            </button>
+                        </div>
+                    </div>
+                ) : null}
             </>
             )}
             <PrivacyJobs />

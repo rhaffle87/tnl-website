@@ -99,6 +99,7 @@ type Bucket =
     | "tags"
     | "links"
     | "repeater"
+    | "followup"
     | "galleries"
     | "publish"
     | "media"
@@ -107,6 +108,7 @@ type Bucket =
 
 function bucketOf(group: FieldGroup, spec: ResourceSpec): Bucket {
     const field = group.primary;
+    if (field.key.startsWith("announcement_")) return "followup";
     if (group.secondary) return "bilingual";
     if (/private|internal/i.test(field.label)) return "private";
     switch (field.type) {
@@ -143,6 +145,7 @@ function bucketize(groups: FieldGroup[], spec: ResourceSpec): Record<Bucket, Fie
         tags: [],
         links: [],
         repeater: [],
+        followup: [],
         galleries: [],
         publish: [],
         media: [],
@@ -154,7 +157,7 @@ function bucketize(groups: FieldGroup[], spec: ResourceSpec): Record<Bucket, Fie
 }
 
 const EMPTY_BUCKETS: Record<Bucket, FieldGroup[]> = {
-    basic: [], bilingual: [], richtext: [], tags: [], links: [], repeater: [],
+    basic: [], bilingual: [], richtext: [], tags: [], links: [], repeater: [], followup: [],
     galleries: [], publish: [], media: [], classification: [], private: [],
 };
 
@@ -373,6 +376,49 @@ function renderControl(field: FieldSpec, form: Record<string, unknown>, setField
             );
 
         default:
+            if (field.type === "text" && field.options?.length) {
+                const currentText = String(value ?? "");
+                const normalized = currentText.trim().toLowerCase();
+                return (
+                    <div className="space-y-2">
+                        <input
+                            id={id}
+                            type="text"
+                            list={`${id}-presets`}
+                            className="tnl-field font-sans text-sm"
+                            value={currentText}
+                            onChange={(e) => setField(field.key, e.target.value)}
+                            placeholder={field.placeholder}
+                            data-testid={testId}
+                        />
+                        <datalist id={`${id}-presets`}>
+                            {field.options.map((opt) => (
+                                <option key={opt} value={opt} />
+                            ))}
+                        </datalist>
+                        <div className="flex flex-wrap gap-1.5" role="group" aria-label={`${field.label} presets`}>
+                            {field.options.map((opt) => {
+                                const selected = normalized === opt.toLowerCase();
+                                return (
+                                    <button
+                                        key={opt}
+                                        type="button"
+                                        onClick={() => setField(field.key, opt)}
+                                        aria-pressed={selected}
+                                        className="rounded-md border px-2.5 py-1 text-xs font-medium transition-colors"
+                                        style={selected
+                                            ? { background: "var(--tnl-green)", borderColor: "var(--tnl-green)", color: "var(--primary-foreground)" }
+                                            : { borderColor: "var(--tnl-border)", color: "var(--tnl-body)" }}
+                                        data-testid={`${testId}-preset-${opt}`}
+                                    >
+                                        {opt}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+                );
+            }
             return (
                 <input
                     id={id}
@@ -444,7 +490,7 @@ function BilingualCard({
             <div className="inline-flex items-center gap-1 rounded-[10px] border p-1" style={{ borderColor: "var(--tnl-border)" }}>
                 {(["en", "id"] as const).map((code) => {
                     const active = lang === code;
-                    const otherHasContent = code === "en" ? idHas : enHas;
+                    const tabHasContent = code === "en" ? enHas : idHas;
                     return (
                         <button
                             key={code}
@@ -456,7 +502,7 @@ function BilingualCard({
                             data-testid={`content-lang-${code}`}
                         >
                             {code === "en" ? "English" : "Bahasa Indonesia"}
-                            {!active && otherHasContent ? (
+                            {!active && tabHasContent ? (
                                 <span className="h-1.5 w-1.5 rounded-full" style={{ background: "var(--tnl-green)" }} data-testid={`content-lang-dot-${code}`} />
                             ) : null}
                         </button>
@@ -467,9 +513,193 @@ function BilingualCard({
             <div className="space-y-4" data-testid="content-bilingual-fields">
                 {groups.map((group) => {
                     const field = lang === "en" ? group.primary : group.secondary ?? group.primary;
-                    return <FieldBlock key={group.primary.key} field={field} form={form} setField={setField} ctx={ctx} />;
+                    return <FieldBlock key={field.key} field={field} form={form} setField={setField} ctx={ctx} />;
                 })}
             </div>
+        </SectionCard>
+    );
+}
+
+function parseAcceptedSpreadsheetPaste(raw: string): Array<{ name: string; nrp: string }> {
+    const rows: Array<{ name: string; nrp: string }> = [];
+    for (const line of raw.split(/\r?\n/)) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        let name = "";
+        let nrp = "";
+        if (trimmed.includes("\t")) {
+            const parts = trimmed.split("\t").map((p) => p.trim()).filter(Boolean);
+            if (parts.length >= 2) {
+                const nrpPart = parts.find((p) => /\d{5,}/.test(p.replace(/\D/g, "")));
+                const namePart = parts.find((p) => p !== nrpPart);
+                if (nrpPart && namePart) {
+                    name = namePart;
+                    nrp = nrpPart.replace(/\D/g, "");
+                }
+            }
+        } else if (trimmed.includes(",")) {
+            const parts = trimmed.split(",").map((p) => p.trim()).filter(Boolean);
+            if (parts.length >= 2) {
+                const nrpPart = parts.find((p) => /\d{5,}/.test(p.replace(/\D/g, "")));
+                const namePart = parts.find((p) => p !== nrpPart);
+                if (nrpPart && namePart) {
+                    name = namePart;
+                    nrp = nrpPart.replace(/\D/g, "");
+                }
+            }
+        } else {
+            const match = trimmed.match(/^(.*?)\s+(\d{5,})$/);
+            if (match) {
+                name = match[1].trim();
+                nrp = match[2].trim();
+            }
+        }
+        if (name && nrp) rows.push({ name, nrp });
+    }
+    return rows;
+}
+
+function FollowUpAnnouncementCard({
+    groups,
+    form,
+    setField,
+    ctx,
+    publicSlug,
+    publishedNow,
+}: {
+    groups: FieldGroup[];
+    form: Record<string, unknown>;
+    setField: SetField;
+    ctx: Ctx;
+    publicSlug?: string;
+    publishedNow: boolean;
+}) {
+    const [lang, setLang] = useState<"id" | "en">("id");
+    const [bulkPaste, setBulkPaste] = useState("");
+    const enabled = Boolean(form.announcement_enabled);
+    const toggleGroup = groups.find((g) => g.primary.key === "announcement_enabled");
+    const bilingualGroups = groups.filter((g) => Boolean(g.secondary));
+    const otherGroups = groups.filter((g) => g.primary.key !== "announcement_enabled" && !g.secondary);
+    const acceptedList = Array.isArray(form.announcement_accepted_list)
+        ? (form.announcement_accepted_list as Array<{ name?: string; nrp?: string }>)
+        : [];
+
+    const applyBulkPaste = (mode: "merge" | "replace") => {
+        const parsed = parseAcceptedSpreadsheetPaste(bulkPaste);
+        if (!parsed.length) {
+            toast.error("Format tidak terbaca. Gunakan satu baris per peserta: Nama[TAB]NRP atau Nama, NRP.");
+            return;
+        }
+        const byNrp = new Map<string, { name: string; nrp: string }>();
+        if (mode === "merge") {
+            for (const item of acceptedList) {
+                const key = String(item.nrp ?? "").replace(/\D/g, "");
+                if (key) byNrp.set(key, { name: String(item.name ?? "").trim(), nrp: key });
+            }
+        }
+        for (const row of parsed) {
+            byNrp.set(row.nrp, row);
+        }
+        const merged = Array.from(byNrp.values());
+        setField("announcement_accepted_list", merged);
+        setBulkPaste("");
+        toast.success(`${parsed.length} peserta lolos berhasil dimuat (total ${merged.length}).`);
+    };
+
+    const announcementPath = publicSlug ? `/activity/events/${encodeURIComponent(publicSlug)}/announcement` : "";
+    const shortAnnouncementPath = publicSlug ? `/announcement/${encodeURIComponent(publicSlug)}` : "";
+
+    return (
+        <SectionCard
+            title="Follow-Up & Selection Announcement"
+            description="Configure the post-registration selection verification portal (NRP lookup, grandeur result screens, private WhatsApp group invite, and accepted participant list)."
+            testId="content-section-followup"
+        >
+            {toggleGroup ? <FieldBlock field={toggleGroup.primary} form={form} setField={setField} ctx={ctx} /> : null}
+
+            {publishedNow && enabled && announcementPath ? (
+                <div className="rounded-lg border p-3 text-xs space-y-2" style={{ borderColor: "var(--tnl-border)", background: "var(--tnl-surface-2)" }} data-testid="content-announcement-links">
+                    <p className="font-semibold text-[var(--tnl-heading)]">Public Selection Announcement Links</p>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <Link to={announcementPath} className="font-mono text-[var(--tnl-link)] underline underline-offset-4">
+                            {announcementPath}
+                        </Link>
+                        <Link to={shortAnnouncementPath} className="font-mono text-[var(--tnl-link)] underline underline-offset-4">
+                            {shortAnnouncementPath}
+                        </Link>
+                    </div>
+                </div>
+            ) : null}
+
+            {bilingualGroups.length ? (
+                <div className="space-y-4 rounded-lg border p-4" style={{ borderColor: "var(--tnl-border)" }}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--tnl-tan-text)]">Announcement Copy (ID / EN)</p>
+                        <div className="inline-flex items-center gap-1 rounded-[10px] border p-1" style={{ borderColor: "var(--tnl-border)" }}>
+                            {(["id", "en"] as const).map((code) => {
+                                const active = lang === code;
+                                return (
+                                    <button
+                                        key={code}
+                                        type="button"
+                                        onClick={() => setLang(code)}
+                                        aria-pressed={active}
+                                        className="rounded-[8px] px-2.5 py-1 text-xs font-medium transition-colors"
+                                        style={active ? { background: "var(--tnl-green)", color: "var(--primary-foreground)" } : { color: "var(--tnl-body)" }}
+                                        data-testid={`followup-lang-${code}`}
+                                    >
+                                        {code === "id" ? "Bahasa Indonesia" : "English"}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+                    {bilingualGroups.map((group) => {
+                        const field = lang === "en" ? group.primary : group.secondary ?? group.primary;
+                        return <FieldBlock key={field.key} field={field} form={form} setField={setField} ctx={ctx} />;
+                    })}
+                </div>
+            ) : null}
+
+            {otherGroups.map((group) => (
+                <div key={group.primary.key} className="space-y-3">
+                    {group.primary.key === "announcement_accepted_list" ? (
+                        <div className="rounded-lg border p-3.5 space-y-2.5" style={{ borderColor: "var(--tnl-border)", background: "var(--tnl-surface-2)" }} data-testid="announcement-bulk-paste-box">
+                            <p className="text-xs font-semibold text-[var(--tnl-heading)]">Quick Paste from Google Sheets (Nama + NRP)</p>
+                            <p className="text-xs text-[var(--tnl-body)]">Tempel langsung kolom Nama dan NRP dari Spreadsheet (format <code>Nama[TAB]NRP</code> atau <code>Nama, NRP</code>, satu baris per peserta).</p>
+                            <textarea
+                                rows={4}
+                                value={bulkPaste}
+                                onChange={(e) => setBulkPaste(e.target.value)}
+                                placeholder={"Maesiela P\t5028241051\nAisyah Nurjingga Dewantara\t5008241100"}
+                                className="tnl-field font-mono text-xs"
+                                data-testid="announcement-bulk-paste-input"
+                            />
+                            <div className="flex flex-wrap gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => applyBulkPaste("merge")}
+                                    disabled={!bulkPaste.trim()}
+                                    className="tnl-btn tnl-btn-primary h-10 min-h-10 px-3 text-xs"
+                                    data-testid="announcement-bulk-paste-merge"
+                                >
+                                    Add / Merge Rows
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => applyBulkPaste("replace")}
+                                    disabled={!bulkPaste.trim()}
+                                    className="tnl-btn tnl-btn-outline h-10 min-h-10 px-3 text-xs"
+                                    data-testid="announcement-bulk-paste-replace"
+                                >
+                                    Replace Entire List
+                                </button>
+                            </div>
+                        </div>
+                    ) : null}
+                    <FieldBlock field={group.primary} form={form} setField={setField} ctx={ctx} />
+                </div>
+            ))}
         </SectionCard>
     );
 }
@@ -499,7 +729,24 @@ export default function ContentEditor() {
     const { data: me } = useMe();
 
     const baseSpec = RESOURCE_SPECS[resource];
-    const spec = useMemo(() => baseSpec && ({ ...baseSpec, fields: baseSpec.fields.filter((field) => field.key !== "whatsapp_group_url" || ["super_admin", "editor", "contributor"].includes(me?.role ?? "")) }), [baseSpec, me?.role]);
+    const meRole = me?.role;
+    const canEditContent = !meRole || ["super_admin", "editor", "contributor"].includes(meRole);
+    const canPublishContent = !meRole || ["super_admin", "editor"].includes(meRole);
+    const canSeePrivateEvents = useMemo(() => {
+        if (!me) return false;
+        if (me.role === "super_admin") return true;
+        if (!["editor", "contributor"].includes(me.role ?? "")) return false;
+        const divisions = me.divisions ?? [];
+        return divisions.length === 0 || divisions.includes("event");
+    }, [me]);
+    const spec = useMemo(() => {
+        if (!baseSpec) return baseSpec;
+        const privateEventKeys = new Set(["whatsapp_group_url", "announcement_whatsapp_url", "announcement_accepted_list"]);
+        return {
+            ...baseSpec,
+            fields: baseSpec.fields.filter((field) => !privateEventKeys.has(field.key) || canSeePrivateEvents),
+        };
+    }, [baseSpec, canSeePrivateEvents]);
     const listUrl = `/admin/content/${resource}`;
 
     const [form, setForm] = useState<Record<string, unknown>>({});
@@ -543,6 +790,12 @@ export default function ContentEditor() {
                 setForm(next);
                 setSnapshot(JSON.stringify(next));
             }
+            try {
+                localStorage.removeItem(draftKey);
+            } catch {
+                /* ignore storage errors */
+            }
+            setLocalDraftInfo(null);
             setIssues((restored?.issues as QualityIssue[]) ?? []);
             setSaveError(null);
             setSaveResult(null);
@@ -579,7 +832,7 @@ export default function ContentEditor() {
         setBrowserCopy(null);
         setBrowserCopyError(false);
         if (isNew) {
-            const draft = emptyDraft(spec);
+            const draft = emptyDraft(spec, canPublishContent);
             setForm(draft);
             setSnapshot(JSON.stringify(draft));
             setLoadedKey(key);
@@ -653,7 +906,7 @@ export default function ContentEditor() {
 
     const saveMutation = useMutation({
         mutationFn: async ({ payload }: { payload: Record<string, unknown>; submittedForm: Record<string, unknown>; action: SaveAction }) => {
-            if (!isNew && routeId) return apiPatch<Row>(`/admin/content/${resource}/${routeId}`, payload);
+            if (!isNew && routeId) return apiPatch<Row>(`/admin/content/${resource}/${encodeURIComponent(routeId)}`, payload);
             return apiPost<Row>(`/admin/content/${resource}`, payload);
         },
         onMutate: () => setSaveError(null),
@@ -733,10 +986,16 @@ export default function ContentEditor() {
     };
 
     const submit = () => {
-        if (!spec || saveMutation.isPending || restoreRevision.isPending) return;
+        if (!spec || !canEditContent || saveMutation.isPending || restoreRevision.isPending) return;
         try {
             const payload = toPayload(form, spec);
-            if (publishedNow) payload.save_as_draft = true;
+            if (publishedNow) {
+                const wasLiveValue = spec.publishField === "published" ? row?.published === true : row?.status === "published";
+                const requestedUnpublish = spec.publishField === "published" ? form.published === false : form.status === "draft";
+                if (!(canPublishContent && wasLiveValue && requestedUnpublish)) {
+                    payload.save_as_draft = true;
+                }
+            }
             saveMutation.mutate({ payload, submittedForm: form, action: "save" });
         } catch (err) {
             setSaveError({ message: adminError(err, t("adminEditorSaveFailed")), action: "save" });
@@ -832,23 +1091,25 @@ export default function ContentEditor() {
                             <Eye className="h-4 w-4" aria-hidden="true" />
                             {t("adminPagesPreview")}
                         </button>
-                        <button
-                            type="button"
-                            onClick={submit}
-                            disabled={saveMutation.isPending || restoreRevision.isPending}
-                            aria-busy={saveMutation.isPending && statusAction === "save"}
-                            className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm"
-                            data-testid="content-save-button"
-                        >
-                            <Save className="h-4 w-4" aria-hidden="true" />
-                            {saveMutation.isPending && statusAction === "save"
-                                ? t("adminEditorSavingServer")
-                                : isNew
-                                    ? willPublish
-                                        ? t("adminEditorCreatePublish")
-                                        : t("adminEditorCreateDraft")
-                                    : publishedNow ? t("adminDraftSave") : willPublish ? t("adminEditorSavePublish") : t("adminEditorSaveChanges")}
-                        </button>
+                        {canEditContent ? (
+                            <button
+                                type="button"
+                                onClick={submit}
+                                disabled={saveMutation.isPending || restoreRevision.isPending}
+                                aria-busy={saveMutation.isPending && statusAction === "save"}
+                                className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm"
+                                data-testid="content-save-button"
+                            >
+                                <Save className="h-4 w-4" aria-hidden="true" />
+                                {saveMutation.isPending && statusAction === "save"
+                                    ? t("adminEditorSavingServer")
+                                    : isNew
+                                        ? willPublish
+                                            ? t("adminEditorCreatePublish")
+                                            : t("adminEditorCreateDraft")
+                                        : publishedNow ? t("adminDraftSave") : willPublish ? t("adminEditorSavePublish") : t("adminEditorSaveChanges")}
+                            </button>
+                        ) : null}
                         <AdminActionMenu
                             label={t("adminMoreActions")}
                             testId="content-editor-more-actions"
@@ -865,7 +1126,7 @@ export default function ContentEditor() {
                                     onSelect: onCancel,
                                     testId: "content-cancel-button",
                                 },
-                                ...(!isNew && (row?.has_draft || publishedNow) && ["editor", "super_admin"].includes(me?.role ?? "") ? [{
+                                ...(!isNew && (row?.has_draft || !publishedNow) && ["editor", "super_admin"].includes(me?.role ?? "") ? [{
                                     id: "publish",
                                     label: statusAction === "publish" ? t("adminEditorPublishing") : t("adminDraftPublish"),
                                     busy: saveMutation.isPending && statusAction === "publish",
@@ -1014,6 +1275,17 @@ export default function ContentEditor() {
                         </SectionCard>
                     ))}
 
+                    {buckets.followup.length ? (
+                        <FollowUpAnnouncementCard
+                            groups={buckets.followup}
+                            form={form}
+                            setField={setField}
+                            ctx={ctx}
+                            publicSlug={row ? String(row.slug || row.id || "") : undefined}
+                            publishedNow={publishedNow}
+                        />
+                    ) : null}
+
                     {buckets.tags.length ? (
                         <SectionCard title="Tags" description="Keywords used for filtering and search." testId="content-section-tags">
                             {buckets.tags.map((group) => (
@@ -1113,13 +1385,15 @@ export default function ContentEditor() {
                                                                 {rev.saved_at ? ` · ${new Date(rev.saved_at).toLocaleString()}` : ""}
                                                             </p>
                                                         </div>
-                                                        <ConfirmButton
-                                                            label={t("adminContentRevisionsRestore")}
-                                                            confirmLabel={t("adminConfirm")}
-                                                            question={t("adminContentRevisionsRestoreQuestion")}
-                                                            onConfirm={() => restoreRevision.mutate(rev.id)}
-                                                            testId={`content-revision-restore-${rev.id}`}
-                                                        />
+                                                        {canEditContent ? (
+                                                            <ConfirmButton
+                                                                label={t("adminContentRevisionsRestore")}
+                                                                confirmLabel={t("adminConfirm")}
+                                                                question={t("adminContentRevisionsRestoreQuestion")}
+                                                                onConfirm={async () => { await restoreRevision.mutateAsync(rev.id); }}
+                                                                testId={`content-revision-restore-${rev.id}`}
+                                                            />
+                                                        ) : null}
                                                     </li>
                                                 );
                                             })}

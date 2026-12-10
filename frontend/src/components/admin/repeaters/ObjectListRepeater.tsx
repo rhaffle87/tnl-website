@@ -123,11 +123,28 @@ export function ObjectListRepeater({
         if ("id" in clone) delete clone.id;
         const next = [...items];
         next.splice(itemIdx + 1, 0, clone);
+        setCollapsedMap((prev) => {
+            const shifted: Record<number, boolean> = {};
+            for (const [k, v] of Object.entries(prev)) {
+                const idx = Number(k);
+                shifted[idx > itemIdx ? idx + 1 : idx] = v;
+            }
+            return shifted;
+        });
         onChange(next);
     };
 
     const removeItem = (itemIdx: number) => {
         const next = items.filter((_, idx) => idx !== itemIdx);
+        setCollapsedMap((prev) => {
+            const shifted: Record<number, boolean> = {};
+            for (const [k, v] of Object.entries(prev)) {
+                const idx = Number(k);
+                if (idx < itemIdx) shifted[idx] = v;
+                else if (idx > itemIdx) shifted[idx - 1] = v;
+            }
+            return shifted;
+        });
         onChange(next);
     };
 
@@ -137,6 +154,14 @@ export function ObjectListRepeater({
         const next = [...items];
         const [moved] = next.splice(itemIdx, 1);
         next.splice(targetIdx, 0, moved);
+        setCollapsedMap((prev) => {
+            const swapped = { ...prev };
+            const fromVal = Boolean(prev[itemIdx]);
+            const toVal = Boolean(prev[targetIdx]);
+            swapped[itemIdx] = toVal;
+            swapped[targetIdx] = fromVal;
+            return swapped;
+        });
         onChange(next);
     };
 

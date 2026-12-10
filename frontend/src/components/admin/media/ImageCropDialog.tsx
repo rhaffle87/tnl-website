@@ -101,7 +101,10 @@ export function ImageCropDialog({
         const p = PRESETS.find((x) => x.id === id);
         if (!imageRef.current) return;
         const { w: dw, h: dh } = display;
-        if (!p?.ratio) return;
+        if (!p?.ratio) {
+            setRect({ x: 0, y: 0, w: dw, h: dh });
+            return;
+        }
         let cw = dw;
         let ch = Math.round(cw / p.ratio);
         if (ch > dh) {

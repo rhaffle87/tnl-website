@@ -363,4 +363,24 @@ it("omits extended registration assets when no extended deadline is set", () => 
   expect(screen.queryByTestId("event-extended-card-cms-event")).not.toBeInTheDocument();
 });
 
+it("maps structured multi-field validation errors separately to each control", async () => {
+  const { RegistrationSubmitError } = await import("@/lib/api/api");
+  state.data!.form_fields = [
+    { type: "text", label: "Full name", required: true, options: [] },
+    { type: "email", label: "Email", required: true, options: [] },
+  ];
+  const mutateAsync = vi.fn().mockRejectedValue(new RegistrationSubmitError(
+    "Full name: This field is required. Email: Enter a valid email",
+    { errors: ["Full name: This field is required", "Email: Enter a valid email"] },
+  ));
+  vi.mocked(useSubmitRegistration).mockReturnValueOnce({ mutateAsync } as unknown as ReturnType<typeof useSubmitRegistration>);
+  renderDetail();
+  fireEvent.click(screen.getByTestId("registration-consent-checkbox"));
+  fireEvent.submit(screen.getByTestId("registration-form"));
+  expect(await screen.findByText("This field is required")).toBeInTheDocument();
+  expect(screen.getByText("Enter a valid email")).toBeInTheDocument();
+  expect(screen.getByLabelText(/Full name/)).toHaveAttribute("aria-invalid", "true");
+  expect(screen.getByLabelText(/Email/)).toHaveAttribute("aria-invalid", "true");
+});
+
 });

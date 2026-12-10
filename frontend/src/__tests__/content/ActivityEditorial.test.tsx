@@ -128,4 +128,39 @@ describe("Activity editorial collection", () => {
     expect(screen.getByTestId("practicum-assistant-lock-locked-p1")).toHaveTextContent(/Contact a lab assistant to obtain the module|Hubungi asisten untuk mendapatkan modulnya/);
     expect(screen.getByTestId("practicum-contact-cta-locked-p1")).toHaveAttribute("href", "/contact?topic=academic&ref=practicum-CISCO");
   });
+  it("replaces remaining places text with closed or full registration status on past, closed, and full events", async () => {
+    localStorage.setItem("tnl-locale", "en");
+    const { useEvents } = await import("@/lib/api/hooks");
+    vi.mocked(useEvents).mockReturnValueOnce({
+      data: [
+        { id: "ev-past", slug: "pkm-2027", title: "TNL PKM PROJECT 2027", type: "recruitment", event_status: "past", registration_state: "closed", reg_status: "past", registration_closed: true, seats_left: 28 },
+        { id: "ev-full", slug: "full-workshop", title: "Full Workshop", type: "training", event_status: "upcoming", registration_state: "full", reg_status: "full", is_full: true, waitlist_open: false, seats_left: 0 },
+        { id: "ev-waitlist", slug: "waitlist-workshop", title: "Waitlist Workshop", type: "training", event_status: "upcoming", registration_state: "full", reg_status: "full", is_full: true, waitlist_open: true, seats_left: 0 },
+        { id: "ev-open", slug: "open-workshop", title: "Open Workshop", type: "training", event_status: "upcoming", registration_state: "open", reg_status: "open", seats_left: 12 },
+      ],
+    } as never);
+    renderWithProviders(<ActivityPage />, { route: "/activity?tab=events" });
+    expect(screen.getByTestId("event-seats-pkm-2027")).toHaveTextContent("Registration closed");
+    expect(screen.getByTestId("event-seats-pkm-2027")).not.toHaveTextContent("28 places left");
+    expect(screen.getByTestId("event-seats-full-workshop")).toHaveTextContent("Registration full");
+    expect(screen.getByTestId("event-seats-waitlist-workshop")).toHaveTextContent("Registration full · Waitlist");
+    expect(screen.getByTestId("event-seats-open-workshop")).toHaveTextContent("12 places left");
+  });
+  it("renders dynamic filter tabs and custom category badges for CMS-authored custom equipment categories", async () => {
+    localStorage.setItem("tnl-locale", "en");
+    const { useEquipment } = await import("@/lib/api/hooks");
+    vi.mocked(useEquipment).mockReturnValue({
+      data: [
+        { id: "eq-sdr", name: "CMS radio", category: "sdr", status: "available" },
+        { id: "eq-custom", name: "gNodeB Unit", category: "5G Testbed", category_id: "Testbed 5G", status: "available" },
+      ],
+    } as never);
+    renderWithProviders(<ActivityPage />, { route: "/activity?tab=rd#equipment" });
+    const customTab = screen.getByTestId("equipment-cat-filter-5g-testbed");
+    expect(customTab).toHaveTextContent("5G Testbed");
+    fireEvent.click(customTab);
+    expect(customTab).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("gNodeB Unit")).toBeInTheDocument();
+    expect(screen.queryByText("CMS radio")).not.toBeInTheDocument();
+  });
 });

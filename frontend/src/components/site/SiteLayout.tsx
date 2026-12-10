@@ -80,7 +80,9 @@ function useHeadTags() {
     const location = useLocation();
     const { locale } = useLocale();
     const postSlug = routeSlug(location.pathname, /^\/news\/([^/]+)\/?$/);
-    const eventSlug = routeSlug(location.pathname, /^\/activity\/events\/([^/]+)\/?$/);
+    const announcementSlug = routeSlug(location.pathname, /^\/activity\/events\/([^/]+)\/announcement\/?$/)
+        || routeSlug(location.pathname, /^\/announcement\/([^/]+)\/?$/);
+    const eventSlug = routeSlug(location.pathname, /^\/activity\/events\/([^/]+)\/?$/) || announcementSlug;
     const pageSlug = routeSlug(location.pathname, /^\/p\/([^/]+)\/?$/);
     const isPreview = new URLSearchParams(location.search).has("preview");
     const previewId = pageSlug ? new URLSearchParams(location.search).get("preview") || undefined : undefined;
@@ -113,10 +115,14 @@ function useHeadTags() {
             descId: postQuery.data.seo?.description || pick("id", postQuery.data.excerpt, postQuery.data.excerpt_id) || settings.seo?.default_description || "",
             descEn: postQuery.data.seo?.description || postQuery.data.excerpt || settings.seo?.default_description || "",
         } : eventSlug && eventQuery.data ? {
-            titleId: `${pick("id", eventQuery.data.title, eventQuery.data.title_id)} — Laboratorium Jaringan Telekomunikasi ITS`,
-            titleEn: `${eventQuery.data.title} — Telecommunication Network Laboratory ITS`,
-            descId: pick("id", eventQuery.data.description, eventQuery.data.description_id) || settings.seo?.default_description || "",
-            descEn: eventQuery.data.description || settings.seo?.default_description || "",
+            titleId: announcementSlug
+                ? `${pick("id", eventQuery.data.announcement_title, eventQuery.data.announcement_title_id) || "Pengumuman Hasil Seleksi"} — ${pick("id", eventQuery.data.title, eventQuery.data.title_id)} — Laboratorium Jaringan Telekomunikasi ITS`
+                : `${pick("id", eventQuery.data.title, eventQuery.data.title_id)} — Laboratorium Jaringan Telekomunikasi ITS`,
+            titleEn: announcementSlug
+                ? `${eventQuery.data.announcement_title || "Selection Results Announcement"} — ${eventQuery.data.title} — Telecommunication Network Laboratory ITS`
+                : `${eventQuery.data.title} — Telecommunication Network Laboratory ITS`,
+            descId: (announcementSlug ? pick("id", eventQuery.data.announcement_intro, eventQuery.data.announcement_intro_id) : undefined) || pick("id", eventQuery.data.description, eventQuery.data.description_id) || settings.seo?.default_description || "",
+            descEn: (announcementSlug ? eventQuery.data.announcement_intro : undefined) || eventQuery.data.description || settings.seo?.default_description || "",
         } : pageSlug && dynamicPage ? {
             titleId: `${pick("id", dynamicPage.title, dynamicPage.title_id)} — Laboratorium Jaringan Telekomunikasi ITS`,
             titleEn: `${dynamicPage.title} — Telecommunication Network Laboratory ITS`,
@@ -165,7 +171,9 @@ function useHeadTags() {
         const basePath = import.meta.env.BASE_URL.endsWith("/") ? import.meta.env.BASE_URL.slice(0, -1) : import.meta.env.BASE_URL;
         const eventIdentifier = eventQuery.data?.slug || eventQuery.data?.id;
         const publishedPath = eventSlug && eventIdentifier
-            ? `/activity/events/${encodeURIComponent(eventIdentifier)}`
+            ? announcementSlug
+                ? `/activity/events/${encodeURIComponent(eventIdentifier)}/announcement`
+                : `/activity/events/${encodeURIComponent(eventIdentifier)}`
             : postSlug && postQuery.data?.slug
                 ? `/news/${encodeURIComponent(postQuery.data.slug)}`
                 : normalizedPath;
@@ -259,7 +267,7 @@ function useHeadTags() {
                 addressCountry: "ID",
             },
         });
-    }, [settings, location.pathname, location.search, locale, postSlug, eventSlug, pageSlug, previewId, isPreview,
+    }, [settings, location.pathname, location.search, locale, postSlug, eventSlug, announcementSlug, pageSlug, previewId, isPreview,
         dynamicError, dynamicIsError, postQuery.data, postQuery.isLoading, eventQuery.data, eventQuery.isLoading,
         pageQuery.data, pageQuery.isLoading, previewQuery.data, previewQuery.isLoading]);
 }

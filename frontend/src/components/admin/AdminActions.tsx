@@ -11,6 +11,7 @@ export const ADMIN_ACTION_BUTTON_CLASS = "tnl-btn tnl-btn-outline h-11 min-h-11 
 export type AdminAction = {
     id: string;
     label: string;
+    hint?: string;
     icon?: LucideIcon;
     to?: string;
     href?: string;
@@ -87,13 +88,13 @@ export function AdminActionMenu({ label, items, testId, primary = false, iconOnl
                         <Menu.Popup
                             finalFocus={confirmation ? false : undefined}
                             aria-label={label}
-                            className="max-h-[var(--available-height)] w-60 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1 shadow-lg"
+                            className="max-h-[var(--available-height)] min-w-60 w-max max-w-[min(24rem,calc(100vw-1rem))] overflow-y-auto rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1 shadow-lg"
                             data-testid={`${testId}-menu`}
                         >
                             {items.map((item, index) => {
                                 const Icon = item.icon;
                                 const className = `flex min-h-11 w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm ${item.danger ? "text-[var(--tnl-danger)]" : "text-[var(--tnl-heading)]"} data-[highlighted]:bg-[var(--accent)] data-[disabled]:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--tnl-link)]`;
-                                const content = <>{Icon ? <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /> : null}<span className="min-w-0 break-words">{item.label}</span></>;
+                                const content = <>{Icon ? <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /> : null}<span className="min-w-0 break-words">{item.label}</span>{item.hint ? <span className="ml-auto shrink-0 text-xs text-[var(--tnl-tan-text)]">{item.hint}</span> : null}</>;
                                 return (
                                     <Fragment key={item.id}>
                                         {item.separatorBefore && index > 0 ? <Menu.Separator className="my-1 border-t border-[var(--tnl-border)]" /> : null}

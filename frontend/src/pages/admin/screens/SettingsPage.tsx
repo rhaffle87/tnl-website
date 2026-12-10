@@ -30,6 +30,7 @@ export function SettingsPage() {
         retry: false,
     });
     const [form, setForm] = useState<Partial<SiteSettings> | null>(null);
+    const [retentionDraft, setRetentionDraft] = useState<string | null>(null);
     const [figmaRawJson, setFigmaRawJson] = useState("");
     const [jsonImportPreview, setJsonImportPreview] = useState<Record<string, unknown> | null>(null);
     const [generatedToken, setGeneratedToken] = useState<string | null>(null);
@@ -101,8 +102,11 @@ export function SettingsPage() {
     };
 
     const save = useMutation({
-        mutationFn: () =>
-            apiPut<SiteSettings>("/admin/settings", {
+        mutationFn: () => {
+            const resolvedRetention =
+                retentionDraft !== null ? Number.parseInt(retentionDraft, 10) : Number(current.retention_days ?? 90);
+            const safeRetention = Number.isFinite(resolvedRetention) ? Math.max(1, Math.min(3650, resolvedRetention)) : 90;
+            const raw: Record<string, unknown> = {
                 site_title: current.site_title,
                 site_title_id: current.site_title_id,
                 short_name: current.short_name,
@@ -112,19 +116,29 @@ export function SettingsPage() {
                 contact: current.contact,
                 social: current.social,
                 seo: current.seo,
-                focus_areas: current.focus_areas,
+                focus_areas: (current.focus_areas ?? [])
+                    .map((item) => ({ name: item.name.trim(), name_id: (item.name_id ?? "").trim() }))
+                    .filter((item) => item.name || item.name_id),
                 language_default: current.language_default,
                 analytics_snippet: current.analytics_snippet,
                 web_vitals_enabled: Boolean(current.web_vitals_enabled),
                 maintenance_mode: current.maintenance_mode,
                 announcement: current.announcement,
-                retention_days: current.retention_days,
-            }),
+                retention_days: safeRetention,
+            };
+            const payload = Object.fromEntries(
+                Object.entries(raw).filter(([, value]) => value !== null && value !== undefined),
+            );
+            return apiPut<SiteSettings>("/admin/settings", payload);
+        },
     });
 
     const saveSettings = async () => {
         try {
-            await save.mutateAsync();
+            const saved = await save.mutateAsync();
+            qc.setQueryData(["admin", "settings"], saved);
+            setForm(null);
+            setRetentionDraft(null);
             void qc.invalidateQueries({ queryKey: ["admin", "settings"] });
             void qc.invalidateQueries({ queryKey: ["public", "settings"] });
             toast.success(t("adminSettingsSaved"));
@@ -133,6 +147,7 @@ export function SettingsPage() {
         }
     };
 
+    if (isLoading) return <Spinner label={t("adminLoading")} />;
     if (isError || !data) {
         return (
             <AdminErrorBanner
@@ -141,9 +156,8 @@ export function SettingsPage() {
             />
         );
     }
-    if (isLoading) return <Spinner label={t("adminLoading")} />;
 
-    const set = (patch: Partial<SiteSettings>) => setForm({ ...(form ?? {}), ...patch });
+    const set = (patch: Partial<SiteSettings>) => setForm((prev) => ({ ...(prev ?? {}), ...patch }));
 
     return (
         <div data-testid="settings-page">
@@ -299,8 +313,14 @@ export function SettingsPage() {
                         <Field
                             label={t("adminSettingsRetention")}
                             type="number"
-                            value={String(current.retention_days ?? 90)}
-                            onChange={(v) => set({ retention_days: Number(v) || 90 })}
+                            value={retentionDraft ?? String(current.retention_days ?? 90)}
+                            onChange={(v) => {
+                                setRetentionDraft(v);
+                                const parsed = Number.parseInt(v, 10);
+                                if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 3650) {
+                                    set({ retention_days: parsed });
+                                }
+                            }}
                             help={t("adminSettingsRetentionHelp")}
                             testId="settings-retention"
                         />
@@ -333,9 +353,18 @@ export function SettingsPage() {
                                 className="tnl-field min-h-32"
                                 value={(current.focus_areas ?? []).map((item) => item.name).join("\n")}
                                 onChange={(e) => {
-                                    const names = e.target.value.split("\n").map((value) => value.trim()).filter(Boolean);
-                                    const ids = (current.focus_areas ?? []).map((item) => item.name_id ?? "");
-                                    set({ focus_areas: names.map((name, index) => ({ name, name_id: ids[index] ?? "" })) });
+                                    const lines = e.target.value.split("\n");
+                                    const existing = current.focus_areas ?? [];
+                                    const count = Math.max(
+                                        lines.length,
+                                        existing.reduce((last, item, idx) => ((item.name_id ?? "").trim() ? idx + 1 : last), 0),
+                                    );
+                                    set({
+                                        focus_areas: Array.from({ length: count }, (_, idx) => ({
+                                            name: lines[idx] ?? "",
+                                            name_id: existing[idx]?.name_id ?? "",
+                                        })),
+                                    });
                                 }}
                                 aria-label="Research focus areas in English"
                                 data-testid="settings-focus-areas-en"
@@ -347,9 +376,18 @@ export function SettingsPage() {
                                 className="tnl-field min-h-32"
                                 value={(current.focus_areas ?? []).map((item) => item.name_id ?? "").join("\n")}
                                 onChange={(e) => {
-                                    const ids = e.target.value.split("\n").map((value) => value.trim());
-                                    const names = (current.focus_areas ?? []).map((item) => item.name);
-                                    set({ focus_areas: names.map((name, index) => ({ name, name_id: ids[index] ?? "" })) });
+                                    const lines = e.target.value.split("\n");
+                                    const existing = current.focus_areas ?? [];
+                                    const count = Math.max(
+                                        lines.length,
+                                        existing.reduce((last, item, idx) => (item.name.trim() ? idx + 1 : last), 0),
+                                    );
+                                    set({
+                                        focus_areas: Array.from({ length: count }, (_, idx) => ({
+                                            name: existing[idx]?.name ?? "",
+                                            name_id: lines[idx] ?? "",
+                                        })),
+                                    });
                                 }}
                                 aria-label="Research focus areas in Indonesian"
                                 data-testid="settings-focus-areas-id"

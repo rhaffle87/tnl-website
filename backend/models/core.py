@@ -207,7 +207,7 @@ class SettingsUpdate(BaseModel):
     maintenance_mode: bool | None = None
     announcement: Announcement | None = None
     theme_tokens: ThemeTokens | None = None
-    retention_days: int | None = None
+    retention_days: int | None = Field(default=None, ge=1, le=3650)
 
 
 # ---------------------------------------------------------------- pages

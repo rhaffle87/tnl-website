@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from pymongo.errors import DuplicateKeyError
 
 from lib.auth import audit, aware, client_ip, lab_assistant_for_request, require
 from lib.cache import invalidate_public_cache
@@ -16,9 +17,9 @@ from lib.crypto import sha256_hex
 from lib.rate_limit import rate_limit_async
 from lib.practicum_access import public_practicum_doc
 from lib.db import db
-from lib.quality import publish_blockers, run_scan
+from lib.quality import publish_blockers
 from lib.publishing import public_content_projection, sanitize_html
-from routers.content import unique_slug
+from routers.content import _apply_gates, sanitize_member_urls, unique_slug
 from lib.serialize import jsonable
 from models.content import Member, Post
 from models.core import ApiKeyCreate, V1Import, V1_IMPORT_MAX_ITEMS
@@ -137,11 +138,22 @@ V1_READ = {
 }
 
 
-# Fields never returned by the public v1 reads. The WhatsApp group URL must only be revealed
-# post-registration, so a read-scope key must not be able to see it.
-V1_PROJECTION = {"issues": 0, "ai_review": 0, "nim": 0, "email_personal": 0, "phone": 0,
-                 "whatsapp_group_url": 0, "draft": 0, "revisions": 0, "_cms_version": 0,
-                 "needs_review": 0, "has_draft": 0, "live_status": 0}
+# Fields never returned by the public v1 reads. Private post-registration/selection URLs,
+# participant acceptance lists, and write credentials must never be exposed to read keys.
+V1_PROJECTION = {
+    "issues": 0, "ai_review": 0, "nim": 0, "email_personal": 0, "phone": 0,
+    "whatsapp_group_url": 0, "spreadsheet_webhook_url": 0,
+    "announcement_whatsapp_url": 0, "announcement_accepted_list": 0,
+    "announcement_next_steps": 0,
+    "announcement_accepted_headline": 0, "announcement_accepted_headline_id": 0,
+    "announcement_accepted_subtitle": 0, "announcement_accepted_subtitle_id": 0,
+    "announcement_accepted_message": 0, "announcement_accepted_message_id": 0,
+    "announcement_rejected_headline": 0, "announcement_rejected_headline_id": 0,
+    "announcement_rejected_subtitle": 0, "announcement_rejected_subtitle_id": 0,
+    "announcement_rejected_message": 0, "announcement_rejected_message_id": 0,
+    "draft": 0, "revisions": 0, "_cms_version": 0,
+    "needs_review": 0, "has_draft": 0, "live_status": 0,
+}
 
 
 async def _practicum_view(request: Request, items: list) -> list:
@@ -190,7 +202,8 @@ async def v1_create(resource: str, payload: dict, principal: dict = Depends(requ
     model = WRITE_RESOURCES.get(key)
     if not model:
         raise HTTPException(status_code=404, detail="This resource is read-only. Writable: news, members.")
-    payload.pop("id", None)
+    for stripped in ("id", "created_at", "updated_at", "issues", "needs_review", "ai_review", "draft", "revisions"):
+        payload.pop(stripped, None)
     if key == "posts":
         for field in ("body", "body_id"):
             if isinstance(payload.get(field), str):
@@ -199,9 +212,12 @@ async def v1_create(resource: str, payload: dict, principal: dict = Depends(requ
         doc = model(**payload).model_dump()
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(status_code=422, detail=str(exc))
-    issues = run_scan(key, doc)
-    doc["issues"] = issues
-    doc["needs_review"] = bool(publish_blockers(issues))
+    if key == "posts" and doc.get("status") not in {"draft", "published"}:
+        raise HTTPException(status_code=422, detail="Status must be draft or published.")
+    if key == "members":
+        sanitize_member_urls(doc)
+    doc = await _apply_gates(key, doc)
+    issues = doc["issues"]
     publishing = doc.get("status") == "published" or doc.get("published") is True
     if publishing and publish_blockers(issues):
         raise HTTPException(status_code=422, detail={
@@ -211,7 +227,10 @@ async def v1_create(resource: str, payload: dict, principal: dict = Depends(requ
         doc["slug"] = await unique_slug("posts", doc.get("slug") or doc.get("title", ""))
         if publishing and not doc.get("published_at"):
             doc["published_at"] = datetime.now(timezone.utc)
-    await db[key].insert_one(doc)
+    try:
+        await db[key].insert_one(doc)
+    except DuplicateKeyError:
+        raise HTTPException(status_code=409, detail="An item with this identifier already exists.") from None
     await invalidate_public_cache(key, *(["stats", "publications"] if key == "members" else []))
     await audit_api_key("create", principal, key, doc["id"], {"via": "v1"})
     return jsonable(doc)
@@ -229,21 +248,27 @@ async def v1_import(resource: str, payload: V1Import, principal: dict = Depends(
     created, failed = 0, []
     for index, item in enumerate(payload.items):
         try:
-            item.pop("id", None)
+            for stripped in ("id", "created_at", "updated_at", "issues", "needs_review", "ai_review", "draft", "revisions"):
+                item.pop(stripped, None)
             if key == "posts":
                 for field in ("body", "body_id"):
                     if isinstance(item.get(field), str):
                         item[field] = sanitize_html(item[field])
             doc = model(**item).model_dump()
-            issues = run_scan(key, doc)
-            doc["issues"] = issues
-            doc["needs_review"] = bool(publish_blockers(issues))
+            if key == "posts" and doc.get("status") not in {"draft", "published"}:
+                raise HTTPException(status_code=422, detail="Status must be draft or published.")
+            if key == "members":
+                sanitize_member_urls(doc)
+            doc = await _apply_gates(key, doc)
+            issues = doc["issues"]
             if (doc.get("status") == "published" or doc.get("published") is True) and publish_blockers(issues):
                 failed.append({"row": index, "error": "Failed quality checks",
                                "issues": publish_blockers(issues)})
                 continue
             if key == "posts":
                 doc["slug"] = await unique_slug("posts", doc.get("slug") or doc.get("title", ""))
+                if doc.get("status") == "published" and not doc.get("published_at"):
+                    doc["published_at"] = datetime.now(timezone.utc)
             await db[key].insert_one(doc)
             created += 1
         except Exception as exc:  # noqa: BLE001 — one bad row must not abort the import

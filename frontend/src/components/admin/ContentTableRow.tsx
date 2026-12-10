@@ -17,6 +17,9 @@ type ContentTableRowProps = {
     pending: boolean;
     duplicating: boolean;
     canDuplicateEvents: boolean;
+    canEdit?: boolean;
+    canPublish?: boolean;
+    canDelete?: boolean;
     onSelect: (id: string, selected: boolean) => void;
     onToggle: (id: string, publish: boolean) => void;
     onDuplicate: (id: string) => void;
@@ -27,9 +30,42 @@ type ContentTableRowProps = {
 // sharing preserves unchanged row objects; stable callbacks keep this boundary valid.
 export const ContentTableRow = memo(function ContentTableRow({
     row, resource, title, meta, photoKey, thumb, published, selected, pending,
-    duplicating, canDuplicateEvents, onSelect, onToggle, onDuplicate, onDelete,
+    duplicating, canDuplicateEvents, canEdit = true, canPublish = true, canDelete = true, onSelect, onToggle, onDuplicate, onDelete,
 }: ContentTableRowProps) {
     const t = useAdminT();
+    const actionItems = [
+        ...(resource === "events" && published ? [{
+            id: "public-event",
+            label: t("adminContentViewEventPage"),
+            href: `/activity/events/${encodeURIComponent(String(row.has_draft ? row.id : row.slug || row.id))}`,
+            testId: `content-public-event-${row.id}`,
+        }] : []),
+        ...(resource === "events" && canDuplicateEvents ? [{
+            id: "duplicate",
+            label: t(duplicating ? "adminContentDuplicating" : "adminContentDuplicateAsDraft"),
+            disabled: duplicating,
+            busy: duplicating,
+            onSelect: () => onDuplicate(row.id),
+            testId: `content-duplicate-${row.id}`,
+        }] : []),
+        ...(canPublish ? [{
+            id: "status",
+            label: pending ? t("adminSaving") : published ? t("adminContentHide") : t("adminPublish"),
+            disabled: pending,
+            busy: pending,
+            onSelect: () => onToggle(row.id, !published),
+            testId: `content-toggle-publish-${row.id}`,
+        }] : []),
+        ...(canDelete ? [{
+            id: "delete",
+            label: t("adminDelete"),
+            danger: true,
+            separatorBefore: true,
+            confirm: { confirmLabel: t("adminDeleteItems"), question: t("adminDeleteNamedQuestion").replace("{name}", title) },
+            onSelect: () => onDelete(row.id),
+            testId: `content-delete-${row.id}`,
+        }] : []),
+    ];
     return (
         <tr key={row.id} className="border-t align-middle" style={{ borderColor: "var(--tnl-border)" }} data-testid={`content-row-${row.id}`}>
             <td className="py-1 pr-3">
@@ -86,46 +122,16 @@ export const ContentTableRow = memo(function ContentTableRow({
                         className={`cms-row-edit ${ADMIN_ACTION_BUTTON_CLASS}`}
                         data-testid={`content-edit-${row.id}`}
                     >
-                        {t("adminEdit")}
+                        {canEdit ? t("adminEdit") : t("adminOpen")}
                     </Link>
-                    <AdminActionMenu
-                        label={t("adminRowActions").replace("{name}", title)}
-                        iconOnly
-                        testId={`content-actions-${row.id}`}
-                        items={[
-                            ...(resource === "events" && published ? [{
-                                id: "public-event",
-                                label: t("adminContentViewEventPage"),
-                                href: `/activity/events/${encodeURIComponent(String(row.has_draft ? row.id : row.slug || row.id))}`,
-                                testId: `content-public-event-${row.id}`,
-                            }] : []),
-                            ...(resource === "events" && canDuplicateEvents ? [{
-                                id: "duplicate",
-                                label: t(duplicating ? "adminContentDuplicating" : "adminContentDuplicateAsDraft"),
-                                disabled: duplicating,
-                                busy: duplicating,
-                                onSelect: () => onDuplicate(row.id),
-                                testId: `content-duplicate-${row.id}`,
-                            }] : []),
-                            {
-                                id: "status",
-                                label: pending ? t("adminSaving") : published ? t("adminContentHide") : t("adminPublish"),
-                                disabled: pending,
-                                busy: pending,
-                                onSelect: () => onToggle(row.id, !published),
-                                testId: `content-toggle-publish-${row.id}`,
-                            },
-                            {
-                                id: "delete",
-                                label: t("adminDelete"),
-                                danger: true,
-                                separatorBefore: true,
-                                confirm: { confirmLabel: t("adminDeleteItems"), question: t("adminDeleteNamedQuestion").replace("{name}", title) },
-                                onSelect: () => onDelete(row.id),
-                                testId: `content-delete-${row.id}`,
-                            },
-                        ]}
-                    />
+                    {actionItems.length > 0 ? (
+                        <AdminActionMenu
+                            label={t("adminRowActions").replace("{name}", title)}
+                            iconOnly
+                            testId={`content-actions-${row.id}`}
+                            items={actionItems}
+                        />
+                    ) : null}
                 </div>
             </td>
         </tr>

@@ -194,7 +194,7 @@ async def reconcile_reply_delivery() -> None:
     db = database.db
     async for message in db.messages.find({"reply_notification_id": {"$exists": True}}):
         job = await db.outbox.find_one({"id": message["reply_notification_id"]})
-        if not job:
+        if not job or job.get("status") == "erased":
             continue
         patch = {"reply_delivery": job["status"]}
         if job["status"] == "delivered":

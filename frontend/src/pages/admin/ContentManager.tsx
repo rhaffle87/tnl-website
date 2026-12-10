@@ -11,6 +11,7 @@ import { Download, Link2, Plus, Search } from "lucide-react";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api/api";
 import { useMe } from "@/lib/api/hooks";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { apiHref } from "@/lib/utils/utils";
 import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, adminError } from "@/pages/admin/AdminUI";
 import { ADMIN_ACTION_BUTTON_CLASS, AdminActionMenu } from "@/components/admin/AdminActions";
 import { ContentTableRow } from "@/components/admin/ContentTableRow";
@@ -80,6 +81,11 @@ const EVENT_CONTACT_FIELDS: RepeaterFieldSpec[] = [
     { key: "name", label: "Name / Division", type: "text", placeholder: "e.g. Training Division, TNL" },
     { key: "email", label: "Email", type: "text", placeholder: "e.g. telconnetlab@gmail.com", width: "half" },
     { key: "phone", label: "Phone / WhatsApp", type: "text", placeholder: "e.g. +628****7890", width: "half" },
+];
+
+const EVENT_ACCEPTED_FIELDS: RepeaterFieldSpec[] = [
+    { key: "name", label: "Full Name", type: "text", placeholder: "e.g. Maesiela P", width: "half" },
+    { key: "nrp", label: "NRP / NIM", type: "text", placeholder: "e.g. 5028241051", width: "half" },
 ];
 
 const MEDIA_ITEM_FIELDS: RepeaterFieldSpec[] = [
@@ -189,6 +195,18 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
             { key: "modules", label: "Agenda & Modules", type: "repeater", repeaterFields: EVENT_MODULE_FIELDS, itemTitleField: "title", itemSubtitleField: "date", addButtonLabel: "+ Add Agenda / Module", emptyMessage: "No agenda or module items yet." },
             { key: "contacts", label: "Contact People", type: "repeater", repeaterFields: EVENT_CONTACT_FIELDS, itemTitleField: "name", itemSubtitleField: "phone", addButtonLabel: "+ Add Contact Person", emptyMessage: "No contact people listed." },
             { key: "form_fields", label: "Registration Form", type: "form_fields", help: "Visual builder for registration questions. Real-time preview available." },
+            { key: "announcement_enabled", label: "Enable Selection Announcement Page", type: "checkbox", help: "Activate the post-registration NRP lookup & selection result page for this event." },
+            ...BILINGUAL("announcement_title", "Announcement Page Title"),
+            ...BILINGUAL("announcement_intro", "Announcement Intro", "textarea", "Brief guidance displayed above the NRP verification input."),
+            ...BILINGUAL("announcement_accepted_headline", "Accepted Headline", "text", "Default: SELAMAT! / CONGRATULATIONS!"),
+            ...BILINGUAL("announcement_accepted_subtitle", "Accepted Subtitle", "text", "Default: Kamu Dinyatakan Lolos Seleksi"),
+            ...BILINGUAL("announcement_accepted_message", "Accepted Follow-Up Message", "textarea", "Welcome instructions, onboarding guidance, or next steps for accepted participants."),
+            ...BILINGUAL("announcement_rejected_headline", "Not-Selected Headline", "text", "Default: Terima kasih sudah mendaftar"),
+            ...BILINGUAL("announcement_rejected_subtitle", "Not-Selected Subtitle", "text", "Default: Mohon Maaf, Kamu Belum Lolos Seleksi"),
+            ...BILINGUAL("announcement_rejected_message", "Not-Selected Appreciation Message", "textarea", "Warm closing note and encouragement for participants who were not selected."),
+            { key: "announcement_whatsapp_url", label: "Accepted Participants WhatsApp Group Link", type: "text", help: "Private invite link (https://chat.whatsapp.com/...) revealed ONLY when a participant's NRP matches the accepted list." },
+            { key: "announcement_accepted_list", label: "Accepted Participants (Private NRP List)", type: "repeater", repeaterFields: EVENT_ACCEPTED_FIELDS, itemTitleField: "name", itemSubtitleField: "nrp", addButtonLabel: "+ Add Accepted Participant", emptyMessage: "No accepted participants added yet." },
+            { key: "announcement_next_steps", label: "Post-Selection Next Steps / Schedule", type: "repeater", repeaterFields: EVENT_MODULE_FIELDS, itemTitleField: "title", itemSubtitleField: "date", addButtonLabel: "+ Add Next Step", emptyMessage: "No post-selection schedule items yet." },
             { key: "status", label: "Status", type: "select", options: ["draft", "published"] },
         ],
     },
@@ -320,8 +338,17 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
             {
                 key: "category",
                 label: "Category",
-                type: "select",
+                type: "text",
                 options: ["server", "sdr", "networking", "optical", "test_tool", "other"],
+                placeholder: "e.g. server, sdr, 5G Testbed, IoT & Sensor",
+                help: "Pick a preset below or type any custom category name. Custom categories automatically appear as filter tabs on the website.",
+            },
+            {
+                key: "category_id",
+                label: "Category (Indonesian)",
+                type: "text",
+                placeholder: "Opsional: label kategori versi Bahasa Indonesia",
+                help: "Optional Bahasa Indonesia label for custom categories. Leave empty to use the category name above.",
             },
             ...BILINGUAL("specs", "Technical specifications", "textarea", "Detailed hardware specs, RF coverage, ports, software integrations."),
             { key: "photo_url", label: "Photo", type: "media", folder: "equipment", aspect: "video", help: "Photo of equipment in room B-301." },
@@ -346,25 +373,24 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
 
 export type Row = Record<string, unknown> & { id: string; issues?: QualityIssue[]; needs_review?: boolean };
 
-export function emptyDraft(spec: ResourceSpec): Record<string, unknown> {
+export function emptyDraft(spec: ResourceSpec, allowDefaultPublish = true): Record<string, unknown> {
     const draft: Record<string, unknown> = {};
     for (const field of spec.fields) {
-        if (field.type === "checkbox") draft[field.key] = field.key === "published" || field.key === "registration_open";
+        if (field.type === "checkbox") draft[field.key] = field.key === "published" ? allowDefaultPublish : field.key === "registration_open";
         else if (field.type === "number") draft[field.key] = 0;
-        else if (field.type === "tags") draft[field.key] = [];
-        else if (field.type === "media_list") draft[field.key] = [];
+        else if (field.type === "tags" || field.type === "media_list" || field.type === "member_multiselect") draft[field.key] = [];
         else if (field.type === "media") draft[field.key] = "";
         else if (field.type === "key_value") draft[field.key] = {};
         else if (field.type === "repeater" || field.type === "form_fields") draft[field.key] = [];
         else if (field.type === "json") draft[field.key] = "";
-        else if (field.type === "select") draft[field.key] = field.options?.[0] ?? "";
+        else if (field.type === "select" || (field.type === "text" && field.options?.length)) draft[field.key] = field.options?.[0] ?? "";
         else draft[field.key] = "";
     }
     return draft;
 }
 
 // Legacy image fields (poster_urls, documentation, images) are no longer edited
-// separately; their URLs are surfaced in the gallery. Stored values stay untouched.
+// separately; their URLs are surfaced in gallery_images and pruned server-side when removed.
 function mergedGallery(row: Row): string[] {
     const urls: string[] = [];
     const push = (v: unknown) => {
@@ -388,15 +414,15 @@ export function toForm(row: Row, spec: ResourceSpec): Record<string, unknown> {
         if (field.key === "portal_accent") value = value || "sand";
         if (field.key === "registration_deadline" && !value) value = row.reg_close_date;
         if (field.key === "registration_open") value = row.registration_open !== false;
-        if (field.key === "gallery_images" && (spec === RESOURCE_SPECS.events || spec === RESOURCE_SPECS.activities)) value = mergedGallery(row);
-        if (field.key === "whatsapp_group_url" && !Object.hasOwn(row, field.key)) continue;
+        if (field.key === "gallery_images" && (spec.label === RESOURCE_SPECS.events.label || spec.label === RESOURCE_SPECS.activities.label)) value = mergedGallery(row);
+        if ((field.key === "whatsapp_group_url" || field.key === "announcement_whatsapp_url" || field.key === "announcement_accepted_list") && !Object.hasOwn(row, field.key)) continue;
         if (field.type === "tags" || field.type === "media_list") {
             out[field.key] = Array.isArray(value) ? value : (typeof value === "string" ? value.split(",").map((s) => s.trim()).filter(Boolean) : []);
         } else if (field.type === "media") {
             out[field.key] = String(value ?? "");
         } else if (field.type === "key_value") {
             out[field.key] = typeof value === "object" && value !== null ? value : {};
-        } else if (field.type === "repeater" || field.type === "form_fields") {
+        } else if (field.type === "repeater" || field.type === "form_fields" || field.type === "member_multiselect") {
             out[field.key] = Array.isArray(value) ? value : [];
         } else if (field.type === "json") {
             out[field.key] = value === undefined ? "" : JSON.stringify(value, null, 2);
@@ -442,7 +468,7 @@ export function toPayload(form: Record<string, unknown>, spec: ResourceSpec): Re
             } else {
                 out[field.key] = {};
             }
-        } else if (field.type === "repeater" || field.type === "form_fields") {
+        } else if (field.type === "repeater" || field.type === "form_fields" || field.type === "member_multiselect") {
             if (typeof value === "string") {
                 const text = value.trim();
                 out[field.key] = text ? JSON.parse(text) : [];
@@ -506,6 +532,10 @@ function ContentList({ resource }: { resource: string }) {
     const canDuplicateEvents = me?.active !== false && (me?.role === "super_admin" || (
         ["editor", "contributor"].includes(me?.role ?? "") && (!me?.divisions?.length || me.divisions.includes("event"))
     ));
+    const meRole = me?.role;
+    const canCreateContent = !meRole || ["super_admin", "editor", "contributor"].includes(meRole);
+    const canPublishContent = !meRole || ["super_admin", "editor"].includes(meRole);
+    const canDeleteContent = !meRole || ["super_admin", "editor"].includes(meRole);
     const listKey = ["admin", "content", resource, "list"] as const;
 
     const relinkMutation = useMutation({
@@ -754,42 +784,44 @@ function ContentList({ resource }: { resource: string }) {
                                 label={t("adminMoreActions")}
                                 testId="publications-more-actions"
                                 items={[
-                                    {
+                                    ...(canPublishContent ? [{
                                         id: "relink",
                                         label: relinkMutation.isPending ? "Matching..." : "Re-link Authors",
                                         icon: Link2,
                                         disabled: relinkMutation.isPending,
                                         onSelect: () => relinkMutation.mutate(),
                                         testId: "publications-relink-button",
-                                    },
-                                    {
+                                    }] : []),
+                                    ...(canCreateContent ? [{
                                         id: "import",
                                         label: "Import from Crossref",
                                         icon: Download,
                                         to: "/admin/publications/import",
                                         testId: "publications-import-link",
-                                    },
+                                    }] : []),
                                     {
                                         id: "export",
                                         label: t("adminContentExport"),
-                                        href: `/api/admin/content/${resource}/export/csv`,
+                                        href: apiHref(`/admin/content/${resource}/export/csv`),
                                         testId: "content-export-button",
                                     },
                                 ]}
                             />
                         ) : (
-                            <a href={`/api/admin/content/${resource}/export/csv`} className={ADMIN_ACTION_BUTTON_CLASS} data-testid="content-export-button">
+                            <a href={apiHref(`/admin/content/${resource}/export/csv`)} className={ADMIN_ACTION_BUTTON_CLASS} data-testid="content-export-button">
                                 {t("adminContentExport")}
                             </a>
                         )}
-                        <Link
-                            to={`/admin/content/${resource}/new`}
-                            className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm"
-                            data-testid="content-add-button"
-                        >
-                            <Plus className="h-4 w-4" aria-hidden="true" />
-                            Add new
-                        </Link>
+                        {canCreateContent ? (
+                            <Link
+                                to={`/admin/content/${resource}/new`}
+                                className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm"
+                                data-testid="content-add-button"
+                            >
+                                <Plus className="h-4 w-4" aria-hidden="true" />
+                                Add new
+                            </Link>
+                        ) : null}
                     </>
                 }
                 testId={`content-header-${resource}`}
@@ -854,7 +886,7 @@ function ContentList({ resource }: { resource: string }) {
                     ) : null}
                 </div>
 
-                {selectedIds.size ? (
+                {selectedIds.size && (canPublishContent || canDeleteContent) ? (
                     <div
                         className="flex flex-wrap items-center gap-2 rounded-[10px] border px-3 py-1.5"
                         style={{ borderColor: "var(--tnl-border)", background: "var(--tnl-surface)" }}
@@ -863,29 +895,35 @@ function ContentList({ resource }: { resource: string }) {
                         <span className="text-sm" style={{ color: "var(--tnl-tan-text)" }}>
                             {selectedIds.size} {t("adminSelected")}
                         </span>
-                        <button type="button" onClick={() => bulkMutation.mutate("publish")} disabled={bulkMutation.isPending} className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="bulk-publish-button">
-                            {t("adminPublish")}
-                        </button>
-                        <button type="button" onClick={() => bulkMutation.mutate("unpublish")} disabled={bulkMutation.isPending} className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="bulk-unpublish-button">
-                            {t("adminUnpublish")}
-                        </button>
-                        <AdminActionMenu
-                            label={t("adminMoreActions")}
-                            testId="bulk-actions-menu"
-                            disabled={bulkMutation.isPending}
-                            items={[{
-                                id: "delete",
-                                label: t("adminDelete"),
-                                danger: true,
-                                separatorBefore: true,
-                                confirm: {
-                                    confirmLabel: t("adminDeleteThem"),
-                                    question: `${t("adminDelete")} ${selectedIds.size} ${t("adminItems")}?`,
-                                },
-                                onSelect: () => bulkMutation.mutateAsync("delete"),
-                                testId: "bulk-delete-button",
-                            }]}
-                        />
+                        {canPublishContent ? (
+                            <>
+                                <button type="button" onClick={() => bulkMutation.mutate("publish")} disabled={bulkMutation.isPending} className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="bulk-publish-button">
+                                    {t("adminPublish")}
+                                </button>
+                                <button type="button" onClick={() => bulkMutation.mutate("unpublish")} disabled={bulkMutation.isPending} className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="bulk-unpublish-button">
+                                    {t("adminUnpublish")}
+                                </button>
+                            </>
+                        ) : null}
+                        {canDeleteContent ? (
+                            <AdminActionMenu
+                                label={t("adminMoreActions")}
+                                testId="bulk-actions-menu"
+                                disabled={bulkMutation.isPending}
+                                items={[{
+                                    id: "delete",
+                                    label: t("adminDelete"),
+                                    danger: true,
+                                    separatorBefore: true,
+                                    confirm: {
+                                        confirmLabel: t("adminDeleteThem"),
+                                        question: `${t("adminDelete")} ${selectedIds.size} ${t("adminItems")}?`,
+                                    },
+                                    onSelect: () => bulkMutation.mutateAsync("delete"),
+                                    testId: "bulk-delete-button",
+                                }]}
+                            />
+                        ) : null}
                     </div>
                 ) : null}
             </div>
@@ -953,6 +991,9 @@ function ContentList({ resource }: { resource: string }) {
                                     pending={pendingIds.includes(row.id)}
                                     duplicating={duplicatingIds.includes(row.id)}
                                     canDuplicateEvents={canDuplicateEvents}
+                                    canEdit={canCreateContent}
+                                    canPublish={canPublishContent}
+                                    canDelete={canDeleteContent}
                                     onSelect={selectRow}
                                     onToggle={toggleRow}
                                     onDuplicate={duplicateRow}

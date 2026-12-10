@@ -12,6 +12,7 @@ DOI already present is reported as a duplicate rather than inserted twice.
 
 import re
 from datetime import datetime, timezone
+from urllib.parse import quote
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -165,12 +166,16 @@ async def _crossref(params: dict) -> dict:
         async with httpx.AsyncClient(timeout=25, follow_redirects=True) as client:
             res = await client.get(CROSSREF, params={**params, "mailto": MAILTO},
                                    headers={"User-Agent": UA})
-    except httpx.HTTPError:
+    except (httpx.HTTPError, ValueError):
         raise HTTPException(status_code=503,
                             detail="Could not reach Crossref just now. Please try again in a moment.")
     if res.status_code != 200:
         raise HTTPException(status_code=502, detail="Crossref returned an unexpected response.")
-    return res.json().get("message", {})
+    try:
+        data = res.json()
+    except ValueError:
+        raise HTTPException(status_code=502, detail="Crossref returned an unexpected response.")
+    return data.get("message", {})
 
 
 @router.get("/admin/publications/search", dependencies=[Depends(require("content:create"))])
@@ -220,21 +225,21 @@ async def import_publications(payload: ImportRequest, request: Request):
     duplicates: list[str] = []
     failed: list[str] = []
 
-    all_members = await db.members.find({}, {"id": 1, "name": 1}).to_list(1000)
+    all_members = await db.members.find({"published": True}, {"id": 1, "name": 1}).to_list(1000)
 
     for doi in dois:
-        if await db.publications.find_one({"doi": doi}):
+        if await db.publications.find_one({"doi": {"$regex": f"^{re.escape(doi)}$", "$options": "i"}}):
             duplicates.append(doi)
             continue
         try:
             async with httpx.AsyncClient(timeout=25, follow_redirects=True) as client:
-                res = await client.get(f"{CROSSREF}/{doi}", params={"mailto": MAILTO},
+                res = await client.get(f"{CROSSREF}/{quote(doi, safe='/')}", params={"mailto": MAILTO},
                                        headers={"User-Agent": UA})
             if res.status_code != 200:
                 failed.append(doi)
                 continue
             data = _normalise(res.json().get("message", {}))
-        except httpx.HTTPError:
+        except (httpx.HTTPError, ValueError):
             failed.append(doi)
             continue
         if not data["title"] or not data["year"]:
@@ -251,7 +256,7 @@ async def import_publications(payload: ImportRequest, request: Request):
         ).model_dump()
         issues = run_scan("publications", pub)
         pub["issues"] = issues
-        pub["needs_review"] = bool(issues)
+        pub["needs_review"] = bool(publish_blockers(issues))
         pub["imported_from"] = "crossref"
         pub["imported_at"] = datetime.now(timezone.utc)
         await db.publications.insert_one(pub)
@@ -271,10 +276,10 @@ async def import_publications(payload: ImportRequest, request: Request):
     })
 
 
-@router.post("/admin/publications/relink-authors", dependencies=[Depends(require("content:create"))])
+@router.post("/admin/publications/relink-authors", dependencies=[Depends(require("content:publish"))])
 async def relink_publication_authors(request: Request):
     """Re-scan all publications and automatically match authors with internal lab members."""
-    all_members = await db.members.find({}, {"id": 1, "name": 1}).to_list(1000)
+    all_members = await db.members.find({"published": True}, {"id": 1, "name": 1}).to_list(1000)
     pubs = await db.publications.find({}).to_list(5000)
     updated_count = 0
     total_linked = 0
@@ -282,15 +287,26 @@ async def relink_publication_authors(request: Request):
     for p in pubs:
         authors_str = p.get("authors") or ""
         matched_ids = match_authors_to_members(authors_str, all_members)
-        existing_ids = p.get("linked_member_ids") or []
-        # Update if changed or missing
-        if set(matched_ids) != set(existing_ids):
-            await db.publications.update_one(
-                {"id": p["id"]},
-                {"$set": {"linked_member_ids": matched_ids, "updated_at": datetime.now(timezone.utc)}},
-            )
+        existing_ids = list(p.get("linked_member_ids") or [])
+        merged_ids = list(dict.fromkeys([*existing_ids, *matched_ids]))
+        patch_set: dict = {}
+        now = datetime.now(timezone.utc)
+        if set(merged_ids) != set(existing_ids):
+            patch_set["linked_member_ids"] = merged_ids
+        draft = p.get("draft")
+        if isinstance(draft, dict):
+            draft_existing = list(draft.get("linked_member_ids") or [])
+            draft_authors = draft.get("authors") or authors_str
+            draft_matched = match_authors_to_members(draft_authors, all_members)
+            draft_merged = list(dict.fromkeys([*draft_existing, *draft_matched]))
+            if set(draft_merged) != set(draft_existing):
+                patch_set["draft.linked_member_ids"] = draft_merged
+        if patch_set:
+            patch_set["updated_at"] = now
+            patch_set["_cms_version"] = int(p.get("_cms_version") or 0) + 1
+            await db.publications.update_one({"id": p["id"]}, {"$set": patch_set})
             updated_count += 1
-        if matched_ids or existing_ids:
+        if merged_ids:
             total_linked += 1
 
     if updated_count:

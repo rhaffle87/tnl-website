@@ -106,6 +106,10 @@ export function VerifyPage() {
         e.preventDefault();
         const clean = inputCode.trim();
         if (!clean) return;
+        if (clean === code) {
+            runVerification(clean);
+            return;
+        }
         navigate(`/verify/${encodeURIComponent(clean)}`);
     };
 

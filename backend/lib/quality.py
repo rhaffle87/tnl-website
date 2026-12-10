@@ -15,9 +15,10 @@ MAILTO_OK = re.compile(r"^mailto:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$
 
 LINK_KEYS = ("url", "link", "href", "website", "maps_url", "cv_url")
 EMAIL_KEYS = ("email",)
-PHONE_KEYS = ("phone", "wa", "whatsapp")
+PHONE_WORD = re.compile(r"(?:^|_)wa(?:$|_)")
+PHONE_KEYS = ("phone", "whatsapp")
 STAT_VALUE_KEYS = ("value", "count", "amount", "number")
-CLAIM_KEYS = ("funding", "grant_amount", "verified_by", "verified_date")
+CLAIM_KEYS = ("funding", "grant_amount")
 
 TYPO_HINTS = {
     "recieve": "receive", "seperator": "separator", "adress": "address",
@@ -81,7 +82,7 @@ def run_scan(resource: str, doc: dict) -> list[dict]:
                 add(path, "error", "empty_link", "This link is empty. Remove it or paste the full URL (https://…).")
             elif val.startswith("mailto:") and not MAILTO_OK.match(val):
                 add(path, "error", "malformed_email", "This mailto link has an invalid email address.")
-        if any(k in key for k in PHONE_KEYS):
+        if not any(k in key for k in LINK_KEYS) and (any(k in key for k in PHONE_KEYS) or PHONE_WORD.search(key)):
             digits = re.sub(r"\D", "", text)
             if digits and not (text.strip().startswith("+62") or digits.startswith("628") or digits.startswith("6221")):
                 norm = normalize_phone(text)
@@ -110,8 +111,18 @@ def run_scan(resource: str, doc: dict) -> list[dict]:
                         check_image(image, f"{props_path}.images[{index}]")
         # Unverified statistics / funding claims.
         if isinstance(node, dict):
-            has_stat = any(k in node for k in STAT_VALUE_KEYS) and any(k in node for k in ("label", "title"))
-            has_claim = any(k in node for k in CLAIM_KEYS if k != "verified_by")
+            is_non_stat_props = path.endswith(".props") and not any(
+                node.get(k) not in (None, "") for k in ("value", "amount", "number")
+            )
+            has_stat = (
+                not is_non_stat_props
+                and any(
+                    node.get(k) not in (None, "") and (not isinstance(node.get(k), str) or bool(node.get(k).strip()))
+                    for k in STAT_VALUE_KEYS
+                )
+                and any(isinstance(node.get(k), str) and bool(node.get(k).strip()) for k in ("label", "title"))
+            )
+            has_claim = any(bool(str(node.get(k) or "").strip()) for k in CLAIM_KEYS)
             if (has_stat or has_claim) and not (node.get("verified_by") and node.get("verified_date")):
                 if not node.get("verified"):
                     add(path, "error", "unverified_claim",

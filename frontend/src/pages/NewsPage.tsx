@@ -195,7 +195,7 @@ export function NewsArticlePage() {
                                 {post.related.map((rel) => (
                                     <Link
                                         key={rel.id}
-                                        to={`/news/${rel.slug}`}
+                                        to={`/news/${encodeURIComponent(rel.slug || rel.id)}`}
                                         viewTransition
                                         className="editorial-related-link"
                                         data-testid={`related-article-${rel.slug}`}

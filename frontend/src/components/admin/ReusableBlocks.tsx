@@ -15,11 +15,14 @@ export function ReusableBlocks({ pageId, blocks, onApplied }: { pageId: string; 
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
     const { data, error: loadError, refetch } = useQuery({ queryKey: ["admin", "saved-blocks"], queryFn: () => apiGet<{ items: SavedBlock[] }>("/admin/saved-blocks"), enabled: open, retry: false });
-    const act = async (action: () => Promise<unknown>) => {
+    const act = async (action: () => Promise<unknown>, propagate = false) => {
         if (busy) return;
         setBusy(true); setError("");
         try { await action(); await qc.invalidateQueries({ queryKey: ["admin", "saved-blocks"] }); }
-        catch (err) { setError(adminError(err, t("adminReusableError"))); }
+        catch (err) {
+            setError(adminError(err, t("adminReusableError")));
+            if (propagate) throw err;
+        }
         finally { setBusy(false); }
     };
     return <div className="mb-5">
@@ -38,7 +41,7 @@ export function ReusableBlocks({ pageId, blocks, onApplied }: { pageId: string; 
                 {(data?.items ?? []).map((saved) => <div key={saved.id} className="flex flex-wrap items-center gap-2 border-t border-[var(--tnl-border)] pt-3">
                     <input className="tnl-field min-w-0 flex-1" aria-label={`${t("adminReusableName")}: ${saved.name}`} defaultValue={saved.name} onBlur={(e) => { const next = e.target.value.trim(); if (next && next !== saved.name) void act(() => apiPatch(`/admin/saved-blocks/${saved.id}`, { name: next })); }} />
                     <button type="button" className="tnl-btn tnl-btn-outline" disabled={busy} onClick={() => void act(async () => onApplied(await apiPost<PageDoc>(`/admin/pages/${pageId}/saved-blocks/${saved.id}`, {})))}>{t("adminReusableInsert")}</button>
-                    <ConfirmButton label={t("adminDelete")} confirmLabel={t("adminConfirm")} question={t("adminPagesRemoveQuestion")} onConfirm={() => void act(() => apiDelete(`/admin/saved-blocks/${saved.id}`))} testId={`saved-block-delete-${saved.id}`} />
+                    <ConfirmButton label={t("adminDelete")} confirmLabel={t("adminConfirm")} question={t("adminPagesRemoveQuestion")} onConfirm={() => act(() => apiDelete(`/admin/saved-blocks/${saved.id}`), true)} testId={`saved-block-delete-${saved.id}`} />
                 </div>)}
                 {data?.items.length === 0 ? <p className="text-sm">{t("adminReusableEmpty")}</p> : null}
             </div>

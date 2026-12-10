@@ -3,8 +3,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiDelete, apiGet, apiPost } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { apiHref } from "@/lib/utils/utils";
 import { AdminActionMenu } from "@/components/admin/AdminActions";
-import { AdminPageHeader, AdminSelect, AdminStatusBadge, AdminSwitch, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminErrorBanner, AdminPageHeader, AdminSelect, AdminStatusBadge, AdminSwitch, Panel, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
 import type { ApiKeyRecord } from "@/lib/types/types";
 
@@ -12,7 +13,7 @@ export function ApiKeysPage() {
     const t = useAdminT();
     const qc = useQueryClient();
     const [status, setStatus] = useState("");
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: ["admin", "api-keys", status],
         queryFn: () => apiGet<{ items: ApiKeyRecord[]; counts: { active: number; revoked: number } }>(`/admin/api-keys${status ? `?status=${status}` : ""}`),
         retry: false,
@@ -58,7 +59,7 @@ export function ApiKeysPage() {
                 title={t("adminApiKeysTitle")}
                 description={t("adminApiKeysDescription")}
                 actions={
-                    <a href="/api/v1-docs/openapi" target="_blank" rel="noopener noreferrer" className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="api-docs-link">
+                    <a href={apiHref("/v1-docs/openapi")} target="_blank" rel="noopener noreferrer" className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" data-testid="api-docs-link">
                         {t("adminApiKeysDocs")}
                     </a>
                 }
@@ -91,7 +92,7 @@ export function ApiKeysPage() {
                         onCheckedChange={setWrite}
                         testId="api-key-write-checkbox"
                     />
-                    <button type="button" onClick={() => create.mutate()} className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm" disabled={!name.trim()} data-testid="api-key-create-button">
+                    <button type="button" onClick={() => create.mutate()} className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm" disabled={!name.trim() || create.isPending} data-testid="api-key-create-button">
                         {t("adminApiKeysCreate")}
                     </button>
                 </div>
@@ -105,6 +106,11 @@ export function ApiKeysPage() {
 
             {isLoading ? (
                 <Spinner label={t("adminLoading")} />
+            ) : isError ? (
+                <AdminErrorBanner
+                    message={adminError(error, t("adminActionFailed"))}
+                    onRetry={() => void refetch()}
+                />
             ) : keys.length === 0 ? (
                 <Panel>
                     <p className="text-sm text-[var(--tnl-body)]" data-testid="api-keys-empty">

@@ -52,6 +52,7 @@ export function CollectionsManager() {
     const canDefine = me?.role === "super_admin";
     const canPublish = me?.role === "super_admin" || me?.role === "editor";
     const canEdit = canPublish || me?.role === "contributor";
+    const canDeleteItems = !me?.role || canPublish;
     const [selected, setSelected] = useState("");
     const [offset, setOffset] = useState(0);
     const [definitionId, setDefinitionId] = useState<string | null>(null);
@@ -85,7 +86,7 @@ export function CollectionsManager() {
             await fn();
             await qc.invalidateQueries({ queryKey: ["admin", "collections"] });
             await qc.invalidateQueries({ queryKey: ["admin", "collection-items"] });
-            void qc.invalidateQueries({ queryKey: ["public", "collections"] });
+            void qc.invalidateQueries({ queryKey: ["public", "collection"] });
         } catch (err) {
             setError(adminError(err, t("adminCollectionError")));
             if (keepConfirmationOpen) throw err;
@@ -126,7 +127,7 @@ export function CollectionsManager() {
                             {definition ? (
                                 <>
                                     <button type="button" className="tnl-btn tnl-btn-outline" onClick={() => editDefinition(definition)}>{t("adminEdit")}</button>
-                                    <ConfirmButton label={t("adminDelete")} question={t("adminCollectionDeleteQuestion")} confirmLabel={t("adminConfirm")} onConfirm={() => void act(async () => { await apiDelete(`/admin/collections/${definition.id}`); setSelected(""); editDefinition(); })} testId="collection-delete" />
+                                    <ConfirmButton label={t("adminDelete")} question={t("adminCollectionDeleteQuestion")} confirmLabel={t("adminConfirm")} onConfirm={() => act(async () => { await apiDelete(`/admin/collections/${definition.id}`); setSelected(""); editDefinition(); }, true)} testId="collection-delete" />
                                 </>
                             ) : null}
                         </div>
@@ -345,15 +346,21 @@ export function CollectionsManager() {
                                                     onSelect: () => act(() => apiPatch(`/admin/collections/${selected}/items/${item.id}`, { status: "draft" })),
                                                     testId: `collection-item-unpublish-${item.id}`,
                                                 }] : [])] : []),
-                                                {
+                                                ...(canDeleteItems ? [{
                                                     id: "delete",
                                                     label: t("adminDelete"),
                                                     danger: true,
                                                     separatorBefore: true,
                                                     confirm: { question: t("adminPagesRemoveQuestion"), confirmLabel: t("adminConfirm") },
-                                                    onSelect: () => act(() => apiDelete(`/admin/collections/${selected}/items/${item.id}`), true),
+                                                    onSelect: () => act(async () => {
+                                                        await apiDelete(`/admin/collections/${selected}/items/${item.id}`);
+                                                        if (editing?.id === item.id) {
+                                                            setEditing(null);
+                                                            setShowItem(false);
+                                                        }
+                                                    }, true),
                                                     testId: `collection-item-delete-${item.id}`,
-                                                },
+                                                }] : []),
                                             ]}
                                         />
                                     </div>

@@ -1,10 +1,11 @@
 // Lab photos + publication import — the two admin screens that keep real content flowing in.
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, Camera, Check, Download, ImageOff, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { apiHref } from "@/lib/utils/utils";
 import { apiDelete, apiGet, apiPost } from "@/lib/api/api";
 import { AdminCard, AdminErrorBanner, AdminPageHeader, AdminStatusBadge, AdminSwitch, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
@@ -41,6 +42,7 @@ function SlotCard({ slot, onChanged }: { slot: LabPhotoSlot; onChanged: () => vo
     const [alt, setAlt] = useState("");
     const [busy, setBusy] = useState(false);
     const [pickerOpen, setPickerOpen] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const upload = async () => {
         if (!file && !selectedMedia) {
@@ -52,22 +54,28 @@ function SlotCard({ slot, onChanged }: { slot: LabPhotoSlot; onChanged: () => vo
             return;
         }
         setBusy(true);
-        const body = new FormData();
-        if (file) body.append("file", file);
-        if (selectedMedia) body.append("media_id", selectedMedia.id);
-        body.append("alt", alt.trim());
-        const res = await fetch(`/api/admin/lab-photos/${slot.id}`, { method: "POST", body });
-        setBusy(false);
-        if (!res.ok) {
-            const err = (await res.json().catch(() => null)) as { detail?: string } | null;
-            toast.error(err?.detail ?? t("adminPagesUploadPhotoError"));
-            return;
+        try {
+            const body = new FormData();
+            if (file) body.append("file", file);
+            if (selectedMedia) body.append("media_id", selectedMedia.id);
+            body.append("alt", alt.trim());
+            const res = await fetch(apiHref(`/admin/lab-photos/${encodeURIComponent(slot.id)}`), { method: "POST", body });
+            if (!res.ok) {
+                const err = (await res.json().catch(() => null)) as { detail?: string } | null;
+                toast.error(err?.detail ?? t("adminPagesUploadPhotoError"));
+                return;
+            }
+            setFile(null);
+            if (fileInputRef.current) fileInputRef.current.value = "";
+            setSelectedMedia(null);
+            setAlt("");
+            onChanged();
+            toast.success(`${slot.label} ${t("adminPagesPhotoUploadedSuffix")}`);
+        } catch (err) {
+            toast.error(adminError(err, t("adminPagesUploadPhotoError")));
+        } finally {
+            setBusy(false);
         }
-        setFile(null);
-        setSelectedMedia(null);
-        setAlt("");
-        onChanged();
-        toast.success(`${slot.label} ${t("adminPagesPhotoUploadedSuffix")}`);
     };
 
     const clear = useMutation({
@@ -114,9 +122,14 @@ function SlotCard({ slot, onChanged }: { slot: LabPhotoSlot; onChanged: () => vo
             <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1.4fr_auto] sm:items-end">
                     <Labelled label={t("adminPagesPhoto")}>
                         <input
+                            ref={fileInputRef}
                             type="file"
                             accept="image/jpeg,image/png,image/webp"
-                            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                            onChange={(e) => {
+                                const nextFile = e.target.files?.[0] ?? null;
+                                setFile(nextFile);
+                                if (nextFile) setSelectedMedia(null);
+                            }}
                             className="w-full text-sm"
                             data-testid={`lab-photo-file-${slot.id}`}
                         />
@@ -128,7 +141,18 @@ function SlotCard({ slot, onChanged }: { slot: LabPhotoSlot; onChanged: () => vo
                         >
                             {selectedMedia ? selectedMedia.filename : t("adminMediaBrowseLibrary")}
                         </button>
-                        {selectedMedia ? <p className="mt-1 text-xs text-[var(--tnl-body)]">{selectedMedia.alt}</p> : null}
+                        {selectedMedia ? (
+                            <div className="mt-1 flex items-center justify-between gap-2 text-xs text-[var(--tnl-body)]">
+                                <span className="truncate">{selectedMedia.alt}</span>
+                                <button
+                                    type="button"
+                                    onClick={() => setSelectedMedia(null)}
+                                    className="shrink-0 underline hover:text-[var(--tnl-heading)]"
+                                >
+                                    {t("adminClear")}
+                                </button>
+                            </div>
+                        ) : null}
                 </Labelled>
                 <Labelled label={t("adminPagesPhotoDescriptionLabel")}>
                     <input
@@ -176,6 +200,7 @@ function SlotCard({ slot, onChanged }: { slot: LabPhotoSlot; onChanged: () => vo
                     const next = items[0] ?? null;
                     setSelectedMedia(next);
                     setFile(null);
+                    if (fileInputRef.current) fileInputRef.current.value = "";
                     if (next?.alt) setAlt(next.alt);
                 }}
             />
@@ -186,7 +211,7 @@ function SlotCard({ slot, onChanged }: { slot: LabPhotoSlot; onChanged: () => vo
 export function LabPhotosPage() {
     const t = useAdminT();
     const qc = useQueryClient();
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: ["admin", "lab-photos"],
         queryFn: () => apiGet<LabPhotoSlots>("/admin/lab-photos"),
         retry: false,
@@ -198,7 +223,7 @@ export function LabPhotosPage() {
     });
     const refresh = () => {
         void qc.invalidateQueries({ queryKey: ["admin", "lab-photos"] });
-        void qc.invalidateQueries({ queryKey: ["page", "home"] });
+        void qc.invalidateQueries({ queryKey: ["public", "page", "home"] });
     };
 
     return (
@@ -233,6 +258,11 @@ export function LabPhotosPage() {
             ) : null}
             {isLoading ? (
                 <Spinner label={t("adminPagesLoadingPhotoSlots")} />
+            ) : isError ? (
+                <AdminErrorBanner
+                    message={adminError(error, t("adminActionFailed"))}
+                    onRetry={() => void refetch()}
+                />
             ) : (
                 <div className="grid gap-4">
                     {(data?.slots ?? []).map((slot: LabPhotoSlot) => (

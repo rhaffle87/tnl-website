@@ -46,6 +46,9 @@ function EventPortalContent({ event, preview = false, submitRegistration }: {
     const overviewLabel = locale === "id" ? "Tentang acara" : "About the event";
     const registrationLabel = locale === "id" ? "Pendaftaran" : "Registration";
     const contactsLabel = locale === "id" ? "Kontak panitia" : "Event contacts";
+    const announcementEnabled = Boolean(event.announcement_enabled);
+    const announcementHref = `/activity/events/${encodeURIComponent(key)}/announcement`;
+    const announcementLabel = locale === "id" ? "Cek Hasil Seleksi" : "Check Selection Result";
 
     return (
         <article className="utility-editorial event-portal" data-testid="event-portal" data-preview={preview || undefined} data-hero-artwork={event.hero_image ? "custom" : "automatic"} data-hero-position={event.hero_position || "center"} data-portal-accent={event.portal_accent || "sand"}
@@ -78,13 +81,28 @@ function EventPortalContent({ event, preview = false, submitRegistration }: {
                                 <p data-testid={`event-type-badge-${key}`}>{type}</p>
                                 {event.event_status ? <span className="portal-status" data-testid={`event-status-badge-${key}`}>{scheduleLabel}</span> : null}
                                 {showExtendedActive ? <span className="portal-extended-badge" data-testid={`event-extended-badge-${key}`}>{locale === "id" ? "Pendaftaran diperpanjang" : "Extended registration"}</span> : null}
+                                {announcementEnabled ? <span className="portal-extended-badge" data-testid={`event-announcement-badge-${key}`}>{locale === "id" ? "Hasil seleksi diumumkan" : "Selection results open"}</span> : null}
                             </div>
                             <h1 className="utility-title portal-title" data-testid={`event-title-${key}`}>{title}</h1>
                             <div className="portal-host"><TnlLogo variant="white" className="size-9 shrink-0" /><p>Laboratorium Jaringan Telekomunikasi<span>Institut Teknologi Sepuluh Nopember</span></p></div>
                             <div className="portal-hero-action">
-                                {closed ? <button type="button" disabled className="utility-button" data-testid={`event-register-button-${key}`}>{copy.label}</button>
-                                    : <a href="#form-section" className="utility-button utility-button-primary" data-testid={`event-register-button-${key}`}>{copy.label}<ArrowRight aria-hidden="true" className="size-4" /></a>}
-                                {copy.note ? <p className="portal-note" data-testid={`event-reg-note-${key}`}>{copy.note}</p> : null}
+                                {closed && announcementEnabled ? (
+                                    <Link to={announcementHref} viewTransition className="utility-button utility-button-primary" data-testid={`event-announcement-cta-${key}`}>
+                                        {announcementLabel}
+                                        <ArrowRight aria-hidden="true" className="size-4" />
+                                    </Link>
+                                ) : closed ? (
+                                    <button type="button" disabled className="utility-button" data-testid={`event-register-button-${key}`}>{copy.label}</button>
+                                ) : (
+                                    <a href="#form-section" className="utility-button utility-button-primary" data-testid={`event-register-button-${key}`}>{copy.label}<ArrowRight aria-hidden="true" className="size-4" /></a>
+                                )}
+                                {closed && announcementEnabled ? (
+                                    <p className="portal-note" data-testid={`event-reg-note-${key}`}>
+                                        {locale === "id"
+                                            ? "Pendaftaran telah ditutup. Silakan masukkan NRP Anda di halaman pengumuman untuk mengecek hasil seleksi."
+                                            : "Registration has closed. Enter your NRP on the announcement page to check your selection status."}
+                                    </p>
+                                ) : copy.note ? <p className="portal-note" data-testid={`event-reg-note-${key}`}>{copy.note}</p> : null}
                             </div>
                         </div>
                     </div>
@@ -102,6 +120,7 @@ function EventPortalContent({ event, preview = false, submitRegistration }: {
                 {description ? <a href="#event-overview">{overviewLabel}</a> : null}
                 {event.modules?.length ? <a href="#event-program-title">{t("modules")}</a> : null}
                 <a href="#form-section">{registrationLabel}</a>
+                {announcementEnabled ? <Link to={announcementHref} viewTransition>{locale === "id" ? "Pengumuman Seleksi" : "Selection Results"}</Link> : null}
                 {event.contacts?.length ? <a href="#event-contact-title">{contactsLabel}</a> : null}
             </nav></div>
             {description || images.length ? <section className="portal-section" aria-labelledby="event-overview">
@@ -129,6 +148,24 @@ function EventPortalContent({ event, preview = false, submitRegistration }: {
                 <div className="tnl-container open-house-registration portal-section-grid">
                     <div className="portal-section-heading"><p className="portal-label">{registrationLabel}</p><p className="portal-registration-title">{locale === "id" ? "Mulai dari sini." : "Your place starts here."}</p>
                         <p className="portal-note">{locale === "id" ? "Lengkapi formulir sesuai data Anda. Informasi pendaftaran dan tindak lanjut akan ditampilkan setelah pengiriman berhasil." : "Complete the form with your details. Your registration status and next steps will appear after a successful submission."}</p>
+                        {announcementEnabled ? (
+                            <div className="portal-extended-card" data-testid={`event-announcement-card-${key}`}>
+                                <img src="/assets/events/portal-selection-seal.svg" alt="" aria-hidden="true" className="portal-extended-seal" width={180} height={180} />
+                                <p className="portal-extended-eyebrow">{locale === "id" ? "Tahap selanjutnya · Pengumuman seleksi" : "Next stage · Selection results"}</p>
+                                <p className="portal-extended-new">{pick(locale, event.announcement_title, event.announcement_title_id) || (locale === "id" ? "Pengumuman Hasil Seleksi" : "Selection Results Announcement")}</p>
+                                <p className="portal-extended-note">
+                                    {pick(locale, event.announcement_intro, event.announcement_intro_id) || (locale === "id"
+                                        ? "Masukkan NRP Anda untuk mengecek status kelulusan seleksi dan tautan koordinasi lanjutan."
+                                        : "Enter your NRP to check your selection result and next-stage coordination link.")}
+                                </p>
+                                <div className="pt-1 relative z-10">
+                                    <Link to={announcementHref} viewTransition className="tnl-btn tnl-btn-primary inline-flex min-h-11 items-center gap-2 text-sm">
+                                        {announcementLabel}
+                                        <ArrowRight aria-hidden="true" className="size-4" />
+                                    </Link>
+                                </div>
+                            </div>
+                        ) : null}
                         {isExtended && extendedDeadline ? (
                             <div className="portal-extended-card" data-testid={`event-extended-card-${key}`}>
                                 <img src="/assets/events/portal-extended-seal.svg" alt="" aria-hidden="true" className="portal-extended-seal" width={180} height={120} />

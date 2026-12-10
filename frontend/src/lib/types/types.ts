@@ -124,6 +124,27 @@ export interface MediaItemRef {
   alt: string;
 }
 
+export interface AcceptedParticipant {
+  name: string;
+  nrp: string;
+}
+
+export interface EventAnnouncementCheckResult {
+  status: "accepted" | "not_selected";
+  nrp: string;
+  name?: string | null;
+  event_title: string;
+  event_title_id?: string | null;
+  headline: string;
+  headline_id?: string | null;
+  subtitle: string;
+  subtitle_id?: string | null;
+  message?: string | null;
+  message_id?: string | null;
+  whatsapp_group_url?: string;
+  next_steps?: EventModule[];
+}
+
 export interface LabEvent {
     registration_policy?: {
         revision: string;
@@ -160,6 +181,26 @@ export interface LabEvent {
   modules: EventModule[];
   contacts: EventContact[];
   form_fields: FormField[];
+  announcement_enabled?: boolean;
+  announcement_title?: string | null;
+  announcement_title_id?: string | null;
+  announcement_intro?: string | null;
+  announcement_intro_id?: string | null;
+  announcement_accepted_headline?: string | null;
+  announcement_accepted_headline_id?: string | null;
+  announcement_accepted_subtitle?: string | null;
+  announcement_accepted_subtitle_id?: string | null;
+  announcement_accepted_message?: string | null;
+  announcement_accepted_message_id?: string | null;
+  announcement_rejected_headline?: string | null;
+  announcement_rejected_headline_id?: string | null;
+  announcement_rejected_subtitle?: string | null;
+  announcement_rejected_subtitle_id?: string | null;
+  announcement_rejected_message?: string | null;
+  announcement_rejected_message_id?: string | null;
+  announcement_whatsapp_url?: string | null;
+  announcement_accepted_list?: AcceptedParticipant[];
+  announcement_next_steps?: EventModule[];
   status: string;
   needs_review: boolean;
   issues: QualityIssue[];
@@ -318,6 +359,7 @@ export interface Equipment {
   name: string;
   name_id?: string | null;
   category: "server" | "sdr" | "networking" | "optical" | "test_tool" | "other" | string;
+  category_id?: string | null;
   specs: string;
   specs_id?: string | null;
   photo_url?: string | null;

@@ -20,11 +20,13 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, Field
+from pymongo.errors import DuplicateKeyError
 
 from lib.auth import allowed, audit, principal, require, user_for_request
 from lib.crypto import sha256_hex
 from lib.db import db
 from lib.publishing import sanitize_blocks
+from lib.settings import get_settings, invalidate_settings_cache
 from lib.slugs import slugify
 from models.core import ThemeTokens
 from routers.siteadmin import _get_page, _save_page, theme_contrast_report
@@ -91,6 +93,7 @@ async def generate_figma_token(request: Request):
     prefix = f"{raw_token[:14]}..."
     now = datetime.now(timezone.utc)
 
+    await get_settings()
     await db.settings.update_one(
         {"id": "settings"},
         {
@@ -102,6 +105,7 @@ async def generate_figma_token(request: Request):
         },
         upsert=True,
     )
+    invalidate_settings_cache()
     await audit(request, "generate_token", "figma_sync", detail={"prefix": prefix})
     return {
         "ok": True,
@@ -175,8 +179,9 @@ async def import_figma_tokens(
     Validates colors, evaluates WCAG AA contrast, and saves to settings draft.
     """
     require_actor_permission(request, actor, "settings:write")
-    settings = await db.settings.find_one({"id": "settings"}) or {}
-    current_tokens = settings.get("theme", {}).get("draft") or settings.get("theme_tokens") or ThemeTokens().model_dump()
+    settings = await get_settings()
+    defaults = ThemeTokens().model_dump()
+    current_tokens = {**defaults, **(settings.get("theme", {}).get("draft") or settings.get("theme_tokens") or {})}
 
     primary = (
         search_nested_token(payload, ["primary_color", "primary", "deep_forest", "forest", "brand-primary", "color_green"])
@@ -231,11 +236,13 @@ async def import_figma_tokens(
     all_pass = all(c.get("passes", False) for c in contrast)
 
     # Persist as draft theme tokens
+    await get_settings()
     await db.settings.update_one(
         {"id": "settings"},
         {"$set": {"theme.draft": updated_tokens, "updated_at": datetime.now(timezone.utc)}},
         upsert=True,
     )
+    invalidate_settings_cache()
 
     await audit(
         request,
@@ -368,11 +375,16 @@ async def sync_figma_frame(
     assembled_blocks = sanitize_blocks(assembled_blocks)
     if existing:
         page_doc = await _get_page(existing["id"])
-        page_doc.update({"title": payload.title, "title_id": payload.title, "blocks": assembled_blocks})
+        existing_title_id = page_doc.get("title_id")
+        next_title_id = existing_title_id if isinstance(existing_title_id, str) and existing_title_id.strip() else payload.title
+        page_doc.update({"title": payload.title, "title_id": next_title_id, "blocks": assembled_blocks})
         await _save_page(page_doc, request)
     else:
         page_doc = PageDoc(slug=slug, title=payload.title, title_id=payload.title, blocks=assembled_blocks).model_dump()
-        await db.pages.insert_one(page_doc)
+        try:
+            await db.pages.insert_one(page_doc)
+        except DuplicateKeyError:
+            raise HTTPException(409, detail="A page with this slug already exists.") from None
         page_doc = await _get_page(page_doc["id"])
         await _save_page(page_doc, request)
     page_id = page_doc["id"]

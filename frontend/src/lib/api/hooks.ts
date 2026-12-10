@@ -2,7 +2,7 @@
 // these, so a failed fetch degrades to an empty region rather than a blank page.
 
 import { useMutation, useQuery, type UseQueryResult } from "@tanstack/react-query";
-import { apiGet, apiUrl, ApiError } from "@/lib/api/api";
+import { ApiError, apiGet, submitRegistrationRequest } from "@/lib/api/api";
 import type {
   Activity,
   AuthUser,
@@ -108,7 +108,7 @@ export function usePosts(params?: {
 export function usePost(slug: string | undefined): UseQueryResult<Post> {
   return useQuery({
     queryKey: ["public", "post", slug],
-    queryFn: () => apiGet<Post>(`/public/posts/${slug}`),
+    queryFn: () => apiGet<Post>(`/public/posts/${encodeURIComponent(slug!)}`),
     enabled: Boolean(slug),
     retry: false,
     staleTime: STALE,
@@ -118,7 +118,7 @@ export function usePost(slug: string | undefined): UseQueryResult<Post> {
 export function useEvents(type?: string, options: { enabled?: boolean } = {}): UseQueryResult<LabEvent[]> {
   return useQuery({
     queryKey: ["public", "events", type ?? "all"],
-    queryFn: () => apiGet<LabEvent[]>(`/public/events${type ? `?type=${type}` : ""}`),
+    queryFn: () => apiGet<LabEvent[]>(`/public/events${type ? `?type=${encodeURIComponent(type)}` : ""}`),
     enabled: options.enabled ?? true,
     retry: false,
     staleTime: STALE,
@@ -129,7 +129,7 @@ export function useEvents(type?: string, options: { enabled?: boolean } = {}): U
 export function useEvent(slug: string | undefined): UseQueryResult<LabEvent> {
   return useQuery({
     queryKey: ["public", "event", slug],
-    queryFn: () => apiGet<LabEvent>(`/public/events/${slug}`),
+    queryFn: () => apiGet<LabEvent>(`/public/events/${encodeURIComponent(slug!)}`),
     enabled: Boolean(slug),
     retry: false,
     staleTime: STALE,
@@ -139,7 +139,7 @@ export function useEvent(slug: string | undefined): UseQueryResult<LabEvent> {
 export function useActivities(category?: string, options: { enabled?: boolean } = {}): UseQueryResult<Activity[]> {
   return useQuery({
     queryKey: ["public", "activities", category ?? "all"],
-    queryFn: () => apiGet<Activity[]>(`/public/activities${category ? `?category=${category}` : ""}`),
+    queryFn: () => apiGet<Activity[]>(`/public/activities${category ? `?category=${encodeURIComponent(category)}` : ""}`),
     enabled: options.enabled ?? true,
     retry: false,
     staleTime: STALE,
@@ -150,7 +150,7 @@ export function useActivities(category?: string, options: { enabled?: boolean } 
 export function useProjects(kind?: string, options: { enabled?: boolean } = {}): UseQueryResult<Project[]> {
   return useQuery({
     queryKey: ["public", "projects", kind ?? "all"],
-    queryFn: () => apiGet<Project[]>(`/public/projects${kind ? `?kind=${kind}` : ""}`),
+    queryFn: () => apiGet<Project[]>(`/public/projects${kind ? `?kind=${encodeURIComponent(kind)}` : ""}`),
     enabled: options.enabled ?? true,
     retry: false,
     staleTime: STALE,
@@ -231,25 +231,6 @@ export function useMe(): UseQueryResult<AuthUser> {
 
 export function useSubmitRegistration(eventIdOrSlug: string) {
   return useMutation({
-    mutationFn: async (formData: FormData) => {
-      const res = await fetch(apiUrl(`/registrations/${encodeURIComponent(eventIdOrSlug)}`), {
-        method: "POST",
-        body: formData,
-        cache: "no-store",
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        const detail = (data as { detail?: unknown })?.detail;
-        if (typeof detail === "string") throw new Error(detail);
-        if (detail && typeof detail === "object") {
-          const d = detail as { code?: string; message?: string; missing?: string[]; errors?: string[] };
-          if (d.code === "consent_policy_changed") throw Object.assign(new Error(d.message || "Policy changed."), { code: d.code });
-          const list = [...(d.missing ?? []).map((m) => `${m}: field wajib`), ...(d.errors ?? [])];
-          throw new Error(list.join(". ") || d.message || "Pendaftaran gagal.");
-        }
-        throw new Error("Pendaftaran gagal.");
-      }
-      return data;
-    },
+    mutationFn: (formData: FormData) => submitRegistrationRequest(eventIdOrSlug, formData, "Pendaftaran gagal."),
   });
 }

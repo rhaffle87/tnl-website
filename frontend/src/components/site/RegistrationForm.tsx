@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { CheckCircle2 } from "lucide-react";
 import { useLocale } from "@/lib/i18n/i18n";
-import { apiUrl } from "@/lib/api/api";
+import { submitRegistrationRequest } from "@/lib/api/api";
 import type { FormField, LabEvent } from "@/lib/types/types";
 import { WhatsAppInviteCard } from "@/components/site/WhatsAppInviteCard";
 import { formatDate, SignalStateSwap } from "@/components/site/Primitives";
@@ -24,25 +24,7 @@ interface SubmitResult {
 }
 
 async function submitRegistrationDirect(eventId: string, data: FormData): Promise<SubmitResult> {
-    const response = await fetch(apiUrl(`/registrations/${encodeURIComponent(eventId)}`), {
-        method: "POST",
-        body: data,
-        cache: "no-store",
-    });
-    const body = await response.json().catch(() => null) as SubmitResult | { detail?: unknown } | null;
-    if (response.ok) return body as SubmitResult;
-    const detail = body && typeof body === "object" && "detail" in body ? body.detail : undefined;
-    if (typeof detail === "string") throw new Error(detail);
-    if (detail && typeof detail === "object") {
-        const value = detail as { code?: string; message?: string; missing?: string[]; errors?: string[] };
-        if (value.code === "consent_policy_changed") throw Object.assign(new Error(value.message || "Policy changed."), { code: value.code });
-        const list = [
-            ...(value.missing ?? []).map((field) => `${field}: This field is required`),
-            ...(value.errors ?? []),
-        ];
-        throw new Error(list.join(". ") || value.message || "Registration failed.");
-    }
-    throw new Error("Registration failed.");
+    return submitRegistrationRequest<SubmitResult>(eventId, data, "Registration failed.");
 }
 
 export function getRegistrationState(event: Pick<LabEvent, "registration_unavailable" | "registration_state" | "is_full" | "reg_status" | "closed_reason" | "waitlist_open" | "is_deadline_passed" | "registration_closed">) {
@@ -140,9 +122,9 @@ export function RegistrationForm({
     const fieldError = (label: string) => {
         const prefix = `${label}:`;
         const match = errors.find((error) => error.startsWith(prefix));
-        return match ? match.slice(prefix.length) : undefined;
+        return match ? match.slice(prefix.length).trim() : undefined;
     };
-    const consentError = errors.find((error) => /consent|persetujuan/i.test(error));
+    const consentError = errors.find((error) => !fields.some((f) => error.startsWith(`${f.label}:`)) && /consent|persetujuan/i.test(error));
 
     const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -177,7 +159,10 @@ export function RegistrationForm({
             const value = data.get(key);
             if (typeof value !== "string") continue;
             const text = value.trim();
-            data.set(key, f.type === "nim" || /(?:nrp|nim)/i.test(key) ? text.replace(/\D/g, "") : text);
+            const isNim = f.type !== "checkbox" && (
+                f.type === "nim" || /(?:^|[^a-z0-9])(?:nrp|nim)(?:$|[^a-z0-9])/i.test(key.replace(/^f_/, ""))
+            );
+            data.set(key, isNim ? text.replace(/\D/g, "") : text);
         }
         setSubmitting(true);
         try {
@@ -191,7 +176,10 @@ export function RegistrationForm({
             const message = policyChanged
                 ? locale === "id" ? "Kebijakan privasi telah berubah. Muat ulang dan tinjau kembali sebelum menyetujui." : "The privacy policy has changed. Reload and review it before agreeing again."
                 : error instanceof Error ? error.message : t("no_backend_note");
-            setErrors([message]);
+            const structuredErrors = !policyChanged && error && typeof error === "object" && "errors" in error && Array.isArray((error as { errors?: unknown }).errors)
+                ? (error as { errors: string[] }).errors.filter((item): item is string => typeof item === "string" && item.length > 0)
+                : [];
+            setErrors(structuredErrors.length ? structuredErrors : [message]);
             toast.error(message);
         } finally {
             setSubmitting(false);
