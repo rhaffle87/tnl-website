@@ -404,6 +404,28 @@ async def update_item(resource: str, item_id: str, payload: dict, request: Reque
     for key in ("id", "issues", "needs_review", "ai_review", "created_at", "updated_at", "draft", "revisions", "has_draft", "live_status"):
         payload.pop(key, None)
     merged = {**document_content(working_document(current)), **payload}
+    if "gallery_images" in payload and isinstance(payload.get("gallery_images"), list):
+        kept_urls = {
+            u.strip()
+            for u in payload["gallery_images"]
+            if isinstance(u, str) and u.strip()
+        }
+        if resource == "activities" and "images" not in payload:
+            merged["images"] = [
+                item for item in (merged.get("images") or [])
+                if (item.get("url") if isinstance(item, dict) else str(item or "")).strip() in kept_urls
+            ]
+        elif resource == "events":
+            if "poster_urls" not in payload:
+                merged["poster_urls"] = [
+                    u for u in (merged.get("poster_urls") or [])
+                    if isinstance(u, str) and u.strip() in kept_urls
+                ]
+            if "documentation" not in payload:
+                merged["documentation"] = [
+                    item for item in (merged.get("documentation") or [])
+                    if (item.get("url") if isinstance(item, dict) else str(item or "")).strip() in kept_urls
+                ]
     merged["updated_at"] = datetime.now(timezone.utc)
     doc = _validate_content(resource, merged)
     if resource in ("posts", "events"):

@@ -194,3 +194,57 @@ async def test_audit_regressions_privacy_xss_nim_and_settings(async_client, mock
     assert prac.status_code == 200
     assert "no-store" in prac.headers.get("cache-control", "")
     assert "cookie" in prac.headers.get("vary", "").lower()
+
+
+@pytest.mark.asyncio
+async def test_gallery_removal_prunes_legacy_images_and_event_media(async_client, mock_db, admin_cookies):
+    # Activity with legacy `images` entries surfaced in gallery_images
+    act_id = "act-gal-" + uuid4().hex[:6]
+    await mock_db.activities.insert_one({
+        "id": act_id,
+        "title": "Open House Laboratory",
+        "category": "academic",
+        "published": True,
+        "gallery_images": ["/api/media-files/events/keep1.webp", "/api/media-files/events/keep2.webp"],
+        "images": [
+            {"url": "/api/media-files/illustrative/old1.jpg", "alt": "Stock 1"},
+            {"url": "/api/media-files/events/keep2.webp", "alt": "Kept caption"},
+        ],
+    })
+    res = await async_client.patch(
+        f"/admin/content/activities/{act_id}",
+        cookies=admin_cookies,
+        json={
+            "gallery_images": ["/api/media-files/events/keep1.webp", "/api/media-files/events/keep2.webp"],
+            "save_as_draft": True,
+        },
+    )
+    assert res.status_code == 200, res.text
+    saved = res.json()
+    assert saved["gallery_images"] == ["/api/media-files/events/keep1.webp", "/api/media-files/events/keep2.webp"]
+    assert saved["images"] == [{"url": "/api/media-files/events/keep2.webp", "alt": "Kept caption"}]
+
+    # Event with legacy poster_urls and documentation
+    ev_id = "ev-gal-" + uuid4().hex[:6]
+    await mock_db.events.insert_one({
+        "id": ev_id,
+        "slug": ev_id,
+        "title": "Legacy Gallery Event",
+        "type": "workshop",
+        "status": "published",
+        "gallery_images": ["/api/media-files/events/keep.webp"],
+        "poster_urls": ["/api/media-files/events/remove-poster.webp", "/api/media-files/events/keep.webp"],
+        "documentation": [
+            {"url": "/api/media-files/events/remove-doc.webp", "alt": "Remove me"},
+            {"url": "/api/media-files/events/keep.webp", "alt": "Keep me"},
+        ],
+    })
+    ev_res = await async_client.patch(
+        f"/admin/content/events/{ev_id}",
+        cookies=admin_cookies,
+        json={"gallery_images": ["/api/media-files/events/keep.webp"], "save_as_draft": True},
+    )
+    assert ev_res.status_code == 200, ev_res.text
+    ev_saved = ev_res.json()
+    assert ev_saved["poster_urls"] == ["/api/media-files/events/keep.webp"]
+    assert ev_saved["documentation"] == [{"url": "/api/media-files/events/keep.webp", "alt": "Keep me"}]

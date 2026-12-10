@@ -382,7 +382,7 @@ export function emptyDraft(spec: ResourceSpec): Record<string, unknown> {
 }
 
 // Legacy image fields (poster_urls, documentation, images) are no longer edited
-// separately; their URLs are surfaced in the gallery. Stored values stay untouched.
+// separately; their URLs are surfaced in gallery_images and pruned server-side when removed.
 function mergedGallery(row: Row): string[] {
     const urls: string[] = [];
     const push = (v: unknown) => {
