@@ -146,4 +146,21 @@ describe("Activity editorial collection", () => {
     expect(screen.getByTestId("event-seats-waitlist-workshop")).toHaveTextContent("Registration full · Waitlist");
     expect(screen.getByTestId("event-seats-open-workshop")).toHaveTextContent("12 places left");
   });
+  it("renders dynamic filter tabs and custom category badges for CMS-authored custom equipment categories", async () => {
+    localStorage.setItem("tnl-locale", "en");
+    const { useEquipment } = await import("@/lib/api/hooks");
+    vi.mocked(useEquipment).mockReturnValue({
+      data: [
+        { id: "eq-sdr", name: "CMS radio", category: "sdr", status: "available" },
+        { id: "eq-custom", name: "gNodeB Unit", category: "5G Testbed", category_id: "Testbed 5G", status: "available" },
+      ],
+    } as never);
+    renderWithProviders(<ActivityPage />, { route: "/activity?tab=rd#equipment" });
+    const customTab = screen.getByTestId("equipment-cat-filter-5g-testbed");
+    expect(customTab).toHaveTextContent("5G Testbed");
+    fireEvent.click(customTab);
+    expect(customTab).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("gNodeB Unit")).toBeInTheDocument();
+    expect(screen.queryByText("CMS radio")).not.toBeInTheDocument();
+  });
 });

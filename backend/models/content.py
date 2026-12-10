@@ -380,8 +380,23 @@ class Equipment(BaseModel):
     id: str = Field(default_factory=_uuid)
     name: str
     name_id: str | None = None
-    category: str = "server"  # server | sdr | networking | optical | test_tool | other
+    category: str = "server"  # server | sdr | networking | optical | test_tool | other | custom
+    category_id: str | None = None
     specs: str = ""
+
+    @field_validator("category", mode="before")
+    @classmethod
+    def clean_category(cls, v: Any) -> str:
+        val = str(v or "").strip()
+        return val or "other"
+
+    @field_validator("category_id", mode="before")
+    @classmethod
+    def clean_category_id(cls, v: Any) -> str | None:
+        if v is None:
+            return None
+        val = str(v).strip()
+        return val or None
     specs_id: str | None = None
     photo_url: str | None = None
     photo_alt: str | None = None

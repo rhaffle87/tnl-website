@@ -248,3 +248,27 @@ async def test_gallery_removal_prunes_legacy_images_and_event_media(async_client
     ev_saved = ev_res.json()
     assert ev_saved["poster_urls"] == ["/api/media-files/events/keep.webp"]
     assert ev_saved["documentation"] == [{"url": "/api/media-files/events/keep.webp", "alt": "Keep me"}]
+
+
+@pytest.mark.asyncio
+async def test_equipment_custom_category_persists_and_filters(async_client, admin_cookies):
+    res = await async_client.post(
+        "/admin/content/equipment",
+        cookies=admin_cookies,
+        json={
+            "name": "gNodeB 5G Core Node",
+            "category": " 5G Testbed ",
+            "category_id": " Testbed 5G ",
+            "specs": "OpenAirInterface + USRP N310",
+            "published": True,
+        },
+    )
+    assert res.status_code == 201, res.text
+    created = res.json()
+    assert created["category"] == "5G Testbed"
+    assert created["category_id"] == "Testbed 5G"
+
+    pub = await async_client.get("/public/equipment", params={"category": "5G Testbed"})
+    assert pub.status_code == 200
+    items = pub.json()
+    assert any(item["id"] == created["id"] and item["category_id"] == "Testbed 5G" for item in items)

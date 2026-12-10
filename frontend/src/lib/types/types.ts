@@ -359,6 +359,7 @@ export interface Equipment {
   name: string;
   name_id?: string | null;
   category: "server" | "sdr" | "networking" | "optical" | "test_tool" | "other" | string;
+  category_id?: string | null;
   specs: string;
   specs_id?: string | null;
   photo_url?: string | null;

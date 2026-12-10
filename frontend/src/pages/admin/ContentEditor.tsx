@@ -376,6 +376,49 @@ function renderControl(field: FieldSpec, form: Record<string, unknown>, setField
             );
 
         default:
+            if (field.type === "text" && field.options?.length) {
+                const currentText = String(value ?? "");
+                const normalized = currentText.trim().toLowerCase();
+                return (
+                    <div className="space-y-2">
+                        <input
+                            id={id}
+                            type="text"
+                            list={`${id}-presets`}
+                            className="tnl-field font-sans text-sm"
+                            value={currentText}
+                            onChange={(e) => setField(field.key, e.target.value)}
+                            placeholder={field.placeholder}
+                            data-testid={testId}
+                        />
+                        <datalist id={`${id}-presets`}>
+                            {field.options.map((opt) => (
+                                <option key={opt} value={opt} />
+                            ))}
+                        </datalist>
+                        <div className="flex flex-wrap gap-1.5" role="group" aria-label={`${field.label} presets`}>
+                            {field.options.map((opt) => {
+                                const selected = normalized === opt.toLowerCase();
+                                return (
+                                    <button
+                                        key={opt}
+                                        type="button"
+                                        onClick={() => setField(field.key, opt)}
+                                        aria-pressed={selected}
+                                        className="rounded-md border px-2.5 py-1 text-xs font-medium transition-colors"
+                                        style={selected
+                                            ? { background: "var(--tnl-green)", borderColor: "var(--tnl-green)", color: "var(--primary-foreground)" }
+                                            : { borderColor: "var(--tnl-border)", color: "var(--tnl-body)" }}
+                                        data-testid={`${testId}-preset-${opt}`}
+                                    >
+                                        {opt}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+                );
+            }
             return (
                 <input
                     id={id}

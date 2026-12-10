@@ -338,8 +338,17 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
             {
                 key: "category",
                 label: "Category",
-                type: "select",
+                type: "text",
                 options: ["server", "sdr", "networking", "optical", "test_tool", "other"],
+                placeholder: "e.g. server, sdr, 5G Testbed, IoT & Sensor",
+                help: "Pick a preset below or type any custom category name. Custom categories automatically appear as filter tabs on the website.",
+            },
+            {
+                key: "category_id",
+                label: "Category (Indonesian)",
+                type: "text",
+                placeholder: "Opsional: label kategori versi Bahasa Indonesia",
+                help: "Optional Bahasa Indonesia label for custom categories. Leave empty to use the category name above.",
             },
             ...BILINGUAL("specs", "Technical specifications", "textarea", "Detailed hardware specs, RF coverage, ports, software integrations."),
             { key: "photo_url", label: "Photo", type: "media", folder: "equipment", aspect: "video", help: "Photo of equipment in room B-301." },
@@ -375,7 +384,7 @@ export function emptyDraft(spec: ResourceSpec): Record<string, unknown> {
         else if (field.type === "key_value") draft[field.key] = {};
         else if (field.type === "repeater" || field.type === "form_fields") draft[field.key] = [];
         else if (field.type === "json") draft[field.key] = "";
-        else if (field.type === "select") draft[field.key] = field.options?.[0] ?? "";
+        else if (field.type === "select" || (field.type === "text" && field.options?.length)) draft[field.key] = field.options?.[0] ?? "";
         else draft[field.key] = "";
     }
     return draft;
