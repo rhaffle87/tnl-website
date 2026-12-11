@@ -41,6 +41,10 @@ The stack does not imply JWT sessions, active Google sign-in, an RQ queue,
 S3-backed storage, or regulatory compliance. Those claims require their own
 implementation evidence.
 
+## Follow-up: 10 December 2026
+
+Consolidated via PR `#36` (`1f55c0a`) with FastAPI `0.165.1`, Uvicorn `0.55.0`, Motor `3.7.1`, PyMongo `4.20.2`, Cryptography `>=51.0.0`, bcrypt `5.1.0`, `nh3==0.3.8`, and `python:3.15-slim` Docker image (CI matrix retains Python `3.11` and `3.12`).
+
 ## Evidence
 
 - [Application and router registration](../../backend/server.py)

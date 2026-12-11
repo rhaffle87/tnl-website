@@ -8,7 +8,40 @@ commit, not a later documentation or infrastructure-only change.
 
 ## Unreleased
 
-### CMS blocks and administration
+### CMS audit hardening, event selection portal & scoped registrar tools (`3b98759..1f55c0a`)
+
+- **Event Selection Announcement Portal (`4d30e58`, `6b9cea3`, `fb25daf`):** Added
+  whole-page `100svh` 2-step NRP selection lookup at
+  `/activity/events/:slug/announcement` and `/announcement/:slug` backed by rate-limited
+  `POST /api/public/events/{slug}/announcement/check`, private
+  `announcement_accepted_list` / `announcement_whatsapp_url` projections, onboarding
+  `next_steps`, and CMS Follow-Up & Selection Announcement controls with TSV bulk paste.
+- **Scoped registrar exports & accurate event badges (`3b98759`, `0d01a39`):** Scoped
+  registrar XLSX and CSV exports to the active `event_id`/`status` filters, removed
+  redundant/unused columns, added event-title filename fallbacks for generic slugs, added
+  distinct closed vs full/waitlist status badges, supported `extended_registration_deadline`,
+  and cleared legacy `reg_close_date` when `registration_deadline` is set.
+- **Custom equipment categories & partner controls (`35cf171`):** Enabled manual custom
+  equipment categories in the CMS and dynamic filter pills on public equipment listings,
+  alongside configurable partner category controls.
+- **Full-stack & CMS audit hardening (`e42cfe6`, `4561bca`, `3f45a53`, `749b06c`):**
+  Pruned legacy gallery fields on asset removal; hardened media dot-segment path
+  checks, AVIF magic-byte sniffing, ZIP-based `.pkt` detection, and WebP derivative writes;
+  enforced `pages:edit` on `lab-photos` mutations, strict `super_admin`/`registrar` gates on
+  registrar management actions, `super_admin`-only `MailOutbox` visibility, and
+  canonical 4-division `DivisionSelector` scoping (`media`, `academics`, `event`, `research`);
+  added CSV `formula_safe` neutralization across registrar, content, and audit exports; refined
+  `quality.py` (`orcid`/`website` in `MemberSocial`, empty `funding` handling, `news_feed` /
+  `collection_list` exemptions, `cta_band` `&` preservation); and fixed editor raw-HTML
+  buffering, Media Picker preselection & pagination, Settings retention drafts, Pages URL
+  parameter sync, and repeater state handling.
+- **Dependencies, containers & CI consolidation (`1f55c0a`, PR `#36`):** Consolidated
+  Dependabot PRs `#29`–`#35` cleanly onto `main` (FastAPI `0.165.1`, Uvicorn `0.55.0`,
+  Cryptography `>=51.0.0`, bcrypt `5.1.0`, React/Vite/oxlint updates, `@testing-library/jest-dom`
+  `8.0.0`, `actions/setup-node` `v7.2.0`, `python:3.15-slim` & `node:26-slim` Docker bases) and
+  cleaned up all stale non-`main` branches, worktrees, and stashes.
+
+### Earlier Dec 3–6 CMS & public hardening (retained)
 
 - Keep the mobile member profile inside the viewport at 200% text, with flexible
   portrait sizing, wrapping role labels and reachable dossier content.
@@ -82,10 +115,11 @@ commit, not a later documentation or infrastructure-only change.
 - Switch the scheduled MongoDB dump to a dedicated account with `read` on `tnl`;
   verify a fresh archive and restore it to an isolated authenticated instance.
 - Establish repository description/topics, additive labels, release-note
-  categories and a documented historical release policy.
-
-These follow-ups do not change the installed frontend/backend application SHA.
-See [operational closeout](docs/ops/OPERATIONAL-CLOSEOUT-2026-12-03.md).
+  categories and a documented historical release policy. (That 3 December closeout
+  note covered ops-only changes; later commits `3b98759..1f55c0a` updated both
+  application sources and dependencies.)
+  See [3 December operational closeout](docs/ops/OPERATIONAL-CLOSEOUT-2026-12-03.md) and
+  [6 December operations record](memory/OPERATIONS-2026-12-06.md).
 
 ## [2026.12.03.2] - 2026-12-03
 

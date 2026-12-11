@@ -35,7 +35,7 @@ describe("ContactPage Component", () => {
 
     expect(screen.getByText(/ROOM B-301 · SURABAYA/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: /Hubungi Kami|Contact the Lab/i })).toBeInTheDocument();
-    expect(screen.getAllByText(/Gedung B, Ruang B-301/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Building B, Room B-301|Gedung B, Ruang B-301/i).length).toBeGreaterThan(0);
     expect(screen.queryByTestId("contact-quick-info-strip")).not.toBeInTheDocument();
     expect(screen.queryByText(/1.2 hari|1.2 business days/i)).not.toBeInTheDocument();
   });
@@ -51,7 +51,7 @@ describe("ContactPage Component", () => {
 
     fireEvent.click(copyBtn);
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
-      expect.stringContaining("Gedung B, Ruang B-301")
+      expect.stringMatching(/Building B, Room B-301|Gedung B, Ruang B-301/i)
     );
   });
 

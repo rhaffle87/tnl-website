@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 3.11 matches backend/Dockerfile; retain 3.12 compatibility coverage.
+        # Test both pinned CI lockfiles (Python 3.11 & 3.12); backend/Dockerfile runs python:3.15-slim.
         include:
           - python: "3.11"
             lock: backend/requirements-dev.txt

@@ -47,6 +47,10 @@ Unsaved editor changes are protected by confirmation and bounded per-user/page
 session recovery; recovery is distinct from a saved server draft. See the
 [audit and regression evidence](../audit/CMS-BLOCK-CONSISTENCY-2026-12-04.md).
 
+## Follow-up: 10 December 2026
+
+Structured CMS content expanded with post-registration Event Selection Announcement fields (`announcement_enabled`, bilingual selection copy, `announcement_next_steps`, private `announcement_accepted_list` and `announcement_whatsapp_url`), `extended_registration_deadline` (clearing legacy `reg_close_date` when set), manual custom categories on `equipment`, configurable partner category labels, legacy gallery-field pruning on asset removal, refined quality-gate exemptions (`orcid`/`website` in `MemberSocial`, optional `funding` in `MemberProject`, non-metric `count` on `news_feed`/`collection_list`), plain-text `&` preservation on `cta_band`, and `formula_safe` CSV export neutralization.
+
 ## Evidence
 
 - [Page and block storage models](../../backend/models/content.py)
