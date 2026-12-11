@@ -1,17 +1,19 @@
-# Lint allowlist — `react/only-export-components`
+# Frontend lint configuration — oxlint
 
-Global rule: `allowConstantExport: true` only. There is **no global `allowExportNames`**:
-an export from any other `.tsx` component file is now reported instead of being
-silently allowed. The 24 long-standing helper exports are whitelisted narrowly via
-per-file `overrides` in `.oxlintrc.json` — one override per file that actually defines
-the export. This keeps real component-only violations visible everywhere else.
+`frontend/.oxlintrc.json` configures `oxlint` (`1.96.0`) with `plugins: ["react", "typescript"]`
+and explicit error rules:
+- `react/no-danger-with-children`
+- `no-debugger`
+- `no-duplicate-imports`
+- `no-unreachable`
+- `no-unsafe-finally`
 
-If another shard or a future change adds a new non-component export, do **not** widen
-the global allowlist. Fix it in that file (move the helper to a `.ts` module where
-possible), or add a per-file override with only that exact symbol and a documented
-reason. Re-run `npx oxlint .` after any change; it must stay at 0 warnings/errors.
+No global or per-file `react/only-export-components` overrides are currently needed in
+`frontend/.oxlintrc.json`. Running `npm run lint` (`oxlint`) must remain at **0 warnings and 0 errors**
+(verified at `236 files` on `1f55c0a`). Do not widen lint suppressions to hide React hook
+or export violations; prefer moving pure helpers into `.ts` modules when appropriate.
 
-Per-file exceptions (24 symbols across 14 files):
+Historical reference of non-component helper exports previously documented across `.tsx` files:
 
 | File | Allowed export names |
 | --- | --- |

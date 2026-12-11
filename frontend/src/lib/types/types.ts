@@ -400,9 +400,11 @@ export interface PageDoc {
   title: string;
   title_id?: string | null;
   meta_description?: string | null;
+  meta_description_id?: string | null;
   blocks: Block[];
   status: string;
   is_system: boolean;
+  revisions?: PageRevisionBrief[];
   needs_review: boolean;
   issues: QualityIssue[];
   created_at: string;

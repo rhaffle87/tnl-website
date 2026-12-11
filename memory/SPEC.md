@@ -1,9 +1,9 @@
 # TNL Studio — living spec
 
-> Source reference reviewed on 4 December 2026. Seed fixtures and dated operational
-> evidence below do not describe current CMS records or replace a live host check.
-> Consult the [README](../README.md), [changelog](../CHANGELOG.md), and the applicable
-> dated release report for release identity and verification scope.
+> Living source reference updated on 11 December 2026 (`main` @ `1f55c0a`). Seed fixtures
+> and dated operational evidence below do not describe current CMS records or replace a live
+> host check. Consult the [README](../README.md), [changelog](../CHANGELOG.md), and the
+> applicable dated release report for release identity and verification scope.
 
 Public website + custom CMS for the **Telecommunication Network Laboratory (TNL)**,
 Department of Electrical Engineering, Institut Teknologi Sepuluh Nopember (ITS), Surabaya.
@@ -11,20 +11,22 @@ Room **B-301**, Building B.
 
 ## Stack as built
 
-FastAPI + MongoDB (motor) backend on 8001, API routes on `APIRouter(prefix="/api")`.
-Vite + React 19 + TypeScript strict frontend on 3000, relative `/api` calls through
-`frontend/src/lib/api/api.ts`, TanStack Query for API reads/writes.
+FastAPI `0.165.1` + Uvicorn `0.55.0` + MongoDB (Motor `3.7.1`) + Redis backend on 8001
+(Docker `python:3.15-slim`, CI Python `3.11`/`3.12`), API routes on `APIRouter(prefix="/api")`.
+Vite `8.4.1` + React `19.3.1` + TypeScript `7.0.2` strict frontend on 3000 (Docker build
+`node:26-slim` + `nginx:alpine`), relative `/api` calls through `frontend/src/lib/api/api.ts`,
+TanStack Query `5.108.4` for API reads/writes.
 
 ## Data model (Mongo collections)
 
 `users`, `sessions`, `settings` (singleton id="settings", holds contact + theme tokens),
 `pages` (block lists + revisions), `posts`, `members`, `events`, `activities`, `projects`,
-`publications`, `partners`, `practicum`, `registrations`, `messages`, `media`, `api_keys`,
-`audit_log`, `saved_blocks`, `collections_def`, `collection_items`, `outbox`.
+`publications`, `partners`, `practicum`, `equipment`, `registrations`, `messages`, `media`,
+`api_keys`, `audit_log`, `saved_blocks`, `collections_def`, `collection_items`, `outbox`,
+`workflow_events`, `consent_policies`, and `performance_daily`.
 Most content IDs are string UUIDs; singleton settings and content-addressed policy
-revisions use explicit keys. The baseline list above is not exhaustive: later operational
-collections include `consent_policies` and `performance_daily`. Date representation is
-field-specific (BSON datetimes, ISO timestamps or date-only calendar values).
+revisions use explicit keys. Date representation is field-specific (BSON datetimes, ISO
+timestamps or date-only calendar values).
 
 ## Key flows
 
@@ -35,13 +37,27 @@ field-specific (BSON datetimes, ISO timestamps or date-only calendar values).
 - **Events** compute canonical `registration_state`, separate `event_status`, and legacy
   `reg_status` server-side. Registration dates use the configured business timezone
   (default WIB), with inclusive opening/deadline dates. An explicit deadline can extend
-  registration beyond the event end date; full events can accept a waitlist while open.
+  registration beyond the event end date (`extended_registration_deadline`); full events
+  can accept a waitlist while open and closed/full events surface distinct status badges.
+  Setting `registration_deadline` clears legacy `reg_close_date`.
+- **Event Selection Announcement Portal** (`/activity/events/:slug/announcement`,
+  `/announcement/:slug`) — whole-page `100svh` 2-step NRP lookup verified server-side via
+  rate-limited `POST /api/public/events/{slug}/announcement/check`; accepted lists
+  (`announcement_accepted_list`) and WhatsApp invite URLs (`announcement_whatsapp_url`) stay
+  in private projections and never leak in `GET /api/public/events`.
+- **Equipment & Media** — Equipment supports manual custom categories in CMS with matching
+  dynamic filter pills on `/activity`. Upload sniffing supports AVIF magic bytes and preserves
+  ZIP-based `.pkt` extensions while blocking unsupported spoofed documents (`415`).
 - **Registration** is unique per email AND per NIM per event; over capacity → waitlist.
   Honeypot + rate limit + optional Turnstile; new registrations require the displayed
-  policy revision and EN/ID consent locale; the accepted policy is archived. Technical
-  controls do not establish legal compliance or backfill evidence for historical registrations.
+  policy revision and EN/ID consent locale; the accepted policy is archived. Registrar exports
+  (CSV/XLSX) honor active `event_id`/`status` filters and apply `formula_safe` CSV
+  neutralization. Technical controls do not establish legal compliance or backfill evidence
+  for historical registrations.
 - **Quality gates** (`lib/quality.py`) run on every save and BLOCK publishing while any
-  `severity: "error"` remains. Failing items appear in Needs review.
+  `severity: "error"` remains (`orcid`/`website` in `MemberSocial`, optional `funding` in
+  `MemberProject`, `news_feed`/`collection_list` `count` excluded from `unverified_claim`,
+  plain-text `&` preserved on `cta_band`). Failing items appear in Needs review.
 - **Theme editor** has draft/published tokens; publishing is blocked when a colour pair
   fails WCAG AA contrast.
 
@@ -94,10 +110,12 @@ httpOnly cookie session (`tnl_session`, `sessions` collection). Google is restri
 `its.ac.id`, `student.its.ac.id` plus `GOOGLE_ALLOWED_EMAILS`, and is **invite-only** —
 the address must already exist as a user.
 
-Roles: `super_admin`, `editor`, `contributor` (drafts only — cannot publish), `registrar`,
-`viewer`. Division scoping narrows writes: media→posts, academics→practicum, event→
-activities/events. Decision point is `require(action)` in `lib/auth.py`; deny by default.
-The last active Super Admin cannot be demoted or deleted.
+Roles: `super_admin`, `editor`, `contributor` (drafts only — cannot publish, delete Collection
+items, or write Lab Photos slots), `registrar`, `viewer`. Division scoping narrows writes:
+`media`→`posts`, `academics`→`practicum`, `event`→`activities`/`events`, `research`→`equipment`.
+Decision point is `require(action)` in `lib/auth.py`; deny by default. Lab Photos writes
+require `pages:edit`; Registrar management actions require `super_admin`/`registrar`;
+outbox routes require `super_admin`. The last active Super Admin cannot be demoted or deleted.
 
 ## Seed fixtures (`backend/seed.py`)
 

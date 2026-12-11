@@ -1,6 +1,27 @@
 # TNL project continuation
 
-## Current checkpoint - 6 December 2026, production follow-up closed
+## Current checkpoint - 11 December 2026, CMS audit & main consolidation
+
+- **Main branch consolidated (`1f55c0a`):** PR `#36` merged 10 unpushed `main` commits
+  (`3b98759..749b06c`: scoped XLSX/CSV registrar exports, Event Selection Announcement
+  Portal, full-stack & CMS audit fixes, gallery legacy pruning, and custom equipment
+  categories) together with Dependabot PRs `#29`–`#35` cleanly onto `main`. All 10
+  required GitHub Actions CI jobs + Cross-browser Consent & Strict CSP passed (`11/11` jobs).
+- **Clean `main`-only workspace:** All remote Dependabot branches and `sync/*` temporary
+  refs were deleted; all 19 historical detached-HEAD worktrees under `E:/Temp/` were verified
+  ancestors of `main` and removed; 3 old December 3–4 stashes were archived outside Git at
+  `E:/Temp/tnl-stash-archive-20261210/stash-{0,1,2}.patch` and cleared from `git stash list`.
+- **Live deployment & local verification (10 December 2026):** `749b06c` (containing the full
+  application feature and CMS audit set before documentation updates and Dependabot lock/CI
+  bumps) was deployed via `scripts/deploy/deploy.ps1 -Execute` to CT 103 & CT 102 with all
+  4 LXC nodes passing health audit. Final consolidated local `main` (`1f55c0a`) passed:
+  backend `ruff` & `mypy`, `pytest backend/tests` (`734 passed, 1 skipped`), `pytest scripts/audit`
+  (`190 passed`), frontend `oxlint` (`0` warnings / `0` errors across 236 files),
+  `tsc -b --noEmit`, `vitest` (`79` files / `1,094 passed`), `vite build`, and `npm audit --audit-level=high`.
+
+---
+
+## Previous checkpoint - 6 December 2026, production follow-up closed
 
 This checkpoint supersedes the pending release and data-plan statements in the
 historical sections below. Application commit

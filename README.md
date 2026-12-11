@@ -12,10 +12,19 @@ fallback legal text remain in source code.
 ## Releases and maintenance
 
 See the [changelog](CHANGELOG.md), [GitHub releases](https://github.com/rhaffle87/tnl-website/releases),
-[repository maintenance policy](docs/ops/REPOSITORY-MAINTENANCE.md), and
-[latest operational closeout](docs/ops/OPERATIONAL-CLOSEOUT-2026-12-03.md).
+[repository maintenance policy](docs/ops/REPOSITORY-MAINTENANCE.md),
+[3 December operational closeout](docs/ops/OPERATIONAL-CLOSEOUT-2026-12-03.md), and
+[6 December completed operations record](memory/OPERATIONS-2026-12-06.md).
+On 10 December 2026, all local `main` updates and Dependabot PRs `#29`–`#35` were consolidated on `main`
+(`1f55c0a`, PR `#36`) with all 11 CI jobs passing and zero stale branches left open.
 Release tags identify verified application commits; later documentation and
 runtime-only changes are recorded separately.
+
+## Current tech stack & runtime
+
+- **Backend runtime:** FastAPI `0.165.1`, Uvicorn `0.55.0`, Motor `3.7.1`, PyMongo `4.20.2`, Cryptography `>=51.0.0`, bcrypt `5.1.0`, `nh3==0.3.8`; Docker image `python:3.15-slim` (CI tested on Python `3.11` & `3.12`), Redis, and MongoDB 7 (local Compose).
+- **Frontend runtime:** React `19.3.1`, TypeScript `7.0.2`, Vite `8.4.1` (Rolldown), Tailwind CSS `4.3.5`, React Router `7.18.7`, TanStack Query `5.108.4`, Base UI `1.9.0`, Tiptap `3.35.1`, Motion `14.14.0`, Lucide React `1.87.0`; Docker build image `node:26-slim` served by `nginx:alpine`.
+- **Verification tooling:** Ruff, Mypy (`models`, `lib/rate_limit.py`), pytest, oxlint `1.96.0`, Vitest `5.1.2`, `@testing-library/jest-dom` `8.0.0`, Playwright `1.65.2`.
 
 ---
 
@@ -92,17 +101,17 @@ without CORS:
 
 ```nginx
 server {
-  server_name riset.its.ac.id;
+  server_name labtnl.site;
 
-  location /lab-tnl/api/ {
+  location /api/ {
     proxy_pass http://127.0.0.1:8001/api/;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-Proto $scheme;
   }
 
-  location /lab-tnl/ {
-    alias /srv/lab-tnl/dist/;
-    try_files $uri $uri/ /lab-tnl/index.html;
+  location / {
+    root /srv/lab-tnl/dist/;
+    try_files $uri $uri/ /index.html;
   }
 }
 ```
@@ -110,15 +119,15 @@ server {
 Set in `backend/.env`:
 
 ```
-PUBLIC_SITE_URL=https://riset.its.ac.id/lab-tnl
-APP_URL=https://riset.its.ac.id/lab-tnl
+PUBLIC_SITE_URL=https://labtnl.site
+APP_URL=https://labtnl.site
 COOKIE_SECURE=true
-CORS_ORIGINS=https://riset.its.ac.id
+CORS_ORIGINS=https://labtnl.site
 ```
 
 `PUBLIC_SITE_URL` drives `sitemap.xml`, `robots.txt`, JSON-LD, OG tags, certificate
-verification links and invitation emails. Build the frontend with the deployment base
-path: `NEXT_PUBLIC_BASE_PATH=/lab-tnl npm run build`.
+verification links and invitation emails. If deploying under a sub-path instead of root `/`,
+build the frontend with `NEXT_PUBLIC_BASE_PATH=/lab-tnl npm run build`.
 
 Run the backend under systemd or supervisor, and restart after **any** `.env` change.
 
@@ -148,7 +157,9 @@ The public site is a client-rendered bundle, so `npm run build` produces a folde
 files you can upload anywhere:
 
 ```bash
-cd frontend && NEXT_PUBLIC_BASE_PATH=/lab-tnl npm run build   # → frontend/dist
+cd frontend && npm run build                                 # → frontend/dist
+# Optional for sub-path hosting:
+# NEXT_PUBLIC_BASE_PATH=/lab-tnl npm run build
 ```
 
 Upload `dist/` to the static host and proxy its `/api` to the backend. CMS content is read
@@ -167,8 +178,13 @@ Home (hero with the B-301 badge, live stats, About, numbered research cards, Fie
 Study carousel, quick links, latest news, partner strip, announcement popup), Member
 (Head of Laboratory banner, lecturer grid, assistants under batch tabs grouped by
 division with colour-coded role chips and a detail modal, alumni filter), Activity
-(R&D projects, Practicum, Training/Events, Assistant Activity), News with article pages,
-Publications, Contact, Terms, Privacy — plus any page an admin creates.
+(R&D projects, Practicum, Training/Events, Assistant Activity, and Lab Equipment filtered
+by dynamic custom categories), Event Portals (`/activity/events/:slug` & `/open-house`)
+with accurate open, full/waitlist, extended-deadline, and closed status states, **Event
+Selection Announcement Portal** (`/activity/events/:slug/announcement` and
+`/announcement/:slug` whole-page `100svh` 2-step NRP lookup with accepted WhatsApp group
+invite or selection apology screen), News with article pages, Publications, Contact, Terms,
+Privacy, Certificate Verification (`/verify`), — plus any page an admin creates.
 
 EN/ID toggle throughout, with responsive shared navigation and footer. The footer and
 Contact page read shared Settings, but use different field precedence and fallback values
@@ -178,11 +194,18 @@ changing it. Content lists provide tailored empty states where implemented.
 ### TNL Studio (`/admin`)
 
 Block-based page builder with reorder, duplicate, hide, draft vs
-published, preview links and one-click revision restore. Content types with search,
-filters and bulk actions. Media library with WebP derivatives, mandatory alt text,
-"used in N places" and delete protection. Theme editor with draft/published tokens and a
-publish block when contrast fails WCAG AA. Registrar dashboard, contact inbox, audit log
-with CSV export, API keys with OpenAPI docs, admin-defined Collections, and an in-app
+published, preview links, `?selected=` router state sync, and one-click revision restore.
+Content types with search, filters, custom equipment categories, configurable partner
+category badges, legacy gallery-field pruning, and bulk actions. Structured **Follow-Up &
+Selection Announcement** CMS controls on Events (`announcement_enabled`, bilingual accepted/
+rejected copy, onboarding `next_steps`, private `announcement_whatsapp_url`, and private
+accepted NRP/name list with Google Sheets TSV paste). Media library with WebP derivatives,
+AVIF magic-byte detection, ZIP-based `.pkt` preservation, registrant uploads (read-only),
+mandatory alt text, "used in N places", pagination, and delete protection. Theme editor
+with draft/published tokens and a publish block when contrast fails WCAG AA. Registrar
+dashboard with active-filter-scoped XLSX/CSV exports, Contact inbox (`MailOutbox` gated
+to Super Admin), Audit log with CSV export (`formula_safe` neutralization across all CSV
+exports), API keys with OpenAPI docs, admin-defined Collections, and an in-app
 **Maintainer guide** covering every routine job.
 
 ### Content quality gates
@@ -190,8 +213,11 @@ with CSV export, API keys with OpenAPI docs, admin-defined Collections, and an i
 Enforced at publish time, surfaced in a **Needs review** queue: lorem ipsum, 555-xxxx
 phone numbers, empty or `#` links, malformed emails and mailto links, images missing alt
 text, one social URL reused across members, social URLs that do not match their platform
-domain, phone numbers outside the +62 format, and statistics or funding claims that are
-not marked verified. Plus an EN/ID typo hint.
+domain (`orcid` and `website` supported alongside academic profiles), phone numbers outside
+the +62 format (`wa` token matching ignores link keys), and statistics or funding claims
+that are not marked verified (skipping empty/null `funding` and `verified_date` values and
+non-metric `count` props on `news_feed` / `collection_list` blocks). `cta_band` plain-text
+ampersands are preserved without HTML-entity escaping, and EN/ID typo hints remain active.
 
 ### Local content advisor (no external AI)
 
@@ -265,9 +291,12 @@ after 30 minutes; sending the link requires configured outbound email. Successfu
 revokes existing sessions. Users can also change their password after proving the
 current password, and administrators can rotate or revoke pending invitations.
 
-Roles: **Super Admin**, **Editor**, **Contributor** (drafts require approval),
-**Registrar**, **Viewer**. Division scoping narrows writes — Media edits News, Academics
-edits Practicum, Event edits Activities and Events.
+Roles: **Super Admin**, **Editor**, **Contributor** (drafts require approval; cannot
+delete Collection items or modify Lab Photos slots), **Registrar**, **Viewer**. Canonical
+division scoping narrows writes — `media` edits News (`posts`), `academics` edits Practicum
+(`practicum`), `event` edits Activities (`activities`) and Events (`events`), and `research`
+edits Equipment (`equipment`). Lab Photos edits require `pages:edit`; Registrar management
+actions require `super_admin` or `registrar`; notification outbox routes require `super_admin`.
 
 ---
 
@@ -278,10 +307,10 @@ also publish News and Members for automation scripts. Keys carry `expires_at`, a
 scope implies read scope (write keys can also read published content).
 
 ```bash
-curl -H "X-API-Key: tnl_…" https://riset.its.ac.id/lab-tnl/api/v1/news
+curl -H "X-API-Key: tnl_…" https://labtnl.site/api/v1/news
 curl -H "X-API-Key: tnl_…" -H 'Content-Type: application/json' \
      -d '{"items":[{"title":"…","body":"…","status":"published"}]}' \
-     https://riset.its.ac.id/lab-tnl/api/v1/news/import
+     https://labtnl.site/api/v1/news/import
 ```
 
 Versioned API contract: `GET /api/v1-docs/openapi`. Full generated OpenAPI schema:
@@ -302,7 +331,11 @@ Versioned API contract: `GET /api/v1-docs/openapi`. Full generated OpenAPI schem
 - **Certificates:** a certificate is issued only when the registration is `attended`;
   public verification of already-issued codes is unchanged.
 - **Audit export:** `offset` plus `X-Audit-Truncated` as described in *Admin list hygiene*.
+### Security & Privacy API notes (retained):
 - **API keys:** `expires_at` and write-implies-read as described above.
+- **Event selection announcement check:** `POST /api/public/events/{slug}/announcement/check` verifies an NRP server-side under IP rate limiting (`announcement_check`). Accepted names/NRPs (`announcement_accepted_list`) and `announcement_whatsapp_url` are kept in `EVENT_PRIVATE_PROJECTION` / `PRIVATE_FIELDS` and never appear in `GET /api/public/events`.
+- **CSV formula safety & scoped registrar exports:** All CSV exports (registrar, CMS content, and audit log) apply `formula_safe()` neutralization against formula injection, and registrar CSV/XLSX exports honor the active `event_id`/`status` filters with event-title filenames and pruned redundant columns.
+- **Registration deadline cleanup:** Updating `registration_deadline` on an event clears any legacy `reg_close_date` field so deadline computation stays canonical.
 
 ---
 
@@ -334,12 +367,21 @@ container.
 
 ## Tests
 
+Verified baseline on `main` (`1f55c0a`):
+
 ```bash
 cd backend && python -m pip install --require-hashes -r requirements-dev.txt
-cd backend && pytest                     # auth & permissions, registration uniqueness,
-                                         # block renderer contract, quality gates
+python -m ruff check backend
+cd backend && python -m mypy models lib/rate_limit.py --follow-imports=silent --ignore-missing-imports
+cd backend && python -m pytest -q         # 52 test files: 734 passed, 1 skipped
+python -m pytest scripts/audit -q        # 11 audit helper suites: 190 passed
+
 cd frontend && npm ci
-cd frontend && npm run typecheck && npm run lint && npm test
+cd frontend && npm run lint              # oxlint: 0 warnings, 0 errors across 236 files
+cd frontend && npm run typecheck         # tsc -b --noEmit
+cd frontend && npm test                  # Vitest: 79 files, 1,094 passed
+cd frontend && npm run build             # Vite 8 production build
+npm --prefix frontend audit --audit-level=high
 ```
 
 ---

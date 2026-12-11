@@ -24,6 +24,7 @@ FROM nginx:alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc
 COPY --from=build /app/dist /usr/share/nginx/html
 RUN printf 'server {\n\
     listen 3000;\n\
+    client_max_body_size 50M;\n\
     root /usr/share/nginx/html;\n\
     index index.html;\n\
     location /api/ { proxy_pass http://backend:8001; proxy_set_header Host $host; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_set_header X-Forwarded-Proto $scheme; }\n\

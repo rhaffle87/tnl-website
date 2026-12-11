@@ -1,9 +1,9 @@
 # Laporan Pengujian Otomatis Holistik (Test Coverage Report)
 **Laboratorium Jaringan Telekomunikasi (TNL) ITS — `https://labtnl.site`**
-*Tanggal Eksekusi:* 20 November 2026 (rincian suite) / 25 November 2026 (verifikasi gate)
-*Status:* **100% PASS across All 3 Layers (Backend, Frontend, E2E Smoke)**
+*Tanggal Pembaruan Baseline:* 10–11 Desember 2026 (`main` @ `1f55c0a`, PR `#36`)
+*Status:* **PASS across Backend, Audit Helpers, Frontend, Build & GitHub Actions CI (11/11 Jobs)**
 
-> **Catatan pembaruan:** Runtime frontend dan CI menggunakan **Node.js 22**. Angka gate terverifikasi sebelum perbaikan audit adalah **backend 154** dan **frontend 360** — keduanya merupakan **minimum; jumlah final dicatat oleh parent setelah perbaikan audit selesai**. Rincian per-suite pada bagian 3–4 di bawah adalah snapshot historis eksekusi 20 November 2026 dan belum mencerminkan penambahan tes terbaru.
+> **Catatan pembaruan:** Runtime produksi/CI menggunakan **Node.js `26`**, **Python `3.11`/`3.12` (CI matrix) & `3.15-slim` (Docker)**, **oxlint `1.96.0`**, **Vitest `5.1.2`**, **TypeScript `7.0.2`**, dan **Playwright `1.65.2`**. Pada verifikasi penuh `main` @ `1f55c0a` (10 Desember 2026): backend mencapai **52 file test (`734 passed, 1 skipped`)**, helper audit mencapai **11 file test (`190 passed`)**, dan frontend mencapai **79 file test (`1,094 passed`, `0` warning/error oxlint pada 236 file)**. Bagian 4–6 di bawah tetap dipertahankan sebagai arsip rincian snapshot awal November 2026, sementara Bagian 3 mencatat cakupan modul yang ditambahkan sesudahnya.
 
 ---
 
@@ -20,25 +20,33 @@ Sesuai dengan instruksi dan standar mutu produksi institusi:
 
 ---
 
-## 2. Rincian Eksekusi Test Suite 3 Lapis
+## 2. Ringkasan Eksekusi Test Suite Terbaru (`1f55c0a`, 10 Desember 2026)
 
 ```
-==========================================================================================
-LAYER                          TOOL / RUNNER           TEST FILES   TEST CASES   OUTCOME
-==========================================================================================
-Layer 1: Backend Integration   pytest + mongomock_motor    10           154        100% PASS
-Layer 2: Frontend Components   Vitest + Testing Library     7           360        100% PASS
-Layer 3: E2E Smoke & Visual    Playwright (Chromium)        1            16        100% PASS
-TypeScript & Build Check       tsc -b && vite build         -            -        100% PASS
-==========================================================================================
-TOTAL TERVERIFIKASI (minimum)                             18           530        100% PASS
-==========================================================================================
-Angka backend 154 / frontend 360 = minimum; final counts recorded by parent after audit fixes.
+====================================================================================================
+LAYER                               TOOL / RUNNER                   TEST FILES   TEST CASES   OUTCOME
+====================================================================================================
+Layer 1: Backend Integration        pytest + mongomock_motor            52        734 pass*   PASS
+Layer 1b: Ops/Audit Helpers         pytest (scripts/audit)              11        190 pass    PASS
+Layer 2: Frontend Unit/Component    Vitest 5.1.2 + Testing Library      79      1,094 pass    PASS
+Static Checks & Security Audits     ruff, mypy, oxlint, tsc, npm/pip     —            —       0 ERR
+CI Full-Stack Pipeline (PR #36)     GitHub Actions (11 jobs / strict)    —            —       11/11
+====================================================================================================
+* Backend: 734 passed, 1 skipped (pre-existing skip); oxlint: 0 warnings & 0 errors on 236 files.
 ```
 
 ---
 
-## 3. Layer 1: Backend Test Suite (`backend/tests/`)
+## 3. Penambahan Cakupan Uji Utama (Desember 2026)
+
+Di luar 10 file awal November 2026, suite kini mencakup regresi khusus untuk:
+- **CMS & Quality Gates:** `test_cms_audit_fixes.py`, `CmsAuditFixes.test.tsx`, `test_cms_block_contract.py`, `test_cms_editorial_boundaries.py`, `ContentEditorSaveStates.test.tsx`, `AdminPageBuilderSafety.test.tsx`, `AdminMediaLocale.test.tsx`, `RegistrarActions.test.tsx`, dan `CollectionSchemaSafety.test.tsx`.
+- **Event Portal, Announcement & Exports:** `test_event_announcement.py`, `EventAnnouncement.test.tsx`, `test_registration_exports.py`, `test_event_extended_registration.py`, dan `test_workflow_integrity.py`.
+- **Security, Caching, Consent & Divisions:** `test_public_cache.py`, `test_consent_evidence.py`, `test_contact_consent.py`, `test_media_security.py`, `test_permission_matrix.py`, dan `test_partner_category.py`.
+
+---
+
+## 4. Layer 1: Historical Baseline Backend Test Suite — Nov 2026 (`backend/tests/`)
 
 Dijalankan dengan perintah: `python -m pytest backend/tests -v --cov=backend`
 
@@ -89,7 +97,7 @@ Dijalankan dengan perintah: `python -m pytest backend/tests -v --cov=backend`
 
 ---
 
-## 4. Layer 2: Frontend Component & Integration Suite (`frontend/src/__tests__/`)
+## 5. Layer 2: Frontend Component & Integration Suite (`frontend/src/__tests__/`) — Snapshot Nov 2026
 
 Dijalankan dengan perintah: `npx vitest run` (konfigurasi worker terisolasi `pool: "forks"`).
 
@@ -124,7 +132,7 @@ Dijalankan dengan perintah: `npx vitest run` (konfigurasi worker terisolasi `poo
 
 ---
 
-## 5. Layer 3: E2E Read-Only Smoke & Visual Integrity (`scripts/test/run_e2e_smoke.py`)
+## 6. Layer 3: E2E Read-Only Smoke & Visual Integrity (`scripts/test/run_e2e_smoke.py`)
 
 Dijalankan secara berkala pada URL live `https://labtnl.site` menggunakan Playwright Chromium.
 
@@ -155,7 +163,7 @@ Dijalankan secara berkala pada URL live `https://labtnl.site` menggunakan Playwr
 
 ---
 
-## 6. Temuan Bug & Resolusi yang Diterapkan Selama Pengujian
+## 7. Temuan Bug & Resolusi yang Diterapkan Selama Pengujian (Nov 2026)
 
 1. **Bug Infinite Re-render pada `NewsFeedBlock` (`frontend/src/components/site/Blocks.tsx`):**
    - *Masalah:* `useEffect` memanggil `setMasterCategories(data.categories)` setiap kali query me-refresh referensi array, memicu re-render tanpa batas di React.
@@ -178,7 +186,7 @@ Dijalankan secara berkala pada URL live `https://labtnl.site` menggunakan Playwr
 
 ---
 
-## 7. Instruksi Eksekusi Berkala bagi Pengembang / CI-CD
+## 8. Instruksi Eksekusi Berkala bagi Pengembang / CI-CD
 
 Seluruh rangkaian pengujian 3 lapis dapat dieksekusi melalui satu perintah:
 

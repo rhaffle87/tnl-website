@@ -78,7 +78,9 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
     const [copiedEmail, setCopiedEmail] = useState(false);
 
     const fullAddress = (isId ? settings?.contact?.address_id : settings?.contact?.address)?.trim() ||
-        "Gedung B, Ruang B-301, Departemen Teknik Elektro, FTEIC, Institut Teknologi Sepuluh Nopember (ITS), Keputih, Sukolilo, Surabaya 60111";
+        (isId
+            ? "Gedung B, Ruang B-301, Departemen Teknik Elektro, FTEIC, Institut Teknologi Sepuluh Nopember (ITS), Keputih, Sukolilo, Surabaya 60111"
+            : "Building B, Room B-301, Department of Electrical Engineering, FTEIC, Institut Teknologi Sepuluh Nopember (ITS), Keputih, Sukolilo, Surabaya 60111");
     const officialEmail = settings?.contact?.email || "telconnetlab@gmail.com";
     const instagram = parseInstagram(settings?.social?.instagram, "tnlab_its");
     const igUrl = instagram?.url ?? "https://www.instagram.com/tnlab_its/";

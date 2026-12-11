@@ -16,7 +16,7 @@ Dengan 1-klik, tim desain dapat:
 
 2. **Muat Plugin dari Manifest**
    - Klik menu Figma (ikon sudut kiri atas) &rarr; **Plugins** &rarr; **Development** &rarr; **Import plugin from manifest...**.
-   - Arahkan ke file: `E:\Projects\tnl-website\figma-plugin\manifest.json`.
+   - Arahkan ke file: `<repo-root>/figma-plugin/manifest.json`.
 
 3. **Ambil Figma Sync Token**
    - Buka browser dan login ke dashboard admin: `https://labtnl.site/admin/settings`.

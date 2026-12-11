@@ -29,7 +29,7 @@ describe("AdminLogin — editorial auth reference contract", () => {
       if (url.includes("/admin/theme")) return Promise.resolve({});
       return Promise.resolve({});
     });
-    apiPostMock.mockResolvedValue({ id: "u1", email: "staff@its.ac.id", role: "admin" });
+    apiPostMock.mockResolvedValue({ id: "u1", email: "staff@its.ac.id", role: "super_admin" });
   });
 
   it("uses a split shell with the inverse brand panel first and the paper form panel second", () => {

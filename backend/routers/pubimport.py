@@ -30,7 +30,7 @@ router = APIRouter(tags=["publication-import"])
 CROSSREF = "https://api.crossref.org/works"
 # Crossref asks callers to identify themselves; a contact address earns the faster pool.
 MAILTO = "telconnetlab@gmail.com"
-UA = "TNL-Studio/1.0 (https://riset.its.ac.id/lab-tnl; mailto:telconnetlab@gmail.com)"
+UA = "TNL-Studio/1.0 (https://labtnl.site; mailto:telconnetlab@gmail.com)"
 
 TITLES = [
     r"\bprof\b\.?", r"\bdr\b\.?", r"\bir\b\.?", r"\bdrs\b\.?", r"\bdra\b\.?",

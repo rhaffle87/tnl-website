@@ -29,6 +29,10 @@ shell. Neither library selection nor successful builds prove accessibility,
 bundle performance, or deployed SEO behavior. Measure those properties against
 the actual build and serving configuration.
 
+## Follow-up: 10 December 2026
+
+Consolidated via PR `#36` (`1f55c0a`) to React `19.3.1`, TypeScript `7.0.2`, Vite `8.4.1`, Tailwind CSS `4.3.5`, React Router `7.18.7`, TanStack Query `5.108.4`, Base UI `1.9.0`, Tiptap `3.35.1`, Motion `14.14.0`, Lucide React `1.87.0`, oxlint `1.96.0`, Vitest `5.1.2`, `@testing-library/jest-dom` `8.0.0`, and Playwright `1.65.2` on Docker `node:26-slim`.
+
 ## Evidence
 
 - [Dependencies and package scripts](../../frontend/package.json)
