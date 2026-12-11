@@ -102,6 +102,14 @@ without CORS:
 ```nginx
 server {
   server_name labtnl.site;
+  client_max_body_size 2M;
+
+  location ~ ^/api/(?:admin/media|admin/lab-photos/|registrations/) {
+    client_max_body_size 50M;
+    proxy_pass http://127.0.0.1:8001;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
 
   location /api/ {
     proxy_pass http://127.0.0.1:8001/api/;
@@ -126,8 +134,12 @@ CORS_ORIGINS=https://labtnl.site
 ```
 
 `PUBLIC_SITE_URL` drives `sitemap.xml`, `robots.txt`, JSON-LD, OG tags, certificate
-verification links and invitation emails. If deploying under a sub-path instead of root `/`,
-build the frontend with `NEXT_PUBLIC_BASE_PATH=/lab-tnl npm run build`.
+verification links and invitation emails. If deploying under a sub-path (for example `/lab-tnl`)
+instead of root `/`, build the frontend with `NEXT_PUBLIC_BASE_PATH=/lab-tnl npm run build`,
+set `PUBLIC_SITE_URL` and `APP_URL` to `https://labtnl.site/lab-tnl`, and prefix the Nginx
+locations (`location ~ ^/lab-tnl/api/(?:admin/media|admin/lab-photos/|registrations/)` with
+`rewrite ^/lab-tnl(/api/.*)$ $1 break;` + `client_max_body_size 50M;`, `location /lab-tnl/api/ { proxy_pass http://127.0.0.1:8001/api/; ... }`,
+and `location /lab-tnl/ { alias /srv/lab-tnl/dist/; try_files $uri $uri/ /lab-tnl/index.html; }`).
 
 Run the backend under systemd or supervisor, and restart after **any** `.env` change.
 
@@ -370,17 +382,17 @@ container.
 Verified baseline on `main` (`1f55c0a`):
 
 ```bash
-cd backend && python -m pip install --require-hashes -r requirements-dev.txt
+(cd backend && python -m pip install --require-hashes -r requirements-dev.txt)
 python -m ruff check backend
-cd backend && python -m mypy models lib/rate_limit.py --follow-imports=silent --ignore-missing-imports
-cd backend && python -m pytest -q         # 52 test files: 734 passed, 1 skipped
-python -m pytest scripts/audit -q        # 11 audit helper suites: 190 passed
+(cd backend && python -m mypy models lib/rate_limit.py --follow-imports=silent --ignore-missing-imports)
+(cd backend && python -m pytest -q)       # 52 test files: 734 passed, 1 skipped
+python -m pytest scripts/audit -q         # 11 audit helper suites: 190 passed
 
-cd frontend && npm ci
-cd frontend && npm run lint              # oxlint: 0 warnings, 0 errors across 236 files
-cd frontend && npm run typecheck         # tsc -b --noEmit
-cd frontend && npm test                  # Vitest: 79 files, 1,094 passed
-cd frontend && npm run build             # Vite 8 production build
+(cd frontend && npm ci)
+(cd frontend && npm run lint)             # oxlint: 0 warnings, 0 errors across 236 files
+(cd frontend && npm run typecheck)        # tsc -b --noEmit
+(cd frontend && npm test)                 # Vitest: 79 files, 1,094 passed
+(cd frontend && npm run build)            # Vite 8 production build
 npm --prefix frontend audit --audit-level=high
 ```
 
