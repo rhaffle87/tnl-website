@@ -163,4 +163,74 @@ describe("Activity editorial collection", () => {
     expect(screen.getByText("gNodeB Unit")).toBeInTheDocument();
     expect(screen.queryByText("CMS radio")).not.toBeInTheDocument();
   });
+  it("renders featured bento cards without duplicate photo title captions and filters by cabinet and search query", async () => {
+    localStorage.setItem("tnl-locale", "en");
+    const { useEquipment } = await import("@/lib/api/hooks");
+    vi.mocked(useEquipment).mockReturnValue({
+      data: [
+        {
+          id: "eq-featured",
+          name: "Proxmox Cluster Node",
+          category: "server",
+          location: "Ruang B-301 (Server Rack 1)",
+          photo_url: "/api/media-files/illustrative/hero-network-rack.jpg",
+          gallery_images: [
+            "/api/media-files/illustrative/hero-network-rack.jpg",
+            "/api/media-files/illustrative/switch-ports.jpg",
+          ],
+          quantity: 3,
+          status: "available",
+        },
+        {
+          id: "eq-lemari-1",
+          name: "IP Phone",
+          category: "VoIP & Telephony",
+          category_id: "VoIP & Teleponi",
+          specs: "Brand: Mitel · Enterprise VoIP desk handsets.",
+          location: "Ruang B-301 · Lemari 1",
+          quantity: 19,
+          status: "available",
+        },
+        {
+          id: "eq-lemari-2",
+          name: "Cloud Core Router 2004",
+          category: "networking",
+          specs: "Brand: MikroTik · Core router.",
+          location: "Ruang B-301 · Lemari 2",
+          quantity: 1,
+          status: "available",
+        },
+        {
+          id: "eq-lemari-10",
+          name: "Legacy Rack Spare",
+          category: "other",
+          specs: "Brand: Generic · Stored in Lemari 10.",
+          location: "Ruang B-301 · Lemari 10",
+          quantity: 1,
+          status: "available",
+        },
+      ],
+    } as never);
+    renderWithProviders(<ActivityPage />, { route: "/activity?tab=rd#equipment" });
+
+    // Featured title must appear only once in card heading (no black caption overlay duplicate)
+    expect(screen.getAllByText("Proxmox Cluster Node")).toHaveLength(1);
+    expect(screen.getByTestId("equipment-cabinet-filter-lemari-1")).toBeInTheDocument();
+    expect(screen.getByTestId("equipment-cabinet-filter-lemari-2")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("equipment-cabinet-filter-lemari-1"));
+    expect(screen.getByText("IP Phone")).toBeInTheDocument();
+    expect(screen.queryByText("Cloud Core Router 2004")).not.toBeInTheDocument();
+    expect(screen.queryByText("Legacy Rack Spare")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("equipment-cabinet-filter-all"));
+    const searchInput = screen.getByTestId("equipment-search-input");
+    fireEvent.change(searchInput, { target: { value: "Cabinet 1" } });
+    expect(screen.getByText("IP Phone")).toBeInTheDocument();
+    expect(screen.queryByText("Cloud Core Router 2004")).not.toBeInTheDocument();
+
+    fireEvent.change(searchInput, { target: { value: "MikroTik" } });
+    expect(screen.getByText("Cloud Core Router 2004")).toBeInTheDocument();
+    expect(screen.queryByText("IP Phone")).not.toBeInTheDocument();
+  });
 });

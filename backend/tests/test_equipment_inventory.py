@@ -1,0 +1,129 @@
+"""Verification for the itemized Room B-301 cabinet equipment catalog and sync script."""
+
+from __future__ import annotations
+
+import pytest
+from mongomock_motor import AsyncMongoMockClient
+
+from data.equipment_inventory import CABINET_EQUIPMENT_SPECS, build_cabinet_equipment
+from lib.sync_equipment_inventory import sync_cabinet_equipment
+
+
+def test_cabinet_equipment_catalog_completeness_and_uniqueness():
+    assert len(CABINET_EQUIPMENT_SPECS) == 62
+
+    models = build_cabinet_equipment()
+    assert len(models) == 62
+
+    by_cabinet = {
+        "Ruang B-301 · Lemari 1": 0,
+        "Ruang B-301 · Lemari 2": 0,
+        "Ruang B-301 · Lemari 3": 0,
+    }
+    seen_keys: set[tuple[str, str]] = set()
+    for eq in models:
+        assert eq.location in by_cabinet
+        by_cabinet[eq.location] += 1
+        assert eq.name.strip()
+        assert (eq.name_id or "").strip()
+        assert eq.specs.strip()
+        assert (eq.specs_id or "").strip()
+        assert eq.published is True
+        assert eq.quantity >= 1
+        key = (eq.location, eq.name)
+        assert key not in seen_keys, f"Duplicate cabinet equipment key: {key}"
+        seen_keys.add(key)
+
+    assert by_cabinet == {
+        "Ruang B-301 · Lemari 1": 21,
+        "Ruang B-301 · Lemari 2": 23,
+        "Ruang B-301 · Lemari 3": 18,
+    }
+
+
+@pytest.mark.asyncio
+async def test_sync_cabinet_equipment_is_idempotent_and_preserves_featured(monkeypatch):
+    mock_db = AsyncMongoMockClient()["test_sync_equipment_db"]
+    monkeypatch.setattr("lib.sync_equipment_inventory.invalidate_public_cache", lambda *_a, **_kw: _noop())
+
+    await mock_db.equipment.insert_one(
+        {
+            "id": "featured-1",
+            "name": "Proxmox Virtualization 3-Node Cluster",
+            "category": "server",
+            "location": "Ruang B-301 (Server Rack 1)",
+            "photo_url": "/api/media-files/illustrative/hero-network-rack.jpg",
+            "published": True,
+            "order": 1,
+        }
+    )
+
+    dry = await sync_cabinet_equipment(apply=False, database=mock_db)
+    assert dry["inserted"] == 62
+    assert dry["total_published"] == 1
+
+    first = await sync_cabinet_equipment(apply=True, database=mock_db)
+    assert first["inserted"] == 62
+    assert first["updated"] == 0
+    assert first["total_published"] == 63
+
+    second = await sync_cabinet_equipment(apply=True, database=mock_db)
+    assert second["inserted"] == 0
+    assert second["updated"] == 0
+    assert second["unchanged"] == 62
+    assert second["total_published"] == 63
+
+    featured = await mock_db.equipment.find_one({"id": "featured-1"})
+    assert featured is not None
+    assert featured["photo_url"] == "/api/media-files/illustrative/hero-network-rack.jpg"
+
+    # Admin unpublishing a synced cabinet item must be preserved across later syncs.
+    await mock_db.equipment.update_one(
+        {"location": "Ruang B-301 · Lemari 1", "name": "IP Phone"},
+        {"$set": {"published": False, "photo_url": "/api/media-files/equipment/custom.webp"}},
+    )
+    after_unpublish = await sync_cabinet_equipment(apply=True, database=mock_db)
+    assert after_unpublish["inserted"] == 0
+    assert after_unpublish["unchanged"] == 62
+    assert after_unpublish["total_published"] == 62
+
+    ip_phone = await mock_db.equipment.find_one({"location": "Ruang B-301 · Lemari 1", "name": "IP Phone"})
+    assert ip_phone is not None
+    assert ip_phone["published"] is False
+    assert ip_phone["photo_url"] == "/api/media-files/equipment/custom.webp"
+
+
+@pytest.mark.asyncio
+async def test_sync_cabinet_equipment_invalidates_cache_on_partial_failure(monkeypatch):
+    mock_db = AsyncMongoMockClient()["test_sync_equipment_fail_db"]
+    coll = mock_db.equipment
+    invalidations: list[str] = []
+
+    async def _track_invalidate(bucket: str = "") -> None:
+        invalidations.append(bucket)
+
+    monkeypatch.setattr("lib.sync_equipment_inventory.invalidate_public_cache", _track_invalidate)
+
+    calls = 0
+    orig_update = coll.update_one
+
+    async def _failing_update(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 3:
+            raise RuntimeError("simulated transient write failure")
+        return await orig_update(*args, **kwargs)
+
+    monkeypatch.setattr(coll, "update_one", _failing_update)
+
+    class _ProxyDb:
+        equipment = coll
+
+    with pytest.raises(RuntimeError, match="simulated transient write failure"):
+        await sync_cabinet_equipment(apply=True, database=_ProxyDb())
+
+    assert invalidations == ["equipment"]
+
+
+async def _noop() -> None:
+    return None
