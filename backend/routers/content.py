@@ -101,7 +101,7 @@ SEARCH_FIELDS = {
     "publications": ("title", "authors", "venue"),
     "partners": ("name",),
     "practicum": ("name", "code", "semester"),
-    "equipment": ("name", "category", "specs", "location", "status"),
+    "equipment": ("name", "name_id", "category", "category_id", "specs", "specs_id", "location", "status"),
 }
 # Fields the AI draft review reads, per resource.
 REVIEW_TEXT = {
@@ -280,7 +280,8 @@ async def _delete_content(resource: str, current: dict) -> None:
 # ---------------------------------------------------------------- list / read
 @router.get("/content/{resource}")
 async def list_items(resource: str, q: str | None = None, status: str | None = None,
-                     limit: int = 100, offset: int = 0, user: dict = Depends(require("content:read"))):
+                     location: str | None = None, limit: int = 100, offset: int = 0,
+                     user: dict = Depends(require("content:read"))):
     _model(resource)
     if limit < 1 or offset < 0:
         raise HTTPException(422, detail="limit must be positive and offset non-negative.")
@@ -295,6 +296,15 @@ async def list_items(resource: str, q: str | None = None, status: str | None = N
             query["published"] = status == "published"
         else:
             query["status"] = status
+    if location and location.strip() and resource in ("equipment", "events"):
+        loc_pattern = rf"(?<!\w){re.escape(location.strip())}(?!\w)"
+        loc_filter = {
+            "$or": [
+                {"location": {"$regex": loc_pattern, "$options": "i"}},
+                {"draft.location": {"$regex": loc_pattern, "$options": "i"}},
+            ]
+        }
+        query = {"$and": [query, loc_filter]} if query else loc_filter
     if q:
         fields = SEARCH_FIELDS.get(resource, ("title",))
         search = {"$or": [{f: {"$regex": re.escape(q), "$options": "i"}} for f in fields] + [{f"draft.{f}": {"$regex": re.escape(q), "$options": "i"}} for f in fields]}

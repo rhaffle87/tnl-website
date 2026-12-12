@@ -77,20 +77,83 @@ async def test_sync_cabinet_equipment_is_idempotent_and_preserves_featured(monke
     assert featured is not None
     assert featured["photo_url"] == "/api/media-files/illustrative/hero-network-rack.jpg"
 
-    # Admin unpublishing a synced cabinet item must be preserved across later syncs.
+    # Admin CMS edits (visibility, specs, quantity, category, photos) must survive later syncs.
     await mock_db.equipment.update_one(
         {"location": "Ruang B-301 · Lemari 1", "name": "IP Phone"},
-        {"$set": {"published": False, "photo_url": "/api/media-files/equipment/custom.webp"}},
+        {
+            "$set": {
+                "published": False,
+                "quantity": 24,
+                "specs": "Brand: Mitel · Custom CMS edited specs.",
+                "category": "VoIP Hardware",
+                "photo_url": "/api/media-files/equipment/custom.webp",
+            }
+        },
     )
-    after_unpublish = await sync_cabinet_equipment(apply=True, database=mock_db)
-    assert after_unpublish["inserted"] == 0
-    assert after_unpublish["unchanged"] == 62
-    assert after_unpublish["total_published"] == 62
+    after_edit = await sync_cabinet_equipment(apply=True, database=mock_db)
+    assert after_edit["inserted"] == 0
+    assert after_edit["updated"] == 0
+    assert after_edit["unchanged"] == 62
+    assert after_edit["total_published"] == 62
 
     ip_phone = await mock_db.equipment.find_one({"location": "Ruang B-301 · Lemari 1", "name": "IP Phone"})
     assert ip_phone is not None
     assert ip_phone["published"] is False
+    assert ip_phone["quantity"] == 24
+    assert ip_phone["specs"] == "Brand: Mitel · Custom CMS edited specs."
+    assert ip_phone["category"] == "VoIP Hardware"
     assert ip_phone["photo_url"] == "/api/media-files/equipment/custom.webp"
+
+
+@pytest.mark.asyncio
+async def test_admin_equipment_bilingual_search_and_location_filter(async_client, admin_cookies):
+    items = [
+        {
+            "name": "Unique Probe Adapter",
+            "name_id": "Adaptor Probe Unik Bahasa Indonesia",
+            "category": "other",
+            "specs": "Unbranded / Lab Inventory · Power cords.",
+            "specs_id": "Inventaris Lab · Beragam kabel daya dalam satu kotak.",
+            "location": "Ruang B-301 · Lemari 1",
+            "quantity": 1,
+            "published": True,
+        },
+        {
+            "name": "Unique Lemari 2 Router",
+            "name_id": "Router Lemari 2 Unik",
+            "category": "networking",
+            "specs": "Brand: MikroTik · RouterOS.",
+            "specs_id": "Merk: MikroTik · Router RouterOS.",
+            "location": "Ruang B-301 · Lemari 2",
+            "quantity": 6,
+            "published": True,
+        },
+        {
+            "name": "Legacy Cabinet 10 Item",
+            "name_id": "Perangkat Lemari 10",
+            "category": "other",
+            "specs": "Stored in cabinet 10.",
+            "location": "Ruang B-301 · Lemari 10",
+            "quantity": 1,
+            "published": True,
+        },
+    ]
+    for item in items:
+        r = await async_client.post("/admin/content/equipment", cookies=admin_cookies, json=item)
+        assert r.status_code == 201, r.text
+
+    # Search by Indonesian localized name_id
+    q_id = await async_client.get("/admin/content/equipment", params={"q": "Adaptor Probe Unik"}, cookies=admin_cookies)
+    assert q_id.status_code == 200
+    assert [row["name"] for row in q_id.json()["items"]] == ["Unique Probe Adapter"]
+
+    # Filter by Lemari 1 with boundary precision (must not match Lemari 2 or Lemari 10)
+    loc_res = await async_client.get("/admin/content/equipment", params={"location": "Lemari 1"}, cookies=admin_cookies)
+    assert loc_res.status_code == 200
+    names = [row["name"] for row in loc_res.json()["items"]]
+    assert "Unique Probe Adapter" in names
+    assert "Unique Lemari 2 Router" not in names
+    assert "Legacy Cabinet 10 Item" not in names
 
 
 @pytest.mark.asyncio
