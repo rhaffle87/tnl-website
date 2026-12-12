@@ -23,6 +23,7 @@ load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 from lib.auth import hash_password  # noqa: E402
 from lib.db import db, ensure_indexes  # noqa: E402
+from data.equipment_inventory import build_cabinet_equipment  # noqa: E402
 from models.content import (  # noqa: E402
     Activity, Equipment, Event, MediaItem, Member, MemberProject, MemberSocial, Partner, Post, PracticumModule, PracticumResource, PracticumShift, Project, Publication,
 )
@@ -1257,6 +1258,7 @@ async def seed_equipment() -> None:
             order=5,
             published=True,
         ),
+        *build_cabinet_equipment(),
     ]
     docs = [eq.model_dump() for eq in items]
     await db.equipment.insert_many(docs)

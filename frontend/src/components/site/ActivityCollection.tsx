@@ -6,9 +6,12 @@
 import { useId, useMemo, useState } from "react";
 import "@/pages/activity-editorial.css";
 import { Link, useSearchParams } from "react-router-dom";
+import { AnimatePresence, m, useReducedMotion } from "motion/react";
 
 import {
     Calendar,
+    ChevronLeft,
+    ChevronRight,
     Clock,
     Cpu,
     Download,
@@ -20,14 +23,21 @@ import {
     Layers,
     Lock,
     MapPin,
+    Maximize2,
     MessageCircle,
+    Network,
+    Phone,
     Radio,
+    Search,
     Server,
     Sparkles,
     Users,
+    Wrench,
+    X,
 } from "lucide-react";
 import { useActivities, useEquipment, useEvents, usePracticum, useProjects } from "@/lib/api/hooks";
 import { pick, useLocale } from "@/lib/i18n/i18n";
+import { SIGNAL_EASE, SIGNAL_EASE_LEAVE } from "@/lib/motion/presets";
 import { EmptyState, SectionHeading, SignalStateSwap, Spinner, formatDate } from "@/components/site/Primitives";
 import { PublicRequestError } from "@/components/site/PublicRequestError";
 import { getRegistrationCopy, getRegistrationState } from "@/components/site/RegistrationForm";
@@ -505,8 +515,177 @@ function ResourceIcon({ type }: { type?: string }) {
 }
 
 
-function EquipmentCard({ item }: { item: Equipment }) {
+type CabinetKey = "all" | "lemari-1" | "lemari-2" | "lemari-3";
+
+const CABINET_BENTO_META = [
+    { key: "lemari-1", titleKey: "equipment_cabinet_1_title", subKey: "equipment_cabinet_1_sub" },
+    { key: "lemari-2", titleKey: "equipment_cabinet_2_title", subKey: "equipment_cabinet_2_sub" },
+    { key: "lemari-3", titleKey: "equipment_cabinet_3_title", subKey: "equipment_cabinet_3_sub" },
+] as const;
+
+function equipmentCabinetKey(location?: string | null): CabinetKey | null {
+    const match = (location || "").match(/lemari\s*(1|2|3)/i);
+    if (!match) return null;
+    return `lemari-${match[1]}` as CabinetKey;
+}
+
+function localizedEquipmentLocation(location: string | undefined, locale: "en" | "id"): string {
+    if (!location) return locale === "id" ? "Ruang B-301" : "Room B-301";
+    if (locale === "en") {
+        return location
+            .replace(/^Ruang\s+B-301/i, "Room B-301")
+            .replace(/\bLemari\s+(\d+)\b/gi, "Cabinet $1");
+    }
+    return location;
+}
+
+function parseEquipmentSpecs(raw: string): { brand: string | null; summary: string } {
+    const clean = (raw || "").trim();
+    if (!clean) return { brand: null, summary: "" };
+    const sepIndex = clean.indexOf(" · ");
+    if (sepIndex === -1) return { brand: null, summary: clean };
+    const prefix = clean.slice(0, sepIndex).trim();
+    const rest = clean.slice(sepIndex + 3).trim();
+    const brandMatch = prefix.match(/^(?:Brand|Merk):\s*(.+)$/i);
+    if (brandMatch) {
+        return { brand: brandMatch[1].trim(), summary: rest };
+    }
+    if (/^(?:Unbranded \/ Lab Inventory|Inventaris Lab)$/i.test(prefix)) {
+        return { brand: null, summary: rest };
+    }
+    return { brand: null, summary: clean };
+}
+
+function formatEquipmentQuantity(item: Equipment, locale: "en" | "id"): string | null {
+    if (!item.quantity) return null;
+    const rawName = `${item.name || ""} ${item.name_id || ""}`;
+    if (/\(\s*1\s*(?:Kotak|Box)\s*\)/i.test(rawName)) {
+        return locale === "id" ? "1 Kotak" : "1 Box";
+    }
+    if (/\(\s*1\s*Set\s*\)/i.test(rawName)) {
+        return "1 Set";
+    }
+    return locale === "id"
+        ? `${item.quantity} Unit`
+        : `${item.quantity} ${item.quantity === 1 ? "Unit" : "Units"}`;
+}
+
+function EquipmentCategoryIcon({ category, className = "h-4 w-4" }: { category: string; className?: string }) {
+    const norm = (category || "").trim().toLowerCase();
+    if (norm === "server") return <Server className={className} aria-hidden="true" />;
+    if (norm === "sdr") return <Radio className={className} aria-hidden="true" />;
+    if (norm === "networking") return <Network className={className} aria-hidden="true" />;
+    if (norm === "optical") return <FlaskConical className={className} aria-hidden="true" />;
+    if (norm.includes("voip") || norm.includes("telepon")) return <Phone className={className} aria-hidden="true" />;
+    if (norm === "test_tool") return <Wrench className={className} aria-hidden="true" />;
+    return <Cpu className={className} aria-hidden="true" />;
+}
+
+/** Unobstructed minimalist media frame for featured equipment without duplicate caption overlays. */
+function EquipmentMediaFrame({
+    images,
+    onImageClick,
+}: {
+    images: CarouselImage[];
+    onImageClick: (index: number) => void;
+}) {
     const { locale, t } = useLocale();
+    const [index, setIndex] = useState(0);
+    const count = images.length;
+    const current = count ? index % count : 0;
+    const select = (next: number) => setIndex((next + count) % count);
+
+    if (!count) return null;
+
+    return (
+        <div
+            className="equipment-bento-media group"
+            role="group"
+            aria-roledescription="carousel"
+            aria-label={locale === "id" ? "Galeri perangkat" : "Equipment gallery"}
+        >
+            {images.map((image, position) => (
+                <button
+                    key={`${image.url}-${position}`}
+                    type="button"
+                    hidden={position !== current}
+                    className={`equipment-media-slide${position === current ? " is-active" : ""}`}
+                    aria-label={`${t("carousel_zoom_in")}: ${image.alt || `${t("carousel_slide")} ${position + 1}`}`}
+                    onClick={() => onImageClick(position)}
+                >
+                    <img
+                        src={image.url}
+                        alt={image.alt || `${t("carousel_slide")} ${position + 1}`}
+                        loading="lazy"
+                        width={1200}
+                        height={750}
+                    />
+                </button>
+            ))}
+
+            <button
+                type="button"
+                className="equipment-media-expand"
+                aria-label={t("carousel_zoom_in")}
+                onClick={() => onImageClick(current)}
+            >
+                <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+
+            {count > 1 ? (
+                <div className="equipment-media-nav">
+                    <button
+                        type="button"
+                        className="equipment-media-arrow"
+                        aria-label={t("carousel_previous")}
+                        onClick={() => select(current - 1)}
+                    >
+                        <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <div className="equipment-media-dots" aria-hidden="true">
+                        {images.map((img, pos) => (
+                            <span
+                                key={img.url + pos}
+                                className={`equipment-media-dot${pos === current ? " is-active" : ""}`}
+                            />
+                        ))}
+                    </div>
+                    <button
+                        type="button"
+                        className="equipment-media-arrow"
+                        aria-label={t("carousel_next")}
+                        onClick={() => select(current + 1)}
+                    >
+                        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                </div>
+            ) : null}
+        </div>
+    );
+}
+
+function featuredBentoSpanClass(index: number, total: number): string {
+    if (total === 1) return "is-span-12 is-horizontal";
+    if (total === 2) return "is-span-6";
+    if (index === 0) return "is-span-7";
+    if (index === 1) return "is-span-5";
+    if (total === 4 && index >= 2) return "is-span-6";
+    return "is-span-4";
+}
+
+function EquipmentBentoCard({
+    item,
+    index,
+    featured,
+    spanClass,
+}: {
+    item: Equipment;
+    index: number;
+    featured: boolean;
+    spanClass?: string;
+}) {
+    const { locale, t } = useLocale();
+    const reducedMotion = useReducedMotion();
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
     const statusLabel =
@@ -516,88 +695,117 @@ function EquipmentCard({ item }: { item: Equipment }) {
                 ? t("status_in_use")
                 : t("status_maintenance");
 
+    const displayName = pick(locale, item.name, item.name_id);
     const categoryLabel = equipmentCategoryLabel(item.category, item.category_id, locale, t);
-    const normCategory = (item.category || "").trim().toLowerCase();
+    const { brand, summary } = parseEquipmentSpecs(pick(locale, item.specs, item.specs_id));
+    const quantityBadge = formatEquipmentQuantity(item, locale);
+    const locationText = localizedEquipmentLocation(item.location, locale);
 
     const images: CarouselImage[] = useMemo(() => {
         const list: CarouselImage[] = [];
         if (item.photo_url) {
-            list.push({ url: item.photo_url, alt: item.photo_alt || item.name, caption: pick(locale, item.name, item.name_id) });
+            list.push({ url: item.photo_url, alt: item.photo_alt || displayName });
         }
         (item.gallery_images ?? []).forEach((img, i) => {
             if (!list.some((existing) => existing.url === img)) {
-                list.push({ url: img, alt: `${item.photo_alt || item.name} ${i + 1}`, caption: pick(locale, item.name, item.name_id) });
+                list.push({ url: img, alt: `${item.photo_alt || displayName} ${i + 1}` });
             }
         });
         return list;
-    }, [item, locale]);
+    }, [item, displayName]);
 
-    return (
-        <article
-            className="equipment-record tnl-scroll-reveal flex flex-col overflow-hidden"
-            data-testid={`equipment-card-${item.id}`}
-        >
-            <div>
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <span className="tnl-count-chip text-xs uppercase tracking-wider">{categoryLabel}</span>
-                    <span
-                        className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold"
-                        style={{ background: "var(--muted)", color: "var(--foreground)" }}
-                        data-testid={`equipment-status-${item.id}`}
-                    >
-                        <span className="h-1.5 w-1.5 rounded-full" style={{ background: "currentColor" }} />
+    const enterProps = reducedMotion
+        ? {}
+        : {
+            initial: { opacity: 0, y: 10 },
+            animate: { opacity: 1, y: 0 },
+            transition: {
+                duration: 0.36,
+                delay: Math.min(index, 12) * 0.02,
+                ease: SIGNAL_EASE,
+            },
+        };
+
+    if (featured && images.length > 0) {
+        return (
+            <m.article
+                {...enterProps}
+                className={`equipment-featured-card ${spanClass ?? ""}`}
+                data-testid={`equipment-card-${item.id}`}
+            >
+                <EquipmentMediaFrame images={images} onImageClick={(idx) => setLightboxIndex(idx)} />
+                <ImageLightboxModal
+                    images={images}
+                    initialIndex={lightboxIndex ?? 0}
+                    isOpen={lightboxIndex !== null}
+                    onClose={() => setLightboxIndex(null)}
+                />
+                <header className="equipment-bento-header">
+                    <span className="equipment-bento-cat">
+                        <EquipmentCategoryIcon category={item.category} className="h-3.5 w-3.5" />
+                        {categoryLabel}
+                    </span>
+                    <span className="equipment-bento-status" data-testid={`equipment-status-${item.id}`}>
+                        <span className="equipment-status-dot" data-status={item.status} aria-hidden="true" />
                         {statusLabel}
                     </span>
-                </div>
-
-                {images.length > 0 ? (
-                    <div className="mb-4">
-                        <FadeCarousel
-                            images={images}
-                            aspectRatio="aspect-[16/10]"
-                            className="rounded-xl border border-[var(--tnl-border)] overflow-hidden"
-                            onImageClick={(idx) => setLightboxIndex(idx)}
-                        />
-                        <ImageLightboxModal
-                            images={images}
-                            initialIndex={lightboxIndex ?? 0}
-                            isOpen={lightboxIndex !== null}
-                            onClose={() => setLightboxIndex(null)}
-                        />
+                </header>
+                <h3>{displayName}</h3>
+                {summary || brand ? (
+                    <div className="equipment-bento-specs">
+                        {brand ? <span className="equipment-brand-pill">{brand}</span> : null}
+                        {summary ? <p>{summary}</p> : null}
                     </div>
-                ) : (
-                    <div className="mb-4 flex aspect-[16/10] w-full items-center justify-center rounded-xl border border-dashed border-[var(--tnl-border)] bg-[var(--tnl-surface)]/50">
-                        {normCategory === "server" ? (
-                            <Server className="h-10 w-10 text-[var(--tnl-tan)]/40" />
-                        ) : normCategory === "sdr" ? (
-                            <Radio className="h-10 w-10 text-[var(--tnl-tan)]/40" />
-                        ) : normCategory === "optical" ? (
-                            <FlaskConical className="h-10 w-10 text-[var(--tnl-tan)]/40" />
-                        ) : (
-                            <Cpu className="h-10 w-10 text-[var(--tnl-tan)]/40" />
-                        )}
-                    </div>
-                )}
-
-                <h3 className="text-[18px] font-bold leading-snug">{pick(locale, item.name, item.name_id)}</h3>
-
-                <div className="mt-2 flex flex-wrap items-center gap-3 text-xs" style={{ color: "var(--tnl-tan-text)" }}>
-                    <span className="flex items-center gap-1">
-                        <MapPin className="h-3.5 w-3.5" />
-                        {item.location}
+                ) : null}
+                <footer className="equipment-bento-footer">
+                    <span className="equipment-bento-meta">
+                        <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        {locationText}
                     </span>
-                    {item.quantity ? (
-                        <span>
-                            {item.quantity} {locale === "id" ? "Unit" : "Units"}
-                        </span>
-                    ) : null}
-                </div>
+                    {quantityBadge ? <span className="equipment-qty-badge">{quantityBadge}</span> : null}
+                </footer>
+            </m.article>
+        );
+    }
 
-                <p className="mt-3 text-sm leading-relaxed text-[var(--tnl-body)]">
-                    {pick(locale, item.specs, item.specs_id)}
-                </p>
-            </div>
-        </article>
+    return (
+        <m.article
+            {...enterProps}
+            className="equipment-bento-tile"
+            data-testid={`equipment-card-${item.id}`}
+        >
+            <header className="equipment-bento-header">
+                <span className="equipment-bento-cat">
+                    <EquipmentCategoryIcon category={item.category} className="h-3.5 w-3.5" />
+                    {categoryLabel}
+                </span>
+                <span className="equipment-tile-right">
+                    {quantityBadge ? <span className="equipment-qty-badge">{quantityBadge}</span> : null}
+                    <span
+                        className="equipment-bento-status equipment-bento-status-compact"
+                        data-testid={`equipment-status-${item.id}`}
+                        title={statusLabel}
+                    >
+                        <span className="equipment-status-dot" data-status={item.status} aria-hidden="true" />
+                        <span className="sr-only">{statusLabel}</span>
+                    </span>
+                </span>
+            </header>
+            <h3>{displayName}</h3>
+            {summary || brand ? (
+                <div className="equipment-bento-specs">
+                    {brand ? <span className="equipment-brand-pill">{brand}</span> : null}
+                    {summary ? <p>{summary}</p> : null}
+                </div>
+            ) : null}
+            <footer className="equipment-bento-footer">
+                <span className="equipment-bento-meta">
+                    <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    {locationText}
+                </span>
+                <span className="equipment-bento-status-text">{statusLabel}</span>
+            </footer>
+        </m.article>
     );
 }
 
@@ -797,6 +1005,8 @@ export function ActivityCollection() {
     // The approved header owns navigation; the URL is the single selection source.
     const tab = normalizeTab(params.get("tab"));
     const [equipCat, setEquipCat] = useState<string>("all");
+    const [equipCabinet, setEquipCabinet] = useState<CabinetKey>("all");
+    const [equipQuery, setEquipQuery] = useState("");
 
 
     const projectsQuery = useProjects(undefined, { enabled: tab === "rd" });
@@ -816,12 +1026,18 @@ export function ActivityCollection() {
 
     const equipmentCategories = useMemo(() => {
         const primaryPresets: PresetEquipKey[] = ["server", "sdr", "networking", "optical", "test_tool"];
-        const list: Array<{ key: string; testIdKey: string; label: string }> = [
-            { key: "all", testIdKey: "all", label: t("all_equipment") },
+        const counts = new Map<string, number>();
+        for (const eq of equipment ?? []) {
+            const norm = (eq.category || "").trim().toLowerCase() || "other";
+            counts.set(norm, (counts.get(norm) ?? 0) + 1);
+        }
+        const list: Array<{ key: string; testIdKey: string; label: string; count: number }> = [
+            { key: "all", testIdKey: "all", label: t("all_equipment"), count: (equipment ?? []).length },
             ...primaryPresets.map((key) => ({
                 key,
                 testIdKey: key,
                 label: t(PRESET_EQUIP_LABELS[key]),
+                count: counts.get(key) ?? 0,
             })),
         ];
         const seen = new Set<string>(Object.keys(PRESET_EQUIP_LABELS));
@@ -833,17 +1049,69 @@ export function ActivityCollection() {
                 key: norm,
                 testIdKey: norm.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "custom",
                 label: equipmentCategoryLabel(eq.category, eq.category_id, locale, t),
+                count: counts.get(norm) ?? 0,
             });
         }
-        list.push({ key: "other", testIdKey: "other", label: t("category_other") });
+        list.push({ key: "other", testIdKey: "other", label: t("category_other"), count: counts.get("other") ?? 0 });
         return list;
     }, [equipment, locale, t]);
 
+    const cabinetStats = useMemo(() => {
+        const items = equipment ?? [];
+        const totalUnits = items.reduce((sum, eq) => sum + (eq.quantity || 1), 0);
+        const byCabinet: Record<"lemari-1" | "lemari-2" | "lemari-3", { items: number; units: number }> = {
+            "lemari-1": { items: 0, units: 0 },
+            "lemari-2": { items: 0, units: 0 },
+            "lemari-3": { items: 0, units: 0 },
+        };
+        for (const eq of items) {
+            const key = equipmentCabinetKey(eq.location);
+            if (key && key !== "all") {
+                byCabinet[key].items += 1;
+                byCabinet[key].units += eq.quantity || 1;
+            }
+        }
+        return { totalItems: items.length, totalUnits, byCabinet };
+    }, [equipment]);
+
     const filteredEquip = useMemo(() => {
         if (!equipment) return [];
-        if (equipCat === "all") return equipment;
-        return equipment.filter((eq) => (eq.category || "").trim().toLowerCase() === equipCat);
-    }, [equipment, equipCat]);
+        const q = equipQuery.trim().toLowerCase();
+        return equipment.filter((eq) => {
+            if (equipCat !== "all" && (eq.category || "").trim().toLowerCase() !== equipCat) return false;
+            if (equipCabinet !== "all" && equipmentCabinetKey(eq.location) !== equipCabinet) return false;
+            if (q) {
+                const haystack = [
+                    eq.name,
+                    eq.name_id,
+                    eq.specs,
+                    eq.specs_id,
+                    eq.location,
+                    eq.category,
+                    eq.category_id,
+                ]
+                    .filter(Boolean)
+                    .join(" ")
+                    .toLowerCase();
+                if (!haystack.includes(q)) return false;
+            }
+            return true;
+        });
+    }, [equipment, equipCat, equipCabinet, equipQuery]);
+
+    const featuredEquip = useMemo(
+        () => filteredEquip.filter((eq) => Boolean(eq.photo_url) || (eq.gallery_images?.length ?? 0) > 0),
+        [filteredEquip],
+    );
+    const catalogEquip = useMemo(
+        () => filteredEquip.filter((eq) => !eq.photo_url && (eq.gallery_images?.length ?? 0) === 0),
+        [filteredEquip],
+    );
+    const hasCabinetTiles =
+        cabinetStats.byCabinet["lemari-1"].items > 0 ||
+        cabinetStats.byCabinet["lemari-2"].items > 0 ||
+        cabinetStats.byCabinet["lemari-3"].items > 0;
+    const equipFilterStateKey = `${equipCat}-${equipCabinet}-${equipQuery.trim().toLowerCase()}-${Boolean(equipLoading && !equipment)}`;
 
     return (
             <section className="tnl-section activity-editorial activity-collection">
@@ -914,59 +1182,192 @@ export function ActivityCollection() {
                                     testId="equipment-heading"
                                 />
 
-                                <div className="equipment-filters" role="group" aria-label={t("lab_equipment")}>
-                                    {equipmentCategories.map((cat) => (
+                                {(equipment?.length ?? 0) > 0 && hasCabinetTiles ? (
+                                    <div
+                                        className="equipment-bento-telemetry"
+                                        role="group"
+                                        aria-label={t("equipment_overview")}
+                                    >
                                         <button
-                                            key={cat.key}
                                             type="button"
-                                            onClick={() => setEquipCat(cat.key)}
-                                            aria-pressed={equipCat === cat.key}
-                                            className="equipment-filter"
-                                            style={
-                                                equipCat === cat.key
-                                                    ? { background: "var(--primary)", color: "var(--primary-foreground)", borderColor: "var(--primary)" }
-                                                    : { background: "var(--background)", color: "var(--tnl-body)", borderColor: "var(--tnl-border)" }
-                                            }
-                                            data-testid={`equipment-cat-filter-${cat.testIdKey}`}
+                                            onClick={() => setEquipCabinet("all")}
+                                            aria-pressed={equipCabinet === "all"}
+                                            className={`equipment-telemetry-tile equipment-telemetry-overview${equipCabinet === "all" ? " is-selected" : ""}`}
+                                            data-testid="equipment-cabinet-filter-all"
                                         >
-                                            {cat.label}
+                                            <span className="equipment-telemetry-kicker">{t("equipment_all_cabinets")}</span>
+                                            <strong className="equipment-telemetry-value">{cabinetStats.totalItems}</strong>
+                                            <span className="equipment-telemetry-sub">
+                                                {cabinetStats.totalUnits} {t("equipment_units_suffix")} · {t("equipment_overview")}
+                                            </span>
                                         </button>
-                                    ))}
-                                </div>
 
-                                <SignalStateSwap stateKey={`equip-${equipCat}-${Boolean(equipLoading && !equipment)}`}>
-                                {equipError ? (
-                                    <div className="mt-8">
-                                        <PublicRequestError
-                                            onRetry={() => void retryEquipment()}
-                                            retrying={equipFetching}
-                                            locale={locale}
-                                            testId="equipment-error"
-                                            stale={Boolean(equipment)}
-                                        />
+                                        {CABINET_BENTO_META.map(({ key: cabKey, titleKey, subKey }) => {
+                                            const stat = cabinetStats.byCabinet[cabKey];
+                                            if (!stat.items) return null;
+                                            const active = equipCabinet === cabKey;
+                                            return (
+                                                <button
+                                                    key={cabKey}
+                                                    type="button"
+                                                    onClick={() => setEquipCabinet(active ? "all" : cabKey)}
+                                                    aria-pressed={active}
+                                                    className={`equipment-telemetry-tile${active ? " is-selected" : ""}`}
+                                                    data-testid={`equipment-cabinet-filter-${cabKey}`}
+                                                >
+                                                    <span className="equipment-telemetry-kicker">{t(titleKey)}</span>
+                                                    <strong className="equipment-telemetry-value">{stat.items}</strong>
+                                                    <span className="equipment-telemetry-sub">{t(subKey)}</span>
+                                                </button>
+                                            );
+                                        })}
                                     </div>
                                 ) : null}
-                                {equipLoading && !equipment ? (
-                                    <div className="mt-8">
-                                        <Spinner variant="cards" label={t("loading")} />
-                                    </div>
-                                ) : equipError && !equipment ? null : filteredEquip.length === 0 ? (
-                                    <div className="mt-8">
-                                        <EmptyState
-                                            title={t("coming_soon")}
-                                            body={t("coming_soon_body")}
-                                            testId="equipment-empty-state"
-                                            icon={<Cpu className="h-7 w-7" style={{ color: "var(--tnl-tan-text)" }} />}
-                                        />
-                                    </div>
-                                ) : (
-                                    <div className="equipment-collection signal-scroll-exit">
-                                        {filteredEquip.map((item) => (
-                                            <EquipmentCard key={item.id} item={item} />
+
+                                <div className="equipment-controls-bar">
+                                    <div className="equipment-filters" role="group" aria-label={t("lab_equipment")}>
+                                        {equipmentCategories.map((cat) => (
+                                            <button
+                                                key={cat.key}
+                                                type="button"
+                                                onClick={() => setEquipCat(cat.key)}
+                                                aria-pressed={equipCat === cat.key}
+                                                className={`equipment-filter${equipCat === cat.key ? " is-selected" : ""}`}
+                                                data-testid={`equipment-cat-filter-${cat.testIdKey}`}
+                                            >
+                                                <span>{cat.label}</span>
+                                                {cat.count > 0 ? (
+                                                    <span className="equipment-filter-count" aria-hidden="true">{cat.count}</span>
+                                                ) : null}
+                                            </button>
                                         ))}
                                     </div>
-                                )}
-                                </SignalStateSwap>
+
+                                    {(equipment?.length ?? 0) > 0 ? (
+                                        <div className="equipment-search-wrap">
+                                            <Search className="equipment-search-icon h-4 w-4" aria-hidden="true" />
+                                            <input
+                                                type="search"
+                                                value={equipQuery}
+                                                onChange={(e) => setEquipQuery(e.target.value)}
+                                                placeholder={t("equipment_search_placeholder")}
+                                                aria-label={t("equipment_search_placeholder")}
+                                                className="equipment-search-input"
+                                                data-testid="equipment-search-input"
+                                            />
+                                            {equipQuery ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setEquipQuery("")}
+                                                    aria-label={t("equipment_clear_search")}
+                                                    className="equipment-search-clear"
+                                                    data-testid="equipment-search-clear"
+                                                >
+                                                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                                </button>
+                                            ) : null}
+                                        </div>
+                                    ) : null}
+                                </div>
+
+                                <AnimatePresence mode="wait">
+                                    <m.div
+                                        key={equipFilterStateKey}
+                                        initial={{ opacity: 0 }}
+                                        animate={{ opacity: 1 }}
+                                        exit={{ opacity: 0 }}
+                                        transition={{ duration: 0.16, ease: SIGNAL_EASE_LEAVE }}
+                                    >
+                                        {equipError ? (
+                                            <div className="mt-8">
+                                                <PublicRequestError
+                                                    onRetry={() => void retryEquipment()}
+                                                    retrying={equipFetching}
+                                                    locale={locale}
+                                                    testId="equipment-error"
+                                                    stale={Boolean(equipment)}
+                                                />
+                                            </div>
+                                        ) : null}
+                                        {equipLoading && !equipment ? (
+                                            <div className="mt-8">
+                                                <Spinner variant="cards" label={t("loading")} />
+                                            </div>
+                                        ) : equipError && !equipment ? null : filteredEquip.length === 0 ? (
+                                            <div className="mt-8">
+                                                <EmptyState
+                                                    title={t("coming_soon")}
+                                                    body={
+                                                        equipCat !== "all" || equipCabinet !== "all" || equipQuery.trim()
+                                                            ? t("equipment_no_matches")
+                                                            : t("coming_soon_body")
+                                                    }
+                                                    testId="equipment-empty-state"
+                                                    icon={<Cpu className="h-7 w-7" style={{ color: "var(--tnl-tan-text)" }} />}
+                                                />
+                                                {equipCat !== "all" || equipCabinet !== "all" || equipQuery.trim() ? (
+                                                    <div className="mt-4 flex justify-center">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setEquipCat("all");
+                                                                setEquipCabinet("all");
+                                                                setEquipQuery("");
+                                                            }}
+                                                            className="tnl-btn tnl-btn-outline"
+                                                            data-testid="equipment-reset-filters"
+                                                        >
+                                                            {t("equipment_reset_filters")}
+                                                        </button>
+                                                    </div>
+                                                ) : null}
+                                            </div>
+                                        ) : (
+                                            <div className="equipment-bento-tiers">
+                                                {featuredEquip.length > 0 ? (
+                                                    <div className="equipment-tier-block">
+                                                        {catalogEquip.length > 0 ? (
+                                                            <p className="equipment-tier-label">
+                                                                <span>{t("equipment_tier_featured")}</span>
+                                                                <span className="tabular-nums">{featuredEquip.length}</span>
+                                                            </p>
+                                                        ) : null}
+                                                        <div className="equipment-bento-featured signal-scroll-exit">
+                                                            {featuredEquip.map((item, idx) => (
+                                                                <EquipmentBentoCard
+                                                                    key={item.id}
+                                                                    item={item}
+                                                                    index={idx}
+                                                                    featured
+                                                                    spanClass={featuredBentoSpanClass(idx, featuredEquip.length)}
+                                                                />
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                ) : null}
+
+                                                {catalogEquip.length > 0 ? (
+                                                    <div className="equipment-tier-block">
+                                                        <p className="equipment-tier-label">
+                                                            <span>{t("equipment_tier_catalog")}</span>
+                                                            <span className="tabular-nums">{catalogEquip.length}</span>
+                                                        </p>
+                                                        <div className="equipment-bento-catalog">
+                                                            {catalogEquip.map((item, idx) => (
+                                                                <EquipmentBentoCard
+                                                                    key={item.id}
+                                                                    item={item}
+                                                                    index={idx}
+                                                                    featured={false}
+                                                                />
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                ) : null}
+                                            </div>
+                                        )}
+                                    </m.div>
+                                </AnimatePresence>
                             </div>
                         </div>
                     ) : null}
