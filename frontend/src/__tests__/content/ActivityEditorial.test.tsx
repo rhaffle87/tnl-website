@@ -200,6 +200,15 @@ describe("Activity editorial collection", () => {
           quantity: 1,
           status: "available",
         },
+        {
+          id: "eq-lemari-10",
+          name: "Legacy Rack Spare",
+          category: "other",
+          specs: "Brand: Generic · Stored in Lemari 10.",
+          location: "Ruang B-301 · Lemari 10",
+          quantity: 1,
+          status: "available",
+        },
       ],
     } as never);
     renderWithProviders(<ActivityPage />, { route: "/activity?tab=rd#equipment" });
@@ -212,9 +221,14 @@ describe("Activity editorial collection", () => {
     fireEvent.click(screen.getByTestId("equipment-cabinet-filter-lemari-1"));
     expect(screen.getByText("IP Phone")).toBeInTheDocument();
     expect(screen.queryByText("Cloud Core Router 2004")).not.toBeInTheDocument();
+    expect(screen.queryByText("Legacy Rack Spare")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("equipment-cabinet-filter-all"));
     const searchInput = screen.getByTestId("equipment-search-input");
+    fireEvent.change(searchInput, { target: { value: "Cabinet 1" } });
+    expect(screen.getByText("IP Phone")).toBeInTheDocument();
+    expect(screen.queryByText("Cloud Core Router 2004")).not.toBeInTheDocument();
+
     fireEvent.change(searchInput, { target: { value: "MikroTik" } });
     expect(screen.getByText("Cloud Core Router 2004")).toBeInTheDocument();
     expect(screen.queryByText("IP Phone")).not.toBeInTheDocument();

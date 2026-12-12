@@ -77,6 +77,53 @@ async def test_sync_cabinet_equipment_is_idempotent_and_preserves_featured(monke
     assert featured is not None
     assert featured["photo_url"] == "/api/media-files/illustrative/hero-network-rack.jpg"
 
+    # Admin unpublishing a synced cabinet item must be preserved across later syncs.
+    await mock_db.equipment.update_one(
+        {"location": "Ruang B-301 · Lemari 1", "name": "IP Phone"},
+        {"$set": {"published": False, "photo_url": "/api/media-files/equipment/custom.webp"}},
+    )
+    after_unpublish = await sync_cabinet_equipment(apply=True, database=mock_db)
+    assert after_unpublish["inserted"] == 0
+    assert after_unpublish["unchanged"] == 62
+    assert after_unpublish["total_published"] == 62
+
+    ip_phone = await mock_db.equipment.find_one({"location": "Ruang B-301 · Lemari 1", "name": "IP Phone"})
+    assert ip_phone is not None
+    assert ip_phone["published"] is False
+    assert ip_phone["photo_url"] == "/api/media-files/equipment/custom.webp"
+
+
+@pytest.mark.asyncio
+async def test_sync_cabinet_equipment_invalidates_cache_on_partial_failure(monkeypatch):
+    mock_db = AsyncMongoMockClient()["test_sync_equipment_fail_db"]
+    coll = mock_db.equipment
+    invalidations: list[str] = []
+
+    async def _track_invalidate(bucket: str = "") -> None:
+        invalidations.append(bucket)
+
+    monkeypatch.setattr("lib.sync_equipment_inventory.invalidate_public_cache", _track_invalidate)
+
+    calls = 0
+    orig_update = coll.update_one
+
+    async def _failing_update(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 3:
+            raise RuntimeError("simulated transient write failure")
+        return await orig_update(*args, **kwargs)
+
+    monkeypatch.setattr(coll, "update_one", _failing_update)
+
+    class _ProxyDb:
+        equipment = coll
+
+    with pytest.raises(RuntimeError, match="simulated transient write failure"):
+        await sync_cabinet_equipment(apply=True, database=_ProxyDb())
+
+    assert invalidations == ["equipment"]
+
 
 async def _noop() -> None:
     return None

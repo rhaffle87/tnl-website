@@ -524,7 +524,7 @@ const CABINET_BENTO_META = [
 ] as const;
 
 function equipmentCabinetKey(location?: string | null): CabinetKey | null {
-    const match = (location || "").match(/lemari\s*(1|2|3)/i);
+    const match = (location || "").match(/\blemari\s*(1|2|3)\b/i);
     if (!match) return null;
     return `lemari-${match[1]}` as CabinetKey;
 }
@@ -1001,6 +1001,7 @@ function PracticumCard({ mod, index }: { mod: PracticumModule; index: number }) 
 
 export function ActivityCollection() {
     const { locale, t } = useLocale();
+    const reducedMotion = useReducedMotion();
     const [params] = useSearchParams();
     // The approved header owns navigation; the URL is the single selection source.
     const tab = normalizeTab(params.get("tab"));
@@ -1087,6 +1088,7 @@ export function ActivityCollection() {
                     eq.specs,
                     eq.specs_id,
                     eq.location,
+                    localizedEquipmentLocation(eq.location, locale),
                     eq.category,
                     eq.category_id,
                 ]
@@ -1097,7 +1099,7 @@ export function ActivityCollection() {
             }
             return true;
         });
-    }, [equipment, equipCat, equipCabinet, equipQuery]);
+    }, [equipment, equipCat, equipCabinet, equipQuery, locale]);
 
     const featuredEquip = useMemo(
         () => filteredEquip.filter((eq) => Boolean(eq.photo_url) || (eq.gallery_images?.length ?? 0) > 0),
@@ -1112,6 +1114,98 @@ export function ActivityCollection() {
         cabinetStats.byCabinet["lemari-2"].items > 0 ||
         cabinetStats.byCabinet["lemari-3"].items > 0;
     const equipFilterStateKey = `${equipCat}-${equipCabinet}-${equipQuery.trim().toLowerCase()}-${Boolean(equipLoading && !equipment)}`;
+    const equipResultsNode = (
+        <>
+            {equipError ? (
+                <div className="mt-8">
+                    <PublicRequestError
+                        onRetry={() => void retryEquipment()}
+                        retrying={equipFetching}
+                        locale={locale}
+                        testId="equipment-error"
+                        stale={Boolean(equipment)}
+                    />
+                </div>
+            ) : null}
+            {equipLoading && !equipment ? (
+                <div className="mt-8">
+                    <Spinner variant="cards" label={t("loading")} />
+                </div>
+            ) : equipError && !equipment ? null : filteredEquip.length === 0 ? (
+                <div className="mt-8">
+                    <EmptyState
+                        title={t("coming_soon")}
+                        body={
+                            equipCat !== "all" || equipCabinet !== "all" || equipQuery.trim()
+                                ? t("equipment_no_matches")
+                                : t("coming_soon_body")
+                        }
+                        testId="equipment-empty-state"
+                        icon={<Cpu className="h-7 w-7" style={{ color: "var(--tnl-tan-text)" }} />}
+                    />
+                    {equipCat !== "all" || equipCabinet !== "all" || equipQuery.trim() ? (
+                        <div className="mt-4 flex justify-center">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setEquipCat("all");
+                                    setEquipCabinet("all");
+                                    setEquipQuery("");
+                                }}
+                                className="tnl-btn tnl-btn-outline"
+                                data-testid="equipment-reset-filters"
+                            >
+                                {t("equipment_reset_filters")}
+                            </button>
+                        </div>
+                    ) : null}
+                </div>
+            ) : (
+                <div className="equipment-bento-tiers">
+                    {featuredEquip.length > 0 ? (
+                        <div className="equipment-tier-block">
+                            {catalogEquip.length > 0 ? (
+                                <p className="equipment-tier-label">
+                                    <span>{t("equipment_tier_featured")}</span>
+                                    <span className="tabular-nums">{featuredEquip.length}</span>
+                                </p>
+                            ) : null}
+                            <div className="equipment-bento-featured signal-scroll-exit">
+                                {featuredEquip.map((item, idx) => (
+                                    <EquipmentBentoCard
+                                        key={item.id}
+                                        item={item}
+                                        index={idx}
+                                        featured
+                                        spanClass={featuredBentoSpanClass(idx, featuredEquip.length)}
+                                    />
+                                ))}
+                            </div>
+                        </div>
+                    ) : null}
+
+                    {catalogEquip.length > 0 ? (
+                        <div className="equipment-tier-block">
+                            <p className="equipment-tier-label">
+                                <span>{t("equipment_tier_catalog")}</span>
+                                <span className="tabular-nums">{catalogEquip.length}</span>
+                            </p>
+                            <div className="equipment-bento-catalog">
+                                {catalogEquip.map((item, idx) => (
+                                    <EquipmentBentoCard
+                                        key={item.id}
+                                        item={item}
+                                        index={idx}
+                                        featured={false}
+                                    />
+                                ))}
+                            </div>
+                        </div>
+                    ) : null}
+                </div>
+            )}
+        </>
+    );
 
     return (
             <section className="tnl-section activity-editorial activity-collection">
@@ -1195,7 +1289,7 @@ export function ActivityCollection() {
                                             className={`equipment-telemetry-tile equipment-telemetry-overview${equipCabinet === "all" ? " is-selected" : ""}`}
                                             data-testid="equipment-cabinet-filter-all"
                                         >
-                                            <span className="equipment-telemetry-kicker">{t("equipment_all_cabinets")}</span>
+                                            <span className="equipment-telemetry-kicker">{t("all_equipment")}</span>
                                             <strong className="equipment-telemetry-value">{cabinetStats.totalItems}</strong>
                                             <span className="equipment-telemetry-sub">
                                                 {cabinetStats.totalUnits} {t("equipment_units_suffix")} · {t("equipment_overview")}
@@ -1270,104 +1364,21 @@ export function ActivityCollection() {
                                     ) : null}
                                 </div>
 
-                                <AnimatePresence mode="wait">
-                                    <m.div
-                                        key={equipFilterStateKey}
-                                        initial={{ opacity: 0 }}
-                                        animate={{ opacity: 1 }}
-                                        exit={{ opacity: 0 }}
-                                        transition={{ duration: 0.16, ease: SIGNAL_EASE_LEAVE }}
-                                    >
-                                        {equipError ? (
-                                            <div className="mt-8">
-                                                <PublicRequestError
-                                                    onRetry={() => void retryEquipment()}
-                                                    retrying={equipFetching}
-                                                    locale={locale}
-                                                    testId="equipment-error"
-                                                    stale={Boolean(equipment)}
-                                                />
-                                            </div>
-                                        ) : null}
-                                        {equipLoading && !equipment ? (
-                                            <div className="mt-8">
-                                                <Spinner variant="cards" label={t("loading")} />
-                                            </div>
-                                        ) : equipError && !equipment ? null : filteredEquip.length === 0 ? (
-                                            <div className="mt-8">
-                                                <EmptyState
-                                                    title={t("coming_soon")}
-                                                    body={
-                                                        equipCat !== "all" || equipCabinet !== "all" || equipQuery.trim()
-                                                            ? t("equipment_no_matches")
-                                                            : t("coming_soon_body")
-                                                    }
-                                                    testId="equipment-empty-state"
-                                                    icon={<Cpu className="h-7 w-7" style={{ color: "var(--tnl-tan-text)" }} />}
-                                                />
-                                                {equipCat !== "all" || equipCabinet !== "all" || equipQuery.trim() ? (
-                                                    <div className="mt-4 flex justify-center">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => {
-                                                                setEquipCat("all");
-                                                                setEquipCabinet("all");
-                                                                setEquipQuery("");
-                                                            }}
-                                                            className="tnl-btn tnl-btn-outline"
-                                                            data-testid="equipment-reset-filters"
-                                                        >
-                                                            {t("equipment_reset_filters")}
-                                                        </button>
-                                                    </div>
-                                                ) : null}
-                                            </div>
-                                        ) : (
-                                            <div className="equipment-bento-tiers">
-                                                {featuredEquip.length > 0 ? (
-                                                    <div className="equipment-tier-block">
-                                                        {catalogEquip.length > 0 ? (
-                                                            <p className="equipment-tier-label">
-                                                                <span>{t("equipment_tier_featured")}</span>
-                                                                <span className="tabular-nums">{featuredEquip.length}</span>
-                                                            </p>
-                                                        ) : null}
-                                                        <div className="equipment-bento-featured signal-scroll-exit">
-                                                            {featuredEquip.map((item, idx) => (
-                                                                <EquipmentBentoCard
-                                                                    key={item.id}
-                                                                    item={item}
-                                                                    index={idx}
-                                                                    featured
-                                                                    spanClass={featuredBentoSpanClass(idx, featuredEquip.length)}
-                                                                />
-                                                            ))}
-                                                        </div>
-                                                    </div>
-                                                ) : null}
-
-                                                {catalogEquip.length > 0 ? (
-                                                    <div className="equipment-tier-block">
-                                                        <p className="equipment-tier-label">
-                                                            <span>{t("equipment_tier_catalog")}</span>
-                                                            <span className="tabular-nums">{catalogEquip.length}</span>
-                                                        </p>
-                                                        <div className="equipment-bento-catalog">
-                                                            {catalogEquip.map((item, idx) => (
-                                                                <EquipmentBentoCard
-                                                                    key={item.id}
-                                                                    item={item}
-                                                                    index={idx}
-                                                                    featured={false}
-                                                                />
-                                                            ))}
-                                                        </div>
-                                                    </div>
-                                                ) : null}
-                                            </div>
-                                        )}
-                                    </m.div>
-                                </AnimatePresence>
+                                {reducedMotion ? (
+                                    <div key={equipFilterStateKey}>{equipResultsNode}</div>
+                                ) : (
+                                    <AnimatePresence mode="wait">
+                                        <m.div
+                                            key={equipFilterStateKey}
+                                            initial={{ opacity: 0 }}
+                                            animate={{ opacity: 1 }}
+                                            exit={{ opacity: 0 }}
+                                            transition={{ duration: 0.16, ease: SIGNAL_EASE_LEAVE }}
+                                        >
+                                            {equipResultsNode}
+                                        </m.div>
+                                    </AnimatePresence>
+                                )}
                             </div>
                         </div>
                     ) : null}
