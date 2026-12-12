@@ -339,8 +339,8 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
                 key: "category",
                 label: "Category",
                 type: "text",
-                options: ["server", "sdr", "networking", "optical", "test_tool", "other"],
-                placeholder: "e.g. server, sdr, 5G Testbed, IoT & Sensor",
+                options: ["server", "sdr", "networking", "optical", "test_tool", "VoIP & Telephony", "other"],
+                placeholder: "e.g. server, sdr, VoIP & Telephony, 5G Testbed",
                 help: "Pick a preset below or type any custom category name. Custom categories automatically appear as filter tabs on the website.",
             },
             {
@@ -355,7 +355,20 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
             { key: "photo_alt", label: "Photo description", type: "text" },
             { key: "gallery_images", label: "Gallery image links", type: "media_list", folder: "equipment", help: "Carousel images for this equipment." },
             { key: "quantity", label: "Quantity", type: "number" },
-            { key: "location", label: "Location", type: "text", help: "For example: Ruang B-301 (Server Rack 1)." },
+            {
+                key: "location",
+                label: "Location",
+                type: "text",
+                options: [
+                    "Ruang B-301 · Lemari 1",
+                    "Ruang B-301 · Lemari 2",
+                    "Ruang B-301 · Lemari 3",
+                    "Ruang B-301 (Server Rack 1)",
+                    "Ruang B-301 (Network Rack 2)",
+                ],
+                placeholder: "e.g. Ruang B-301 · Lemari 1",
+                help: "Pick a cabinet/rack preset or type a custom location. Locations with 'Lemari 1/2/3' feed the public cabinet quick-filters.",
+            },
             {
                 key: "status",
                 label: "Operating status",
@@ -499,6 +512,13 @@ export function toPayload(form: Record<string, unknown>, spec: ResourceSpec): Re
 // Collections that carry a cover/photo for the thumbnail column.
 const PHOTO_KEYS = ["photo_url", "cover_url", "cover_image", "logo_url"];
 
+const EQUIPMENT_LOCATIONS = [
+    { value: "", testId: "all", label: "All locations" },
+    { value: "Lemari 1", testId: "lemari-1", label: "Lemari 1" },
+    { value: "Lemari 2", testId: "lemari-2", label: "Lemari 2" },
+    { value: "Lemari 3", testId: "lemari-3", label: "Lemari 3" },
+] as const;
+
 type StatusTab = "all" | "published" | "draft" | "needs_review";
 
 // Backend caps a single content page at 200 rows; request smaller pages so the
@@ -523,6 +543,7 @@ function ContentList({ resource }: { resource: string }) {
     const [params] = useSearchParams();
     const [searchInput, setSearchInput] = useState("");
     const [search, setSearch] = useState("");
+    const [locationFilter, setLocationFilter] = useState("");
     const [tab, setTab] = useState<StatusTab>("all");
     const [selected, setSelected] = useState<string[]>([]);
     const [pendingIds, setPendingIds] = useState<string[]>([]);
@@ -547,11 +568,13 @@ function ContentList({ resource }: { resource: string }) {
         onError: (err) => toast.error(adminError(err, "Could not relink authors.")),
     });
 
+    const activeLocation = resource === "equipment" ? locationFilter : "";
+
     const { data, isLoading, error, isFetching, isFetchNextPageError, refetch, fetchNextPage, hasNextPage } = useInfiniteQuery({
-        queryKey: [...listKey, search, tab],
+        queryKey: activeLocation ? [...listKey, search, activeLocation, tab] : [...listKey, search, tab],
         initialPageParam: 0,
         queryFn: ({ pageParam }) => apiGet<ListResponse<Row>>(
-            `/admin/content/${resource}?limit=${CONTENT_PAGE_SIZE}&offset=${pageParam}${search ? `&q=${encodeURIComponent(search)}` : ""}${tab !== "all" ? `&status=${tab}` : ""}`
+            `/admin/content/${resource}?limit=${CONTENT_PAGE_SIZE}&offset=${pageParam}${search ? `&q=${encodeURIComponent(search)}` : ""}${activeLocation ? `&location=${encodeURIComponent(activeLocation)}` : ""}${tab !== "all" ? `&status=${tab}` : ""}`
         ),
         getNextPageParam: (lastPage, pages, lastOffset) => {
             const total = lastReportedTotal(pages);
@@ -569,10 +592,10 @@ function ContentList({ resource }: { resource: string }) {
         return () => clearTimeout(timer);
     }, [searchInput]);
 
-    // Page caches are scoped to the resource, search, and server-side filter.
-    const [selectionFilter, setSelectionFilter] = useState({ search, tab });
-    if (selectionFilter.search !== search || selectionFilter.tab !== tab) {
-        setSelectionFilter({ search, tab });
+    // Page caches are scoped to the resource, search, location, and server-side filter.
+    const [selectionFilter, setSelectionFilter] = useState({ search, locationFilter, tab });
+    if (selectionFilter.search !== search || selectionFilter.locationFilter !== locationFilter || selectionFilter.tab !== tab) {
+        setSelectionFilter({ search, locationFilter, tab });
         setSelected([]);
     }
 
@@ -604,9 +627,13 @@ function ContentList({ resource }: { resource: string }) {
         const parts = candidates
             .map((k) => row[k])
             .filter((v) => v !== undefined && v !== null && String(v).trim() !== "")
-            .map((v) => String(v));
-        return parts.slice(0, 3).join(" · ");
-    }, []);
+            .map((v) => String(v))
+            .slice(0, 3);
+        if (resource === "equipment" && typeof row.quantity === "number" && row.quantity > 0) {
+            parts.push(`${row.quantity} ${row.quantity === 1 ? "unit" : "units"}`);
+        }
+        return parts.join(" · ");
+    }, [resource]);
 
     const statusPatch = (willPublish: boolean): Partial<Row> =>
         spec?.publishField === "published"
@@ -869,7 +896,7 @@ function ContentList({ resource }: { resource: string }) {
                             data-testid="content-search-input"
                         />
                     </div>
-                    {tab !== "all" || searchInput.trim() ? (
+                    {tab !== "all" || searchInput.trim() || locationFilter ? (
                         <button
                             type="button"
                             className={ADMIN_ACTION_BUTTON_CLASS}
@@ -878,6 +905,7 @@ function ContentList({ resource }: { resource: string }) {
                                 setTab("all");
                                 setSearchInput("");
                                 setSearch("");
+                                setLocationFilter("");
                                 setSelected([]);
                             }}
                         >
@@ -885,6 +913,35 @@ function ContentList({ resource }: { resource: string }) {
                         </button>
                     ) : null}
                 </div>
+
+                {resource === "equipment" ? (
+                    <div
+                        className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1"
+                        role="group"
+                        aria-label="Filter by cabinet location"
+                        data-testid="content-location-filters"
+                    >
+                        {EQUIPMENT_LOCATIONS.map((loc) => {
+                            const active = locationFilter === loc.value;
+                            return (
+                                <button
+                                    key={loc.testId}
+                                    type="button"
+                                    onClick={() => {
+                                        setLocationFilter(loc.value);
+                                        setSelected([]);
+                                    }}
+                                    aria-pressed={active}
+                                    className="min-h-11 rounded-md px-3 py-2 text-xs font-medium transition-colors"
+                                    style={active ? { background: "var(--tnl-green)", color: "var(--primary-foreground)" } : { color: "var(--tnl-body)" }}
+                                    data-testid={`content-location-filter-${loc.testId}`}
+                                >
+                                    {loc.label}
+                                </button>
+                            );
+                        })}
+                    </div>
+                ) : null}
 
                 {selectedIds.size && (canPublishContent || canDeleteContent) ? (
                     <div

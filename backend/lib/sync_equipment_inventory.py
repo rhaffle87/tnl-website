@@ -1,8 +1,9 @@
-"""Idempotent atomic upsert for the 62 Room B-301 cabinet equipment items.
+"""Idempotent insert-only sync for the 62 Room B-301 cabinet equipment items.
 
-Dry-run by default. Pass ``--apply`` to write to MongoDB and invalidate the
-public equipment read cache. Existing featured testbeds, admin-authored
-publication visibility, and uploaded photos on matching records are preserved.
+Dry-run by default. Pass ``--apply`` to insert missing cabinet items into
+MongoDB and invalidate the public equipment read cache. Existing records are
+never overwritten so CMS edits (specs, quantity, category, photos, or
+unpublished visibility) remain the source of truth across deployments.
 """
 
 from __future__ import annotations
@@ -46,7 +47,6 @@ async def sync_cabinet_equipment(*, apply: bool = False, database: Any = None) -
     target_db = database if database is not None else db
     items = build_cabinet_equipment()
     inserted = 0
-    updated = 0
     unchanged = 0
     wrote = False
     now = datetime.now(timezone.utc)
@@ -56,35 +56,35 @@ async def sync_cabinet_equipment(*, apply: bool = False, database: Any = None) -
 
     try:
         for eq in items:
-            # Never overwrite CMS-managed `published` visibility, operating `status`, or photos on updates.
-            patch: dict[str, Any] = {
+            # Match by deterministic catalog ID first, falling back to (location, name)
+            # for items seeded prior to deterministic IDs.
+            existing = await target_db.equipment.find_one(
+                {"$or": [{"id": eq.id}, {"location": eq.location, "name": eq.name}]},
+                {"_id": 1},
+            )
+            if existing is not None:
+                unchanged += 1
+                continue
+
+            if not apply:
+                inserted += 1
+                continue
+
+            insert_doc: dict[str, Any] = {
+                "id": eq.id,
+                "name": eq.name,
                 "name_id": eq.name_id,
                 "category": eq.category,
                 "category_id": eq.category_id,
                 "specs": eq.specs,
                 "specs_id": eq.specs_id,
                 "quantity": eq.quantity,
-                "order": eq.order,
-            }
-
-            if not apply:
-                existing = await target_db.equipment.find_one({"location": eq.location, "name": eq.name})
-                if existing is None:
-                    inserted += 1
-                elif any(existing.get(k) != v for k, v in patch.items()):
-                    updated += 1
-                else:
-                    unchanged += 1
-                continue
-
-            insert_doc: dict[str, Any] = {
-                "id": eq.id,
-                "name": eq.name,
                 "location": eq.location,
                 "status": eq.status,
                 "photo_url": eq.photo_url,
                 "photo_alt": eq.photo_alt,
                 "gallery_images": list(eq.gallery_images),
+                "order": eq.order,
                 "published": True,
                 "needs_review": False,
                 "issues": [],
@@ -92,20 +92,13 @@ async def sync_cabinet_equipment(*, apply: bool = False, database: Any = None) -
                 "updated_at": now,
             }
             res = await target_db.equipment.update_one(
-                {"location": eq.location, "name": eq.name},
-                {"$set": patch, "$setOnInsert": insert_doc},
+                {"id": eq.id},
+                {"$setOnInsert": insert_doc},
                 upsert=True,
             )
             if res.upserted_id is not None:
                 inserted += 1
                 wrote = True
-            elif res.modified_count > 0:
-                updated += 1
-                wrote = True
-                await target_db.equipment.update_one(
-                    {"location": eq.location, "name": eq.name},
-                    {"$set": {"updated_at": now}},
-                )
             else:
                 unchanged += 1
     finally:
@@ -116,7 +109,7 @@ async def sync_cabinet_equipment(*, apply: bool = False, database: Any = None) -
     return {
         "catalog_size": len(items),
         "inserted": inserted,
-        "updated": updated,
+        "updated": 0,
         "unchanged": unchanged,
         "total_published": total_published,
         "applied": int(apply),
@@ -124,7 +117,7 @@ async def sync_cabinet_equipment(*, apply: bool = False, database: Any = None) -
 
 
 async def _main() -> None:
-    parser = argparse.ArgumentParser(description="Sync Room B-301 cabinet equipment into MongoDB.")
+    parser = argparse.ArgumentParser(description="Sync missing Room B-301 cabinet equipment into MongoDB.")
     parser.add_argument("--apply", action="store_true", help="Write changes instead of running dry-run.")
     args = parser.parse_args()
     summary = await sync_cabinet_equipment(apply=args.apply)
