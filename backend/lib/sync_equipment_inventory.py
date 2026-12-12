@@ -56,12 +56,18 @@ async def sync_cabinet_equipment(*, apply: bool = False, database: Any = None) -
 
     try:
         for eq in items:
+            # Match by deterministic catalog ID first, falling back to (location, name)
+            # for items seeded prior to deterministic IDs.
+            existing = await target_db.equipment.find_one(
+                {"$or": [{"id": eq.id}, {"location": eq.location, "name": eq.name}]},
+                {"_id": 1},
+            )
+            if existing is not None:
+                unchanged += 1
+                continue
+
             if not apply:
-                existing = await target_db.equipment.find_one({"location": eq.location, "name": eq.name})
-                if existing is None:
-                    inserted += 1
-                else:
-                    unchanged += 1
+                inserted += 1
                 continue
 
             insert_doc: dict[str, Any] = {
@@ -86,7 +92,7 @@ async def sync_cabinet_equipment(*, apply: bool = False, database: Any = None) -
                 "updated_at": now,
             }
             res = await target_db.equipment.update_one(
-                {"location": eq.location, "name": eq.name},
+                {"id": eq.id},
                 {"$setOnInsert": insert_doc},
                 upsert=True,
             )

@@ -378,9 +378,10 @@ CABINET_EQUIPMENT_SPECS: list[dict[str, Any]] = [
 
 
 def build_cabinet_equipment(start_order: int = 10) -> list[Equipment]:
-    """Instantiate all 62 validated Room B-301 cabinet items with deterministic order."""
+    """Instantiate all 62 validated Room B-301 cabinet items with deterministic IDs and order."""
     return [
         Equipment(
+            id=f"b301-cab-{index + 1:02d}",
             **spec,
             status="available",
             photo_url=None,

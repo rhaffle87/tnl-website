@@ -568,11 +568,13 @@ function ContentList({ resource }: { resource: string }) {
         onError: (err) => toast.error(adminError(err, "Could not relink authors.")),
     });
 
+    const activeLocation = resource === "equipment" ? locationFilter : "";
+
     const { data, isLoading, error, isFetching, isFetchNextPageError, refetch, fetchNextPage, hasNextPage } = useInfiniteQuery({
-        queryKey: [...listKey, search, locationFilter, tab],
+        queryKey: activeLocation ? [...listKey, search, activeLocation, tab] : [...listKey, search, tab],
         initialPageParam: 0,
         queryFn: ({ pageParam }) => apiGet<ListResponse<Row>>(
-            `/admin/content/${resource}?limit=${CONTENT_PAGE_SIZE}&offset=${pageParam}${search ? `&q=${encodeURIComponent(search)}` : ""}${resource === "equipment" && locationFilter ? `&location=${encodeURIComponent(locationFilter)}` : ""}${tab !== "all" ? `&status=${tab}` : ""}`
+            `/admin/content/${resource}?limit=${CONTENT_PAGE_SIZE}&offset=${pageParam}${search ? `&q=${encodeURIComponent(search)}` : ""}${activeLocation ? `&location=${encodeURIComponent(activeLocation)}` : ""}${tab !== "all" ? `&status=${tab}` : ""}`
         ),
         getNextPageParam: (lastPage, pages, lastOffset) => {
             const total = lastReportedTotal(pages);

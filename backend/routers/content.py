@@ -297,11 +297,31 @@ async def list_items(resource: str, q: str | None = None, status: str | None = N
         else:
             query["status"] = status
     if location and location.strip() and resource in ("equipment", "events"):
-        loc_pattern = rf"(?<!\w){re.escape(location.strip())}(?!\w)"
+        loc = location.strip()
+        cab_match = re.fullmatch(
+            r"(?:(?:ruang|room)\s+b-301\s*[·\-]\s*)?(?:lemari|cabinet)\s*(\d+)",
+            loc,
+            re.IGNORECASE,
+        )
+        candidates = (
+            list(
+                dict.fromkeys(
+                    [
+                        loc,
+                        f"Ruang B-301 · Lemari {cab_match.group(1)}",
+                        f"Lemari {cab_match.group(1)}",
+                        f"Room B-301 · Cabinet {cab_match.group(1)}",
+                        f"Cabinet {cab_match.group(1)}",
+                    ]
+                )
+            )
+            if cab_match
+            else [loc]
+        )
         loc_filter = {
             "$or": [
-                {"location": {"$regex": loc_pattern, "$options": "i"}},
-                {"draft.location": {"$regex": loc_pattern, "$options": "i"}},
+                {"location": {"$in": candidates}},
+                {"draft.location": {"$in": candidates}},
             ]
         }
         query = {"$and": [query, loc_filter]} if query else loc_filter

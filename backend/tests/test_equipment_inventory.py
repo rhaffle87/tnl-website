@@ -77,11 +77,18 @@ async def test_sync_cabinet_equipment_is_idempotent_and_preserves_featured(monke
     assert featured is not None
     assert featured["photo_url"] == "/api/media-files/illustrative/hero-network-rack.jpg"
 
-    # Admin CMS edits (visibility, specs, quantity, category, photos) must survive later syncs.
+    # Admin CMS edits (name, location, visibility, specs, quantity, category, photos) must survive later syncs
+    # without creating duplicate records or modifying existing timestamps.
+    ip_phone_before = await mock_db.equipment.find_one({"location": "Ruang B-301 · Lemari 1", "name": "IP Phone"})
+    assert ip_phone_before is not None
+    original_updated_at = ip_phone_before["updated_at"]
+
     await mock_db.equipment.update_one(
-        {"location": "Ruang B-301 · Lemari 1", "name": "IP Phone"},
+        {"_id": ip_phone_before["_id"]},
         {
             "$set": {
+                "name": "Mitel IP Phone (Renamed in CMS)",
+                "location": "Ruang B-301 · Lemari 3",
                 "published": False,
                 "quantity": 24,
                 "specs": "Brand: Mitel · Custom CMS edited specs.",
@@ -95,9 +102,13 @@ async def test_sync_cabinet_equipment_is_idempotent_and_preserves_featured(monke
     assert after_edit["updated"] == 0
     assert after_edit["unchanged"] == 62
     assert after_edit["total_published"] == 62
+    assert await mock_db.equipment.count_documents({}) == 63
 
-    ip_phone = await mock_db.equipment.find_one({"location": "Ruang B-301 · Lemari 1", "name": "IP Phone"})
+    ip_phone = await mock_db.equipment.find_one({"_id": ip_phone_before["_id"]})
     assert ip_phone is not None
+    assert ip_phone["name"] == "Mitel IP Phone (Renamed in CMS)"
+    assert ip_phone["location"] == "Ruang B-301 · Lemari 3"
+    assert ip_phone["updated_at"] == original_updated_at
     assert ip_phone["published"] is False
     assert ip_phone["quantity"] == 24
     assert ip_phone["specs"] == "Brand: Mitel · Custom CMS edited specs."
