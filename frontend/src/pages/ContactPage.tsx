@@ -65,6 +65,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
     const [submitErrorTick, setSubmitErrorTick] = useState(0);
     const errorSummary = useRef<HTMLDivElement>(null);
     const successRef = useRef<HTMLDivElement>(null);
+    const pendingResetFocusRef = useRef(false);
     const addressTimerRef = useRef<number | null>(null);
     const emailTimerRef = useRef<number | null>(null);
     const [done, setDone] = useState(false);
@@ -219,10 +220,8 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
         setActivePill(null);
         setRequestError("");
         setErrors({});
+        pendingResetFocusRef.current = true;
         setDone(false);
-        window.requestAnimationFrame(() => {
-            document.getElementById("contact-name")?.focus();
-        });
     };
 
     const activeErrors = Object.entries(errors).filter(([, msg]) => Boolean(msg));
@@ -563,6 +562,12 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                         <span className="text-[var(--gsm-accent)]" aria-hidden="true">*</span>
                                                     </label>
                                                     <input
+                                                        ref={(el) => {
+                                                            if (el && pendingResetFocusRef.current) {
+                                                                pendingResetFocusRef.current = false;
+                                                                el.focus();
+                                                            }
+                                                        }}
                                                         id="contact-name"
                                                         name="name"
                                                         type="text"

@@ -257,15 +257,23 @@ describe("Activity editorial collection", () => {
 
     renderWithProviders(<ActivityPage />, { route: "/activity?tab=assistant" });
     const stage = screen.getByTestId("assistant-media-carousel");
+    const track = stage.querySelector(".assistant-media-track") as HTMLElement;
+    Object.defineProperty(track, "clientWidth", { configurable: true, value: 600 });
+    const scrollToSpy = vi.fn();
+    track.scrollTo = scrollToSpy;
+
     expect(stage).toHaveAttribute("aria-roledescription", "carousel");
+    expect(stage.querySelector(".assistant-media-viewport")).toHaveAttribute("data-multi", "true");
     expect(screen.getByTestId("assistant-media-counter")).toHaveTextContent("01 / 03");
     expect(screen.getByTestId("assistant-media-dot-0")).toHaveAttribute("aria-current", "true");
 
-    // Keyboard wrap-around from 01 -> 03 on ArrowLeft, then 03 -> 01 on ArrowRight
+    // Keyboard wrap-around from 01 -> 03 on ArrowLeft, then 03 -> 01 on ArrowRight, driving track scroll
     fireEvent.keyDown(stage, { key: "ArrowLeft" });
     expect(screen.getByTestId("assistant-media-counter")).toHaveTextContent("03 / 03");
+    expect(scrollToSpy).toHaveBeenLastCalledWith(expect.objectContaining({ left: 1200 }));
     fireEvent.keyDown(stage, { key: "ArrowRight" });
     expect(screen.getByTestId("assistant-media-counter")).toHaveTextContent("01 / 03");
+    expect(scrollToSpy).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0 }));
 
     // Dot click and Previous button move to slide 2
     fireEvent.click(screen.getByTestId("assistant-media-dot-2"));
@@ -304,6 +312,9 @@ describe("Activity editorial collection", () => {
     renderWithProviders(<ActivityPage />, { route: "/activity?tab=assistant" });
     const stage = screen.getByTestId("assistant-media-carousel");
     expect(stage).not.toHaveAttribute("aria-roledescription");
+    expect(stage.querySelector(".assistant-media-viewport")).not.toHaveAttribute("data-multi");
+    expect(screen.queryByRole("button", { name: /Previous|Sebelumnya/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Next|Selanjutnya/i })).not.toBeInTheDocument();
     expect(screen.queryByTestId("assistant-media-counter")).not.toBeInTheDocument();
     expect(screen.queryByTestId("assistant-media-dot-0")).not.toBeInTheDocument();
     expect(screen.getByTestId("assistant-media-fullscreen")).toBeInTheDocument();

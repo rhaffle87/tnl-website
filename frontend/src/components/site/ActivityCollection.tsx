@@ -400,7 +400,15 @@ function AssistantMediaGallery({
 
     useEffect(() => {
         const track = trackRef.current;
-        if (!track || count <= 1) return;
+        if (!track) return;
+        if (count <= 1) {
+            track.scrollLeft = 0;
+            return;
+        }
+
+        if (track.clientWidth > 0) {
+            track.scrollLeft = safeCurrentRef.current * track.clientWidth;
+        }
 
         const clearProgrammaticLock = () => {
             programmaticTargetRef.current = null;
@@ -425,7 +433,10 @@ function AssistantMediaGallery({
                         return;
                     }
                 }
-                setCurrent((prev) => (prev === nearest ? prev : nearest));
+                if (nearest !== safeCurrentRef.current) {
+                    setCurrent(nearest);
+                    setAnnounced(true);
+                }
             });
         };
 
