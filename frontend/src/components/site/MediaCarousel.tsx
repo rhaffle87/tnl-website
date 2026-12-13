@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut, Maximize2 } from "lucide-react";
 import { cn } from "@/lib/utils/utils";
 import { useLocale } from "@/lib/i18n/i18n";
@@ -96,7 +97,11 @@ export function ImageLightboxModal({
     const dialogRef = useRef<HTMLDialogElement>(null);
     const closeButtonRef = useRef<HTMLButtonElement>(null);
     const onCloseRef = useRef(onClose);
-    useLayoutEffect(() => { onCloseRef.current = onClose; });
+    const imageCountRef = useRef(renderedImages.length);
+    useLayoutEffect(() => {
+        onCloseRef.current = onClose;
+        imageCountRef.current = renderedImages.length;
+    });
 
     const [previousSelection, setPreviousSelection] = useState({ initialIndex, isOpen });
     if (initialIndex !== previousSelection.initialIndex || isOpen !== previousSelection.isOpen) {
@@ -107,7 +112,7 @@ export function ImageLightboxModal({
 
     // Handle ESC and arrows
     useEffect(() => {
-        if (!isOpen || !renderedImages.length) return;
+        if (!isOpen || !imageCountRef.current) return;
         const dialog = dialogRef.current;
         const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         const previousOverflow = document.body.style.overflow;
@@ -119,14 +124,15 @@ export function ImageLightboxModal({
         document.body.style.overflow = "hidden";
 
         const handleKeyDown = (e: KeyboardEvent) => {
+            const total = imageCountRef.current;
             if (e.key === "Escape") {
                 e.preventDefault();
                 onCloseRef.current();
-            } else if (e.key === "ArrowLeft") {
-                setCurrentIndex((prev) => (prev > 0 ? prev - 1 : renderedImages.length - 1));
+            } else if (e.key === "ArrowLeft" && total > 1) {
+                setCurrentIndex((prev) => (prev > 0 ? prev - 1 : total - 1));
                 setZoomed(false);
-            } else if (e.key === "ArrowRight") {
-                setCurrentIndex((prev) => (prev < renderedImages.length - 1 ? prev + 1 : 0));
+            } else if (e.key === "ArrowRight" && total > 1) {
+                setCurrentIndex((prev) => (prev < total - 1 ? prev + 1 : 0));
                 setZoomed(false);
             }
         };
@@ -142,14 +148,14 @@ export function ImageLightboxModal({
             document.body.style.overflow = previousOverflow;
             if (opener?.isConnected) opener.focus();
         };
-    }, [isOpen, renderedImages.length]);
+    }, [isOpen]);
 
     if ((!isOpen && !hasOpened) || renderedImages.length === 0) return null;
 
-    const safeIndex = currentIndex % renderedImages.length;
+    const safeIndex = ((currentIndex % renderedImages.length) + renderedImages.length) % renderedImages.length;
     const currentImg = renderedImages[safeIndex];
 
-    return (
+    const dialogNode = (
         <dialog
             ref={dialogRef}
             className="tnl-lightbox-dialog signal-native-dialog fixed inset-0 z-[200] m-0 h-dvh w-screen max-h-none max-w-none flex-col items-center justify-between border-0 bg-black/90 p-4 text-white backdrop-blur-xl select-none"
@@ -165,6 +171,9 @@ export function ImageLightboxModal({
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="flex items-center gap-3">
+                    <span className="sr-only" role="status" aria-live="polite">
+                        {`${safeIndex + 1} / ${renderedImages.length}`}
+                    </span>
                     <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tracking-wider text-[var(--tnl-tan)]">
                         {safeIndex + 1} / {renderedImages.length}
                     </span>
@@ -277,4 +286,6 @@ export function ImageLightboxModal({
             )}
         </dialog>
     );
+
+    return typeof document !== "undefined" ? createPortal(dialogNode, document.body) : dialogNode;
 }

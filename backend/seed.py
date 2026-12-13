@@ -469,6 +469,9 @@ FIELDS_OF_STUDY = [
     ("Network Security & Internet of Things (IoT)", "Keamanan Jaringan & Internet of Things (IoT)",
      "Next-generation firewall hardening, MikroTik/perimeter defense, intrusion detection, and secure low-power IoT telemetry architectures.",
      "Penguatan firewall dan keamanan perimeter jaringan, sistem deteksi intrusi, serta arsitektur telemetri perangkat IoT yang aman."),
+    ("5G & Next-Generation Wireless Networks", "Jaringan 5G & Nirkabel Generasi Berikutnya",
+     "5G standalone (SA) private networks, software-defined radio (SDR) testbeds, mmWave/sub-6 GHz RAN, network slicing, and Open5GS core network research.",
+     "Jaringan privat 5G standalone (SA), testbed software-defined radio (SDR), RAN mmWave/sub-6 GHz, network slicing, serta riset core network Open5GS."),
 ]
 
 ASSISTANT_ACTIVITIES = [

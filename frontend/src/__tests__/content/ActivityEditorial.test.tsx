@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { describe, it, expect, vi } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { beforeEach, describe, it, expect, vi } from "vitest";
+import { fireEvent, screen, within } from "@testing-library/react";
 import ActivityPage from "@/pages/ActivityPage";
 import { SiteHeader } from "@/components/site/Chrome";
 import { renderWithProviders } from "./test-utils";
@@ -18,6 +18,14 @@ vi.mock("@/lib/api/hooks", async (original) => ({
 }));
 
 describe("Activity editorial collection", () => {
+  beforeEach(() => {
+    localStorage.removeItem("tnl-locale");
+    document.body.style.overflow = "";
+    vi.mocked(useActivities).mockReturnValue({
+      data: [{ id: "ac1", title: "CMS assistant activity", category: "academic" }],
+    } as never);
+  });
+
   it.each([
     ["rd", [true, false, true, false, false]],
     ["practicum", [false, true, false, false, false]],
@@ -232,5 +240,83 @@ describe("Activity editorial collection", () => {
     fireEvent.change(searchInput, { target: { value: "MikroTik" } });
     expect(screen.getByText("Cloud Core Router 2004")).toBeInTheDocument();
     expect(screen.queryByText("IP Phone")).not.toBeInTheDocument();
+  });
+
+  it("renders assistant activity gallery with minimalist arrow, slide markers, counter, keyboard navigation, and fullscreen lightbox", () => {
+    vi.mocked(useActivities).mockReturnValue({
+      data: [
+        {
+          id: "ac-gallery",
+          title: "Open House Laboratory",
+          category: "internal",
+          cover_image: "/cover.jpg",
+          gallery_images: ["/cover.jpg", "/rack.jpg", "/demo.jpg"],
+        },
+      ],
+    } as never);
+
+    renderWithProviders(<ActivityPage />, { route: "/activity?tab=assistant" });
+    const stage = screen.getByTestId("assistant-media-carousel");
+    const track = stage.querySelector(".assistant-media-track") as HTMLElement;
+    Object.defineProperty(track, "clientWidth", { configurable: true, value: 600 });
+    const scrollToSpy = vi.fn();
+    track.scrollTo = scrollToSpy;
+
+    expect(stage).toHaveAttribute("aria-roledescription", "carousel");
+    expect(stage.querySelector(".assistant-media-viewport")).toHaveAttribute("data-multi", "true");
+    expect(screen.getByTestId("assistant-media-counter")).toHaveTextContent("01 / 03");
+    expect(screen.getByTestId("assistant-media-dot-0")).toHaveAttribute("aria-current", "true");
+
+    // Keyboard wrap-around from 01 -> 03 on ArrowLeft, then 03 -> 01 on ArrowRight, driving track scroll
+    fireEvent.keyDown(stage, { key: "ArrowLeft" });
+    expect(screen.getByTestId("assistant-media-counter")).toHaveTextContent("03 / 03");
+    expect(scrollToSpy).toHaveBeenLastCalledWith(expect.objectContaining({ left: 1200 }));
+    fireEvent.keyDown(stage, { key: "ArrowRight" });
+    expect(screen.getByTestId("assistant-media-counter")).toHaveTextContent("01 / 03");
+    expect(scrollToSpy).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0 }));
+
+    // Dot click and Previous button move to slide 2
+    fireEvent.click(screen.getByTestId("assistant-media-dot-2"));
+    expect(screen.getByTestId("assistant-media-counter")).toHaveTextContent("03 / 03");
+    expect(screen.getByTestId("assistant-media-dot-2")).toHaveAttribute("aria-current", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: /Previous|Sebelumnya/i }));
+    expect(screen.getByTestId("assistant-media-counter")).toHaveTextContent("02 / 03");
+
+    // Clicking fullscreen opens the active slide (2 / 3) and locks body scroll; Escape closes cleanly
+    const fullscreenTrigger = screen.getByTestId("assistant-media-fullscreen");
+    fireEvent.click(fullscreenTrigger);
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toBeInTheDocument();
+    expect(within(dialog).getAllByRole("img")[0]).toHaveAttribute("src", "/rack.jpg");
+    expect(document.body.style.overflow).toBe("hidden");
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(document.body.style.overflow).toBe("");
+  });
+
+  it("omits carousel nav, dots, and mask attributes when an assistant activity has only one image", () => {
+    vi.mocked(useActivities).mockReturnValue({
+      data: [
+        {
+          id: "ac-single",
+          title: "Single Photo Activity",
+          category: "social",
+          cover_image: "/only.jpg",
+          gallery_images: [],
+        },
+      ],
+    } as never);
+
+    renderWithProviders(<ActivityPage />, { route: "/activity?tab=assistant" });
+    const stage = screen.getByTestId("assistant-media-carousel");
+    expect(stage).not.toHaveAttribute("aria-roledescription");
+    expect(stage.querySelector(".assistant-media-viewport")).not.toHaveAttribute("data-multi");
+    expect(screen.queryByRole("button", { name: /Previous|Sebelumnya/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Next|Selanjutnya/i })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("assistant-media-counter")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("assistant-media-dot-0")).not.toBeInTheDocument();
+    expect(screen.getByTestId("assistant-media-fullscreen")).toBeInTheDocument();
   });
 });

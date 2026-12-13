@@ -471,7 +471,7 @@ export function NewsFeedBlock({ props }: { props: Record<string, unknown> }) {
                     testId="news-feed-heading"
                 />
                 {showFilters ? (
-                    <div className="mb-8 flex flex-col gap-3 sm:flex-row">
+                    <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center">
                         <input
                             type="search"
                             value={searchInput}
@@ -586,7 +586,7 @@ export function NewsFeedBlock({ props }: { props: Record<string, unknown> }) {
                                 <div className="flex flex-1 flex-col p-6">
                                     <div className="mb-2 flex items-center gap-2 text-xs">
                                         <span className="tnl-count-chip">{localizeCategory(post.category, locale)}</span>
-                                        <span style={{ color: "var(--tnl-body)" }}>{formatDate(post.published_at, locale)}</span>
+                                        <span className="text-[var(--tnl-body)]">{formatDate(post.published_at, locale)}</span>
                                     </div>
                                     <h3 className="text-[18px] font-bold leading-snug">{pick(locale, post.title, post.title_id)}</h3>
                                     <p className="mt-2 flex-1 text-sm text-[var(--tnl-body)]">{pick(locale, post.excerpt, post.excerpt_id)}</p>
