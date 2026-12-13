@@ -70,8 +70,75 @@ export function normalizeHtml(raw: string | null | undefined): string {
 export function isSafeHref(href: string): boolean {
     const value = (href || "").trim();
     if (!value) return false;
-    if (value.startsWith("//")) return false;
+    if (value.startsWith("//") || value.startsWith("/\\")) return false;
     return /^(?:https?:\/\/|\/|mailto:)/i.test(value) && !/^\s*javascript:/i.test(value);
+}
+
+const PREVIEW_ALLOWED_TAGS = new Set([
+    "p", "br", "hr", "strong", "b", "em", "i", "u", "s", "del",
+    "code", "pre", "blockquote", "ul", "ol", "li",
+    "h1", "h2", "h3", "h4", "h5", "h6",
+    "a", "img", "figure", "figcaption",
+    "table", "thead", "tbody", "tr", "th", "td", "span", "div",
+]);
+
+const PREVIEW_DROP_SUBTREE = new Set([
+    "script", "style", "iframe", "object", "embed", "svg", "math", "form", "input", "textarea", "button",
+]);
+
+function isSafeImgSrc(src: string): boolean {
+    const value = (src || "").trim();
+    if (!value || value.startsWith("//") || value.startsWith("/\\")) return false;
+    return /^(?:https?:\/\/|\/)/i.test(value);
+}
+
+export function sanitizePreviewHtml(raw: string): string {
+    if (!raw || typeof DOMParser === "undefined") return "";
+    const doc = new DOMParser().parseFromString(raw, "text/html");
+    const walk = (root: ParentNode) => {
+        for (const node of Array.from(root.childNodes)) {
+            if (node.nodeType === Node.COMMENT_NODE) {
+                node.remove();
+                continue;
+            }
+            if (node.nodeType !== Node.ELEMENT_NODE) continue;
+            const el = node as Element;
+            const tag = el.tagName.toLowerCase();
+            if (PREVIEW_DROP_SUBTREE.has(tag)) {
+                el.remove();
+                continue;
+            }
+            if (!PREVIEW_ALLOWED_TAGS.has(tag)) {
+                const parent = el.parentNode;
+                if (parent) {
+                    walk(el);
+                    while (el.firstChild) parent.insertBefore(el.firstChild, el);
+                }
+                el.remove();
+                continue;
+            }
+            for (const attr of Array.from(el.attributes)) {
+                const name = attr.name.toLowerCase();
+                if (name.startsWith("on") || name === "style" || name === "srcdoc") {
+                    el.removeAttribute(attr.name);
+                    continue;
+                }
+                if (tag === "a" && name === "href") {
+                    if (!isSafeHref(attr.value)) el.removeAttribute(attr.name);
+                } else if (tag === "img" && name === "src") {
+                    if (!isSafeImgSrc(attr.value)) el.removeAttribute(attr.name);
+                } else if (!["alt", "title", "target", "rel", "colspan", "rowspan", "class"].includes(name)) {
+                    el.removeAttribute(attr.name);
+                }
+            }
+            if (tag === "a" && el.getAttribute("href")) {
+                el.setAttribute("rel", "noopener noreferrer");
+            }
+            walk(el);
+        }
+    };
+    walk(doc.body);
+    return doc.body.innerHTML;
 }
 
 export function htmlToPlainText(html: string): string {
@@ -356,8 +423,8 @@ export function RichTextField({
                     className="tnl-prose min-h-[220px] rounded-b-[var(--tnl-radius-button)] border px-4 py-3"
                     style={{ borderColor: "var(--tnl-border)", background: "var(--tnl-surface)" }}
                     data-testid={`${testId}-preview`}
-                    // Biome-free legacy preview: value comes from the sanitizing backend on save.
-                    dangerouslySetInnerHTML={{ __html: html === "<p></p>" ? "" : html }}
+                    // Sanitized client-side via DOMParser allowlist mirroring backend nh3 policy.
+                    dangerouslySetInnerHTML={{ __html: html === "<p></p>" ? "" : sanitizePreviewHtml(html) }}
                 />
             ) : (
                 <textarea

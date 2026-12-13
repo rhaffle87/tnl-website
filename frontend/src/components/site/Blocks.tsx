@@ -38,6 +38,7 @@ const ActivityCollection = lazy(() => import("@/components/site/ActivityCollecti
 const PublicationsCatalogue = lazy(() => import("@/components/site/PublicationsCatalogue").then(module => ({ default: module.PublicationsCatalogue })));
 import type { Block, CollectionField, CollectionItem } from "@/lib/types/types";
 import { visibleCmsBlocks } from "@/lib/utils/cms-blocks";
+import { getContactMapLinks } from "@/lib/utils/contact-map";
 import "@/components/site/partners-marquee.css";
 
 const ICONS = [Radio, Wrench, GraduationCap, Users, ActivityIcon];
@@ -859,7 +860,7 @@ function ContactPanelBlock() {
             icon: MapPin,
             label: locale === "id" ? "Alamat" : "Address",
             value: pick(locale, contact?.address, contact?.address_id) || "Gedung B, Ruang B-301, ITS, Surabaya",
-            href: contact?.maps_url ?? undefined,
+            href: contact?.maps_url ? getContactMapLinks(contact.maps_url).openUrl : undefined,
             key: "address",
         },
         { icon: Mail, label: t("email"), value: contact?.email ?? "", href: contact?.email ? `mailto:${contact.email}` : undefined, key: "email" },
@@ -899,7 +900,9 @@ function ContactPanelBlock() {
 function MapBlock({ props }: { props: Record<string, unknown> }) {
     const { data: settings } = useSettings();
     const label = str(props, "label", "Institut Teknologi Sepuluh Nopember, Surabaya");
-    const href = settings?.contact?.maps_url ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(label)}`;
+    const href = settings?.contact?.maps_url
+        ? getContactMapLinks(settings.contact.maps_url).openUrl
+        : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(label)}`;
     return (
         <section className="tnl-section pt-0" data-testid="block-map">
             <div className="tnl-container">

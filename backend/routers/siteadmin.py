@@ -391,7 +391,13 @@ async def get_theme():
     s = await get_settings()
     defaults = ThemeTokens().model_dump()
     theme = s.get("theme") or {"draft": defaults, "published": defaults}
-    draft = {**defaults, **(theme.get("draft") or {})}
+    raw_draft = {**defaults, **(theme.get("draft") or {})}
+    draft = dict(raw_draft)
+    for key, fallback in defaults.items():
+        if isinstance(fallback, str) and fallback.startswith("#"):
+            candidate = str(draft.get(key) or "").strip()
+            if not re.fullmatch(r"#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})", candidate):
+                draft[key] = fallback
     return {
         "draft": jsonable(draft),
         "published": jsonable(theme.get("published") or defaults),

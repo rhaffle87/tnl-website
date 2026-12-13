@@ -34,7 +34,8 @@ STATUSES = ("pending", "accepted", "rejected", "attended", "waitlisted")
 def _formula_safe(value) -> str:
     """Neutralise CSV/XLSX formula injection while preserving the visible text."""
     text = "" if value is None else str(value)
-    if text[:1] in ("=", "+", "-", "@", "\t", "\r"):
+    stripped = text.lstrip(" \t\r\n")
+    if text[:1] in ("=", "+", "-", "@", "\t", "\r", "\n") or stripped[:1] in ("=", "+", "-", "@"):
         return "'" + text
     return text
 
@@ -162,7 +163,12 @@ _LABEL_ACRONYMS = {
     "its": "ITS", "ig": "IG", "id": "ID", "wa": "WA", "ui": "UI", "ux": "UX",
     "ai": "AI", "iot": "IoT", "pdf": "PDF", "url": "URL", "ipk": "IPK",
 }
-_SAFE_HYPERLINK_PREFIXES = ("https://", "http://", "/")
+def _is_safe_hyperlink(url: str) -> bool:
+    if not url:
+        return False
+    if url.startswith(("https://", "http://")):
+        return True
+    return url.startswith("/") and not url.startswith(("//", "/\\"))
 
 
 def _to_wib(value) -> datetime | None:
@@ -568,7 +574,7 @@ async def export_registrations_excel(request: Request, event_id: str | None = No
                 if attachment is not None:
                     name, url = attachment
                     cell.value = _formula_safe(name or url)
-                    if url and url.startswith(_SAFE_HYPERLINK_PREFIXES):
+                    if _is_safe_hyperlink(url):
                         cell.hyperlink = url
                 else:
                     cell.value = _formula_safe(raw_val)
@@ -684,8 +690,8 @@ async def issue_certificates(payload: IssueCertificatesIn, request: Request):
     if not event:
         raise HTTPException(status_code=404, detail="Event not found.")
 
-    start_date = event.get("start_date") or ""
-    year = start_date[:4] if len(start_date) >= 4 else str(datetime.now(timezone.utc).year)
+    start_date = str(event.get("start_date") or "").strip()
+    year = start_date[:4] if re.fullmatch(r"\d{4}", start_date[:4]) else str(datetime.now(WIB).year)
     ev_type = (event.get("type") or "evt")[:3].upper()
 
     # A certificate is an attendance record: never issue one from an accepted-only
@@ -707,14 +713,24 @@ async def issue_certificates(payload: IssueCertificatesIn, request: Request):
     for reg in candidates:
         code = reg.get("certificate_code")
         if not code:
-            code = f"TNL-{year}-{ev_type}-{secrets.token_hex(3).upper()}"
+            code = f"TNL-{year}-{ev_type}-{secrets.token_hex(4).upper()}"
             while await db.registrations.find_one({"certificate_code": code}):
-                code = f"TNL-{year}-{ev_type}-{secrets.token_hex(3).upper()}"
-        await db.registrations.update_one(
-            {"id": reg["id"]},
+                code = f"TNL-{year}-{ev_type}-{secrets.token_hex(4).upper()}"
+        res = await db.registrations.update_one(
+            {
+                "id": reg["id"],
+                "status": "attended",
+                "anonymized": {"$ne": True},
+                "privacy_pending": {"$ne": True},
+                "$or": [
+                    {"certificate_issued_at": {"$exists": False}},
+                    {"certificate_issued_at": None},
+                ],
+            },
             {"$set": {"certificate_code": code, "certificate_issued_at": now}},
         )
-        issued_count += 1
+        if res.modified_count:
+            issued_count += 1
 
     await audit(request, "issue-certificates", "registrations", payload.event_id, {"issued": issued_count})
     return {"ok": True, "issued": issued_count, "event_id": payload.event_id}

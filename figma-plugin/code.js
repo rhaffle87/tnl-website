@@ -35,16 +35,26 @@ function sendSelection() {
 
   const primary = selection[0];
   const texts = [];
+  const MAX_DEPTH = 20;
+  const MAX_TEXTS = 100;
+  const MAX_TEXT_LEN = 500;
 
-  function collectTexts(n) {
-    if (n.type === "TEXT" && n.characters.trim()) {
-      texts.push(n.characters.trim());
+  function collectTexts(n, depth) {
+    if (!n || depth > MAX_DEPTH || texts.length >= MAX_TEXTS) return;
+    if (n.type === "TEXT" && typeof n.characters === "string") {
+      const cleaned = n.characters.trim();
+      if (cleaned) {
+        texts.push(cleaned.slice(0, MAX_TEXT_LEN));
+      }
     }
-    if ("children" in n) {
-      n.children.forEach(collectTexts);
+    if ("children" in n && Array.isArray(n.children)) {
+      for (const child of n.children) {
+        if (texts.length >= MAX_TEXTS) break;
+        collectTexts(child, depth + 1);
+      }
     }
   }
-  collectTexts(primary);
+  collectTexts(primary, 0);
 
   figma.ui.postMessage({
     type: "selection-changed",
@@ -62,8 +72,21 @@ function sendSelection() {
   });
 }
 
-// Initial selection notification
-sendSelection();
+// Initial storage & selection notification
+(async function initPluginState() {
+  try {
+    const token = await figma.clientStorage.getAsync("tnl_figma_token");
+    const baseUrl = await figma.clientStorage.getAsync("tnl_figma_base_url");
+    figma.ui.postMessage({
+      type: "storage-loaded",
+      token: typeof token === "string" ? token : "",
+      baseUrl: typeof baseUrl === "string" ? baseUrl : "",
+    });
+  } catch (err) {
+    // clientStorage unavailable
+  }
+  sendSelection();
+})();
 
 // Listen to selection changes in the canvas
 figma.on("selectionchange", () => {
@@ -72,6 +95,31 @@ figma.on("selectionchange", () => {
 
 // Message handler from UI
 figma.ui.onmessage = async (msg) => {
+  if (!msg || typeof msg !== "object") return;
+
+  if (msg.type === "save-storage") {
+    try {
+      if (typeof msg.token === "string" && msg.token.trim()) {
+        await figma.clientStorage.setAsync("tnl_figma_token", msg.token.trim());
+      }
+      if (typeof msg.baseUrl === "string" && msg.baseUrl.trim()) {
+        await figma.clientStorage.setAsync("tnl_figma_base_url", msg.baseUrl.trim());
+      }
+    } catch (err) {
+      // Ignore storage write errors
+    }
+    return;
+  }
+
+  if (msg.type === "clear-token") {
+    try {
+      await figma.clientStorage.deleteAsync("tnl_figma_token");
+    } catch (err) {
+      // Ignore storage delete errors
+    }
+    return;
+  }
+
   if (msg.type === "get-variables") {
     try {
       if (!figma.variables || !figma.variables.getLocalVariablesAsync) {

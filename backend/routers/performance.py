@@ -6,6 +6,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field, ValidationError
+from pymongo.errors import PyMongoError
 
 from lib import db as database
 from lib.auth import client_ip, require
@@ -55,32 +56,43 @@ async def collect_performance(request: Request):
         m.name == "CLS" and m.value > 100 for m in sample.metrics
     ):
         raise HTTPException(422, "Invalid metric values.")
-    await require_performance_retention()
-    now = datetime.now(timezone.utc)
-    day = now.date().isoformat()
-    for metric in sample.metrics:
-        bounds = CLS_BOUNDS if metric.name == "CLS" else MILLISECOND_BOUNDS
-        bucket = next(i for i, limit in enumerate(bounds) if metric.value <= limit)
-        key = f"{day}:{metric.name}:{sample.page_kind}:{sample.device}"
-        await database.db.performance_daily.update_one({"_id": key}, {
-            "$setOnInsert": {"day": day, "metric": metric.name, "page_kind": sample.page_kind,
-                             "device": sample.device, "expires_at": now + timedelta(days=31)},
-            "$inc": {"count": 1, "sum": metric.value, f"buckets.b{bucket}": 1},
-        }, upsert=True)
+    try:
+        await require_performance_retention()
+        now = datetime.now(timezone.utc)
+        day = now.date().isoformat()
+        for metric in sample.metrics:
+            bounds = CLS_BOUNDS if metric.name == "CLS" else MILLISECOND_BOUNDS
+            bucket = next(i for i, limit in enumerate(bounds) if metric.value <= limit)
+            key = f"{day}:{metric.name}:{sample.page_kind}:{sample.device}"
+            await database.db.performance_daily.update_one({"_id": key}, {
+                "$setOnInsert": {"day": day, "metric": metric.name, "page_kind": sample.page_kind,
+                                 "device": sample.device, "expires_at": now + timedelta(days=31)},
+                "$inc": {"count": 1, "sum": metric.value, f"buckets.b{bucket}": 1},
+            }, upsert=True)
+    except PyMongoError:
+        raise HTTPException(status_code=503, detail="Metrics store temporarily unavailable.") from None
     return Response(status_code=204)
 
 
 @router.get("/admin/performance", dependencies=[Depends(require("settings:read"))])
 async def performance_summary():
     cutoff = (datetime.now(timezone.utc) - timedelta(days=6)).date().isoformat()
-    rows = await database.db.performance_daily.find({"day": {"$gte": cutoff}}, {"_id": 0, "expires_at": 0}).limit(1000).to_list(1000)
+    try:
+        rows = await database.db.performance_daily.find({"day": {"$gte": cutoff}}, {"_id": 0, "expires_at": 0}).limit(1000).to_list(1000)
+    except PyMongoError:
+        raise HTTPException(status_code=503, detail="Metrics store temporarily unavailable.") from None
     for row in rows:
-        bounds = CLS_BOUNDS if row["metric"] == "CLS" else MILLISECOND_BOUNDS
-        target, running = math.ceil(row["count"] * .75), 0
-        for i, upper in enumerate(bounds):
-            running += row.get("buckets", {}).get(f"b{i}", 0)
-            if running >= target:
-                row["p75_upper_bound"] = upper
-                break
-        row["mean"] = row["sum"] / row["count"]
+        bounds = CLS_BOUNDS if row.get("metric") == "CLS" else MILLISECOND_BOUNDS
+        count = int(row.get("count") or 0)
+        buckets = row.get("buckets") or {}
+        if count > 0:
+            target, running = math.ceil(count * .75), 0
+            for i, upper in enumerate(bounds):
+                running += buckets.get(f"b{i}", 0)
+                if running >= target:
+                    row["p75_upper_bound"] = upper
+                    break
+            row["mean"] = float(row.get("sum") or 0) / count
+        else:
+            row["mean"] = 0.0
     return {"days": 7, "rows": rows, "percentile_method": "fixed-histogram upper bound; not an exact percentile"}

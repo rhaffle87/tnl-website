@@ -1,7 +1,7 @@
 // Shared data hooks over the typed fetch layer. Every public page reads through
 // these, so a failed fetch degrades to an empty region rather than a blank page.
 
-import { useMutation, useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { ApiError, apiGet, submitRegistrationRequest } from "@/lib/api/api";
 import type {
   Activity,
@@ -230,7 +230,12 @@ export function useMe(): UseQueryResult<AuthUser> {
 }
 
 export function useSubmitRegistration(eventIdOrSlug: string) {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: (formData: FormData) => submitRegistrationRequest(eventIdOrSlug, formData, "Pendaftaran gagal."),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["public", "events"] });
+      void qc.invalidateQueries({ queryKey: ["public", "event"] });
+    },
   });
 }

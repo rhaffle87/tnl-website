@@ -161,10 +161,12 @@
 
   <div class="section">
     <label>Endpoint Target</label>
-    <select id="endpointSelect">
+    <select id="endpointSelect" onchange="onEndpointChange()">
       <option value="https://labtnl.site">Production (https://labtnl.site)</option>
       <option value="http://localhost:8001">Local Development (:8001)</option>
+      <option value="custom">Custom URL (Staging / Mirror)</option>
     </select>
+    <input type="text" id="customBaseUrl" placeholder="https://staging.labtnl.site" style="display: none; margin-top: 6px;" />
 
     <label>Figma Sync Token</label>
     <input type="password" id="syncToken" placeholder="tnl_figma_..." />
@@ -209,9 +211,102 @@
     let currentMode = "frame";
     let selectedNode = null;
 
-    // Load saved token from localStorage
-    const savedToken = localStorage.getItem("tnl_figma_token");
+    function safeStorageGet(key) {
+      try {
+        return window.localStorage.getItem(key);
+      } catch {
+        return null;
+      }
+    }
+
+    function safeStorageSet(key, value) {
+      try {
+        window.localStorage.setItem(key, value);
+      } catch {
+        // Sandboxed Figma data: origin disables localStorage; persisted via figma.clientStorage instead.
+      }
+    }
+
+    function safeStorageRemove(key) {
+      try {
+        window.localStorage.removeItem(key);
+      } catch {
+        // Ignore storage errors in sandboxed iframes.
+      }
+    }
+
+    function applySavedBaseUrl(baseUrl) {
+      if (!baseUrl || typeof baseUrl !== "string") return;
+      const select = document.getElementById("endpointSelect");
+      const customInput = document.getElementById("customBaseUrl");
+      if (baseUrl === "https://labtnl.site" || baseUrl === "http://localhost:8001") {
+        select.value = baseUrl;
+        customInput.style.display = "none";
+      } else {
+        select.value = "custom";
+        customInput.value = baseUrl;
+        customInput.style.display = "block";
+      }
+    }
+
+    function onEndpointChange() {
+      const select = document.getElementById("endpointSelect");
+      const customInput = document.getElementById("customBaseUrl");
+      customInput.style.display = select.value === "custom" ? "block" : "none";
+    }
+
+    function resolveTargetBaseUrl() {
+      const selectVal = document.getElementById("endpointSelect").value;
+      if (selectVal !== "custom") return selectVal;
+      const custom = document.getElementById("customBaseUrl").value.trim().replace(/\/+$/, "");
+      if (!/^https?:\/\/[^/\s]+/i.test(custom)) {
+        throw new Error("URL endpoint kustom harus diawali http:// atau https://.");
+      }
+      return custom;
+    }
+
+    function resetSyncButton() {
+      const btn = document.getElementById("syncBtn");
+      btn.disabled = false;
+      btn.innerText = currentMode === "frame" ? "Push Selected Frame as Page Draft" : "Sync GSM Variables to CMS";
+    }
+
+    function persistCredentials(token, baseUrl) {
+      safeStorageSet("tnl_figma_token", token);
+      safeStorageSet("tnl_figma_base_url", baseUrl);
+      parent.postMessage({ pluginMessage: { type: "save-storage", token, baseUrl } }, "*");
+    }
+
+    function clearStoredToken() {
+      safeStorageRemove("tnl_figma_token");
+      parent.postMessage({ pluginMessage: { type: "clear-token" } }, "*");
+    }
+
+    function extractFetchError(res, data, fallback) {
+      if (res.status === 401) {
+        clearStoredToken();
+        document.getElementById("syncToken").value = "";
+        document.getElementById("syncToken").focus();
+        return "Token Figma Sync tidak valid atau sudah dicabut. Buat token baru di /admin/settings.";
+      }
+      if (data && typeof data === "object") {
+        if (typeof data.detail === "string" && data.detail.trim()) return data.detail;
+        if (Array.isArray(data.detail) && data.detail.length > 0) {
+          const first = data.detail[0];
+          if (typeof first === "string") return first;
+          if (first && typeof first === "object" && typeof first.msg === "string") {
+            const loc = Array.isArray(first.loc) ? first.loc[first.loc.length - 1] : "Field";
+            return `${loc}: ${first.msg}`;
+          }
+        }
+      }
+      return `${fallback} (HTTP ${res.status})`;
+    }
+
+    // Load saved credentials from fallback storage if available
+    const savedToken = safeStorageGet("tnl_figma_token");
     if (savedToken) document.getElementById("syncToken").value = savedToken;
+    applySavedBaseUrl(safeStorageGet("tnl_figma_base_url"));
 
     function setMode(mode) {
       currentMode = mode;
@@ -223,10 +318,18 @@
     }
 
     window.onmessage = (event) => {
-      const msg = event.data.pluginMessage;
-      if (!msg) return;
+      if (event.source !== window.parent) return;
+      const msg = event.data && typeof event.data === "object" ? event.data.pluginMessage : null;
+      if (!msg || typeof msg !== "object") return;
 
-      if (msg.type === "selection-changed") {
+      if (msg.type === "storage-loaded") {
+        if (typeof msg.token === "string" && msg.token && !document.getElementById("syncToken").value) {
+          document.getElementById("syncToken").value = msg.token;
+        }
+        if (typeof msg.baseUrl === "string" && msg.baseUrl) {
+          applySavedBaseUrl(msg.baseUrl);
+        }
+      } else if (msg.type === "selection-changed") {
         if (msg.hasSelection && msg.node) {
           selectedNode = msg.node;
           document.getElementById("selectionBox").innerText = `${msg.node.name} (${msg.node.type}, ${msg.node.width}x${msg.node.height}px)`;
@@ -242,6 +345,7 @@
           pushTokensToBackend(msg.tokens);
         } else {
           showStatus("Gagal membaca variables: " + msg.error, "error");
+          resetSyncButton();
         }
       }
     };
@@ -258,7 +362,18 @@
         showStatus("Wajib mengisi Figma Sync Token terlebih dahulu.", "error");
         return;
       }
-      localStorage.setItem("tnl_figma_token", token);
+
+      try {
+        resolveTargetBaseUrl();
+      } catch (err) {
+        showStatus(err.message, "error");
+        return;
+      }
+
+      if (currentMode === "frame" && !selectedNode) {
+        showStatus("Pilih minimal satu frame atau section di canvas Figma terlebih dahulu.", "error");
+        return;
+      }
 
       document.getElementById("syncBtn").disabled = true;
       document.getElementById("syncBtn").innerText = "Mengirim data...";
@@ -271,11 +386,11 @@
     }
 
     async function pushTokensToBackend(tokens) {
-      const baseUrl = document.getElementById("endpointSelect").value;
       const token = document.getElementById("syncToken").value.trim();
       const edition = document.getElementById("editionLabel").value.trim();
 
       try {
+        const baseUrl = resolveTargetBaseUrl();
         const res = await fetch(`${baseUrl}/api/admin/figma/import-tokens`, {
           method: "POST",
           headers: {
@@ -287,28 +402,33 @@
             gsm_edition_label: edition,
           }),
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || "Gagal sinkronisasi token.");
+        const data = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(extractFetchError(res, data, "Gagal sinkronisasi token."));
 
-        showStatus(`✓ Berhasil! Token GSM tersinkronisasi. Skor kontras WCAG AA: ${data.all_pass ? "Lulus" : "Perlu cek"}`, "success");
+        persistCredentials(token, baseUrl);
+        showStatus(`✓ Berhasil! Token GSM tersinkronisasi. Skor kontras WCAG AA: ${data && data.all_pass ? "Lulus" : "Perlu cek"}`, "success");
         parent.postMessage({ pluginMessage: { type: "notify", message: "Token GSM berhasil disinkronisasi ke draf CMS!" } }, "*");
       } catch (err) {
-        showStatus("Error: " + err.message, "error");
+        showStatus("Error: " + (err && err.message ? err.message : String(err)), "error");
       } finally {
-        document.getElementById("syncBtn").disabled = false;
-        document.getElementById("syncBtn").innerText = "Sync GSM Variables to CMS";
+        resetSyncButton();
       }
     }
 
     async function pushFrameDraftToBackend() {
-      const baseUrl = document.getElementById("endpointSelect").value;
+      if (!selectedNode) {
+        showStatus("Pilih minimal satu frame atau section di canvas Figma terlebih dahulu.", "error");
+        resetSyncButton();
+        return;
+      }
+
       const token = document.getElementById("syncToken").value.trim();
-      const title = document.getElementById("pageTitle").value.trim() || (selectedNode ? selectedNode.name : "Figma Page Draft");
+      const title = document.getElementById("pageTitle").value.trim() || selectedNode.name || "Figma Page Draft";
       const slug = document.getElementById("pageSlug").value.trim();
 
       const cards = [];
-      if (selectedNode && selectedNode.allTexts && selectedNode.allTexts.length > 2) {
-        for (let i = 2; i < selectedNode.allTexts.length; i += 2) {
+      if (Array.isArray(selectedNode.allTexts) && selectedNode.allTexts.length > 2) {
+        for (let i = 2; i < selectedNode.allTexts.length && cards.length < 50; i += 2) {
           cards.push({
             title: selectedNode.allTexts[i],
             description: selectedNode.allTexts[i + 1] || "",
@@ -319,15 +439,16 @@
       const payload = {
         title: title,
         slug: slug || undefined,
-        frame_name: selectedNode ? selectedNode.name : "Frame",
-        heading: selectedNode ? selectedNode.heading : title,
-        subheading: selectedNode ? selectedNode.subheading : "",
+        frame_name: selectedNode.name || "Frame",
+        heading: selectedNode.heading || title,
+        subheading: selectedNode.subheading || "",
         cards: cards,
         cta_label: "Pelajari Lebih Lanjut",
-        cta_url: "/activities",
+        cta_url: "/activity",
       };
 
       try {
+        const baseUrl = resolveTargetBaseUrl();
         const res = await fetch(`${baseUrl}/api/admin/figma/sync-frame`, {
           method: "POST",
           headers: {
@@ -336,16 +457,17 @@
           },
           body: JSON.stringify(payload),
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || "Gagal sinkronisasi frame.");
+        const data = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(extractFetchError(res, data, "Gagal sinkronisasi frame."));
 
-        showStatus(`✓ Sukses! Halaman tersimpan sebagai draf: /${data.slug}. Buka /admin/pages untuk review & publish.`, "success");
-        parent.postMessage({ pluginMessage: { type: "notify", message: `Draft halaman '${data.slug}' tersimpan di CMS!` } }, "*");
+        persistCredentials(token, baseUrl);
+        const savedSlug = data && data.slug ? data.slug : slug;
+        showStatus(`✓ Sukses! Halaman tersimpan sebagai draf: /p/${savedSlug}. Buka /admin/pages untuk review & publish.`, "success");
+        parent.postMessage({ pluginMessage: { type: "notify", message: `Draft halaman '${savedSlug}' tersimpan di CMS!` } }, "*");
       } catch (err) {
-        showStatus("Error: " + err.message, "error");
+        showStatus("Error: " + (err && err.message ? err.message : String(err)), "error");
       } finally {
-        document.getElementById("syncBtn").disabled = false;
-        document.getElementById("syncBtn").innerText = "Push Selected Frame as Page Draft";
+        resetSyncButton();
       }
     }
   </script>

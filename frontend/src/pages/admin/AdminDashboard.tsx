@@ -233,7 +233,7 @@ export default function AdminDashboard() {
 
 export function ReviewQueuePage() {
     const t = useAdminT();
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: ["admin", "review-queue"],
         queryFn: () => apiGet<ListResponse<ReviewQueueItem>>("/admin/review-queue"),
         retry: false,
@@ -249,6 +249,11 @@ export function ReviewQueuePage() {
             />
             {isLoading ? (
                 <Spinner label={t("adminLoading")} />
+            ) : isError ? (
+                <AdminErrorBanner
+                    message={adminError(error, t("adminActionFailed"))}
+                    onRetry={() => void refetch()}
+                />
             ) : items.length === 0 ? (
                 <AdminCard>
                     <p className="text-sm text-[var(--tnl-body)]" data-testid="review-queue-empty">

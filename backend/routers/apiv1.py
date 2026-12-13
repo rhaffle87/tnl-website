@@ -4,11 +4,13 @@ Read keys (`scopes: ["read"]`) serve published content; write keys additionally
 publish News and Members for automation scripts. Keys travel in `X-API-Key`.
 """
 
+import logging
 import secrets
 from datetime import datetime, timezone
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from pydantic import ValidationError
 from pymongo.errors import DuplicateKeyError
 
 from lib.auth import audit, aware, client_ip, lab_assistant_for_request, require
@@ -25,6 +27,7 @@ from models.content import Member, Post
 from models.core import ApiKeyCreate, V1Import, V1_IMPORT_MAX_ITEMS
 
 router = APIRouter(tags=["api-v1"])
+logger = logging.getLogger(__name__)
 
 WRITE_RESOURCES = {"posts": Post, "members": Member}
 
@@ -210,8 +213,10 @@ async def v1_create(resource: str, payload: dict, principal: dict = Depends(requ
                 payload[field] = sanitize_html(payload[field])
     try:
         doc = model(**payload).model_dump()
-    except Exception as exc:  # noqa: BLE001
-        raise HTTPException(status_code=422, detail=str(exc))
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    except TypeError:
+        raise HTTPException(status_code=422, detail="Invalid payload format.") from None
     if key == "posts" and doc.get("status") not in {"draft", "published"}:
         raise HTTPException(status_code=422, detail="Status must be draft or published.")
     if key == "members":
@@ -271,8 +276,17 @@ async def v1_import(resource: str, payload: V1Import, principal: dict = Depends(
                     doc["published_at"] = datetime.now(timezone.utc)
             await db[key].insert_one(doc)
             created += 1
-        except Exception as exc:  # noqa: BLE001 — one bad row must not abort the import
-            failed.append({"row": index, "error": str(exc)})
+        except HTTPException as exc:
+            msg = exc.detail if isinstance(exc.detail, str) else "Validation failed"
+            failed.append({"row": index, "error": msg})
+        except ValidationError as exc:
+            summary = "; ".join(err.get("msg", "Invalid field") for err in exc.errors()[:5]) or "Validation failed"
+            failed.append({"row": index, "error": summary})
+        except DuplicateKeyError:
+            failed.append({"row": index, "error": "An item with this identifier already exists."})
+        except Exception:  # noqa: BLE001 — one bad row must not abort the import
+            logger.exception("v1_import unexpected error on resource=%s row=%d", key, index)
+            failed.append({"row": index, "error": "Internal error processing row."})
     if created:
         await invalidate_public_cache(key, *(["stats", "publications"] if key == "members" else []))
     await audit_api_key("import", principal, key, None, {"created": created, "failed": len(failed)})

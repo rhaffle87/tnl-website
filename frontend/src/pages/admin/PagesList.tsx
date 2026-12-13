@@ -258,7 +258,13 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
         retry: false,
     });
 
-    const { data: revisions } = useQuery({
+    const {
+        data: revisions,
+        isLoading: revisionsLoading,
+        isError: revisionsError,
+        error: revisionsErr,
+        refetch: refetchRevisions,
+    } = useQuery({
         queryKey: ["admin", "page-revisions", pageId],
         queryFn: () => apiGet<ListResponse<PageRevisionBrief>>(`/admin/pages/${pageId}/revisions`),
         retry: false,
@@ -584,6 +590,16 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
             {showRevisions ? (
                 <Panel className="mb-5">
                     <AdminSectionHeader title={t("adminPagesRevisions")} />
+                    {revisionsLoading ? (
+                        <div className="mt-3"><Spinner label={t("adminLoading")} /></div>
+                    ) : revisionsError ? (
+                        <div className="mt-3">
+                            <AdminErrorBanner
+                                message={adminError(revisionsErr, t("adminActionFailed"))}
+                                onRetry={() => void refetchRevisions()}
+                            />
+                        </div>
+                    ) : (
                     <ul className="mt-3 space-y-2 text-sm">
                         {(revisions?.items ?? []).map((rev) => (
                             <li
@@ -615,6 +631,7 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                             <li className="text-[var(--tnl-body)]">{t("adminPagesNoRevisions")}</li>
                         ) : null}
                     </ul>
+                    )}
                 </Panel>
             ) : null}
 

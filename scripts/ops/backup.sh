@@ -6,7 +6,7 @@
 set -euo pipefail
 umask 077
 BACKUP_DIR="${BACKUP_DIR:-/app/backups}"
-MEDIA_DIR="${MEDIA_DIR:-/app/backend/media}"
+MEDIA_DIR="${MEDIA_DIR:-/data/media}"
 CONFIG_FILE="${MONGO_BACKUP_CONFIG:-/etc/tnl/mongodump.yml}"
 DATABASE="${DB_NAME:-tnl}"
 RETENTION_DAYS="${RETENTION_DAYS:-14}"

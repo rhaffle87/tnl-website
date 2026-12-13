@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, Camera, Check, Download, ImageOff, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { apiHref } from "@/lib/utils/utils";
+import { apiHref, formatErrorDetail } from "@/lib/utils/utils";
 import { apiDelete, apiGet, apiPost } from "@/lib/api/api";
 import { AdminCard, AdminErrorBanner, AdminPageHeader, AdminStatusBadge, AdminSwitch, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
@@ -61,8 +61,8 @@ function SlotCard({ slot, onChanged }: { slot: LabPhotoSlot; onChanged: () => vo
             body.append("alt", alt.trim());
             const res = await fetch(apiHref(`/admin/lab-photos/${encodeURIComponent(slot.id)}`), { method: "POST", body });
             if (!res.ok) {
-                const err = (await res.json().catch(() => null)) as { detail?: string } | null;
-                toast.error(err?.detail ?? t("adminPagesUploadPhotoError"));
+                const errBody = await res.json().catch(() => null);
+                toast.error(formatErrorDetail(errBody, t("adminPagesUploadPhotoError")));
                 return;
             }
             setFile(null);

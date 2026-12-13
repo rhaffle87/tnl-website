@@ -4,8 +4,9 @@ import html
 import os
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, Response
+from pymongo.errors import PyMongoError
 
 from lib.db import db
 from lib.publishing import public_page_projection
@@ -50,7 +51,7 @@ def get_base_index_html() -> str:
 
     try:
         mtime = os.path.getmtime(path)
-        if _CACHED_INDEX_HTML is None or mtime > _CACHED_INDEX_MTIME:
+        if _CACHED_INDEX_HTML is None or mtime != _CACHED_INDEX_MTIME:
             with open(path, "r", encoding="utf-8") as f:
                 _CACHED_INDEX_HTML = f.read()
             _CACHED_INDEX_MTIME = mtime
@@ -73,7 +74,7 @@ async def render_ssr_shell(request: Request, path: str = Query("/", max_length=2
     raw_html = get_base_index_html()
 
     # The proxy forwards the original escaped path and query before internal rewrites.
-    original_uri = request.headers.get("x-original-uri") or path
+    original_uri = (request.headers.get("x-original-uri") or path)[:2048]
     requested = urlsplit("/" + original_uri.strip().lstrip("/"))
     clean_path = requested.path.rstrip("/") or "/"
     preview = "preview" in request.query_params or "preview" in parse_qs(requested.query, keep_blank_values=True)
@@ -137,12 +138,13 @@ async def render_ssr_shell(request: Request, path: str = Query("/", max_length=2
                 title = "Berita & Pengumuman — Laboratorium Jaringan Telekomunikasi ITS"
 
         elif clean_path.startswith("/activity/events/") or clean_path.startswith("/announcement/"):
-            is_announcement = clean_path.startswith("/announcement/") or clean_path.endswith("/announcement")
             if clean_path.startswith("/announcement/"):
+                is_announcement = True
                 slug = unquote(clean_path[len("/announcement/"):]).strip("/")
             else:
                 raw_tail = clean_path[len("/activity/events/"):]
-                slug = unquote(raw_tail[:-len("/announcement")] if raw_tail.endswith("/announcement") else raw_tail).strip("/")
+                is_announcement = raw_tail.endswith("/announcement")
+                slug = unquote(raw_tail[:-len("/announcement")] if is_announcement else raw_tail).strip("/")
             ev = await db.events.find_one({"$or": [{"slug": slug}, {"id": slug}], "status": "published"})
             if ev:
                 ev_title = localized(ev, "title")
@@ -214,18 +216,25 @@ async def sitemap():
         ("/", None), ("/member", None), ("/activity", None), ("/open-house", None), ("/news", None),
         ("/contact", None), ("/publications", None), ("/verify", None), ("/terms", None), ("/privacy", None),
     ]
-    for post in await db.posts.find({"status": "published"}, {"slug": 1, "published_at": 1, "updated_at": 1}).to_list(1000):
-        if post.get("slug"):
-            urls.append((content_path("/news/", post["slug"]),
-                         modified_date(post.get("updated_at") or post.get("published_at"))))
-    for ev in await db.events.find({"status": "published"}, {"slug": 1, "updated_at": 1}).to_list(1000):
-        if ev.get("slug"):
-            urls.append((content_path("/activity/events/", ev["slug"]), modified_date(ev.get("updated_at"))))
-    # System pages are listed above under their own routes; only custom pages live at /p/{slug}.
-    for page in await db.pages.find({"status": "published"}, {"slug": 1, "updated_at": 1}).to_list(200):
-        slug = page.get("slug")
-        if slug and slug not in SYSTEM_PAGE_SLUGS:
-            urls.append((content_path("/p/", slug), modified_date(page.get("updated_at"))))
+    try:
+        for post in await db.posts.find({"status": "published"}, {"slug": 1, "published_at": 1, "updated_at": 1}).to_list(1000):
+            if post.get("slug"):
+                urls.append((content_path("/news/", post["slug"]),
+                             modified_date(post.get("updated_at") or post.get("published_at"))))
+        for ev in await db.events.find({"status": "published"}, {"slug": 1, "updated_at": 1}).to_list(1000):
+            if ev.get("slug"):
+                urls.append((content_path("/activity/events/", ev["slug"]), modified_date(ev.get("updated_at"))))
+        # System pages are listed above under their own routes; only custom pages live at /p/{slug}.
+        for page in await db.pages.find({"status": "published"}, {"slug": 1, "updated_at": 1}).to_list(200):
+            slug = page.get("slug")
+            if slug and slug not in SYSTEM_PAGE_SLUGS:
+                urls.append((content_path("/p/", slug), modified_date(page.get("updated_at"))))
+    except PyMongoError:
+        raise HTTPException(
+            status_code=503,
+            detail="Database temporarily unavailable.",
+            headers={"Retry-After": "60"},
+        ) from None
 
     body = ['<?xml version="1.0" encoding="UTF-8"?>',
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
@@ -248,7 +257,14 @@ async def sitemap():
 @router.get("/robots.txt")
 async def robots():
     base = site_base()
-    s = await get_settings()
+    try:
+        s = await get_settings()
+    except PyMongoError:
+        raise HTTPException(
+            status_code=503,
+            detail="Database temporarily unavailable.",
+            headers={"Retry-After": "60"},
+        ) from None
     lines = ["User-agent: *"]
     if s.get("maintenance_mode"):
         lines.append("Disallow: /")
@@ -261,4 +277,12 @@ async def robots():
 @router.get("/jsonld")
 async def jsonld():
     """Organization + ItemList JSON-LD, injected by the frontend shell."""
-    return organization_schema(await get_settings(), site_base())
+    try:
+        s = await get_settings()
+    except PyMongoError:
+        raise HTTPException(
+            status_code=503,
+            detail="Database temporarily unavailable.",
+            headers={"Retry-After": "60"},
+        ) from None
+    return organization_schema(s, site_base())

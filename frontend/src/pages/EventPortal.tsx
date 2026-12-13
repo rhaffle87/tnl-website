@@ -166,7 +166,7 @@ function EventPortalContent({ event, preview = false, submitRegistration }: {
                                 </div>
                             </div>
                         ) : null}
-                        {isExtended && extendedDeadline ? (
+                        {showExtendedActive && extendedDeadline ? (
                             <div className="portal-extended-card" data-testid={`event-extended-card-${key}`}>
                                 <img src="/assets/events/portal-extended-seal.svg" alt="" aria-hidden="true" className="portal-extended-seal" width={180} height={120} />
                                 <p className="portal-extended-eyebrow">{locale === "id" ? "Pendaftaran diperpanjang" : "Extended registration"}</p>
@@ -181,8 +181,13 @@ function EventPortalContent({ event, preview = false, submitRegistration }: {
                                 </div>
                                 <p className="portal-extended-note">{extendedNote}</p>
                             </div>
-                        ) : event.registration_deadline ? (
-                            <div className="portal-deadline"><span>{locale === "id" ? "Batas pendaftaran" : "Registration deadline"}</span><time dateTime={event.registration_deadline}>{formatDate(event.registration_deadline, locale)}</time></div>
+                        ) : (event.effective_registration_deadline || event.registration_deadline || event.reg_close_date) ? (
+                            (() => {
+                                const fallbackDeadline = event.effective_registration_deadline || event.registration_deadline || event.reg_close_date || "";
+                                return (
+                                    <div className="portal-deadline"><span>{locale === "id" ? "Batas pendaftaran" : "Registration deadline"}</span><time dateTime={fallbackDeadline}>{formatDate(fallbackDeadline, locale)}</time></div>
+                                );
+                            })()
                         ) : null}
                     </div>
                     <div className="open-house-form portal-form">
