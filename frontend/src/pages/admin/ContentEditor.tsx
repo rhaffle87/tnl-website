@@ -1117,7 +1117,7 @@ export default function ContentEditor() {
                                 ...(resource === "posts" && publishedNow && row ? [{
                                     id: "public-post",
                                     label: interfaceLocale === "id" ? "Lihat artikel live" : "View live article",
-                                    href: `/news/${encodeURIComponent(String(row.slug || row.id))}`,
+                                    href: `/news/${encodeURIComponent(String(row.has_draft ? row.id : row.slug || row.id))}`,
                                     testId: "content-editor-public-post",
                                 }] : []),
                                 {
@@ -1245,7 +1245,7 @@ export default function ContentEditor() {
                             : "News, publications, and blog dispatches open in the grandeur editorial portal with your cover image as the built-in hero."}
                     </p>
                     {publishedNow && row ? (
-                        <Link to={`/news/${encodeURIComponent(String(row.slug || row.id))}`} className="mt-2 inline-flex min-h-11 items-center font-semibold text-[var(--tnl-link)] underline underline-offset-4" data-testid="content-post-portal-link">
+                        <Link to={`/news/${encodeURIComponent(String(row.has_draft ? row.id : row.slug || row.id))}`} className="mt-2 inline-flex min-h-11 items-center font-semibold text-[var(--tnl-link)] underline underline-offset-4" data-testid="content-post-portal-link">
                             {interfaceLocale === "id" ? "Buka artikel live" : "Open live article"}
                         </Link>
                     ) : null}

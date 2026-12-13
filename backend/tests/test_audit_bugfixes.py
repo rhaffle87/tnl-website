@@ -511,9 +511,10 @@ async def test_post_editorial_portal_fields_and_url_validation(async_client, moc
         _validate_content("posts", {"title": "Unsafe Gallery", "gallery_images": ["javascript:alert(2)"]})
     assert exc_gal.value.status_code == 422
 
+    legacy_id = f"legacy-id-{uuid4().hex[:6]}"
     legacy_slug = f"legacy-post-{uuid4().hex[:6]}"
     await mock_db.posts.insert_one({
-        "id": legacy_slug,
+        "id": legacy_id,
         "slug": legacy_slug,
         "title": "Legacy Post",
         "body": "<p>Legacy body</p>",
@@ -525,6 +526,70 @@ async def test_post_editorial_portal_fields_and_url_validation(async_client, moc
         res = await async_client.get(f"/public/posts/{legacy_slug}")
         assert res.status_code == 200, res.text
         assert res.json()["title"] == "Legacy Post"
+
+        # Lookup by id also resolves cleanly when draft edits change slug.
+        res_by_id = await async_client.get(f"/public/posts/{legacy_id}")
+        assert res_by_id.status_code == 200
+        assert res_by_id.json()["id"] == legacy_id
     finally:
-        await mock_db.posts.delete_one({"id": legacy_slug})
+        await mock_db.posts.delete_one({"id": legacy_id})
+
+
+@pytest.mark.asyncio
+async def test_v1_posts_sanitize_urls_and_preserve_publish_time(async_client, admin_headers, mock_db):
+    from routers.apiv1 import hash_key
+
+    raw_key = f"tnl_v1_{uuid4().hex}"
+    key_id = f"key-{uuid4().hex[:8]}"
+    await mock_db.api_keys.insert_one({
+        "id": key_id,
+        "name": "post-url-guard-key",
+        "scopes": ["write"],
+        "key_hash": hash_key(raw_key),
+        "prefix": raw_key[:12],
+        "active": True,
+        "calls": 0,
+        "created_at": datetime.now(timezone.utc),
+        "last_used_at": None,
+    })
+    post_id = f"post-time-{uuid4().hex[:8]}"
+    exact_pub = datetime(2026, 11, 10, 14, 30, 0, tzinfo=timezone.utc)
+    await mock_db.posts.insert_one({
+        "id": post_id,
+        "slug": post_id,
+        "title": "Time Preserved Post",
+        "body": "<p>Body</p>",
+        "category": "Research",
+        "status": "draft",
+        "published_at": exact_pub,
+        "created_at": exact_pub,
+        "updated_at": exact_pub,
+    })
+    try:
+        bad_create = await async_client.post(
+            "/v1/posts",
+            json={"title": "Bad", "body": "<p>x</p>", "hero_image": "javascript:alert(1)", "status": "draft"},
+            headers={"X-API-Key": raw_key},
+        )
+        assert bad_create.status_code == 422
+
+        bad_import = await async_client.post(
+            "/v1/posts/import",
+            json={"items": [{"title": "Bad Import", "body": "<p>x</p>", "source_url": "javascript:alert(2)", "status": "draft"}]},
+            headers={"X-API-Key": raw_key},
+        )
+        assert bad_import.status_code == 200
+        assert len(bad_import.json()["failed"]) == 1
+
+        patch_res = await async_client.patch(
+            f"/admin/content/posts/{post_id}",
+            json={"title": "Time Preserved Updated", "published_at": "2026-11-10"},
+            headers=admin_headers,
+        )
+        assert patch_res.status_code == 200, patch_res.text
+        assert patch_res.json()["published_at"].startswith("2026-11-10T14:30:00")
+    finally:
+        await mock_db.api_keys.delete_one({"id": key_id})
+        await mock_db.posts.delete_one({"id": post_id})
+
 

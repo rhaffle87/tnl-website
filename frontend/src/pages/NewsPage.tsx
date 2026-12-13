@@ -74,9 +74,10 @@ export function NewsArticleView({
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key !== "Enter" && event.key !== " ") return;
             const target = event.target;
-            if (!(target instanceof HTMLImageElement) || target.getAttribute("role") !== "button") return;
+            if (!(target instanceof Element) || target.tagName !== "IMG" || target.getAttribute("role") !== "button") return;
             event.preventDefault();
-            setActiveLightboxImage({ url: target.currentSrc || target.src, alt: target.alt || title });
+            const image = target as HTMLImageElement;
+            setActiveLightboxImage({ url: image.currentSrc || image.src, alt: image.alt || title });
         };
         container.addEventListener("keydown", handleKeyDown);
         return () => container.removeEventListener("keydown", handleKeyDown);

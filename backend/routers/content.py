@@ -81,6 +81,23 @@ def sanitize_member_urls(doc: dict) -> dict:
     return doc
 
 
+def sanitize_post_urls(doc: dict) -> dict:
+    for key in ("cover_url", "hero_image", "source_url"):
+        val = doc.get(key)
+        if isinstance(val, str) and val:
+            doc[key] = safe_url(val, key)
+    seo = doc.get("seo")
+    if isinstance(seo, dict) and isinstance(seo.get("og_image_url"), str) and seo["og_image_url"]:
+        seo["og_image_url"] = safe_url(seo["og_image_url"], "seo.og_image_url")
+    gallery = doc.get("gallery_images")
+    if isinstance(gallery, list):
+        doc["gallery_images"] = [
+            safe_url(u, f"gallery_images[{idx}]") if isinstance(u, str) and u else u
+            for idx, u in enumerate(gallery)
+        ]
+    return doc
+
+
 def _social_host_matches(url: str, want: str) -> bool:
     try:
         parsed = urlsplit(url.strip())
@@ -233,19 +250,7 @@ def _validate_content(resource: str, payload: dict) -> dict:
     if resource == "members":
         sanitize_member_urls(doc)
     elif resource == "posts":
-        for key in ("cover_url", "hero_image", "source_url"):
-            val = doc.get(key)
-            if isinstance(val, str) and val:
-                doc[key] = safe_url(val, key)
-        seo = doc.get("seo")
-        if isinstance(seo, dict) and isinstance(seo.get("og_image_url"), str) and seo["og_image_url"]:
-            seo["og_image_url"] = safe_url(seo["og_image_url"], "seo.og_image_url")
-        gallery = doc.get("gallery_images")
-        if isinstance(gallery, list):
-            doc["gallery_images"] = [
-                safe_url(u, f"gallery_images[{idx}]") if isinstance(u, str) and u else u
-                for idx, u in enumerate(gallery)
-            ]
+        sanitize_post_urls(doc)
     elif resource in {"partners", "publications"}:
         val = doc.get("url")
         if isinstance(val, str) and val:
@@ -462,6 +467,13 @@ async def update_item(resource: str, item_id: str, payload: dict, request: Reque
     for key in ("id", "issues", "needs_review", "ai_review", "created_at", "updated_at", "draft", "revisions", "has_draft", "live_status"):
         payload.pop(key, None)
     merged = {**document_content(working_document(current)), **payload}
+    if resource == "posts" and isinstance(payload.get("published_at"), str):
+        raw_date = payload["published_at"].strip()
+        existing_pub = working_document(current).get("published_at")
+        if len(raw_date) == 10 and isinstance(existing_pub, datetime):
+            existing_utc = existing_pub.replace(tzinfo=timezone.utc) if existing_pub.tzinfo is None else existing_pub.astimezone(timezone.utc)
+            if existing_utc.strftime("%Y-%m-%d") == raw_date:
+                merged["published_at"] = existing_pub
     if resource == "events" and "registration_deadline" in payload and "reg_close_date" not in payload:
         merged["reg_close_date"] = None
     if "gallery_images" in payload and isinstance(payload.get("gallery_images"), list):

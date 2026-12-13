@@ -197,11 +197,12 @@ async def public_posts(response: Response, category: str | None = None, q: str |
 @router.get("/public/posts/{slug}", dependencies=[Depends(check_maintenance)])
 async def public_post(slug: str, response: Response):
     async def _load():
-        post = await db.posts.find_one({"slug": slug, "status": "published"})
+        post = await db.posts.find_one({"$or": [{"slug": slug}, {"id": slug}], "status": "published"})
         if not post:
             raise HTTPException(status_code=404, detail="Article not found.")
+        post_slug = post.get("slug") or slug
         related = await db.posts.find(
-            {"status": "published", "slug": {"$ne": slug}, "category": post.get("category")}
+            {"status": "published", "id": {"$ne": post.get("id")}, "slug": {"$ne": post_slug}, "category": post.get("category")}
         ).sort("published_at", -1).limit(3).to_list(3)
         post["related"] = [{k: r.get(k) for k in ("id", "slug", "title", "title_id", "cover_url", "cover_alt",
                                                   "category", "published_at")} for r in related]

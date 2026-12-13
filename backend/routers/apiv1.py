@@ -21,7 +21,7 @@ from lib.practicum_access import public_practicum_doc
 from lib.db import db
 from lib.quality import publish_blockers
 from lib.publishing import public_content_projection, sanitize_html
-from routers.content import _apply_gates, sanitize_member_urls, unique_slug
+from routers.content import _apply_gates, sanitize_member_urls, sanitize_post_urls, unique_slug
 from lib.serialize import jsonable
 from models.content import Member, Post
 from models.core import ApiKeyCreate, V1Import, V1_IMPORT_MAX_ITEMS
@@ -221,6 +221,8 @@ async def v1_create(resource: str, payload: dict, principal: dict = Depends(requ
         raise HTTPException(status_code=422, detail="Status must be draft or published.")
     if key == "members":
         sanitize_member_urls(doc)
+    elif key == "posts":
+        sanitize_post_urls(doc)
     doc = await _apply_gates(key, doc)
     issues = doc["issues"]
     publishing = doc.get("status") == "published" or doc.get("published") is True
@@ -264,6 +266,8 @@ async def v1_import(resource: str, payload: V1Import, principal: dict = Depends(
                 raise HTTPException(status_code=422, detail="Status must be draft or published.")
             if key == "members":
                 sanitize_member_urls(doc)
+            elif key == "posts":
+                sanitize_post_urls(doc)
             doc = await _apply_gates(key, doc)
             issues = doc["issues"]
             if (doc.get("status") == "published" or doc.get("published") is True) and publish_blockers(issues):

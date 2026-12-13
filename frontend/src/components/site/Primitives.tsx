@@ -219,7 +219,7 @@ export function formatDate(value: string | null | undefined, locale: "en" | "id"
     return d.toLocaleDateString(locale === "id" ? "id-ID" : "en-GB", {        day: "numeric",
         month: "long",
         year: "numeric",
-        // Keep date-only CMS values on their calendar day in every viewer timezone.
-        ...(/^\d{4}-\d{2}-\d{2}$/.test(value) ? { timeZone: "UTC" } : {}),
+        // Keep date-only and midnight-UTC CMS values on their calendar day in every viewer timezone.
+        ...(/^\d{4}-\d{2}-\d{2}(?:T00:00:00(?:\.0+)?(?:Z|\+00:00))?$/i.test(value) ? { timeZone: "UTC" } : {}),
     });
 }
