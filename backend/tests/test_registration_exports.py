@@ -21,26 +21,29 @@ async def test_exports_preserve_signed_proof_links_and_certificate_codes(
         "data": {"f_proof": {"name": "proof.png", "absolute_url": proof_url,
                               "url": "/api/media-files/uploads/export-proof.png?sig=test-signature"}},
     })
-    response = await async_client.get(
-        f"/admin/registrations/{endpoint}?event_id={event_id}", cookies=admin_cookies)
-    assert response.status_code == 200
-    if endpoint == "export":
-        rows = list(csv.reader(io.StringIO(response.text)))
-        assert len(rows) == 2
-        assert proof_url in rows[1]
-        assert "PRESERVE-CODE" in rows[1]
-    else:
-        workbook = openpyxl.load_workbook(io.BytesIO(response.content))
-        ws = workbook.active
-        rows = list(ws.values)
-        assert len(rows) == 2
-        assert "PRESERVE-CODE" in rows[1]
-        assert "proof.png" in rows[1]
-        links = [cell.hyperlink.target for cell in ws[2] if cell.hyperlink is not None]
-        assert proof_url in links
-    saved = await mock_db.registrations.find_one({"event_id": event_id})
-    assert saved["certificate_code"] == "PRESERVE-CODE"
-    assert saved["data"]["f_proof"]["absolute_url"] == proof_url
+    try:
+        response = await async_client.get(
+            f"/admin/registrations/{endpoint}?event_id={event_id}", cookies=admin_cookies)
+        assert response.status_code == 200
+        if endpoint == "export":
+            rows = list(csv.reader(io.StringIO(response.text)))
+            assert len(rows) == 2
+            assert proof_url in rows[1]
+            assert "PRESERVE-CODE" in rows[1]
+        else:
+            workbook = openpyxl.load_workbook(io.BytesIO(response.content))
+            ws = workbook.active
+            rows = list(ws.values)
+            assert len(rows) == 2
+            assert "PRESERVE-CODE" in rows[1]
+            assert "proof.png" in rows[1]
+            links = [cell.hyperlink.target for cell in ws[2] if cell.hyperlink is not None]
+            assert proof_url in links
+        saved = await mock_db.registrations.find_one({"event_id": event_id})
+        assert saved["certificate_code"] == "PRESERVE-CODE"
+        assert saved["data"]["f_proof"]["absolute_url"] == proof_url
+    finally:
+        await mock_db.registrations.delete_many({"event_id": event_id})
 
 
 @pytest.mark.asyncio
@@ -95,30 +98,34 @@ async def test_excel_export_deduplicates_columns_splits_events_and_formats_wib(
         },
     ])
 
-    # Filtered single-event export for PKM: drops empty Email/Certificate Code, duplicate NRP, Event, and consent columns on sheet 1
-    pkm_res = await async_client.get(f"/admin/registrations/export-excel?event_id={ev_b}", cookies=admin_cookies)
-    assert pkm_res.status_code == 200
-    assert "pendaftaran-tnl-pkm-2027-" in pkm_res.headers.get("content-disposition", "")
-    assert "no-store" in pkm_res.headers.get("cache-control", "")
-    wb_pkm = openpyxl.load_workbook(io.BytesIO(pkm_res.content))
-    assert wb_pkm.sheetnames == [title_b, "Audit Consent PDP"]
-    ws_pkm = wb_pkm[title_b]
-    pkm_headers = [c.value for c in ws_pkm[1]]
-    assert pkm_headers == ["No", "Waktu Daftar (WIB)", "Status", "NRP / NIM", "FULL NAME", "Describe your PKM idea"]
-    assert ws_pkm.cell(2, 2).value == "2026-12-05 23:30:00"
-    assert ws_pkm.cell(2, 4).number_format == "@"
-    assert ws_pkm.freeze_panes == "A2"
-    assert ws_pkm.auto_filter.ref == "A1:F2"
+    try:
+        # Filtered single-event export for PKM: drops empty Email/Certificate Code, duplicate NRP, Event, and consent columns on sheet 1
+        pkm_res = await async_client.get(f"/admin/registrations/export-excel?event_id={ev_b}", cookies=admin_cookies)
+        assert pkm_res.status_code == 200
+        assert "pendaftaran-tnl-pkm-2027-" in pkm_res.headers.get("content-disposition", "")
+        assert "no-store" in pkm_res.headers.get("cache-control", "")
+        wb_pkm = openpyxl.load_workbook(io.BytesIO(pkm_res.content))
+        assert wb_pkm.sheetnames == [title_b, "Audit Consent PDP"]
+        ws_pkm = wb_pkm[title_b]
+        pkm_headers = [c.value for c in ws_pkm[1]]
+        assert pkm_headers == ["No", "Waktu Daftar (WIB)", "Status", "NRP / NIM", "FULL NAME", "Describe your PKM idea"]
+        assert ws_pkm.cell(2, 2).value == "2026-12-05 23:30:00"
+        assert ws_pkm.cell(2, 4).number_format == "@"
+        assert ws_pkm.freeze_panes == "A2"
+        assert ws_pkm.auto_filter.ref == "A1:F2"
 
-    # Unfiltered export splits events into separate worksheets with no cross-event column leakage
-    all_res = await async_client.get("/admin/registrations/export-excel", cookies=admin_cookies)
-    assert all_res.status_code == 200
-    wb_all = openpyxl.load_workbook(io.BytesIO(all_res.content))
-    assert title_a in wb_all.sheetnames
-    assert title_b in wb_all.sheetnames
-    assert "Audit Consent PDP" in wb_all.sheetnames
-    oh_headers = [c.value for c in wb_all[title_a][1]]
-    assert "Bukti Follow Instagram @tnlab_its" in oh_headers
-    assert "Certificate Code" in oh_headers
-    assert "NRP (Nomor Registrasi Pokok)" not in oh_headers
-    assert "Describe your PKM idea" not in oh_headers
+        # Unfiltered export splits events into separate worksheets with no cross-event column leakage
+        all_res = await async_client.get("/admin/registrations/export-excel", cookies=admin_cookies)
+        assert all_res.status_code == 200
+        wb_all = openpyxl.load_workbook(io.BytesIO(all_res.content))
+        assert title_a in wb_all.sheetnames
+        assert title_b in wb_all.sheetnames
+        assert "Audit Consent PDP" in wb_all.sheetnames
+        oh_headers = [c.value for c in wb_all[title_a][1]]
+        assert "Bukti Follow Instagram @tnlab_its" in oh_headers
+        assert "Certificate Code" in oh_headers
+        assert "NRP (Nomor Registrasi Pokok)" not in oh_headers
+        assert "Describe your PKM idea" not in oh_headers
+    finally:
+        await mock_db.registrations.delete_many({"event_id": {"$in": [ev_a, ev_b]}})
+        await mock_db.events.delete_many({"id": {"$in": [ev_a, ev_b]}})
