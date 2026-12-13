@@ -473,3 +473,58 @@ async def test_seo_rollback_mtime_and_performance_zero_count(async_client, admin
         assert matched and matched[0]["mean"] == 0.0
     finally:
         await mock_db.performance_daily.delete_one({"_id": row_id})
+
+
+@pytest.mark.asyncio
+async def test_post_editorial_portal_fields_and_url_validation(async_client, mock_db):
+    from fastapi import HTTPException
+    from models.content import Post
+    from routers.content import _validate_content
+
+    post = Post(
+        title="Multibeam Radar in IEEE Access",
+        subtitle="Editorial subtitle for IEEE dispatch",
+        subtitle_id="Subjudul editorial riset radar",
+        hero_image="https://cdn.labtnl.site/hero.jpg",
+        hero_position="top",
+        portal_accent="sage",
+        gallery_images=["/api/media-files/posts/fig1.jpg"],
+        source_url="https://doi.org/10.1109/ACCESS.2026.1234",
+        source_label="IEEE Access",
+        featured=True,
+        published_at="2026-11-10",
+    )
+    assert post.published_at == datetime(2026, 11, 10, tzinfo=timezone.utc)
+    assert post.hero_position == "top"
+    assert post.portal_accent == "sage"
+    assert post.featured is True
+
+    blank_date_post = Post(title="Draft without date", published_at="   ")
+    assert blank_date_post.published_at is None
+
+    for bad_field in ("cover_url", "hero_image", "source_url"):
+        with pytest.raises(HTTPException) as exc:
+            _validate_content("posts", {"title": "Unsafe URL", bad_field: "javascript:alert(1)"})
+        assert exc.value.status_code == 422
+
+    with pytest.raises(HTTPException) as exc_gal:
+        _validate_content("posts", {"title": "Unsafe Gallery", "gallery_images": ["javascript:alert(2)"]})
+    assert exc_gal.value.status_code == 422
+
+    legacy_slug = f"legacy-post-{uuid4().hex[:6]}"
+    await mock_db.posts.insert_one({
+        "id": legacy_slug,
+        "slug": legacy_slug,
+        "title": "Legacy Post",
+        "body": "<p>Legacy body</p>",
+        "category": "Research",
+        "status": "published",
+        "published_at": datetime.now(timezone.utc),
+    })
+    try:
+        res = await async_client.get(f"/public/posts/{legacy_slug}")
+        assert res.status_code == 200, res.text
+        assert res.json()["title"] == "Legacy Post"
+    finally:
+        await mock_db.posts.delete_one({"id": legacy_slug})
+

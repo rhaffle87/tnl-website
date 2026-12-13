@@ -232,6 +232,20 @@ def _validate_content(resource: str, payload: dict) -> dict:
         raise HTTPException(422, detail="Event capacity cannot be negative.")
     if resource == "members":
         sanitize_member_urls(doc)
+    elif resource == "posts":
+        for key in ("cover_url", "hero_image", "source_url"):
+            val = doc.get(key)
+            if isinstance(val, str) and val:
+                doc[key] = safe_url(val, key)
+        seo = doc.get("seo")
+        if isinstance(seo, dict) and isinstance(seo.get("og_image_url"), str) and seo["og_image_url"]:
+            seo["og_image_url"] = safe_url(seo["og_image_url"], "seo.og_image_url")
+        gallery = doc.get("gallery_images")
+        if isinstance(gallery, list):
+            doc["gallery_images"] = [
+                safe_url(u, f"gallery_images[{idx}]") if isinstance(u, str) and u else u
+                for idx, u in enumerate(gallery)
+            ]
     elif resource in {"partners", "publications"}:
         val = doc.get("url")
         if isinstance(val, str) and val:

@@ -183,7 +183,7 @@ async def public_posts(response: Response, category: str | None = None, q: str |
         total = await db.posts.count_documents(query)
         docs = await db.posts.find(query).sort("published_at", -1).skip(offset).limit(min(limit, 50)).to_list(50)
         brief = [{k: d.get(k) for k in ("id", "slug", "title", "title_id", "excerpt", "excerpt_id", "category",
-                                        "tags", "cover_url", "cover_alt", "published_at", "author")} for d in docs]
+                                        "tags", "cover_url", "cover_alt", "published_at", "author", "featured")} for d in docs]
         all_categories = await db.posts.distinct("category", {"status": "published"})
         return {"items": jsonable(brief), "total": total, "categories": [c for c in all_categories if c],
                 "limit": limit, "offset": offset, "has_more": offset + len(brief) < total}

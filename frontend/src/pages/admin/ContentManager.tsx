@@ -121,19 +121,36 @@ const PRACTICUM_SHIFT_FIELDS: RepeaterFieldSpec[] = [
 export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
     posts: {
         label: "News",
-        help: "Announcements and activity reports. Fill in both languages so the language switch works.",
+        help: "News dispatches, publications, and blog articles. Cover images automatically drive the grandeur hero; fill both languages for the site switcher.",
         titleField: "title",
         publishField: "status",
         fields: [
             ...BILINGUAL("title", "Title"),
-            ...BILINGUAL("excerpt", "Short summary", "textarea", "One or two sentences shown on the news cards."),
+            ...BILINGUAL("subtitle", "Hero subtitle / deck", "text", "Optional editorial subtitle shown below the hero headline. Falls back to the short summary."),
+            ...BILINGUAL("excerpt", "Short summary", "textarea", "One or two sentences shown on the news cards and search previews."),
             ...BILINGUAL("body", "Article body", "html", "Basic formatting is allowed; anything unsafe is removed automatically."),
-            { key: "category", label: "Category", type: "select", options: ["Announcement", "Activity Report", "Research", "Achievement", "Training"] },
-            { key: "tags", label: "Tags", type: "tags", help: "Separate with commas." },
-            { key: "cover_url", label: "Cover image", type: "media", folder: "posts", aspect: "video", help: "Upload or pick cover photo for news article." },
+            { key: "slug", label: "URL slug", type: "text", placeholder: "auto-generated-from-title", help: "Custom URL under /news/<slug>. Leave blank to generate from the title." },
+            {
+                key: "category",
+                label: "Category",
+                type: "text",
+                options: ["Announcement", "Research", "Publication", "Blog", "Activity Report", "Achievement", "Training", "Community Service"],
+                placeholder: "e.g. Research, Publication, Blog, Announcement",
+                help: "Pick a preset or type any custom category for news, publications, or blog dispatches.",
+            },
+            { key: "author", label: "Written by", type: "text", placeholder: "e.g. Telecommunication Network Laboratory" },
+            { key: "published_at", label: "Publish date", type: "date", help: "Optional publish date (YYYY-MM-DD). Leave empty to set automatically when published." },
+            { key: "source_label", label: "Reference / Publication button label", type: "text", placeholder: "e.g. Read paper on IEEE Xplore" },
+            { key: "source_url", label: "Reference / Publication URL", type: "text", placeholder: "https://doi.org/... or https://ieeexplore.ieee.org/..." },
+            { key: "cover_url", label: "Cover & default hero image", type: "media", folder: "posts", aspect: "video", help: "Shown on news cards and used automatically as the grandeur hero backdrop when no separate hero artwork is set." },
             { key: "cover_alt", label: "Cover image description", type: "text", help: "Required whenever there is a cover image." },
-            { key: "author", label: "Written by", type: "text" },
+            { key: "hero_image", label: "Custom hero artwork (optional)", type: "media", folder: "posts", aspect: "video", help: "Optional wide backdrop specifically for the article hero. Leave empty to use the cover image." },
+            { key: "hero_position", label: "Hero image focus", type: "select", options: ["center", "top", "bottom"] },
+            { key: "portal_accent", label: "Hero accent palette", type: "select", options: ["sand", "sage", "pearl"] },
+            { key: "gallery_images", label: "Gallery images", type: "media_list", folder: "posts", help: "Optional documentation photos displayed below the article body." },
+            { key: "tags", label: "Tags", type: "tags", help: "Separate with commas." },
             { key: "seo", label: "Search & social preview", type: "key_value", presetKeys: POST_SEO_PRESETS, help: "Optional title, description and preview image for this article." },
+            { key: "featured", label: "Featured article", type: "checkbox", help: "Highlight this article as a featured editorial dispatch." },
             { key: "status", label: "Status", type: "select", options: ["draft", "published"] },
         ],
     },
@@ -425,6 +442,7 @@ export function toForm(row: Row, spec: ResourceSpec): Record<string, unknown> {
         let value = row[field.key];
         if (field.key === "hero_position") value = value || "center";
         if (field.key === "portal_accent") value = value || "sand";
+        if (field.key === "published_at" && typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value)) value = value.slice(0, 10);
         if (field.key === "registration_deadline" && !value) value = row.reg_close_date;
         if (field.key === "registration_open") value = row.registration_open !== false;
         if (field.key === "gallery_images" && (spec.label === RESOURCE_SPECS.events.label || spec.label === RESOURCE_SPECS.activities.label)) value = mergedGallery(row);
@@ -502,6 +520,9 @@ export function toPayload(form: Record<string, unknown>, spec: ResourceSpec): Re
             out[field.key] = Boolean(value);
         } else if (field.type === "number") {
             out[field.key] = Number(value) || 0;
+        } else if (field.key === "published_at" || field.key === "slug") {
+            const text = String(value ?? "").trim();
+            out[field.key] = text || null;
         } else {
             out[field.key] = value ?? "";
         }

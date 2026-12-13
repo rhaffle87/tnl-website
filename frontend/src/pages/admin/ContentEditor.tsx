@@ -23,6 +23,7 @@ import { useAdminT } from "@/lib/i18n/admin-i18n";
 import { RichTextField } from "@/components/admin/editor";
 import { TagChipsField, KeyValueMapEditor, ObjectListRepeater, FormFieldsBuilder } from "@/components/admin/repeaters";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { ArticlePortalPreview, postForPreview } from "@/components/admin/ArticlePortalPreview";
 import { EventPortalPreview, eventForPreview, type PreviewDevice } from "@/components/admin/EventPortalPreview";
 import { useLocale } from "@/lib/i18n/i18n";
 import {
@@ -872,13 +873,6 @@ export default function ContentEditor() {
     const groups = useMemo(() => (spec ? buildGroups(spec) : []), [spec]);
     const buckets = useMemo(() => (spec ? bucketize(groups, spec) : EMPTY_BUCKETS), [groups, spec]);
     const ctx = useMemo<Ctx>(() => ({ resource, itemId: isNew ? null : routeId ?? null, members: membersList ?? [] }), [resource, isNew, routeId, membersList]);
-    const previewBody = previewOpen
-        ? String(previewLang === "id" && form.body_id ? form.body_id : form.body || "<p>No content written yet.</p>")
-        : "";
-    const previewSrcDoc = useMemo(
-        () => `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><style>body{font:16px/1.7 system-ui,sans-serif;margin:0;overflow-wrap:anywhere}img{max-width:100%;height:auto}</style></head><body>${previewBody}</body></html>`,
-        [previewBody]
-    );
 
     // Debounced autosave effect (5s after last keystroke when dirty)
     useEffect(() => {
@@ -1120,6 +1114,12 @@ export default function ContentEditor() {
                                     href: `/activity/events/${encodeURIComponent(String(row.has_draft ? row.id : row.slug || row.id))}`,
                                     testId: "content-editor-public-event",
                                 }] : []),
+                                ...(resource === "posts" && publishedNow && row ? [{
+                                    id: "public-post",
+                                    label: interfaceLocale === "id" ? "Lihat artikel live" : "View live article",
+                                    href: `/news/${encodeURIComponent(String(row.slug || row.id))}`,
+                                    testId: "content-editor-public-post",
+                                }] : []),
                                 {
                                     id: "cancel",
                                     label: t("adminCancel"),
@@ -1234,6 +1234,21 @@ export default function ContentEditor() {
                             {t("adminContentViewEventPage")}
                         </Link>
                     ) : <p className="mt-2 text-[var(--tnl-body)]">{t("adminEventPortalDraft")}</p>}
+                </aside>
+            ) : null}
+
+            {resource === "posts" ? (
+                <aside className="mb-4 rounded-lg border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-4 text-sm" data-testid="content-post-portal">
+                    <p className="text-[var(--tnl-body)]">
+                        {interfaceLocale === "id"
+                            ? "Artikel berita, publikasi, dan blog tampil di portal editorial grandeur dengan gambar sampul sebagai hero bawaan."
+                            : "News, publications, and blog dispatches open in the grandeur editorial portal with your cover image as the built-in hero."}
+                    </p>
+                    {publishedNow && row ? (
+                        <Link to={`/news/${encodeURIComponent(String(row.slug || row.id))}`} className="mt-2 inline-flex min-h-11 items-center font-semibold text-[var(--tnl-link)] underline underline-offset-4" data-testid="content-post-portal-link">
+                            {interfaceLocale === "id" ? "Buka artikel live" : "Open live article"}
+                        </Link>
+                    ) : null}
                 </aside>
             ) : null}
 
@@ -1474,29 +1489,18 @@ export default function ContentEditor() {
                     {resource === "events" ? <div className="cms-event-preview-body" data-testid="content-preview-body">
                         <p className="cms-preview-notice">{interfaceLocale === "id" ? "Pratinjau tata letak. Formulir dinonaktifkan; ketersediaan tanggal dan kuota tetap dihitung server." : "Layout preview. Forms are disabled; date and capacity availability are calculated by the server."}</p>
                         <EventPortalPreview event={eventForPreview(toPayload(form, spec))} device={previewDevice} locale={previewLang} onClose={() => setPreviewOpen(false)} />
+                    </div> : resource === "posts" ? <div className="cms-event-preview-body" data-testid="content-preview-body">
+                        <p className="cms-preview-notice">{interfaceLocale === "id" ? "Pratinjau portal editorial langsung memakai gambar sampul atau hero kustom Anda." : "Live editorial portal preview using your cover image or custom hero artwork."}</p>
+                        <ArticlePortalPreview post={postForPreview(toPayload(form, spec))} device={previewDevice} locale={previewLang} onClose={() => setPreviewOpen(false)} />
                     </div> : <div className="flex-1 overflow-y-auto p-6 bg-black/[0.02] dark:bg-white/[0.02]" data-testid="content-preview-body">
                         <div className={previewDevice === "mobile" ? "w-[390px] mx-auto rounded-2xl border shadow-xl bg-[var(--card)] p-5 overflow-hidden transition-all" : "max-w-3xl mx-auto bg-[var(--card)] rounded-xl border p-8 shadow-sm"}>
-                            {resource === "posts" ? (
-                                <article className="space-y-4">
-                                    <h1 className="tnl-h2 text-2xl sm:text-3xl font-bold">
-                                        {String(previewLang === "id" && form.title_id ? form.title_id : form.title || "Untitled Article")}
-                                    </h1>
-                                    {form.cover_url ? (
-                                        <div className="aspect-video w-full rounded-xl overflow-hidden border">
-                                            <img src={String(form.cover_url)} alt={t("adminCoverAlt")} className="h-full w-full object-cover" />
-                                        </div>
-                                    ) : null}
-                                    <iframe title="Article body preview" sandbox="" referrerPolicy="no-referrer" className="min-h-80 w-full border-0" srcDoc={previewSrcDoc} />
-                                </article>
-                            ) : (
-                                <div className="space-y-4">
-                                    <div className="text-xs uppercase font-mono tracking-wider text-[var(--tnl-muted)]">{spec.label} Preview</div>
-                                    <h1 className="tnl-h2 text-2xl font-bold">{title}</h1>
-                                    <p className="text-sm leading-relaxed text-[var(--tnl-body)]">
-                                        {String(previewLang === "id" && form.description_id ? form.description_id : form.description || "Previewing content.")}
-                                    </p>
-                                </div>
-                            )}
+                            <div className="space-y-4">
+                                <div className="text-xs uppercase font-mono tracking-wider text-[var(--tnl-muted)]">{spec.label} Preview</div>
+                                <h1 className="tnl-h2 text-2xl font-bold">{title}</h1>
+                                <p className="text-sm leading-relaxed text-[var(--tnl-body)]">
+                                    {String(previewLang === "id" && form.description_id ? form.description_id : form.description || "Previewing content.")}
+                                </p>
+                            </div>
                         </div>
                     </div>}
                 </DialogContent>

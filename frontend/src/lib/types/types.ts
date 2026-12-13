@@ -75,6 +75,8 @@ export interface Post {
   id: string;
   title: string;
   title_id?: string | null;
+  subtitle?: string | null;
+  subtitle_id?: string | null;
   slug?: string | null;
   excerpt?: string | null;
   excerpt_id?: string | null;
@@ -84,6 +86,13 @@ export interface Post {
   tags: string[];
   cover_url?: string | null;
   cover_alt?: string | null;
+  hero_image?: string | null;
+  hero_position?: "center" | "top" | "bottom";
+  portal_accent?: "sand" | "sage" | "pearl";
+  gallery_images?: string[];
+  source_url?: string | null;
+  source_label?: string | null;
+  featured?: boolean;
   author?: string | null;
   status: string;
   published_at?: string | null;
