@@ -105,7 +105,7 @@ Dijalankan dengan perintah: `npx vitest run` (konfigurasi worker terisolasi `poo
 1. **`ChromeAndLayout.test.tsx` (4 tests):**
    - Rendering `SiteHeader`: Branding institusi, logo TNL, dan tautan navigasi utama.
    - Rendering `SiteCollaborationBand`: Blok CTA kolaborasi riset beserta tombol aksi.
-   - Rendering `SiteFooter`: Grid 4 kolom informasi, legalitas Departemen Teknik Elektro ITS, dan SVG monumental watermark `LAB TNL` (single-line, full margin).
+   - Rendering `SiteFooter`: Grid 4 kolom informasi, legalitas Departemen Teknik Elektro ITS, dan wordmark teks ringkas `TNL` beserta status waktu Surabaya (WIB / UTC+7).
    - Rendering `MobileRegistrationBar`: Bar aksi responsif pada rute publik saat ada event aktif.
 2. **`HomeBlocksAndMarquee.test.tsx` (3 tests):**
    - Rendering `HeroBlock`: Emblem TNL, tipografi `.tnl-eyebrow`, dan `.tnl-hero-title`.
@@ -145,7 +145,7 @@ Dijalankan secara berkala pada URL live `https://labtnl.site` menggunakan Playwr
    - **Language Toggle:** Alih bahasa ID ↔ EN berhasil mengubah teks antarmuka secara instan tanpa reload penuh.
    - **Dark Mode Toggle:** Alih tema gelap/terang berhasil mengubah kelas `html.dark` dan token GSM.
    - **News Filter Stability:** Seluruh tombol kategori berita terverifikasi stabil saat interaksi berlangsung.
-   - **Footer Monumental Watermark:** Teks SVG `LAB TNL` terkunci dalam 1 baris, terpusat proporsional, dan bebas clipping.
+   - **Footer Compact Wordmark:** Wordmark teks ringkas `TNL` dan indikator waktu Surabaya tampil dalam satu baris proporsional tanpa ruang kosong berlebih.
 3. **SEO & Meta Verification:**
    - `<title>`: Terdefinisi rapi ("Laboratorium Jaringan Telekomunikasi — Institut Teknologi Sepuluh Nopember").
    - `<meta name="description">`: Terisi ringkasan profil laboratorium.

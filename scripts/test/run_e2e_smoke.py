@@ -202,19 +202,20 @@ def run_smoke():
             print(f"[FAIL] News filter test ({type(e).__name__})")
             total_failed += 1
 
-        # 2.4 Footer Branding & Monumental Typography
+        # 2.4 Footer Branding & Wordmark
         try:
             has_branding = (
+                page.locator('footer [data-testid="footer-wordmark"]').count() > 0 or
                 page.locator('footer').locator('text=TELECOMMUNICATION NETWORK LABORATORY').count() > 0 or
                 page.locator('footer').locator('text=LAB TNL').count() > 0 or
                 page.locator('footer').locator('text=Laboratorium Jaringan Telekomunikasi').count() > 0 or
                 page.locator('footer svg text').count() > 0
             )
             if has_branding:
-                print("[PASS] Footer monumental branding: verified in footer DOM")
+                print("[PASS] Footer branding & wordmark: verified in footer DOM")
                 total_passed += 1
             else:
-                print("[FAIL] Footer monumental branding: Not found in footer DOM")
+                print("[FAIL] Footer branding & wordmark: Not found in footer DOM")
                 total_failed += 1
         except Exception as e:
             print(f"[FAIL] Footer branding check ({type(e).__name__})")
