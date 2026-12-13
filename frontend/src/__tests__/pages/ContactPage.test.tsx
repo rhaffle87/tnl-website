@@ -50,9 +50,12 @@ describe("ContactPage Component", () => {
     expect(copyBtn).toBeInTheDocument();
 
     fireEvent.click(copyBtn);
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
-      expect.stringMatching(/Building B, Room B-301|Gedung B, Ruang B-301/i)
-    );
+    await waitFor(() => {
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+        expect.stringMatching(/Building B, Room B-301|Gedung B, Ruang B-301/i)
+      );
+      expect(copyBtn).toHaveTextContent(/Address Copied!|Alamat Tersalin!/i);
+    });
   });
 
   it("renders official channels and copies email", async () => {
@@ -64,7 +67,10 @@ describe("ContactPage Component", () => {
 
     const copyEmailBtn = screen.getByTestId("copy-email-button");
     fireEvent.click(copyEmailBtn);
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith("telconnetlab@gmail.com");
+    await waitFor(() => {
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith("telconnetlab@gmail.com");
+      expect(copyEmailBtn).toHaveTextContent(/^(Copied|Tersalin)$/i);
+    });
   });
 
   it("clicking quick topic pills populates the subject field", () => {

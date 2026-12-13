@@ -459,7 +459,7 @@ async def update_item(resource: str, item_id: str, payload: dict, request: Reque
         if resource == "activities" and "images" not in payload:
             merged["images"] = [
                 item for item in (merged.get("images") or [])
-                if (item.get("url") if isinstance(item, dict) else str(item or "")).strip() in kept_urls
+                if (str(item.get("url") or "") if isinstance(item, dict) else str(item or "")).strip() in kept_urls
             ]
         elif resource == "events":
             if "poster_urls" not in payload:
@@ -470,7 +470,7 @@ async def update_item(resource: str, item_id: str, payload: dict, request: Reque
             if "documentation" not in payload:
                 merged["documentation"] = [
                     item for item in (merged.get("documentation") or [])
-                    if (item.get("url") if isinstance(item, dict) else str(item or "")).strip() in kept_urls
+                    if (str(item.get("url") or "") if isinstance(item, dict) else str(item or "")).strip() in kept_urls
                 ]
     merged["updated_at"] = datetime.now(timezone.utc)
     doc = _validate_content(resource, merged)

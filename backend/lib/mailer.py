@@ -100,7 +100,7 @@ async def send_email(to: str, subject: str, html: str, reply_to: str | None = No
                  "$unset": {"claim": "", "lease_until": "", "error_code": "", "delivered_at": ""}},
                 return_document=ReturnDocument.AFTER,
             )
-        record = replacement or await database.db.outbox.find_one({"id": record["id"]})
+        record = replacement or await database.db.outbox.find_one({"id": record["id"]}) or record
     return public_delivery(record)
 
 
@@ -198,7 +198,7 @@ async def reconcile_reply_delivery() -> None:
             continue
         patch = {"reply_delivery": job["status"]}
         if job["status"] == "delivered":
-            patch["replied_at"] = job["delivered_at"]
+            patch["replied_at"] = job.get("delivered_at") or datetime.now(timezone.utc)
         await db.messages.update_one({"_id": message["_id"], "reply_notification_id": job["id"]}, {"$set": patch})
         if job["status"] == "delivered":
             await db.messages.update_one({"_id": message["_id"], "reply_notification_id": job["id"],
