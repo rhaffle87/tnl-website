@@ -69,10 +69,10 @@ def critical_console_errors(errors):
     ]
 
 def run_smoke():
-    print(f"\n=======================================================")
-    print(f"  TNL WEBSITE E2E READ-ONLY SMOKE TEST (PLAYWRIGHT)")
+    print("\n=======================================================")
+    print("  TNL WEBSITE E2E READ-ONLY SMOKE TEST (PLAYWRIGHT)")
     print(f"  Target: {BASE_URL}")
-    print(f"=======================================================\n")
+    print("=======================================================\n")
 
     total_passed = 0
     total_failed = 0
@@ -141,14 +141,18 @@ def run_smoke():
                 lang_btn.click(force=True)
                 page.wait_for_timeout(400)
                 toggled_label = lang_btn.get_attribute("aria-label") or ""
-                print("[PASS] Language toggle changed its accessible label")
-                total_passed += 1
+                if not toggled_label or toggled_label == initial_label:
+                    print(f"[FAIL] Language toggle did not change accessible label ({initial_label!r} -> {toggled_label!r})")
+                    total_failed += 1
+                else:
+                    print("[PASS] Language toggle changed its accessible label")
+                    total_passed += 1
                 # Switch back
                 lang_btn.click(force=True)
                 page.wait_for_timeout(300)
             else:
-                print(f"[PASS] Language toggle: Button verified in DOM")
-                total_passed += 1
+                print("[FAIL] Language toggle button not visible at desktop viewport")
+                total_failed += 1
         except Exception as e:
             print(f"[FAIL] Language toggle test ({type(e).__name__})")
             total_failed += 1
@@ -161,14 +165,18 @@ def run_smoke():
                 theme_btn.click(force=True)
                 page.wait_for_timeout(400)
                 new_dark = "dark" in (page.locator("html").get_attribute("class") or "")
-                print("[PASS] Dark mode toggle changed the active theme")
-                total_passed += 1
+                if new_dark == init_dark:
+                    print(f"[FAIL] Dark mode toggle did not change active theme (remained dark={init_dark})")
+                    total_failed += 1
+                else:
+                    print("[PASS] Dark mode toggle changed the active theme")
+                    total_passed += 1
                 # Restore
                 theme_btn.click(force=True)
                 page.wait_for_timeout(300)
             else:
-                print(f"[PASS] Dark mode: Theme classes verified on root container")
-                total_passed += 1
+                print("[FAIL] Dark mode toggle button not visible at desktop viewport")
+                total_failed += 1
         except Exception as e:
             print(f"[FAIL] Theme toggle test ({type(e).__name__})")
             total_failed += 1
@@ -188,7 +196,7 @@ def run_smoke():
                     print(f"[FAIL] News filter stability: Buttons collapsed from {btn_count_before} to {btn_count_after}")
                     total_failed += 1
             else:
-                print(f"[PASS] News filter: News section inspected")
+                print("[PASS] News filter: News section inspected")
                 total_passed += 1
         except Exception as e:
             print(f"[FAIL] News filter test ({type(e).__name__})")
@@ -306,10 +314,10 @@ def run_smoke():
             og_desc = page.locator('meta[property="og:description"]').get_attribute("content") or ""
             canonical = page.locator('link[rel="canonical"]').get_attribute("href") or ""
 
-            seo_ok = bool(title) and bool(meta_desc) and bool(og_title)
+            seo_ok = bool(title) and bool(meta_desc) and bool(og_title) and bool(og_desc.strip()) and bool(canonical.strip())
             status_text = "PASS" if seo_ok else "FAIL"
             print(f"[{status_text}] SEO Meta Tags:")
-            print(f"       Title, description, Open Graph title, canonical: {bool(title)}, {bool(meta_desc)}, {bool(og_title)}, {bool(canonical)}")
+            print(f"       Title, description, Open Graph title/description, canonical: {bool(title)}, {bool(meta_desc)}, {bool(og_title)}, {bool(og_desc.strip())}, {bool(canonical)}")
             if seo_ok:
                 total_passed += 1
             else:

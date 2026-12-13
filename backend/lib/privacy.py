@@ -235,7 +235,7 @@ async def run_retention_sweep(limit: int = 200) -> dict:
     async for job in db.privacy_jobs.find({"status": "pending", "next_attempt_at": {"$lte": now}}).limit(limit):
         await process_erasure(job["_id"])
     notification_days = max(1, int(os.environ.get("NOTIFICATION_RETENTION_DAYS", "30")))
-    result = await db.outbox.update_many({"created_at": {"$lt": now - timedelta(days=notification_days)},
+    outbox_result = await db.outbox.update_many({"created_at": {"$lt": now - timedelta(days=notification_days)},
                                           "status": {"$ne": "erased"}}, {
         "$set": {"status": "erased", "to": "", "subject": "[expired]", "html": ""},
         "$unset": {"payload": "", "reply_to": "", "error": "", "claim": "", "lease_until": ""}})
@@ -244,4 +244,4 @@ async def run_retention_sweep(limit: int = 200) -> dict:
         await erase_notifications(message_id=message["id"], email=message.get("email"))
         await db.messages.delete_one({"_id": message["_id"]})
     return {"anonymized": completed, "pending": pending, "retention_days": days,
-            "notifications_erased": result.modified_count}
+            "notifications_erased": outbox_result.modified_count}

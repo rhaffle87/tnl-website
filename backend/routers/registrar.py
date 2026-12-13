@@ -338,7 +338,7 @@ def _export_consent_cells(reg: dict) -> list:
         value = reg.get(field)
         if isinstance(value, bool):
             value = "true" if value else "false"
-        elif hasattr(value, "isoformat"):
+        elif value is not None and hasattr(value, "isoformat"):
             value = value.isoformat()
         cells.append(_formula_safe(value if value is not None else ""))
     return cells
@@ -359,7 +359,7 @@ def _export_data_cells(reg: dict, keys: list[str]) -> list:
 
 
 @router.get("/registrations/export", dependencies=[Depends(require("registrations:read"))])
-async def export_registrations(event_id: str | None = None, status: str | None = None, request: Request = None):
+async def export_registrations(request: Request, event_id: str | None = None, status: str | None = None):
     regs, events_by_id, selected_event = await _load_export_context(event_id, status)
     await audit(request, "export", "registrations", None, {"format": "csv", "count": len(regs), "event_id": event_id, "status": status})
 
@@ -490,7 +490,7 @@ def _style_excel_sheet(ws, col_specs: list[dict]) -> None:
 
 
 @router.get("/registrations/export-excel", dependencies=[Depends(require("registrations:read"))])
-async def export_registrations_excel(event_id: str | None = None, status: str | None = None, request: Request = None):
+async def export_registrations_excel(request: Request, event_id: str | None = None, status: str | None = None):
     import openpyxl
 
     regs, events_by_id, selected_event = await _load_export_context(event_id, status)

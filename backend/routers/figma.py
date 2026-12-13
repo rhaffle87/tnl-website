@@ -11,6 +11,8 @@ Guarantees:
 - Accepts both active admin session cookies and Bearer / X-Figma-Token credentials.
 """
 
+import hmac
+import os
 import re
 import secrets
 from datetime import datetime, timezone
@@ -65,7 +67,7 @@ async def get_figma_actor(
     # 3. Validate against stored hash in settings
     settings = await db.settings.find_one({"id": "settings"}) or {}
     expected_hash = settings.get("figma_sync_token_hash")
-    if not expected_hash or hash_token(token) != expected_hash:
+    if not isinstance(expected_hash, str) or not expected_hash or not expected_hash.isascii() or not token.isascii() or not hmac.compare_digest(hash_token(token), expected_hash):
         raise HTTPException(status_code=401, detail="Invalid or revoked Figma Sync Token.")
 
     actor = {"actor_type": "figma_plugin", "id": "figma_plugin", "email": "figma-plugin@labtnl.site"}
@@ -124,12 +126,13 @@ async def get_figma_status():
     prefix = settings.get("figma_sync_token_prefix")
     created_at = settings.get("figma_sync_token_created_at")
 
+    base_url = (os.getenv("PUBLIC_SITE_URL") or os.getenv("APP_URL") or "https://labtnl.site").rstrip("/")
     return {
         "configured": has_token,
         "prefix": prefix,
         "created_at": created_at.isoformat() if hasattr(created_at, "isoformat") else created_at,
-        "endpoint_sync_frame": "https://labtnl.site/api/admin/figma/sync-frame",
-        "endpoint_import_tokens": "https://labtnl.site/api/admin/figma/import-tokens",
+        "endpoint_sync_frame": f"{base_url}/api/admin/figma/sync-frame",
+        "endpoint_import_tokens": f"{base_url}/api/admin/figma/import-tokens",
     }
 
 

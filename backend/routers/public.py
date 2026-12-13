@@ -11,6 +11,7 @@ from typing import Any, Literal
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Query
 from fastapi.responses import Response
+from starlette.datastructures import UploadFile as StarletteUploadFile
 from pydantic import BaseModel, Field, field_validator
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
@@ -540,17 +541,29 @@ async def submit_registration(event_id: str, request: Request):
     # an outbound captcha verification. Keep the existing successful-submit cap.
     await rate_limit_async("registration_try", f"regtry:{client_ip(request)}", 30, 3600)
     form = await request.form(max_files=20, max_fields=110)
-    if (form.get("company_website") or "").strip():
+    honeypot_values = form.getlist("company_website")
+    if any(isinstance(v, StarletteUploadFile) for v in honeypot_values):
+        raise HTTPException(status_code=400, detail="Invalid form field.")
+    if any(str(v or "").strip() for v in honeypot_values):
         raise HTTPException(status_code=400, detail="Spam detected.")
 
     turnstile_key = os.environ.get("TURNSTILE_SECRET_KEY", "")
     if turnstile_key:
-        token = form.get("cf-turnstile-response") or ""
-        async with httpx.AsyncClient(timeout=10) as hc:
-            resp = await hc.post("https://challenges.cloudflare.com/turnstile/v0/siteverify",
-                                 data={"secret": turnstile_key, "response": token,
-                                       "remoteip": client_ip(request)})
-        if not resp.json().get("success"):
+        turnstile_values = form.getlist("cf-turnstile-response")
+        if any(isinstance(v, StarletteUploadFile) for v in turnstile_values) or len(turnstile_values) > 1:
+            raise HTTPException(status_code=400, detail="Invalid verification token.")
+        token = str(turnstile_values[0] or "").strip() if turnstile_values else ""
+        try:
+            async with httpx.AsyncClient(timeout=10) as hc:
+                resp = await hc.post(
+                    "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                    data={"secret": turnstile_key, "response": token, "remoteip": client_ip(request)},
+                )
+                resp.raise_for_status()
+                verification = resp.json()
+        except (httpx.HTTPError, ValueError):
+            raise HTTPException(status_code=503, detail="Captcha verification service unavailable. Please try again.")
+        if not isinstance(verification, dict) or verification.get("success") is not True:
             raise HTTPException(status_code=400, detail="Captcha verification failed. Please try again.")
 
     if form.get("consent") not in ("1", "true", "on"):
