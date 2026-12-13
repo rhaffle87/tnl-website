@@ -10,6 +10,10 @@ const CATEGORIES: Category[] = [
     { key: "community-service", en: "Community Service", id: "Pengabdian Masyarakat" },
     { key: "training", en: "Training", id: "Pelatihan" },
     { key: "announcement", en: "Announcement", id: "Pengumuman" },
+    { key: "publication", en: "Publication", id: "Publikasi" },
+    { key: "blog", en: "Blog", id: "Blog" },
+    { key: "activity-report", en: "Activity Report", id: "Laporan Kegiatan" },
+    { key: "achievement", en: "Achievement", id: "Prestasi" },
 ];
 
 function normalize(value: string): string {

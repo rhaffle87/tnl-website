@@ -183,7 +183,7 @@ async def public_posts(response: Response, category: str | None = None, q: str |
         total = await db.posts.count_documents(query)
         docs = await db.posts.find(query).sort("published_at", -1).skip(offset).limit(min(limit, 50)).to_list(50)
         brief = [{k: d.get(k) for k in ("id", "slug", "title", "title_id", "excerpt", "excerpt_id", "category",
-                                        "tags", "cover_url", "cover_alt", "published_at", "author")} for d in docs]
+                                        "tags", "cover_url", "cover_alt", "published_at", "author", "featured")} for d in docs]
         all_categories = await db.posts.distinct("category", {"status": "published"})
         return {"items": jsonable(brief), "total": total, "categories": [c for c in all_categories if c],
                 "limit": limit, "offset": offset, "has_more": offset + len(brief) < total}
@@ -197,11 +197,12 @@ async def public_posts(response: Response, category: str | None = None, q: str |
 @router.get("/public/posts/{slug}", dependencies=[Depends(check_maintenance)])
 async def public_post(slug: str, response: Response):
     async def _load():
-        post = await db.posts.find_one({"slug": slug, "status": "published"})
+        post = await db.posts.find_one({"$or": [{"slug": slug}, {"id": slug}], "status": "published"})
         if not post:
             raise HTTPException(status_code=404, detail="Article not found.")
+        post_slug = post.get("slug") or slug
         related = await db.posts.find(
-            {"status": "published", "slug": {"$ne": slug}, "category": post.get("category")}
+            {"status": "published", "id": {"$ne": post.get("id")}, "slug": {"$ne": post_slug}, "category": post.get("category")}
         ).sort("published_at", -1).limit(3).to_list(3)
         post["related"] = [{k: r.get(k) for k in ("id", "slug", "title", "title_id", "cover_url", "cover_alt",
                                                   "category", "published_at")} for r in related]

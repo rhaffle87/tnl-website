@@ -92,6 +92,8 @@ class Post(BaseModel):
     id: str = Field(default_factory=_uuid)
     title: str
     title_id: str | None = None
+    subtitle: str | None = None
+    subtitle_id: str | None = None
     slug: str | None = None
     excerpt: str | None = None
     excerpt_id: str | None = None
@@ -101,6 +103,13 @@ class Post(BaseModel):
     tags: list[str] = []
     cover_url: str | None = None
     cover_alt: str | None = None
+    hero_image: str | None = None
+    hero_position: Literal["center", "top", "bottom"] = "center"
+    portal_accent: Literal["sand", "sage", "pearl"] = "sand"
+    gallery_images: list[str] = []
+    source_url: str | None = None
+    source_label: str | None = None
+    featured: bool = False
     author: str | None = None
     status: str = "draft"  # draft | published
     published_at: datetime | None = None
@@ -109,6 +118,23 @@ class Post(BaseModel):
     issues: list[dict] = []
     created_at: datetime = Field(default_factory=now_utc)
     updated_at: datetime = Field(default_factory=now_utc)
+
+    @field_validator("published_at", mode="before")
+    @classmethod
+    def parse_published_at(cls, v: Any) -> Any:
+        if v is None:
+            return None
+        if isinstance(v, str):
+            val = v.strip()
+            if not val:
+                return None
+            if len(val) == 10:
+                try:
+                    parsed = datetime.strptime(val, "%Y-%m-%d")
+                    return parsed.replace(tzinfo=timezone.utc)
+                except ValueError:
+                    pass
+        return v
 
 
 class EventModule(BaseModel):
