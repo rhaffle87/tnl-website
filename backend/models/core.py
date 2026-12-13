@@ -1,6 +1,7 @@
 """Pydantic models for users, settings, pages, media, registrations, messages,
 API keys and audit entries."""
 
+import re
 import uuid
 from datetime import datetime
 from typing import Any, Literal
@@ -79,6 +80,35 @@ class FocusArea(BaseModel):
     name_id: str | None = None
 
 
+def _validate_http_or_path(value: str | None, field_name: str, *, allow_path: bool = False) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    if not cleaned:
+        return None
+    if cleaned.startswith(("//", "/\\")):
+        raise ValueError(f"{field_name} cannot use a protocol-relative or UNC prefix")
+    if cleaned.startswith(("https://", "http://")):
+        return cleaned
+    if allow_path and cleaned.startswith("/"):
+        return cleaned
+    allowed = "a site path (/) or an http(s) URL" if allow_path else "an http(s) URL"
+    raise ValueError(f"{field_name} must be {allowed}")
+
+
+def _validate_instagram(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    if not cleaned:
+        return None
+    if cleaned.startswith(("https://", "http://")):
+        return cleaned
+    if re.fullmatch(r"@?[A-Za-z0-9._]{1,64}", cleaned):
+        return cleaned
+    raise ValueError("instagram must be an @handle or an http(s) URL")
+
+
 class ContactInfo(BaseModel):
     email: str | None = None
     phone: str | None = None
@@ -87,6 +117,11 @@ class ContactInfo(BaseModel):
     room: str = "B-301"
     maps_url: str | None = None
 
+    @field_validator("maps_url")
+    @classmethod
+    def _safe_maps_url(cls, value: str | None) -> str | None:
+        return _validate_http_or_path(value, "maps_url", allow_path=False)
+
 
 class SocialLinks(BaseModel):
     instagram: str | None = None
@@ -94,11 +129,26 @@ class SocialLinks(BaseModel):
     linkedin: str | None = None
     github: str | None = None
 
+    @field_validator("instagram")
+    @classmethod
+    def _safe_instagram(cls, value: str | None) -> str | None:
+        return _validate_instagram(value)
+
+    @field_validator("youtube", "linkedin", "github")
+    @classmethod
+    def _safe_social_url(cls, value: str | None) -> str | None:
+        return _validate_http_or_path(value, "social url", allow_path=False)
+
 
 class SeoDefaults(BaseModel):
     title_template: str = "{title} — Telecommunication Network Laboratory ITS"
     default_description: str | None = None
     og_image_url: str | None = None
+
+    @field_validator("og_image_url")
+    @classmethod
+    def _safe_og_image_url(cls, value: str | None) -> str | None:
+        return _validate_http_or_path(value, "og_image_url", allow_path=True)
 
 
 class Announcement(BaseModel):
@@ -208,6 +258,15 @@ class SettingsUpdate(BaseModel):
     announcement: Announcement | None = None
     theme_tokens: ThemeTokens | None = None
     retention_days: int | None = Field(default=None, ge=1, le=3650)
+
+    @field_validator("logo_url", "logo_url_dark", "its_logo_url")
+    @classmethod
+    def _safe_logo_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if not value.strip():
+            return ""
+        return _validate_http_or_path(value, "logo url", allow_path=True)
 
 
 # ---------------------------------------------------------------- pages

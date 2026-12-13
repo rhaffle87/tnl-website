@@ -129,6 +129,12 @@ INDEXES: dict[str, list[IndexModel]] = {
         IndexModel([("event_id", ASCENDING), ("nim_normalized", ASCENDING)], name="event_nim_unique",
                    unique=True, partialFilterExpression={"nim_normalized": {"$type": "string", "$gt": ""}}),
         IndexModel([("certificate_code", ASCENDING)], name="certificate_code", sparse=True),
+        IndexModel(
+            [("certificate_code", ASCENDING)],
+            name="certificate_code_unique",
+            unique=True,
+            partialFilterExpression={"certificate_code": {"$type": "string", "$gt": ""}},
+        ),
         IndexModel([("attachment_keys", ASCENDING)], name="registration_attachment_keys"),
         IndexModel([("created_at", DESCENDING)], name="created_desc"),
     ],

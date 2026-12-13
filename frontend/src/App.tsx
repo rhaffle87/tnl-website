@@ -1,9 +1,11 @@
-import { Suspense } from "react";
-import { Outlet, Route, Routes } from "react-router-dom";
+import { Suspense, type ReactNode } from "react";
+import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { LazyMotion, domMax } from "motion/react";
 import { Toaster } from "@/components/ui/sonner";
 import RouteErrorBoundary from "@/components/RouteErrorBoundary";
 import { lazyWithRetry as lazy } from "@/lib/utils/lazy";
+import { useMe } from "@/lib/api/hooks";
+import type { AuthUser } from "@/lib/types/types";
 import SiteLayout, { LocaleProvider } from "@/components/site/SiteLayout";
 import { AdminLocaleProvider } from "@/lib/i18n/admin-i18n";
 import Home from "@/pages/Home";
@@ -61,6 +63,27 @@ function AdminLocaleRoute() {
     return <AdminLocaleProvider><Outlet /></AdminLocaleProvider>;
 }
 
+function RequireRole({ roles, children }: { roles: AuthUser["role"][]; children: ReactNode }) {
+    const { data: user, isLoading, isError, error, refetch } = useMe();
+    if (isLoading) return <RouteFallback />;
+    if (isError) {
+        if ((error as { status?: number } | null)?.status === 401) {
+            return <Navigate to="/admin/login" replace />;
+        }
+        return (
+            <div role="alert" className="mx-auto max-w-md rounded-xl border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-6 text-center">
+                <p className="text-sm text-[var(--tnl-body)]">Unable to verify your permissions right now.</p>
+                <button type="button" onClick={() => void refetch()} className="tnl-btn tnl-btn-primary mt-4">
+                    Try again
+                </button>
+            </div>
+        );
+    }
+    if (!user) return <Navigate to="/admin/login" replace />;
+    if (!roles.includes(user.role)) return <Navigate to="/admin" replace />;
+    return <>{children}</>;
+}
+
 export default function App() {
     return (
         <LocaleProvider>
@@ -75,22 +98,22 @@ export default function App() {
                     <Route path="/admin/invite/:token" element={<AdminInviteAccept />} />
                     <Route path="/admin" element={<AdminLayout />}>
                         <Route index element={<AdminDashboard />} />
-                        <Route path="pages" element={<PagesList />} />
-                        <Route path="content/:resource" element={<ContentManager />} />
-                        <Route path="content/:resource/new" element={<ContentEditor />} />
-                        <Route path="content/:resource/:id" element={<ContentEditor />} />
-                        <Route path="publications/import" element={<PublicationImportPage />} />
-                        <Route path="media" element={<MediaLibrary />} />
-                        <Route path="lab-photos" element={<LabPhotosPage />} />
-                        <Route path="registrations" element={<RegistrarPage />} />
-                        <Route path="inbox" element={<InboxPage />} />
-                        <Route path="review" element={<ReviewQueuePage />} />
-                        <Route path="theme" element={<ThemePage />} />
-                        <Route path="settings" element={<SettingsPage />} />
+                        <Route path="pages" element={<RequireRole roles={["super_admin", "editor"]}><PagesList /></RequireRole>} />
+                        <Route path="content/:resource" element={<RequireRole roles={["super_admin", "editor", "contributor", "viewer"]}><ContentManager /></RequireRole>} />
+                        <Route path="content/:resource/new" element={<RequireRole roles={["super_admin", "editor", "contributor"]}><ContentEditor /></RequireRole>} />
+                        <Route path="content/:resource/:id" element={<RequireRole roles={["super_admin", "editor", "contributor", "viewer"]}><ContentEditor /></RequireRole>} />
+                        <Route path="publications/import" element={<RequireRole roles={["super_admin", "editor", "contributor"]}><PublicationImportPage /></RequireRole>} />
+                        <Route path="media" element={<RequireRole roles={["super_admin", "editor", "contributor"]}><MediaLibrary /></RequireRole>} />
+                        <Route path="lab-photos" element={<RequireRole roles={["super_admin", "editor"]}><LabPhotosPage /></RequireRole>} />
+                        <Route path="registrations" element={<RequireRole roles={["super_admin", "editor", "registrar"]}><RegistrarPage /></RequireRole>} />
+                        <Route path="inbox" element={<RequireRole roles={["super_admin", "editor", "registrar"]}><InboxPage /></RequireRole>} />
+                        <Route path="review" element={<RequireRole roles={["super_admin", "editor", "contributor", "viewer"]}><ReviewQueuePage /></RequireRole>} />
+                        <Route path="theme" element={<RequireRole roles={["super_admin", "editor"]}><ThemePage /></RequireRole>} />
+                        <Route path="settings" element={<RequireRole roles={["super_admin", "editor"]}><SettingsPage /></RequireRole>} />
                         <Route path="account" element={<AccountPage />} />
-                        <Route path="users" element={<UsersPage />} />
-                        <Route path="api-keys" element={<ApiKeysPage />} />
-                        <Route path="audit" element={<AuditLogPage />} />
+                        <Route path="users" element={<RequireRole roles={["super_admin"]}><UsersPage /></RequireRole>} />
+                        <Route path="api-keys" element={<RequireRole roles={["super_admin"]}><ApiKeysPage /></RequireRole>} />
+                        <Route path="audit" element={<RequireRole roles={["super_admin", "editor", "registrar", "viewer"]}><AuditLogPage /></RequireRole>} />
                         <Route path="guide" element={<MaintainerGuidePage />} />
                     </Route>
                     </Route>

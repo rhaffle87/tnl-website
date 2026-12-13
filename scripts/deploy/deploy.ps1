@@ -127,7 +127,7 @@ try {
     if ($SkipFrontendBuild -and (-not (Test-Path (Join-Path $distPath "index.html")))) {
         throw "Frontend dist/index.html tidak ditemukan; build terlebih dahulu."
     }
-    Invoke-RemoteChecked "Preflight CT 103: layanan, Redis, dan site aktif" $AppNode 'set -e; test -f /opt/tnl/backend/.env; test -x /opt/tnl/backend/venv/bin/python; test -f /etc/systemd/system/tnl-backend.service; test -d /opt/tnl/frontend/dist; test -f /etc/nginx/sites-available/tnl-frontend; test /etc/nginx/sites-enabled/tnl-frontend -ef /etc/nginx/sites-available/tnl-frontend; test ! -e /etc/nginx/sites-enabled/nginx-ct103.conf; systemctl is-active --quiet tnl-backend nginx redis-server; REDIS_URL_ENV=$(grep -m1 ^REDIS_URL= /opt/tnl/backend/.env | cut -d= -f2- || true); case $REDIS_URL_ENV in *@*) REDIS_PW=${REDIS_URL_ENV#*://}; REDIS_PW=${REDIS_PW%%@*}; REDIS_PW=${REDIS_PW#*:}; REDISCLI_AUTH=$REDIS_PW redis-cli --no-auth-warning ping;; *) redis-cli ping;; esac; nginx -t'
+    Invoke-RemoteChecked "Preflight CT 103: layanan, Redis, dan site aktif" $AppNode 'set -e; test -f /opt/tnl/backend/.env; test -x /opt/tnl/backend/venv/bin/python; test -f /etc/systemd/system/tnl-backend.service; test -d /opt/tnl/frontend/dist; test -f /etc/nginx/sites-available/tnl-frontend; test /etc/nginx/sites-enabled/tnl-frontend -ef /etc/nginx/sites-available/tnl-frontend; test ! -e /etc/nginx/sites-enabled/nginx-ct103.conf; systemctl is-active --quiet tnl-backend nginx redis-server; REDIS_URL_ENV=$(grep -m1 ^REDIS_URL= /opt/tnl/backend/.env | cut -d= -f2- || true); case "$REDIS_URL_ENV" in *@*) REDIS_PW=${REDIS_URL_ENV#*://}; REDIS_PW=${REDIS_PW%%@*}; REDIS_PW=${REDIS_PW#*:}; REDISCLI_AUTH="$REDIS_PW" redis-cli --no-auth-warning ping;; *) redis-cli ping;; esac; nginx -t'
     if (Test-Path "$PSScriptRoot\nginx-ct102.conf") {
         Invoke-RemoteChecked "Snapshot konfigurasi Nginx CT 102" $EdgeNode "set -e; test -d /etc/nginx; test -f /etc/nginx/sites-available/labtnl; nginx -t; mkdir -p -m 0700 '$edgeSnapshot'; cp -a /etc/nginx/sites-available/labtnl '$edgeSnapshot/labtnl'"
     }
@@ -169,7 +169,7 @@ sha256sum /opt/tnl/backend/.env > '$snapshot/config/env.sha256'
         $snapshotCmd += @"
 
 tar -czf '$snapshot/backend/backend-src.tar.gz' --exclude='./venv' --exclude='./.env' --exclude='./media' --exclude='./downloaded_files' --exclude='./__pycache__' --exclude='**/__pycache__' -C /opt/tnl/backend .
-if test -d /opt/tnl/backend/media; then tar -czf '$snapshot/backend/media.tar.gz' -C /opt/tnl/backend media; fi
+if test -d /opt/tnl/media; then tar -czf '$snapshot/backend/media.tar.gz' -C /opt/tnl media; fi
 cp -a /opt/tnl/backend/venv '$snapshot/backend/venv'
 "@
     }
@@ -211,11 +211,11 @@ cp -a /opt/tnl/backend/venv '$snapshot/backend/venv'
     }
 
     $configs = @(
-        @{ Source = (Join-Path $PSScriptRoot "nginx-ct103.conf"); Remote = "/tmp/nginx-ct103.conf"; Install = "install -m 0644 /tmp/nginx-ct103.conf /etc/nginx/sites-available/nginx-ct103.conf" },
-        @{ Source = (Join-Path $PSScriptRoot "tnl-frontend-nginx.conf"); Remote = "/tmp/tnl-frontend-nginx.conf"; Install = "install -m 0644 /tmp/tnl-frontend-nginx.conf /etc/nginx/sites-available/tnl-frontend" }
+        @{ Source = (Join-Path $PSScriptRoot "nginx-ct103.conf"); Remote = "/tmp/nginx-ct103.conf"; Install = "install -m 0644 /tmp/nginx-ct103.conf /etc/nginx/sites-available/nginx-ct103.conf && rm -f /tmp/nginx-ct103.conf" },
+        @{ Source = (Join-Path $PSScriptRoot "tnl-frontend-nginx.conf"); Remote = "/tmp/tnl-frontend-nginx.conf"; Install = "install -m 0644 /tmp/tnl-frontend-nginx.conf /etc/nginx/sites-available/tnl-frontend && rm -f /tmp/tnl-frontend-nginx.conf" }
     )
     if (-not $SkipBackendDeploy) {
-        $configs += @{ Source = (Join-Path $PSScriptRoot "tnl-backend.service"); Remote = "/tmp/tnl-backend.service"; Install = "install -m 0644 /tmp/tnl-backend.service /etc/systemd/system/tnl-backend.service && systemctl daemon-reload" }
+        $configs += @{ Source = (Join-Path $PSScriptRoot "tnl-backend.service"); Remote = "/tmp/tnl-backend.service"; Install = "install -m 0644 /tmp/tnl-backend.service /etc/systemd/system/tnl-backend.service && rm -f /tmp/tnl-backend.service && systemctl daemon-reload" }
     }
     foreach ($cfg in $configs) {
         if (Test-Path $cfg.Source) {

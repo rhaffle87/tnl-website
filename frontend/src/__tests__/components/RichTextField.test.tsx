@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { RichTextField, normalizeHtml, isSafeHref, countWords } from "@/components/admin/editor";
+import { sanitizePreviewHtml } from "@/components/admin/editor/RichTextField";
 import { renderWithProviders } from "./test-utils";
 
 // The real picker talks to the media API; the editor only needs the contract.
@@ -112,5 +113,26 @@ describe("RichTextField", () => {
     const source = screen.getByTestId("rich-text-html-source") as HTMLTextAreaElement;
     expect(source.value).toContain("router.webp");
     expect(source.value).toContain('alt="Router rack"');
+  });
+
+  it("strips dangerous markup and event handlers in preview mode", async () => {
+    const clean = sanitizePreviewHtml(
+      '<p>Safe <strong>copy</strong><script>alert(1)</script><img src="https://labtnl.site/ok.png" onerror="alert(2)"><a href="javascript:alert(3)">bad</a></p>',
+    );
+    const holder = document.createElement("div");
+    holder.innerHTML = clean;
+    expect(holder.innerHTML).toContain("<strong>copy</strong>");
+    expect(holder.querySelector("script")).toBeNull();
+    expect(holder.querySelector("img")?.getAttribute("onerror")).toBeNull();
+    expect(holder.querySelector("a")?.getAttribute("href")).toBeNull();
+
+    renderField('<p>Safe <strong>copy</strong><script>alert(1)</script><img src="https://labtnl.site/ok.png" onerror="alert(2)"><a href="javascript:alert(3)">bad</a></p>');
+
+    fireEvent.click(await screen.findByTestId("rich-text-mode-preview"));
+    const preview = screen.getByTestId("rich-text-preview");
+    expect(preview.innerHTML).toContain("<strong>copy</strong>");
+    expect(preview.querySelector("script")).toBeNull();
+    expect(preview.querySelector("img")?.getAttribute("onerror") ?? null).toBeNull();
+    expect(preview.querySelector("a")?.getAttribute("href") ?? null).toBeNull();
   });
 });

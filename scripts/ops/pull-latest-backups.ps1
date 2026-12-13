@@ -63,26 +63,26 @@ function Get-RemoteMetadata {
 
     if ($Kind -eq "db") {
         $latestPath = "/var/backups/tnl/db/latest.archive.gz"
-        $pathGuard = '/var/backups/tnl/db/tnl-db-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9].archive.gz'
-        $integrity = "timeout --signal=TERM --kill-after=5s ${RemoteCommandTimeoutSec}s gzip -t -- `$file"
+        $pathGuard = '/var/backups/tnl/db/tnl-db-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]*.archive.gz'
+        $integrity = "timeout --signal=TERM --kill-after=5s ${RemoteCommandTimeoutSec}s gzip -t -- `"`$file`""
     }
     else {
         $latestPath = "/var/backups/tnl/media/latest.tar.gz"
-        $pathGuard = '/var/backups/tnl/media/tnl-media-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9].tar.gz'
-        $integrity = "timeout --signal=TERM --kill-after=5s ${RemoteCommandTimeoutSec}s gzip -t -- `$file && timeout --signal=TERM --kill-after=5s ${RemoteCommandTimeoutSec}s tar -tzf `$file >/dev/null"
+        $pathGuard = '/var/backups/tnl/media/tnl-media-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]*.tar.gz'
+        $integrity = "timeout --signal=TERM --kill-after=5s ${RemoteCommandTimeoutSec}s gzip -t -- `"`$file`" && timeout --signal=TERM --kill-after=5s ${RemoteCommandTimeoutSec}s tar -tzf `"`$file`" >/dev/null"
     }
 
     $remoteCommand = @'
 set -eu
-latest=REMOTE_PATH
-resolved=$(timeout 15s readlink -f -- $latest)
-case $resolved in PATH_GUARD) ;; *) exit 1 ;; esac
-file=$resolved
-test -s $file
+latest="REMOTE_PATH"
+resolved=$(timeout 15s readlink -f -- "$latest")
+case "$resolved" in PATH_GUARD) ;; *) exit 1 ;; esac
+file="$resolved"
+test -s "$file"
 INTEGRITY_COMMAND
-printf '%s\n' $resolved
-timeout 15s stat -c '%Y %s' $file
-timeout --signal=TERM --kill-after=5s REMOTE_TIMEOUT_SECONDS sha256sum -- $file | cut -d ' ' -f 1
+printf '%s\n' "$resolved"
+timeout 15s stat -c '%Y %s' -- "$file"
+timeout --signal=TERM --kill-after=5s REMOTE_TIMEOUT_SECONDS sha256sum -- "$file" | cut -d ' ' -f 1
 '@
     $remoteCommand = $remoteCommand.Replace("REMOTE_PATH", $latestPath).Replace("PATH_GUARD", $pathGuard).Replace("INTEGRITY_COMMAND", $integrity).Replace("REMOTE_TIMEOUT_SECONDS", "${RemoteCommandTimeoutSec}s")
     $remoteCommand = $remoteCommand.Replace("`r`n", "`n").Replace("`r", "`n")
@@ -93,10 +93,10 @@ timeout --signal=TERM --kill-after=5s REMOTE_TIMEOUT_SECONDS sha256sum -- $file 
 
     $resolved = [string]$output[-3]
     $pathPattern = if ($Kind -eq "db") {
-        '^/var/backups/tnl/db/tnl-db-[0-9]{8}-[0-9]{6}\.archive\.gz$'
+        '^/var/backups/tnl/db/tnl-db-[0-9]{8}-[0-9]{6}(?:-[A-Za-z0-9]{8})?\.archive\.gz$'
     }
     else {
-        '^/var/backups/tnl/media/tnl-media-[0-9]{8}-[0-9]{6}\.tar\.gz$'
+        '^/var/backups/tnl/media/tnl-media-[0-9]{8}-[0-9]{6}(?:-[A-Za-z0-9]{8})?\.tar\.gz$'
     }
     $stat = [regex]::Match([string]$output[-2], '^([0-9]+) ([0-9]+)$')
     $hash = [regex]::Match([string]$output[-1], '^[a-fA-F0-9]{64}$')

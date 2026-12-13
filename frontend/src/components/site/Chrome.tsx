@@ -958,9 +958,9 @@ export function MobileRegistrationBar({ announcementOpen = false }: { announceme
         location.pathname.startsWith("/announcement/") ||
         location.pathname.startsWith("/admin");
     const list = events ?? [];
-    const openHouse = list.find((e) => e.slug === "open-house-tnl" && e.status === "published");
-    const activeEvent = openHouse || list.find((e) => e.status === "published");
-    const visible = !suppressed && !!activeEvent && !getRegistrationState(activeEvent).closed;
+    const openEvents = list.filter((e) => e.status === "published" && !getRegistrationState(e).closed);
+    const activeEvent = openEvents.find((e) => e.slug === "open-house-tnl") ?? openEvents[0];
+    const visible = !suppressed && !!activeEvent;
     const eventTitle = activeEvent ? pick(locale, activeEvent.title, activeEvent.title_id) || "Open House TNL" : "";
 
     useLayoutEffect(() => {

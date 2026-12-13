@@ -286,3 +286,190 @@ async def test_figma_status_uses_configured_public_base_url(async_client, admin_
             )
         else:
             await mock_db.settings.update_one({"id": "settings"}, {"$unset": {"figma_sync_token_hash": ""}})
+
+
+@pytest.mark.asyncio
+async def test_settings_update_rejects_unsafe_url_schemes_and_allows_valid_values(async_client, admin_headers):
+    for bad_payload in (
+        {"contact": {"maps_url": "javascript:alert(1)"}},
+        {"social": {"linkedin": "//evil.test/in/tnl"}},
+        {"logo_url": "javascript:alert(1)"},
+        {"seo": {"og_image_url": "data:text/html,<script>alert(1)</script>"}},
+    ):
+        res = await async_client.put("/admin/settings", json=bad_payload, headers=admin_headers)
+        assert res.status_code == 422, f"Expected 422 for {bad_payload}, got {res.status_code}"
+
+    from models.core import SettingsUpdate
+
+    ok_model = SettingsUpdate(
+        logo_url="/assets/brand/tnl-logo.png",
+        social={"instagram": "@tnlab_its", "linkedin": "https://www.linkedin.com/company/tnl-its/"},
+    )
+    assert ok_model.logo_url == "/assets/brand/tnl-logo.png"
+    assert ok_model.social is not None
+    assert ok_model.social.instagram == "@tnlab_its"
+
+    prev_settings = await async_client.get("/admin/settings", headers=admin_headers)
+    prev_logo = prev_settings.json().get("logo_url", "")
+    clear_res = await async_client.put("/admin/settings", json={"logo_url": ""}, headers=admin_headers)
+    assert clear_res.status_code == 200, clear_res.text
+    assert clear_res.json().get("logo_url", "") == ""
+    await async_client.put("/admin/settings", json={"logo_url": prev_logo or ""}, headers=admin_headers)
+
+
+@pytest.mark.asyncio
+async def test_get_theme_recovers_from_corrupt_token_values(async_client, admin_headers, mock_db):
+    import re
+
+    prev = await mock_db.settings.find_one({"id": "settings"})
+    await mock_db.settings.update_one(
+        {"id": "settings"},
+        {
+            "$set": {
+                "theme.draft.color_body": "",
+                "theme.draft.color_surface": "not-a-hex",
+                "theme.published.color_body": "#not-a-hex",
+                "theme.published.color_surface": "",
+            }
+        },
+        upsert=True,
+    )
+    try:
+        res = await async_client.get("/admin/theme", headers=admin_headers)
+        assert res.status_code == 200, res.text
+        data = res.json()
+        hex_re = r"#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})"
+        assert re.fullmatch(hex_re, data["draft"]["color_body"])
+        assert re.fullmatch(hex_re, data["draft"]["color_surface"])
+        assert re.fullmatch(hex_re, data["published"]["color_body"])
+        assert re.fullmatch(hex_re, data["published"]["color_surface"])
+    finally:
+        if prev and "theme" in prev:
+            await mock_db.settings.update_one({"id": "settings"}, {"$set": {"theme": prev["theme"]}})
+
+
+@pytest.mark.asyncio
+async def test_registrar_formula_hyperlink_and_fenced_certificate_issue(async_client, admin_headers, mock_db):
+    from routers.registrar import _formula_safe, _is_safe_hyperlink
+
+    assert _formula_safe(" =SUM(A1)") == "' =SUM(A1)"
+    assert _formula_safe("\n=CMD()") == "'\n=CMD()"
+    assert _is_safe_hyperlink("https://labtnl.site/file.pdf") is True
+    assert _is_safe_hyperlink("/api/media-files/file.pdf") is True
+    assert _is_safe_hyperlink("//evil.example/share") is False
+    assert _is_safe_hyperlink("/\\evil.example\\share") is False
+
+    ev = _open_event(f"cert-fence-{uuid4().hex[:6]}")
+    ev["start_date"] = ""
+    reg_anon = {
+        "id": f"reg-anon-{uuid4().hex[:6]}",
+        "event_id": ev["id"],
+        "status": "attended",
+        "anonymized": True,
+        "data": {"f_full-name": "Anon User"},
+        "created_at": datetime.now(timezone.utc),
+    }
+    reg_ok = {
+        "id": f"reg-ok-{uuid4().hex[:6]}",
+        "event_id": ev["id"],
+        "status": "attended",
+        "anonymized": False,
+        "data": {"f_full-name": "Valid User"},
+        "created_at": datetime.now(timezone.utc),
+    }
+    await mock_db.events.insert_one(ev)
+    await mock_db.registrations.insert_many([reg_anon, reg_ok])
+    try:
+        res = await async_client.post(
+            "/admin/registrations/issue-certificates",
+            json={"event_id": ev["id"]},
+            headers=admin_headers,
+        )
+        assert res.status_code == 200, res.text
+        assert res.json()["issued"] == 1
+        stored_anon = await mock_db.registrations.find_one({"id": reg_anon["id"]})
+        stored_ok = await mock_db.registrations.find_one({"id": reg_ok["id"]})
+        assert stored_anon is not None and not stored_anon.get("certificate_code")
+        assert stored_ok is not None and len(stored_ok["certificate_code"].split("-")[-1]) == 8
+    finally:
+        await mock_db.registrations.delete_many({"event_id": ev["id"]})
+        await mock_db.events.delete_one({"id": ev["id"]})
+
+
+@pytest.mark.asyncio
+async def test_v1_import_does_not_leak_internal_exceptions(async_client, mock_db, monkeypatch):
+    from routers.apiv1 import hash_key
+
+    raw_key = f"tnl_v1_{uuid4().hex}"
+    key_id = f"key-{uuid4().hex[:8]}"
+    await mock_db.api_keys.insert_one({
+        "id": key_id,
+        "name": "audit-import-test",
+        "scopes": ["write"],
+        "key_hash": hash_key(raw_key),
+        "prefix": raw_key[:12],
+        "active": True,
+        "calls": 0,
+        "created_at": datetime.now(timezone.utc),
+        "last_used_at": None,
+    })
+
+    async def _boom(*args, **kwargs):
+        raise RuntimeError("secret-db-driver-dsn-leak")
+
+    monkeypatch.setattr("routers.apiv1._apply_gates", _boom)
+    try:
+        res = await async_client.post(
+            "/v1/posts/import",
+            json={"items": [{"title": "Import Row Test", "slug": "import-row-test", "body": "<p>Body</p>", "status": "draft"}]},
+            headers={"X-API-Key": raw_key},
+        )
+        assert res.status_code == 200, res.text
+        failed = res.json()["failed"]
+        assert len(failed) == 1
+        assert "secret-db-driver-dsn-leak" not in failed[0]["error"]
+        assert failed[0]["error"] == "Internal error processing row."
+    finally:
+        await mock_db.api_keys.delete_one({"id": key_id})
+
+
+@pytest.mark.asyncio
+async def test_seo_rollback_mtime_and_performance_zero_count(async_client, admin_headers, mock_db, monkeypatch, tmp_path):
+    import os
+    import time
+    from routers import seo
+
+    idx = tmp_path / "index.html"
+    idx.write_text("<html>v2</html>", encoding="utf-8")
+    now = time.time()
+    os.utime(idx, (now, now))
+    monkeypatch.setattr(seo, "_CACHED_INDEX_PATH", str(idx))
+    monkeypatch.setattr(seo, "_CACHED_INDEX_HTML", None)
+    monkeypatch.setattr(seo, "_CACHED_INDEX_MTIME", 0.0)
+    assert "v2" in seo.get_base_index_html()
+
+    # Roll back to older mtime (mtime < cached mtime)
+    idx.write_text("<html>v1-rollback</html>", encoding="utf-8")
+    os.utime(idx, (now - 120, now - 120))
+    assert "v1-rollback" in seo.get_base_index_html()
+
+    row_id = f"zero-count-{uuid4().hex[:6]}"
+    today_iso = date.today().isoformat()
+    await mock_db.performance_daily.insert_one({
+        "_id": row_id,
+        "day": today_iso,
+        "metric": "LCP",
+        "page_kind": "home",
+        "device": "desktop",
+        "count": 0,
+        "sum": 0,
+        "buckets": None,
+        "expires_at": datetime.now(timezone.utc) + timedelta(days=7),
+    })
+    try:
+        res = await async_client.get("/admin/performance", headers=admin_headers)
+        assert res.status_code == 200, res.text
+        matched = [r for r in res.json()["rows"] if r["day"] == today_iso and r["count"] == 0]
+        assert matched and matched[0]["mean"] == 0.0
+    finally:
+        await mock_db.performance_daily.delete_one({"_id": row_id})

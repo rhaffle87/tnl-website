@@ -17,7 +17,7 @@ import {
 import { toast } from "sonner";
 import { apiGet, apiPatch } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { apiHref } from "@/lib/utils/utils";
+import { apiHref, formatErrorDetail } from "@/lib/utils/utils";
 import type { MediaAsset } from "@/lib/types/types";
 import {
     Dialog,
@@ -115,6 +115,35 @@ export function MediaPickerModal({
     const [isUploadingBatch, setIsUploadingBatch] = useState(false);
 
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const queueUrlsRef = useRef<string[]>([]);
+    const wasOpenRef = useRef(open);
+
+    useEffect(() => {
+        queueUrlsRef.current = uploadQueue.map((item) => item.previewUrl).filter(Boolean);
+    }, [uploadQueue]);
+
+    useEffect(() => () => {
+        for (const url of queueUrlsRef.current) {
+            URL.revokeObjectURL(url);
+        }
+    }, []);
+
+    useEffect(() => {
+        const reopened = !wasOpenRef.current && open;
+        wasOpenRef.current = open;
+        if (!reopened) return;
+        setUploadQueue((prev) => {
+            const next: UploadQueueItem[] = [];
+            for (const item of prev) {
+                if (item.status === "done") {
+                    if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+                } else {
+                    next.push(item);
+                }
+            }
+            return next;
+        });
+    }, [open]);
 
     // Debounce search query
     useEffect(() => {
@@ -122,28 +151,14 @@ export function MediaPickerModal({
         return () => clearTimeout(timer);
     }, [searchQuery]);
 
-    // Keep active folder synced when modal opens and clear completed uploads on reopen
+    // Keep active folder synced when modal opens
     const [previousOpening, setPreviousOpening] = useState({ open, defaultFolder });
     if (previousOpening.open !== open || previousOpening.defaultFolder !== defaultFolder) {
-        const reopened = !previousOpening.open && open;
         setPreviousOpening({ open, defaultFolder });
         if (open) {
             if (defaultFolder && defaultFolder !== "all") {
                 setFolder(defaultFolder);
                 setUploadFolder(defaultFolder);
-            }
-            if (reopened) {
-                setUploadQueue((prev) => {
-                    const next: UploadQueueItem[] = [];
-                    for (const item of prev) {
-                        if (item.status === "done") {
-                            if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
-                        } else {
-                            next.push(item);
-                        }
-                    }
-                    return next;
-                });
             }
         }
     }
@@ -278,7 +293,8 @@ export function MediaPickerModal({
         const fileArr = Array.from(files);
         if (fileArr.length === 0) return;
 
-        const newItems: UploadQueueItem[] = fileArr.map((f) => ({
+        const picked = mode === "single" ? fileArr.slice(0, 1) : fileArr;
+        const newItems: UploadQueueItem[] = picked.map((f) => ({
             id: `${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
             file: f,
             status: "ready",
@@ -349,8 +365,13 @@ export function MediaPickerModal({
                 });
 
                 if (!res.ok) {
-                    const err = (await res.json().catch(() => null)) as { detail?: string } | null;
-                    throw new Error(err?.detail || t("adminMediaHttpUploadError").replace("{status}", String(res.status)));
+                    const errBody = await res.json().catch(() => null);
+                    throw new Error(
+                        formatErrorDetail(
+                            errBody,
+                            t("adminMediaHttpUploadError").replace("{status}", String(res.status)),
+                        ),
+                    );
                 }
 
                 const asset = (await res.json()) as MediaAsset;

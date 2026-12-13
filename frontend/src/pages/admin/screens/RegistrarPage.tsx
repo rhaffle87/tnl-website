@@ -236,7 +236,12 @@ export function RegistrarPage() {
                 `/admin/registrations?limit=${limit}&offset=${offset}${eventId ? `&event_id=${encodeURIComponent(eventId)}` : ""}${status ? `&status=${encodeURIComponent(status)}` : ""}`,
             ),
         retry: false,
-        refetchInterval: isLive ? 15_000 : false,
+        refetchInterval: (query) => {
+            if (!isLive) return false;
+            const err = query.state.error as { status?: number } | null;
+            if (err && (err.status === 401 || err.status === 403)) return false;
+            return 15_000;
+        },
         refetchIntervalInBackground: false,
     });
 

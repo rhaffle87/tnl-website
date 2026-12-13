@@ -386,15 +386,26 @@ async def preview_theme_contrast(payload: ThemeTokens):
     return {"contrast": theme_contrast_report(payload.model_dump())}
 
 
+def _sanitize_theme_tokens(stored: dict | None, defaults: dict) -> dict:
+    tokens = {**defaults, **(stored or {})}
+    for key, fallback in defaults.items():
+        if isinstance(fallback, str) and fallback.startswith("#"):
+            candidate = str(tokens.get(key) or "").strip()
+            if not re.fullmatch(r"#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})", candidate):
+                tokens[key] = fallback
+    return tokens
+
+
 @router.get("/theme", dependencies=[Depends(require("settings:read"))])
 async def get_theme():
     s = await get_settings()
     defaults = ThemeTokens().model_dump()
     theme = s.get("theme") or {"draft": defaults, "published": defaults}
-    draft = {**defaults, **(theme.get("draft") or {})}
+    draft = _sanitize_theme_tokens(theme.get("draft"), defaults)
+    published = _sanitize_theme_tokens(theme.get("published"), defaults)
     return {
         "draft": jsonable(draft),
-        "published": jsonable(theme.get("published") or defaults),
+        "published": jsonable(published),
         "contrast": theme_contrast_report(draft),
         "default": defaults,
     }

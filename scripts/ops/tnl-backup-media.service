@@ -4,6 +4,7 @@ After=network.target
 
 [Service]
 Type=oneshot
+UMask=0077
 ExecStart=/usr/local/bin/tnl-backup-media.sh
 StandardOutput=journal
 StandardError=journal
