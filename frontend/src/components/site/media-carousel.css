@@ -122,7 +122,10 @@
 
 @media (prefers-reduced-motion: reduce) {
     .tnl-carousel-slide,
-    .tnl-carousel-slide-active {
+    .tnl-carousel-slide-active,
+    .tnl-lightbox-image,
+    .tnl-lightbox-thumb,
+    .tnl-lightbox-thumb > img {
         transition: none;
     }
     .tnl-carousel-slide-active img,

@@ -3,7 +3,7 @@
 // server-side, a poster carousel, module list, WhatsApp contact chips and a
 // registration button that disables itself after the close date.
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import "@/pages/activity-editorial.css";
 import { Link, useSearchParams } from "react-router-dom";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
@@ -376,6 +376,246 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
 }
 
 // ---------------------------------------------------------------- assistant rows
+function AssistantMediaGallery({
+    images,
+    title,
+    onOpenFullscreen,
+}: {
+    images: CarouselImage[];
+    title: string;
+    onOpenFullscreen: (index: number) => void;
+}) {
+    const { locale, t } = useLocale();
+    const reduceMotion = useReducedMotion();
+    const trackRef = useRef<HTMLDivElement | null>(null);
+    const rafRef = useRef<number | null>(null);
+    const programmaticTargetRef = useRef<number | null>(null);
+    const scrollUnlockTimerRef = useRef<number | null>(null);
+    const [current, setCurrent] = useState(0);
+    const [announced, setAnnounced] = useState(false);
+    const count = images.length;
+    const safeCurrent = count ? ((current % count) + count) % count : 0;
+    const safeCurrentRef = useRef(safeCurrent);
+    useLayoutEffect(() => { safeCurrentRef.current = safeCurrent; }, [safeCurrent]);
+
+    useEffect(() => {
+        const track = trackRef.current;
+        if (!track || count <= 1) return;
+
+        const clearProgrammaticLock = () => {
+            programmaticTargetRef.current = null;
+            if (scrollUnlockTimerRef.current !== null) {
+                window.clearTimeout(scrollUnlockTimerRef.current);
+                scrollUnlockTimerRef.current = null;
+            }
+        };
+
+        const onScroll = () => {
+            if (rafRef.current !== null) return;
+            rafRef.current = window.requestAnimationFrame(() => {
+                rafRef.current = null;
+                const width = track.clientWidth;
+                if (width <= 0) return;
+                const nearest = Math.max(0, Math.min(count - 1, Math.round(track.scrollLeft / width)));
+                const target = programmaticTargetRef.current;
+                if (target !== null) {
+                    if (nearest === target && Math.abs(track.scrollLeft - target * width) <= 2) {
+                        clearProgrammaticLock();
+                    } else {
+                        return;
+                    }
+                }
+                setCurrent((prev) => (prev === nearest ? prev : nearest));
+            });
+        };
+
+        const onScrollEnd = () => {
+            if (programmaticTargetRef.current !== null) {
+                clearProgrammaticLock();
+            }
+        };
+
+        track.addEventListener("scroll", onScroll, { passive: true });
+        track.addEventListener("scrollend", onScrollEnd);
+        track.addEventListener("pointerdown", clearProgrammaticLock, { passive: true });
+        track.addEventListener("wheel", clearProgrammaticLock, { passive: true });
+        track.addEventListener("touchstart", clearProgrammaticLock, { passive: true });
+
+        let observer: ResizeObserver | null = null;
+        if (typeof ResizeObserver !== "undefined") {
+            observer = new ResizeObserver(() => {
+                const width = track.clientWidth;
+                if (width > 0) {
+                    track.scrollLeft = safeCurrentRef.current * width;
+                }
+            });
+            observer.observe(track);
+        }
+
+        return () => {
+            track.removeEventListener("scroll", onScroll);
+            track.removeEventListener("scrollend", onScrollEnd);
+            track.removeEventListener("pointerdown", clearProgrammaticLock);
+            track.removeEventListener("wheel", clearProgrammaticLock);
+            track.removeEventListener("touchstart", clearProgrammaticLock);
+            observer?.disconnect();
+            clearProgrammaticLock();
+            if (rafRef.current !== null) {
+                window.cancelAnimationFrame(rafRef.current);
+                rafRef.current = null;
+            }
+        };
+    }, [count]);
+
+    const goToSlide = (targetIndex: number) => {
+        if (!count) return;
+        const nextIdx = ((targetIndex % count) + count) % count;
+        setCurrent(nextIdx);
+        setAnnounced(true);
+        const track = trackRef.current;
+        if (track && typeof track.scrollTo === "function") {
+            programmaticTargetRef.current = nextIdx;
+            if (scrollUnlockTimerRef.current !== null) {
+                window.clearTimeout(scrollUnlockTimerRef.current);
+            }
+            scrollUnlockTimerRef.current = window.setTimeout(() => {
+                programmaticTargetRef.current = null;
+                scrollUnlockTimerRef.current = null;
+            }, 650);
+            track.scrollTo({
+                left: nextIdx * track.clientWidth,
+                behavior: reduceMotion ? "instant" : "smooth",
+            });
+        }
+    };
+
+    const handleStageKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+        if (count <= 1) return;
+        if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            goToSlide(safeCurrent - 1);
+        } else if (e.key === "ArrowRight") {
+            e.preventDefault();
+            goToSlide(safeCurrent + 1);
+        } else if (e.key === "Home") {
+            e.preventDefault();
+            goToSlide(0);
+        } else if (e.key === "End") {
+            e.preventDefault();
+            goToSlide(count - 1);
+        }
+    };
+
+    if (!count) return null;
+
+    return (
+        <div
+            className="assistant-media-stage"
+            role="region"
+            aria-roledescription={count > 1 ? "carousel" : undefined}
+            aria-label={title ? `${title} — ${locale === "id" ? "Galeri foto" : "Photo gallery"}` : (locale === "id" ? "Galeri foto" : "Photo gallery")}
+            onKeyDown={handleStageKeyDown}
+            data-testid="assistant-media-carousel"
+        >
+            <div className="assistant-media-viewport" data-multi={count > 1 ? "true" : undefined}>
+                <div
+                    ref={trackRef}
+                    className="assistant-media-track"
+                    tabIndex={count > 1 ? 0 : undefined}
+                    role={count > 1 ? "group" : undefined}
+                    aria-label={count > 1 ? (locale === "id" ? "Daftar foto" : "Slides") : undefined}
+                >
+                    {images.map((img, idx) => (
+                        <div
+                            key={`${img.url}-${idx}`}
+                            role={count > 1 ? "group" : undefined}
+                            aria-roledescription={count > 1 ? "slide" : undefined}
+                            aria-label={count > 1 ? `${idx + 1} / ${count}` : undefined}
+                            className="assistant-media-slide"
+                        >
+                            <button
+                                type="button"
+                                tabIndex={idx === safeCurrent ? 0 : -1}
+                                className="assistant-media-trigger"
+                                aria-label={`${t("carousel_zoom_in")}: ${img.alt || `${t("carousel_slide")} ${idx + 1}`}`}
+                                onClick={() => onOpenFullscreen(idx)}
+                            >
+                                <img
+                                    src={img.url}
+                                    alt={img.alt || `${t("carousel_slide")} ${idx + 1}`}
+                                    width={1200}
+                                    height={750}
+                                    loading="lazy"
+                                />
+                            </button>
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+            <div className="assistant-media-bar">
+                {count > 1 ? (
+                    <>
+                        <div className="assistant-media-nav">
+                            <button
+                                type="button"
+                                className="assistant-media-btn"
+                                aria-label={t("carousel_previous")}
+                                onClick={() => goToSlide(safeCurrent - 1)}
+                            >
+                                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                            <button
+                                type="button"
+                                className="assistant-media-btn"
+                                aria-label={t("carousel_next")}
+                                onClick={() => goToSlide(safeCurrent + 1)}
+                            >
+                                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                        </div>
+
+                        <div className="assistant-media-slides">
+                            <div className="assistant-media-dots" role="group" aria-label={locale === "id" ? "Pilih slide" : "Choose a slide"}>
+                                {images.map((_, idx) => (
+                                    <button
+                                        key={idx}
+                                        type="button"
+                                        className="assistant-media-dot"
+                                        aria-label={`${t("carousel_slide")} ${idx + 1} / ${count}`}
+                                        aria-current={idx === safeCurrent ? "true" : undefined}
+                                        onClick={() => goToSlide(idx)}
+                                        data-testid={`assistant-media-dot-${idx}`}
+                                    />
+                                ))}
+                            </div>
+                            <span className="assistant-media-counter" aria-hidden="true" data-testid="assistant-media-counter">
+                                {String(safeCurrent + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
+                            </span>
+                        </div>
+                    </>
+                ) : null}
+
+                <button
+                    type="button"
+                    className="assistant-media-btn assistant-media-fullscreen"
+                    aria-label={t("carousel_zoom_in")}
+                    onClick={() => onOpenFullscreen(safeCurrent)}
+                    data-testid="assistant-media-fullscreen"
+                >
+                    <Maximize2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+            </div>
+
+            {count > 1 ? (
+                <span className="sr-only" role="status" aria-live="polite">
+                    {announced ? `${t("carousel_slide")} ${safeCurrent + 1} / ${count}` : ""}
+                </span>
+            ) : null}
+        </div>
+    );
+}
+
 function ActivityRow({ activity, index }: { activity: Activity; index: number }) {
     const { locale, t } = useLocale();
     const categoryLabel = activity.category === "academic" ? t("activity_academic")
@@ -387,17 +627,20 @@ function ActivityRow({ activity, index }: { activity: Activity; index: number })
 
     const activityImages: CarouselImage[] = useMemo(() => {
         const list: CarouselImage[] = [];
-        if (activity.cover_image) {
-            list.push({ url: activity.cover_image, alt: pick(locale, activity.title, activity.title_id) });
+        const cover = activity.cover_image?.trim();
+        if (cover) {
+            list.push({ url: cover, alt: pick(locale, activity.title, activity.title_id) });
         }
         (activity.gallery_images ?? []).forEach((u, i) => {
-            if (!list.some((item) => item.url === u)) {
-                list.push({ url: u, alt: `${pick(locale, activity.title, activity.title_id)} ${i + 1}` });
+            const url = typeof u === "string" ? u.trim() : "";
+            if (url && !list.some((item) => item.url === url)) {
+                list.push({ url, alt: `${pick(locale, activity.title, activity.title_id)} ${i + 1}` });
             }
         });
         (activity.images ?? []).forEach((img, i) => {
-            if (!list.some((item) => item.url === img.url)) {
-                list.push({ url: img.url, alt: img.alt || `${pick(locale, activity.title, activity.title_id)} ${i + 1}` });
+            const url = typeof img?.url === "string" ? img.url.trim() : "";
+            if (url && !list.some((item) => item.url === url)) {
+                list.push({ url, alt: img.alt || `${pick(locale, activity.title, activity.title_id)} ${i + 1}` });
             }
         });
         return list;
@@ -429,14 +672,13 @@ function ActivityRow({ activity, index }: { activity: Activity; index: number })
             </div>
 
             <div className={flip ? "lg:order-1" : ""}>
-                <div className="assistant-story-media signal-reveal-clip relative overflow-hidden" style={{ minHeight: 240 }}>
+                <div className="assistant-story-media signal-reveal-clip relative">
                     {activityImages.length ? (
                         <>
-                            <FadeCarousel
+                            <AssistantMediaGallery
                                 images={activityImages}
-                                aspectRatio="aspect-video"
-                                className="h-64 w-full"
-                                onImageClick={(idx) => setLightboxIndex(idx)}
+                                title={pick(locale, activity.title, activity.title_id)}
+                                onOpenFullscreen={(idx) => setLightboxIndex(idx)}
                             />
                             <ImageLightboxModal
                                 images={activityImages}
