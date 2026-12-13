@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import httpx
 import pytest
+from fastapi import HTTPException
 from pymongo.errors import DuplicateKeyError
 
 import lib.db
@@ -43,6 +44,16 @@ async def test_registration_rejects_upload_file_honeypot_and_turnstile_failures(
             files={"company_website": ("trap.txt", b"bot", "text/plain")},
         )
         assert honeypot_file_res.status_code == 400
+
+        repeated_honeypot_res = await async_client.post(
+            f"/registrations/{ev['id']}",
+            data={**policy_fields, "consent": "1", "f_full-name": "Test Participant"},
+            files=[
+                ("company_website", (None, "")),
+                ("company_website", (None, "bot@spam.test")),
+            ],
+        )
+        assert repeated_honeypot_res.status_code == 400
 
         monkeypatch.setenv("TURNSTILE_SECRET_KEY", "test-turnstile-secret")
         turnstile_file_res = await async_client.post(
@@ -110,6 +121,23 @@ async def test_registration_rejects_upload_file_honeypot_and_turnstile_failures(
             },
         )
         assert bad_json_res.status_code == 503
+
+        class _StringFalseClient(_FailingClient):
+            async def post(self, *args, **kwargs):
+                req = httpx.Request("POST", "https://challenges.cloudflare.com/turnstile/v0/siteverify")
+                return httpx.Response(200, json={"success": "false"}, request=req)
+
+        monkeypatch.setattr("routers.public.httpx.AsyncClient", _StringFalseClient)
+        string_false_res = await async_client.post(
+            f"/registrations/{ev['id']}",
+            data={
+                **policy_fields,
+                "consent": "1",
+                "f_full-name": "Test Participant",
+                "cf-turnstile-response": "tok",
+            },
+        )
+        assert string_false_res.status_code == 400
     finally:
         await mock_db.events.delete_one({"id": ev["id"]})
 
@@ -180,22 +208,23 @@ async def test_mailer_duplicate_key_fallback_and_reconcile_without_delivered_at(
             return getattr(self._real_db, name)
 
     monkeypatch.setattr(lib.mailer.database, "db", _FakeDb(mock_db))
-    delivery = await lib.mailer.send_email(
-        to="participant@example.com",
-        subject="Registration Update",
-        html="<p>Confirmed</p>",
-        notification_id=notif_id,
-    )
-    assert delivery["id"] == notif_id
-    assert delivery["status"] == "queued"
+    with pytest.raises(HTTPException) as exc_info:
+        await lib.mailer.send_email(
+            to="participant@example.com",
+            subject="Registration Update",
+            html="<p>Confirmed</p>",
+            notification_id=notif_id,
+        )
+    assert exc_info.value.status_code == 409
 
     monkeypatch.setattr(lib.mailer.database, "db", mock_db)
 
+    created_ts = datetime(2026, 12, 1, 10, 0, tzinfo=timezone.utc)
     await mock_db.outbox.insert_one({
         "id": job_id,
         "status": "delivered",
         "message_id": msg_id,
-        "created_at": datetime.now(timezone.utc),
+        "created_at": created_ts,
     })
     await mock_db.messages.insert_one({
         "id": msg_id,
@@ -209,14 +238,20 @@ async def test_mailer_duplicate_key_fallback_and_reconcile_without_delivered_at(
         assert reconciled is not None
         assert reconciled["status"] == "replied"
         assert reconciled["reply_delivery"] == "delivered"
-        assert reconciled.get("replied_at") is not None
+        first_replied_at = reconciled.get("replied_at")
+        assert first_replied_at == created_ts.replace(tzinfo=None) or first_replied_at == created_ts
+
+        await lib.mailer.reconcile_reply_delivery()
+        reconciled_again = await mock_db.messages.find_one({"id": msg_id})
+        assert reconciled_again is not None
+        assert reconciled_again.get("replied_at") == first_replied_at
     finally:
         await mock_db.outbox.delete_one({"id": job_id})
         await mock_db.messages.delete_one({"id": msg_id})
 
 
 @pytest.mark.asyncio
-async def test_figma_status_uses_configured_public_base_url(async_client, admin_headers, monkeypatch):
+async def test_figma_status_uses_configured_public_base_url(async_client, admin_headers, mock_db, monkeypatch):
     monkeypatch.setenv("PUBLIC_SITE_URL", "https://staging.labtnl.site/")
     res = await async_client.get("/admin/figma/status", headers=admin_headers)
     assert res.status_code == 200, res.text
@@ -229,3 +264,25 @@ async def test_figma_status_uses_configured_public_base_url(async_client, admin_
     fallback_res = await async_client.get("/admin/figma/status", headers=admin_headers)
     assert fallback_res.status_code == 200
     assert fallback_res.json()["endpoint_sync_frame"] == "https://labtnl.site/api/admin/figma/sync-frame"
+
+    prev_settings = await mock_db.settings.find_one({"id": "settings"})
+    await mock_db.settings.update_one(
+        {"id": "settings"},
+        {"$set": {"figma_sync_token_hash": "hash-non-ascii-\u00e9"}},
+        upsert=True,
+    )
+    try:
+        non_ascii_res = await async_client.post(
+            "/admin/figma/import-tokens",
+            json={"tokens": {}},
+            headers={"X-Figma-Token": "tok-ascii"},
+        )
+        assert non_ascii_res.status_code == 401
+    finally:
+        if prev_settings and "figma_sync_token_hash" in prev_settings:
+            await mock_db.settings.update_one(
+                {"id": "settings"},
+                {"$set": {"figma_sync_token_hash": prev_settings["figma_sync_token_hash"]}},
+            )
+        else:
+            await mock_db.settings.update_one({"id": "settings"}, {"$unset": {"figma_sync_token_hash": ""}})

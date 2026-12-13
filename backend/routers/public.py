@@ -541,18 +541,18 @@ async def submit_registration(event_id: str, request: Request):
     # an outbound captcha verification. Keep the existing successful-submit cap.
     await rate_limit_async("registration_try", f"regtry:{client_ip(request)}", 30, 3600)
     form = await request.form(max_files=20, max_fields=110)
-    raw_honeypot = form.get("company_website")
-    if isinstance(raw_honeypot, StarletteUploadFile):
+    honeypot_values = form.getlist("company_website")
+    if any(isinstance(v, StarletteUploadFile) for v in honeypot_values):
         raise HTTPException(status_code=400, detail="Invalid form field.")
-    if str(raw_honeypot or "").strip():
+    if any(str(v or "").strip() for v in honeypot_values):
         raise HTTPException(status_code=400, detail="Spam detected.")
 
     turnstile_key = os.environ.get("TURNSTILE_SECRET_KEY", "")
     if turnstile_key:
-        raw_turnstile = form.get("cf-turnstile-response")
-        if isinstance(raw_turnstile, StarletteUploadFile):
+        turnstile_values = form.getlist("cf-turnstile-response")
+        if any(isinstance(v, StarletteUploadFile) for v in turnstile_values) or len(turnstile_values) > 1:
             raise HTTPException(status_code=400, detail="Invalid verification token.")
-        token = str(raw_turnstile or "").strip()
+        token = str(turnstile_values[0] or "").strip() if turnstile_values else ""
         try:
             async with httpx.AsyncClient(timeout=10) as hc:
                 resp = await hc.post(
@@ -563,7 +563,7 @@ async def submit_registration(event_id: str, request: Request):
                 verification = resp.json()
         except (httpx.HTTPError, ValueError):
             raise HTTPException(status_code=503, detail="Captcha verification service unavailable. Please try again.")
-        if not isinstance(verification, dict) or not verification.get("success"):
+        if not isinstance(verification, dict) or verification.get("success") is not True:
             raise HTTPException(status_code=400, detail="Captcha verification failed. Please try again.")
 
     if form.get("consent") not in ("1", "true", "on"):

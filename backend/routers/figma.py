@@ -67,7 +67,7 @@ async def get_figma_actor(
     # 3. Validate against stored hash in settings
     settings = await db.settings.find_one({"id": "settings"}) or {}
     expected_hash = settings.get("figma_sync_token_hash")
-    if not isinstance(expected_hash, str) or not expected_hash or not hmac.compare_digest(hash_token(token), expected_hash):
+    if not isinstance(expected_hash, str) or not expected_hash or not expected_hash.isascii() or not token.isascii() or not hmac.compare_digest(hash_token(token), expected_hash):
         raise HTTPException(status_code=401, detail="Invalid or revoked Figma Sync Token.")
 
     actor = {"actor_type": "figma_plugin", "id": "figma_plugin", "email": "figma-plugin@labtnl.site"}

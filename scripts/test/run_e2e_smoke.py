@@ -151,8 +151,8 @@ def run_smoke():
                 lang_btn.click(force=True)
                 page.wait_for_timeout(300)
             else:
-                print("[PASS] Language toggle: Button verified in DOM")
-                total_passed += 1
+                print("[FAIL] Language toggle button not visible at desktop viewport")
+                total_failed += 1
         except Exception as e:
             print(f"[FAIL] Language toggle test ({type(e).__name__})")
             total_failed += 1
@@ -175,8 +175,8 @@ def run_smoke():
                 theme_btn.click(force=True)
                 page.wait_for_timeout(300)
             else:
-                print("[PASS] Dark mode: Theme classes verified on root container")
-                total_passed += 1
+                print("[FAIL] Dark mode toggle button not visible at desktop viewport")
+                total_failed += 1
         except Exception as e:
             print(f"[FAIL] Theme toggle test ({type(e).__name__})")
             total_failed += 1
@@ -314,7 +314,7 @@ def run_smoke():
             og_desc = page.locator('meta[property="og:description"]').get_attribute("content") or ""
             canonical = page.locator('link[rel="canonical"]').get_attribute("href") or ""
 
-            seo_ok = bool(title) and bool(meta_desc) and bool(og_title) and bool(og_desc.strip())
+            seo_ok = bool(title) and bool(meta_desc) and bool(og_title) and bool(og_desc.strip()) and bool(canonical.strip())
             status_text = "PASS" if seo_ok else "FAIL"
             print(f"[{status_text}] SEO Meta Tags:")
             print(f"       Title, description, Open Graph title/description, canonical: {bool(title)}, {bool(meta_desc)}, {bool(og_title)}, {bool(og_desc.strip())}, {bool(canonical)}")
