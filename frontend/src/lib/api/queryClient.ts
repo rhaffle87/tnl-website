@@ -9,6 +9,8 @@ function invalidateSessionOn401(error: unknown, queryKey?: readonly unknown[]) {
         return;
     }
     if (queryKey && queryKey[0] === "auth" && queryKey[1] === "me") return;
+    queryClient.removeQueries({ queryKey: ["admin"] });
+    queryClient.setQueryData(["auth", "me"], null);
     void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
 }
 

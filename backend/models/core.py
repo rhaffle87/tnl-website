@@ -262,6 +262,10 @@ class SettingsUpdate(BaseModel):
     @field_validator("logo_url", "logo_url_dark", "its_logo_url")
     @classmethod
     def _safe_logo_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if not value.strip():
+            return ""
         return _validate_http_or_path(value, "logo url", allow_path=True)
 
 

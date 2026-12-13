@@ -12,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Query
 from fastapi.responses import Response
+from pymongo.errors import DuplicateKeyError
 
 from lib.auth import audit, require
 from lib.cache import invalidate_public_cache
@@ -711,26 +712,61 @@ async def issue_certificates(payload: IssueCertificatesIn, request: Request):
     issued_count = 0
     now = datetime.now(timezone.utc)
     for reg in candidates:
+        base_filter = {
+            "id": reg["id"],
+            "status": "attended",
+            "anonymized": {"$ne": True},
+            "privacy_pending": {"$ne": True},
+            "$or": [
+                {"certificate_issued_at": {"$exists": False}},
+                {"certificate_issued_at": None},
+            ],
+        }
         code = reg.get("certificate_code")
-        if not code:
+        if code:
+            res = await db.registrations.update_one(
+                {"$and": [base_filter, {"certificate_code": code}]},
+                {"$set": {"certificate_issued_at": now}},
+            )
+            if res.modified_count:
+                issued_count += 1
+            continue
+
+        for _ in range(5):
             code = f"TNL-{year}-{ev_type}-{secrets.token_hex(4).upper()}"
-            while await db.registrations.find_one({"certificate_code": code}):
-                code = f"TNL-{year}-{ev_type}-{secrets.token_hex(4).upper()}"
-        res = await db.registrations.update_one(
-            {
-                "id": reg["id"],
-                "status": "attended",
-                "anonymized": {"$ne": True},
-                "privacy_pending": {"$ne": True},
-                "$or": [
-                    {"certificate_issued_at": {"$exists": False}},
-                    {"certificate_issued_at": None},
-                ],
-            },
-            {"$set": {"certificate_code": code, "certificate_issued_at": now}},
-        )
-        if res.modified_count:
-            issued_count += 1
+            if await db.registrations.find_one({"certificate_code": code}):
+                continue
+            try:
+                res = await db.registrations.update_one(
+                    {
+                        "$and": [
+                            base_filter,
+                            {
+                                "$or": [
+                                    {"certificate_code": {"$exists": False}},
+                                    {"certificate_code": None},
+                                    {"certificate_code": ""},
+                                ]
+                            },
+                        ]
+                    },
+                    {"$set": {"certificate_code": code, "certificate_issued_at": now}},
+                )
+            except DuplicateKeyError:
+                continue
+            if res.modified_count:
+                issued_count += 1
+                break
+            fresh = await db.registrations.find_one({"id": reg["id"]})
+            fresh_code = fresh.get("certificate_code") if fresh else None
+            if fresh_code:
+                res2 = await db.registrations.update_one(
+                    {"$and": [base_filter, {"certificate_code": fresh_code}]},
+                    {"$set": {"certificate_issued_at": now}},
+                )
+                if res2.modified_count:
+                    issued_count += 1
+            break
 
     await audit(request, "issue-certificates", "registrations", payload.event_id, {"issued": issued_count})
     return {"ok": True, "issued": issued_count, "event_id": payload.event_id}

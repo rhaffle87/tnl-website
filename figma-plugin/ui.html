@@ -259,10 +259,16 @@
       const selectVal = document.getElementById("endpointSelect").value;
       if (selectVal !== "custom") return selectVal;
       const custom = document.getElementById("customBaseUrl").value.trim().replace(/\/+$/, "");
-      if (!/^https?:\/\/[^/\s]+/i.test(custom)) {
-        throw new Error("URL endpoint kustom harus diawali http:// atau https://.");
+      let parsed;
+      try {
+        parsed = new URL(custom);
+      } catch {
+        throw new Error("URL endpoint kustom tidak valid.");
       }
-      return custom;
+      const isLoopback = ["localhost", "127.0.0.1", "[::1]", "::1"].includes(parsed.hostname.toLowerCase());
+      if (parsed.protocol === "https:") return parsed.origin + (parsed.pathname === "/" ? "" : parsed.pathname);
+      if (parsed.protocol === "http:" && isLoopback) return parsed.origin + (parsed.pathname === "/" ? "" : parsed.pathname);
+      throw new Error("Endpoint non-lokal wajib menggunakan https:// agar token tidak bocor.");
     }
 
     function resetSyncButton() {

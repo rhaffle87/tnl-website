@@ -309,21 +309,40 @@ async def test_settings_update_rejects_unsafe_url_schemes_and_allows_valid_value
     assert ok_model.social is not None
     assert ok_model.social.instagram == "@tnlab_its"
 
+    prev_settings = await async_client.get("/admin/settings", headers=admin_headers)
+    prev_logo = prev_settings.json().get("logo_url", "")
+    clear_res = await async_client.put("/admin/settings", json={"logo_url": ""}, headers=admin_headers)
+    assert clear_res.status_code == 200, clear_res.text
+    assert clear_res.json().get("logo_url", "") == ""
+    await async_client.put("/admin/settings", json={"logo_url": prev_logo or ""}, headers=admin_headers)
+
 
 @pytest.mark.asyncio
 async def test_get_theme_recovers_from_corrupt_token_values(async_client, admin_headers, mock_db):
+    import re
+
     prev = await mock_db.settings.find_one({"id": "settings"})
     await mock_db.settings.update_one(
         {"id": "settings"},
-        {"$set": {"theme.draft.color_body": "", "theme.draft.color_surface": "not-a-hex"}},
+        {
+            "$set": {
+                "theme.draft.color_body": "",
+                "theme.draft.color_surface": "not-a-hex",
+                "theme.published.color_body": "#not-a-hex",
+                "theme.published.color_surface": "",
+            }
+        },
         upsert=True,
     )
     try:
         res = await async_client.get("/admin/theme", headers=admin_headers)
         assert res.status_code == 200, res.text
         data = res.json()
-        assert data["draft"]["color_body"].startswith("#")
-        assert data["draft"]["color_surface"].startswith("#")
+        hex_re = r"#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})"
+        assert re.fullmatch(hex_re, data["draft"]["color_body"])
+        assert re.fullmatch(hex_re, data["draft"]["color_surface"])
+        assert re.fullmatch(hex_re, data["published"]["color_body"])
+        assert re.fullmatch(hex_re, data["published"]["color_surface"])
     finally:
         if prev and "theme" in prev:
             await mock_db.settings.update_one({"id": "settings"}, {"$set": {"theme": prev["theme"]}})
@@ -333,8 +352,8 @@ async def test_get_theme_recovers_from_corrupt_token_values(async_client, admin_
 async def test_registrar_formula_hyperlink_and_fenced_certificate_issue(async_client, admin_headers, mock_db):
     from routers.registrar import _formula_safe, _is_safe_hyperlink
 
-    assert _formula_safe(" =SUM(A1)").startswith("'")
-    assert _formula_safe("\n=CMD()").startswith("'")
+    assert _formula_safe(" =SUM(A1)") == "' =SUM(A1)"
+    assert _formula_safe("\n=CMD()") == "'\n=CMD()"
     assert _is_safe_hyperlink("https://labtnl.site/file.pdf") is True
     assert _is_safe_hyperlink("/api/media-files/file.pdf") is True
     assert _is_safe_hyperlink("//evil.example/share") is False

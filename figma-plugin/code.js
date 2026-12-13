@@ -38,9 +38,12 @@ function sendSelection() {
   const MAX_DEPTH = 20;
   const MAX_TEXTS = 100;
   const MAX_TEXT_LEN = 500;
+  const MAX_VISITED = 2000;
+  let visited = 0;
 
   function collectTexts(n, depth) {
-    if (!n || depth > MAX_DEPTH || texts.length >= MAX_TEXTS) return;
+    if (!n || depth > MAX_DEPTH || texts.length >= MAX_TEXTS || visited >= MAX_VISITED) return;
+    visited += 1;
     if (n.type === "TEXT" && typeof n.characters === "string") {
       const cleaned = n.characters.trim();
       if (cleaned) {
@@ -49,7 +52,7 @@ function sendSelection() {
     }
     if ("children" in n && Array.isArray(n.children)) {
       for (const child of n.children) {
-        if (texts.length >= MAX_TEXTS) break;
+        if (texts.length >= MAX_TEXTS || visited >= MAX_VISITED) break;
         collectTexts(child, depth + 1);
       }
     }

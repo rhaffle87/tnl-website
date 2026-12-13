@@ -64,8 +64,21 @@ function AdminLocaleRoute() {
 }
 
 function RequireRole({ roles, children }: { roles: AuthUser["role"][]; children: ReactNode }) {
-    const { data: user, isLoading } = useMe();
+    const { data: user, isLoading, isError, error, refetch } = useMe();
     if (isLoading) return <RouteFallback />;
+    if (isError) {
+        if ((error as { status?: number } | null)?.status === 401) {
+            return <Navigate to="/admin/login" replace />;
+        }
+        return (
+            <div role="alert" className="mx-auto max-w-md rounded-xl border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-6 text-center">
+                <p className="text-sm text-[var(--tnl-body)]">Unable to verify your permissions right now.</p>
+                <button type="button" onClick={() => void refetch()} className="tnl-btn tnl-btn-primary mt-4">
+                    Try again
+                </button>
+            </div>
+        );
+    }
     if (!user) return <Navigate to="/admin/login" replace />;
     if (!roles.includes(user.role)) return <Navigate to="/admin" replace />;
     return <>{children}</>;
