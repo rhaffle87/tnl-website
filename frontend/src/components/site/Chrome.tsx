@@ -660,20 +660,14 @@ export function SiteFooter({
                         </div>
                     </div>
 
-                    <div className="signal-footer-wordmark" aria-hidden="true" data-testid="footer-wordmark">
-                        <div className="signal-footer-wordmark-bar" data-reveal>
-                            <span className="signal-footer-wordmark-tag">ELECTRICAL ENGINEERING · ITS SURABAYA</span>
-                            <span className="signal-footer-wordmark-meta">
-                                <span className="signal-footer-status-dot" />
-                                <span>
-                                    SURABAYA · 7.2818°S 112.7949°E · {surabayaTime ? `${surabayaTime} WIB` : "UTC+7"}
-                                </span>
+                    <div className="signal-footer-wordmark" aria-hidden="true" data-testid="footer-wordmark" data-reveal>
+                        <span className="signal-footer-wordmark-text">TNL</span>
+                        <span className="signal-footer-wordmark-meta">
+                            <span className="signal-footer-status-dot" />
+                            <span>
+                                SURABAYA · {surabayaTime ? `${surabayaTime} WIB` : "UTC+7"}
                             </span>
-                        </div>
-                        <div className="signal-footer-monument" data-reveal>
-                            <span className="signal-footer-wordmark-text">TNL</span>
-                            <span className="signal-footer-wordmark-subtitle">TELECOMMUNICATION NETWORK LABORATORY</span>
-                        </div>
+                        </span>
                     </div>
 
                     <div className="signal-footer-utility" data-reveal>
