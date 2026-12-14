@@ -711,7 +711,7 @@ function ActivityRow({ activity, index }: { activity: Activity; index: number })
 }
 
 // ---------------------------------------------------------------- R&D
-function ProjectCard({ project }: { project: Project }) {
+function ProjectCard({ project, index }: { project: Project; index?: number }) {
     const { locale, t } = useLocale();
     const titleText = pick(locale, project.title, project.title_id).trim();
     const clusterText = (project.cluster || "").trim();
@@ -720,18 +720,19 @@ function ProjectCard({ project }: { project: Project }) {
     const showFocus = Boolean(focusText) &&
         focusText.toLowerCase() !== clusterText.toLowerCase() &&
         focusText.toLowerCase() !== titleText.toLowerCase();
+    const indexLabel = typeof index === "number" ? String(index + 1).padStart(2, "0") : null;
     return (
         <article
             className="project-record tnl-scroll-reveal flex flex-col justify-between"
             data-testid={`project-card-${project.id}`}
         >
-            <div className="project-metadata flex flex-wrap items-center gap-2">
-                {showCluster ? <span className="tnl-count-chip">{clusterText}</span> : null}
-                {project.year ? (
-                    <span className="text-sm" style={{ color: "var(--tnl-body)" }}>
-                        {project.year}
+            <div className="project-metadata flex flex-col gap-1">
+                {(indexLabel || project.year) ? (
+                    <span className="font-mono text-xs font-semibold tabular-nums" style={{ color: "var(--foreground)" }}>
+                        {indexLabel && project.year ? `${indexLabel} / ${project.year}` : (indexLabel ?? project.year)}
                     </span>
                 ) : null}
+                {showCluster ? <span className="tnl-count-chip">{clusterText}</span> : null}
             </div>
             <h3 className="mt-3 text-[19px] font-bold leading-snug">{titleText}</h3>
             <p className="mt-2 text-sm leading-relaxed text-[var(--tnl-body)]">
@@ -1499,8 +1500,8 @@ export function ActivityCollection() {
                                 />
                             ) : (
                                 <div className="research-collection signal-scroll-exit">
-                                    {clusters.map((p) => (
-                                        <ProjectCard key={p.id} project={p} />
+                                    {clusters.map((p, idx) => (
+                                        <ProjectCard key={p.id} project={p} index={idx} />
                                     ))}
                                 </div>
                             )}

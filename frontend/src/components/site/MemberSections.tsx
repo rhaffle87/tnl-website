@@ -174,15 +174,35 @@ function SocialLinks({ member }: { member: Member }) {
     );
 }
 
+function HeadBannerSkeleton() {
+    return (
+        <section className="tnl-section py-4" aria-hidden="true">
+            <div className="tnl-container">
+                <div className="member-head-feature min-h-[210px]">
+                    <div className="grid grid-cols-1 md:grid-cols-[156px_1fr] gap-6 items-center">
+                        <div className="tnl-skeleton w-full max-w-[156px] mx-auto md:mx-0 aspect-[3/4]" />
+                        <div className="space-y-3">
+                            <span className="tnl-skeleton block h-3 w-28" />
+                            <span className="tnl-skeleton block h-7 w-64" />
+                            <span className="tnl-skeleton block h-4 w-full max-w-[52ch]" />
+                            <span className="tnl-skeleton block h-4 w-4/5 max-w-[44ch]" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    );
+}
+
 function HeadBanner({ member, onOpen }: { member: Member; onOpen: (portrait: HTMLDivElement | null) => void }) {
     const { locale, t } = useLocale();
     const portraitRef = useRef<HTMLDivElement>(null);
     return (
-        <section className="tnl-section signal-scroll-fade" data-testid="head-of-lab-banner">
+        <section className="tnl-section py-4 signal-scroll-fade" data-testid="head-of-lab-banner">
             <div className="tnl-container">
                 <div className="member-head-feature tnl-scroll-reveal overflow-hidden">
-                    <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-8 items-center">
-                        <div ref={portraitRef} className="signal-reveal-clip signal-media-hover w-full max-w-[260px] mx-auto md:mx-0 aspect-[3/4] bg-[var(--muted)]">
+                    <div className="grid grid-cols-1 md:grid-cols-[156px_1fr] gap-6 items-center">
+                        <div ref={portraitRef} className="signal-reveal-clip signal-media-hover w-full max-w-[156px] mx-auto md:mx-0 aspect-[3/4] bg-[var(--muted)]">
                             {member.photo_url ? (
                                 <img
                                     src={member.photo_url}
@@ -190,7 +210,9 @@ function HeadBanner({ member, onOpen }: { member: Member; onOpen: (portrait: HTM
                                     width="600"
                                     height="800"
                                     className="h-full w-full object-cover object-top"
-                                    loading="lazy"
+                                    loading="eager"
+                                    fetchPriority="high"
+                                    decoding="async"
                                 />
                             ) : (
                                 <LightPlaceholder member={member} isModal />
@@ -200,22 +222,22 @@ function HeadBanner({ member, onOpen }: { member: Member; onOpen: (portrait: HTM
                             <p className="text-xs font-bold uppercase tracking-[0.2em]" style={{ color: "var(--tnl-tan-text)" }}>
                                 {t("head_of_lab")}
                             </p>
-                            <h2 className="tnl-h3 mt-1.5 text-[24px] sm:text-[30px]" style={{ color: "var(--foreground)" }} data-testid="head-of-lab-name">
+                            <h2 className="tnl-h3 mt-1 text-[22px] sm:text-[26px]" style={{ color: "var(--foreground)" }} data-testid="head-of-lab-name">
                                 {member.name}
                             </h2>
-                            <p className="mt-3 text-sm leading-relaxed" style={{ color: "var(--tnl-body)" }}>
+                            <p className="mt-2 max-w-[60ch] text-sm leading-relaxed" style={{ color: "var(--tnl-body)" }}>
                                 {pick(locale, member.bio, member.bio_id)}
                             </p>
                             {member.quote || member.quote_id ? (
                                 <blockquote
-                                    className="member-head-quote mt-4 text-[15px] sm:text-[16px] leading-relaxed italic"
+                                    className="member-head-quote mt-2.5 max-w-[58ch] text-[14px] sm:text-[15px] leading-snug italic"
                                     style={{ borderColor: "var(--tnl-border)", color: "var(--foreground)" }}
                                     data-testid="head-of-lab-quote"
                                 >
                                     “{pick(locale, member.quote, member.quote_id)}”
                                 </blockquote>
                             ) : null}
-                            <div className="mt-5 flex flex-wrap items-center gap-4 pt-3 border-t border-[var(--tnl-border)]">
+                            <div className="mt-3 flex flex-wrap items-center gap-4 pt-2 border-t border-[var(--tnl-border)]">
                                 {member.email_public ? (
                                     <a
                                         href={`mailto:${member.email_public}`}
@@ -267,6 +289,7 @@ function MemberCard({ member, onOpen, testId }: { member: Member; onOpen: (portr
                         height="800"
                         className="h-full w-full object-cover object-top"
                         loading="lazy"
+                        decoding="async"
                     />
                 ) : (
                     <LightPlaceholder member={member} />
@@ -727,7 +750,7 @@ export function MemberSections() {
 
     return (
         <div className="member-editorial">
-            <nav aria-label={locale === "id" ? "Navigasi direktori anggota" : "Member directory sections"} className="tnl-container flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-[var(--tnl-border)] py-3 text-sm">
+            <nav aria-label={locale === "id" ? "Navigasi direktori anggota" : "Member directory sections"} className="tnl-container flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-[var(--tnl-border)] py-1.5 text-sm">
                 {head ? (
                     <a href="#head-of-lab" className="inline-flex min-h-[44px] items-center font-medium text-[var(--tnl-body)] transition-colors hover:text-[var(--tnl-link)]">
                         {t("head_of_lab")}
@@ -740,9 +763,9 @@ export function MemberSections() {
                     {t("assistants")}
                 </a>
             </nav>
-            {head ? <div id="head-of-lab"><HeadBanner member={head} onOpen={(portrait) => openMember(head, portrait)} /></div> : null}
+            {isLoading && !members ? <HeadBannerSkeleton /> : head ? <div id="head-of-lab"><HeadBanner member={head} onOpen={(portrait) => openMember(head, portrait)} /></div> : null}
 
-            <section id="lecturers" className="tnl-section pt-6" data-testid="lecturers-section">
+            <section id="lecturers" className="tnl-section pt-4" data-testid="lecturers-section">
                 <div className="tnl-container">
                     <SectionHeading
                         title={t("lecturers")}
