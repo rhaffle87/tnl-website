@@ -223,86 +223,64 @@ describe("Signal Editorial chrome", () => {
     } as ReturnType<typeof useSettings>);
     renderWithProviders(<><SiteHeader /><SiteFooter /></>);
     const footer = within(screen.getByTestId("site-footer"));
-    expect(footer.getByRole("heading", { level: 2, name: "Signal Research Studio" })).toBeInTheDocument();
+    expect(footer.getByTestId("footer-brand")).toHaveTextContent("Signal Research Studio");
     expect(footer.getByTestId("footer-address")).toHaveTextContent("Building C");
     expect(footer.getByTestId("footer-email-link")).toHaveAttribute("href", "mailto:desk@example.test");
     expect(footer.getByTestId("footer-instagram-link")).toHaveAttribute("href", "https://www.instagram.com/signal_studio/");
     await userEvent.click(screen.getByTestId("language-toggle-button"));
-    expect(footer.getByRole("heading", { level: 2, name: "Studio Riset Sinyal" })).toBeInTheDocument();
+    expect(footer.getByTestId("footer-brand")).toHaveTextContent("Studio Riset Sinyal");
     expect(footer.getByTestId("footer-address")).toHaveTextContent("Gedung C");
   });
 
-  it("folds the lab identity and both nav groups into one four-column footer grid", () => {
+  it("keeps the footer to a statement, two short link groups and one utility strip", () => {
     renderWithProviders(<SiteFooter />, { route: "/" });
     const footer = screen.getByTestId("site-footer");
-    const grid = footer.querySelector(".signal-footer-grid");
-    expect(grid).not.toBeNull();
-    const columns = Array.from(grid!.children);
-    expect(columns).toHaveLength(4);
-    expect(columns[0]).toHaveClass("signal-footer-brand");
+    const row = footer.querySelector(".signal-footer-top-row")!;
+    const columns = Array.from(row.children);
+    expect(columns).toHaveLength(3);
+    expect(columns[0]).toHaveClass("signal-footer-lead");
     expect(columns[1]).toHaveProperty("tagName", "NAV");
     expect(columns[2]).toHaveProperty("tagName", "NAV");
-    expect(columns[3]).toHaveClass("signal-footer-contact");
-    expect(footer.querySelector(".signal-footer-entry")).toBeNull();
-    expect(footer.querySelector(".signal-footer-brand h2")).not.toBeNull();
-  });
-
-  it("keeps the brand lockup restrained to a mark, the CMS name and one description", () => {
-    renderWithProviders(<SiteFooter />, { route: "/" });
-    const footer = screen.getByTestId("site-footer");
-    const brand = footer.querySelector(".signal-footer-brand")!;
-    expect(brand.querySelector(".signal-footer-mark")).not.toBeNull();
-    expect(brand.querySelector(".signal-footer-name")?.textContent?.trim()).not.toBe("");
-    expect(brand.querySelectorAll("p")).toHaveLength(1);
-    expect(brand.querySelector("p")).toHaveClass("signal-footer-description");
     expect(footer.querySelectorAll("h2")).toHaveLength(1);
+    expect(footer.querySelector(".signal-footer-lead .signal-footer-statement")).toHaveTextContent(/networks/i);
+    expect(footer.querySelector(".signal-footer-lead .signal-footer-mark")).not.toBeNull();
+    expect(footer.querySelector(".signal-footer-lead .signal-footer-name")?.textContent?.trim()).not.toBe("");
   });
 
   it("gives every footer group the same label level and link hook", () => {
     renderWithProviders(<SiteFooter />, { route: "/" });
     const footer = screen.getByTestId("site-footer");
-    expect(footer.querySelectorAll("h3.signal-footer-group-label")).toHaveLength(3);
+    expect(footer.querySelectorAll("h3.signal-footer-group-label")).toHaveLength(2);
     const links = footer.querySelectorAll("nav a");
     expect(links.length).toBeGreaterThan(8);
     for (const link of Array.from(links)) expect(link).toHaveClass("signal-footer-link");
   });
 
-  it("orders the utility strip as institution, legal pair, back to top", () => {
+  it("orders the utility strip as institution, social, legal pair, back to top", () => {
     renderWithProviders(<SiteFooter />, { route: "/" });
     const utility = screen.getByTestId("site-footer").querySelector(".signal-footer-utility")!;
     expect(Array.from(utility.children).map((child) => child.className.split(" ")[0])).toEqual([
       "signal-footer-institution",
+      "signal-footer-icon-link",
       "signal-footer-legal",
       "signal-footer-top",
     ]);
-    expect(within(utility as HTMLElement).getAllByRole("link")).toHaveLength(2);
+    expect(screen.getByTestId("footer-address")).toBeInTheDocument();
+    expect(within(utility as HTMLElement).getAllByRole("link")).toHaveLength(3);
   });
 
-  it("frames the location and desk details as a single contact column", () => {
-    renderWithProviders(<SiteFooter />, { route: "/" });
-    const contact = screen.getByTestId("site-footer").querySelector(".signal-footer-contact")!;
-    expect(contact.querySelector("h3.signal-footer-group-label")).not.toBeNull();
-    expect(contact.querySelector(".signal-footer-address [data-testid='footer-address']")).not.toBeNull();
-    expect(contact.querySelectorAll("a.signal-footer-icon-link")).toHaveLength(2);
-  });
-
-  it("closes with a decorative large-type wordmark and small-type location meta", () => {
-    vi.mocked(useSettings).mockReturnValue({
-      data: { site_title: "Signal Research Studio", site_title_id: "Studio Riset Sinyal" },
-    } as ReturnType<typeof useSettings>);
+  it("closes with a decorative cropped TNL wordmark", () => {
     renderWithProviders(<SiteFooter />, { route: "/" });
     const footer = screen.getByTestId("site-footer");
     const wordmark = footer.querySelector('[data-testid="footer-wordmark"]')!;
     expect(wordmark).toHaveAttribute("aria-hidden", "true");
-    expect(wordmark.querySelector(".signal-footer-wordmark-text")).toHaveTextContent("TNL");
-    expect(wordmark.querySelector(".signal-footer-wordmark-meta")).toHaveTextContent(/Surabaya/i);
-    expect(wordmark.querySelector(".signal-footer-status-dot")).not.toBeNull();
-    expect(wordmark.querySelector(".signal-footer-wordmark-meta")).toHaveTextContent(/WIB|UTC\+7/);
+    expect(wordmark).toHaveTextContent("TNL");
+    expect(wordmark.querySelectorAll(".signal-footer-letter")).toHaveLength(3);
     for (const icon of Array.from(footer.querySelectorAll("nav a svg"))) {
       expect(icon).toHaveAttribute("aria-hidden", "true");
     }
     expect(footer.querySelectorAll("h2")).toHaveLength(1);
-    expect(footer.querySelectorAll("h3")).toHaveLength(3);
+    expect(footer.querySelectorAll("h3")).toHaveLength(2);
   });
 
   it("toggles the header scrolled appearance when the window scrolls past 24px", () => {
