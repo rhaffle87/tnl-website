@@ -251,20 +251,24 @@
     overflow: clip;
     user-select: none;
     pointer-events: none;
-    transform: translateY(.02em);
+    transform: translateY(.02em) scaleY(3.2);
     -webkit-mask-image: linear-gradient(90deg, black 0%, black 46%, transparent 99%);
     mask-image: linear-gradient(90deg, black 0%, black 46%, transparent 99%);
 }
 .signal-footer-letter {
     display: block;
     font-family: var(--footer-display);
-    font-size: clamp(8rem, min(54vw, calc((100dvh - var(--footer-nav-height)) * 0.96)), 64rem);
+    font-size: clamp(8rem, min(58vw, calc((100dvh - var(--footer-nav-height)) * 0.96)), 64rem);
     font-weight: 500;
     line-height: .82;
     letter-spacing: -.06em;
     /* Translucent fill lets the gold light show through without competing with foreground links. */
     color: color-mix(in srgb, var(--footer-ink) 7.5%, transparent);
     will-change: transform, opacity;
+}
+
+@media (min-width: 480px) {
+    .signal-footer-wordmark { transform: translateY(.02em) scaleY(2.2); }
 }
 
 @media (min-width: 768px) {

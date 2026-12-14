@@ -602,12 +602,18 @@ export function SiteFooter({
             typeof CSS.supports === "function" &&
             CSS.supports("(animation-timeline: view()) and (animation-range: entry)");
         if (supportsViewTimeline) return;
+        let active = true;
         let observer: IntersectionObserver | undefined;
+        root.style.removeProperty("--wordmark-progress");
         try {
             observer = new IntersectionObserver(
                 (entries) => {
+                    if (!active) return;
                     for (const entry of entries) {
-                        const progress = Math.min(1, Math.max(0, entry.intersectionRatio / 0.85));
+                        const rootH = entry.rootBounds?.height || window.innerHeight || 1;
+                        const boxH = entry.boundingClientRect.height || rootH;
+                        const maxRatio = Math.min(1, rootH / boxH);
+                        const progress = Math.min(1, Math.max(0, entry.intersectionRatio / (maxRatio * 0.85)));
                         root.style.setProperty("--wordmark-progress", progress.toFixed(3));
                     }
                 },
@@ -621,6 +627,7 @@ export function SiteFooter({
             root.style.removeProperty("--wordmark-progress");
         }
         return () => {
+            active = false;
             observer?.disconnect();
             delete root.dataset.wordmarkScrollFallback;
             root.style.removeProperty("--wordmark-progress");
