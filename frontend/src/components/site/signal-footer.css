@@ -39,11 +39,12 @@
 .signal-footer > .tnl-container {
     container-type: inline-size;
     position: relative;
+    z-index: 1;
     display: flex;
     inline-size: 100%;
     flex: 1 1 auto;
     flex-direction: column;
-    padding-block: clamp(2.5rem, 6dvh, 4rem) env(safe-area-inset-bottom);
+    padding-block: clamp(2.5rem, 6dvh, 4rem) calc(clamp(1.25rem, 3dvh, 2rem) + env(safe-area-inset-bottom));
 }
 .signal-footer-top-row { margin-block: auto; }
 
@@ -237,33 +238,44 @@
     transform: translateY(-3px);
 }
 
-/* Tone-on-tone wordmark, cropped by the bottom edge */
+/* Full-height unclipped ambient wordmark spanning top-to-bottom in the background, fading to full transparent on the right */
 .signal-footer-wordmark {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
     display: flex;
-    justify-content: space-between;
-    margin-top: clamp(.5rem, 2dvh, 1.5rem);
-    block-size: min(20cqi, 24dvh);
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0;
+    padding-inline: 0 clamp(1rem, 3vw, 3rem);
     overflow: clip;
     user-select: none;
     pointer-events: none;
+    transform: translateY(.02em) scaleY(3.2);
+    -webkit-mask-image: linear-gradient(90deg, black 0%, black 46%, transparent 99%);
+    mask-image: linear-gradient(90deg, black 0%, black 46%, transparent 99%);
 }
 .signal-footer-letter {
     display: block;
     font-family: var(--footer-display);
-    font-size: min(40cqi, 46dvh);
+    font-size: clamp(8rem, min(58vw, calc((100dvh - var(--footer-nav-height)) * 0.96)), 64rem);
     font-weight: 500;
-    line-height: .8;
-    letter-spacing: -.04em;
-    /* Translucent fill lets the gold light show through the letters. */
-    color: color-mix(in srgb, var(--footer-ink) 7%, transparent);
-    transition: color 600ms ease;
+    line-height: .82;
+    letter-spacing: -.06em;
+    /* Translucent fill lets the gold light show through without competing with foreground links. */
+    color: color-mix(in srgb, var(--footer-ink) 7.5%, transparent);
+    will-change: transform, opacity;
 }
-.signal-footer-wordmark { margin-inline: auto; inline-size: fit-content; gap: min(2cqi, 3dvh); justify-content: center; }
+
+@media (min-width: 480px) {
+    .signal-footer-wordmark { transform: translateY(.02em) scaleY(2.2); }
+}
 
 @media (min-width: 768px) {
     .signal-footer-top-row { grid-template-columns: minmax(0, 1.6fr) minmax(0, .7fr) minmax(0, 1fr); }
     .signal-footer-lead { grid-column: auto; }
     .signal-footer-institution { flex: 0 1 auto; }
+    .signal-footer-wordmark { transform: translateY(.02em) scaleY(1.34); }
 }
 @media (min-width: 1024px) and (pointer: fine) {
     .signal-footer-link { min-block-size: 32px; }
@@ -281,7 +293,7 @@
     .signal-footer-top { margin-inline-start: 0; }
 }
 /* Keep readable link columns when visitors enlarge text without narrowing the viewport. */
-@container (inline-size < 60rem) {
+@container (inline-size < 43rem) {
     .signal-footer-top-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .signal-footer-lead { grid-column: 1 / -1; }
 }
@@ -321,17 +333,44 @@
     }
     .signal-footer-top-row > :nth-child(2) { --reveal-delay: 80ms; }
     .signal-footer-top-row > :nth-child(3) { --reveal-delay: 160ms; }
-    /* Each letter rises from below the crop line. */
-    .signal-footer-letter {
-        transition: transform 900ms var(--footer-ease) calc(var(--letter-index, 0) * 90ms), color 600ms ease;
+    @supports ((animation-timeline: view()) and (animation-range: entry)) {
+        .signal-footer {
+            view-timeline: --footer-view block;
+        }
+        .signal-footer-letter {
+            animation: signalFooterWordmarkScroll auto linear both;
+            animation-timeline: --footer-view;
+            animation-range: entry 8% entry 72%;
+        }
+        .signal-footer-letter:nth-child(2) {
+            animation-range: entry 16% entry 80%;
+        }
+        .signal-footer-letter:nth-child(3) {
+            animation-range: entry 24% entry 88%;
+        }
     }
-    .signal-footer[data-footer-reveal-ready="true"] .signal-footer-wordmark:not([data-revealed="true"]) .signal-footer-letter {
-        transform: translateY(70%);
+    @supports not ((animation-timeline: view()) and (animation-range: entry)) {
+        .signal-footer[data-wordmark-scroll-fallback="true"] .signal-footer-letter {
+            --letter-p: clamp(0, calc((var(--wordmark-progress, 1) - var(--letter-index, 0) * 0.12) / 0.76), 1);
+            opacity: var(--letter-p);
+            transform: translate3d(
+                calc((1 - var(--letter-p)) * 4rem),
+                calc((1 - var(--letter-p)) * 1.25rem),
+                0
+            ) scale(calc(0.95 + var(--letter-p) * 0.05));
+            transition: opacity 160ms linear, transform 160ms linear;
+        }
     }
-    .signal-footer-wordmark[data-reveal] { transition: none; }
-    .signal-footer[data-footer-reveal-ready="true"] .signal-footer-wordmark[data-reveal]:not([data-revealed="true"]) {
+}
+
+@keyframes signalFooterWordmarkScroll {
+    from {
+        opacity: 0;
+        transform: translate3d(4.5rem, 1.5rem, 0) scale(0.95);
+    }
+    to {
         opacity: 1;
-        transform: none;
+        transform: translate3d(0, 0, 0) scale(1);
     }
 }
 
@@ -351,6 +390,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     .signal-footer::before { animation: none; }
+    .signal-footer-letter { will-change: auto; }
     .signal-footer a,
     .signal-footer button,
     .signal-footer svg,

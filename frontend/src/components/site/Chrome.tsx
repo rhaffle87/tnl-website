@@ -548,7 +548,7 @@ export function SiteFooter({
         try {
             observer = new IntersectionObserver(
                 (entries) => entries.forEach((entry) => { if (entry.isIntersecting) reveal(entry.target); }),
-                { threshold: 0.14, rootMargin: "0px 0px -8% 0px" },
+                { threshold: 0.14, rootMargin: "0px" },
             );
             targets.forEach((element) => observer!.observe(element));
             // Content is visible unless observation has actually started successfully.
@@ -593,6 +593,47 @@ export function SiteFooter({
         };
     }, [reducedMotion]);
 
+    // Scroll-linked wordmark fallback for browsers without CSS view() timelines.
+    useEffect(() => {
+        const root = footerRef.current;
+        if (!root || reducedMotion || typeof IntersectionObserver === "undefined") return;
+        const supportsViewTimeline =
+            typeof CSS !== "undefined" &&
+            typeof CSS.supports === "function" &&
+            CSS.supports("(animation-timeline: view()) and (animation-range: entry)");
+        if (supportsViewTimeline) return;
+        let active = true;
+        let observer: IntersectionObserver | undefined;
+        root.style.removeProperty("--wordmark-progress");
+        try {
+            observer = new IntersectionObserver(
+                (entries) => {
+                    if (!active) return;
+                    for (const entry of entries) {
+                        const rootH = entry.rootBounds?.height || window.innerHeight || 1;
+                        const boxH = entry.boundingClientRect.height || rootH;
+                        const maxRatio = Math.min(1, rootH / boxH);
+                        const progress = Math.min(1, Math.max(0, entry.intersectionRatio / (maxRatio * 0.85)));
+                        root.style.setProperty("--wordmark-progress", progress.toFixed(3));
+                    }
+                },
+                { threshold: Array.from({ length: 21 }, (_, i) => i / 20) },
+            );
+            root.dataset.wordmarkScrollFallback = "true";
+            observer.observe(root);
+        } catch {
+            observer?.disconnect();
+            delete root.dataset.wordmarkScrollFallback;
+            root.style.removeProperty("--wordmark-progress");
+        }
+        return () => {
+            active = false;
+            observer?.disconnect();
+            delete root.dataset.wordmarkScrollFallback;
+            root.style.removeProperty("--wordmark-progress");
+        };
+    }, [reducedMotion]);
+
     return (
         <footer
             ref={footerRef}
@@ -600,6 +641,11 @@ export function SiteFooter({
             data-footer-revealed={footerRevealed ? "true" : "false"}
             data-testid="site-footer"
         >
+            <div className="signal-footer-wordmark" aria-hidden="true" data-testid="footer-wordmark">
+                {FOOTER_WORDMARK.map((letter, index) => (
+                    <span key={letter} className="signal-footer-letter" style={{ "--letter-index": index } as CSSProperties}>{letter}</span>
+                ))}
+            </div>
             <div className="tnl-container">
                 <div className="signal-footer-top-row">
                     <div className="signal-footer-lead" data-reveal>
@@ -682,12 +728,6 @@ export function SiteFooter({
                             <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                         </span>
                     </button>
-                </div>
-
-                <div className="signal-footer-wordmark" aria-hidden="true" data-testid="footer-wordmark" data-reveal>
-                    {FOOTER_WORDMARK.map((letter, index) => (
-                        <span key={letter} className="signal-footer-letter" style={{ "--letter-index": index } as CSSProperties}>{letter}</span>
-                    ))}
                 </div>
             </div>
         </footer>

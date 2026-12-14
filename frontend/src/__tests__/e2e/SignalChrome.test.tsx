@@ -269,7 +269,7 @@ describe("Signal Editorial chrome", () => {
     expect(within(utility as HTMLElement).getAllByRole("link")).toHaveLength(3);
   });
 
-  it("closes with a decorative cropped TNL wordmark", () => {
+  it("renders a decorative full TNL background wordmark", () => {
     renderWithProviders(<SiteFooter />, { route: "/" });
     const footer = screen.getByTestId("site-footer");
     const wordmark = footer.querySelector('[data-testid="footer-wordmark"]')!;
