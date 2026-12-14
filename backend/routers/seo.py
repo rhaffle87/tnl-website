@@ -139,13 +139,15 @@ async def render_ssr_shell(request: Request, path: str = Query("/", max_length=2
 
         elif clean_path.startswith("/news/"):
             slug = unquote(clean_path[len("/news/"):])
-            post = await db.posts.find_one({"$or": [{"slug": slug}, {"id": slug}], "status": "published"})
+            post = await db.posts.find_one({"slug": slug, "status": "published"})
+            if not post:
+                post = await db.posts.find_one({"id": slug, "status": "published"})
             if post:
                 overrides = post.get("seo") or {}
                 title = overrides.get("title") or f"{localized(post, 'title')} — Kabar Lab TNL ITS"
                 desc = overrides.get("description") or localized(post, "excerpt") or desc
                 image_url = overrides.get("og_image_url") or post.get("cover_url") or image_url
-                canonical_path = content_path("/news/", post.get("slug") or post["id"])
+                canonical_path = content_path("/news/", post.get("slug") or post.get("id") or slug)
                 og_type = "article"
                 pub_date = modified_date(post.get("published_at") or post.get("created_at"))
                 mod_date = modified_date(post.get("updated_at") or post.get("published_at"))
