@@ -296,14 +296,18 @@ for (const locale of ["en", "id"] as const) {
             // Mobile layout overflow can enlarge innerWidth/innerHeight, making an
             // overflowed document appear to fit its own expanded layout viewport.
             await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
-            await page.evaluate(() => {
+            await expect.poll(() => page.evaluate(async () => {
                 const scroller = document.scrollingElement!;
-                scroller.scrollTop = scroller.scrollHeight;
-            });
-            await expect.poll(() => page.evaluate(() => {
-                const scroller = document.scrollingElement!;
-                return { atEnd: scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1,
-                    scrollTop: scroller.scrollTop, clientHeight: scroller.clientHeight, scrollHeight: scroller.scrollHeight };
+                const beforeHeight = scroller.scrollHeight;
+                scroller.scrollTo({ top: beforeHeight, behavior: "instant" });
+                await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+                const afterHeight = scroller.scrollHeight;
+                return {
+                    atEnd: afterHeight === beforeHeight && scroller.scrollTop + scroller.clientHeight >= afterHeight - 1,
+                    scrollTop: scroller.scrollTop,
+                    clientHeight: scroller.clientHeight,
+                    scrollHeight: afterHeight,
+                };
             }), {
                 message: "Start footer keyboard navigation at the final layout's document end",
             }).toMatchObject({ atEnd: true });
