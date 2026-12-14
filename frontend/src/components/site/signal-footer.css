@@ -26,7 +26,7 @@
 .signal-footer > .tnl-container {
     container-type: inline-size;
     position: relative;
-    padding-block: clamp(2.5rem, 6dvh, 4rem) 0;
+    padding-block: clamp(2.5rem, 6dvh, 4rem) env(safe-area-inset-bottom);
 }
 
 /* Statement + two link groups */
@@ -255,6 +255,11 @@
 }
 @media (max-width: 767px) {
     .signal-footer-top { margin-inline-start: 0; }
+}
+/* Keep readable link columns when visitors enlarge text without narrowing the viewport. */
+@container (inline-size < 60rem) {
+    .signal-footer-top-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .signal-footer-lead { grid-column: 1 / -1; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
