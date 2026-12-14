@@ -168,6 +168,7 @@ export function NewsArticleView({
                         </div>
                     </div>
 
+                    <div className="article-facts-bar">
                     <dl className="article-facts" aria-label={locale === "id" ? "Metadata artikel" : "Article metadata"}>
                         <div>
                             <dt><Calendar className="h-3.5 w-3.5" aria-hidden="true" />{t("published_on")}</dt>
@@ -185,6 +186,7 @@ export function NewsArticleView({
                             <dt><BookOpen className="h-3.5 w-3.5" aria-hidden="true" />{locale === "id" ? "Waktu baca" : "Reading time"}</dt>
                             <dd>{locale === "id" ? `${readingMinutes} menit baca` : `${readingMinutes} min read`}</dd>
                         </div>
+                    </dl>
                         <div className="article-fact-actions">
                             <button
                                 type="button"
@@ -208,7 +210,7 @@ export function NewsArticleView({
                                 </a>
                             ) : null}
                         </div>
-                    </dl>
+                    </div>
                 </div>
             </header>
 

@@ -311,8 +311,8 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                             </div>
 
                             <div className="p-5 space-y-3">
-                                <div className="tnl-inset-tile flex items-center justify-between gap-3">
-                                    <div className="min-w-0">
+                                <div className="tnl-inset-tile flex flex-wrap items-center justify-between gap-3">
+                                    <div className="min-w-0 flex-1">
                                         <span className="block text-xs font-mono uppercase tracking-wider text-[var(--tnl-tan-text)]">
                                             Email
                                         </span>
@@ -345,8 +345,8 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                     </button>
                                 </div>
 
-                                <div className="tnl-inset-tile flex items-center justify-between gap-3">
-                                    <div className="min-w-0">
+                                <div className="tnl-inset-tile flex flex-wrap items-center justify-between gap-3">
+                                    <div className="min-w-0 flex-1">
                                         <span className="block text-xs font-mono uppercase tracking-wider text-[var(--tnl-tan-text)]">
                                             Instagram
                                         </span>
@@ -712,12 +712,12 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                             setConsent(e.target.checked ? locale : null);
                                                             clearFieldError("consent");
                                                         }}
-                                                        className="mt-1 h-4 w-4 rounded border-[var(--gsm-border-hairline)] text-[var(--gsm-primary)] dark:text-[var(--gsm-accent)] focus:ring-[var(--gsm-primary)]"
+                                                        className="mt-1 h-4 w-4 shrink-0 rounded border-[var(--gsm-border-hairline)] text-[var(--gsm-primary)] dark:text-[var(--gsm-accent)] focus:ring-[var(--gsm-primary)]"
                                                         data-testid="contact-pdp-consent-checkbox"
                                                         aria-invalid={!!errors.consent}
                                                         aria-describedby={errors.consent ? "contact-consent-error" : undefined}
                                                     />
-                                                    <label htmlFor="contact-pdp-consent" className="text-xs leading-relaxed text-[var(--tnl-body)]">
+                                                    <label htmlFor="contact-pdp-consent" className="min-w-0 flex-1 break-words text-xs leading-relaxed text-[var(--tnl-body)]">
                                                         {isId ? (
                                                              <>
                                                                 Saya menyetujui pemrosesan data pribadi ini untuk keperluan korespondensi sesuai{" "}
