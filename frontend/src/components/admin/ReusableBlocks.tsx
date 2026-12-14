@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { AdminErrorBanner, AdminSelect, ConfirmButton, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminCard, AdminErrorBanner, AdminSelect, ConfirmButton, adminError } from "@/pages/admin/AdminUI";
 import type { Block, PageDoc } from "@/lib/types/types";
 
 interface SavedBlock { id: string; name: string; block: Block }
@@ -25,9 +25,9 @@ export function ReusableBlocks({ pageId, blocks, onApplied }: { pageId: string; 
         }
         finally { setBusy(false); }
     };
-    return <div className="mb-5">
-        <button type="button" className="tnl-btn tnl-btn-outline" aria-expanded={open} aria-controls="saved-block-library" onClick={() => setOpen(!open)}>{t("adminReusableBlocks")}</button>
-        {open ? <Panel className="mt-3">
+    return <div>
+        <button type="button" className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" aria-expanded={open} aria-controls="saved-block-library" onClick={() => setOpen(!open)}>{t("adminReusableBlocks")}</button>
+        {open ? <AdminCard className="mt-3">
             <div id="saved-block-library" className="space-y-3">
                 <form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]" aria-label={t("adminReusableSave")} onSubmit={(e) => { e.preventDefault(); const block = blocks.find((b) => b.id === blockId); if (block) void act(async () => { await apiPost("/admin/saved-blocks", { name, block: { type: block.type, props: block.props, hidden: block.hidden } }); setName(""); }); }}>
                     <input className="tnl-field" aria-label={t("adminReusableName")} name="name" value={name} onChange={(e) => setName(e.target.value)} required />
@@ -45,6 +45,6 @@ export function ReusableBlocks({ pageId, blocks, onApplied }: { pageId: string; 
                 </div>)}
                 {data?.items.length === 0 ? <p className="text-sm">{t("adminReusableEmpty")}</p> : null}
             </div>
-        </Panel> : null}
+        </AdminCard> : null}
     </div>;
 }

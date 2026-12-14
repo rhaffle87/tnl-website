@@ -4,7 +4,7 @@ import { apiGet, apiPost } from "@/lib/api/api";
 import { useMe } from "@/lib/api/hooks";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
 import { useLocale } from "@/lib/i18n/i18n";
-import { AdminErrorBanner, Panel } from "@/pages/admin/AdminUI";
+import { AdminCard, AdminErrorBanner } from "@/pages/admin/AdminUI";
 
 interface PrivacyJob {
     id: string;
@@ -57,8 +57,8 @@ export function PrivacyJobs() {
         return Number.isNaN(date.getTime()) ? null : date.toLocaleString(locale === "id" ? "id-ID" : "en-US", { dateStyle: "medium", timeStyle: "short" });
     };
     if (!canManage) return null;
-    return <Panel className="mt-5">
-        <button type="button" className="text-sm font-semibold underline" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(!open)}>{t("adminPrivacyJobs")}</button>
+    return <AdminCard>
+        <button type="button" className="inline-flex min-h-11 items-center text-sm font-semibold underline" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(!open)}>{t("adminPrivacyJobs")}</button>
         {open ? <div id={panelId} className="mt-3 space-y-3" aria-busy={isFetching || retry.isPending}>
             <p className="text-xs text-[var(--tnl-body)]">{t("adminPrivacyJobsHelp")}</p>
             {isLoading ? <p role="status" className="text-sm">{t("adminLoading")}</p> : null}
@@ -78,5 +78,5 @@ export function PrivacyJobs() {
             </li>)}</ul>
             {data?.items.length === 0 && !error ? <p className="text-sm">{t("adminPrivacyEmpty")}</p> : null}
         </div> : null}
-    </Panel>;
+    </AdminCard>;
 }

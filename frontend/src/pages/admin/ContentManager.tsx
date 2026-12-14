@@ -821,7 +821,7 @@ function ContentList({ resource }: { resource: string }) {
     ];
 
     return (
-        <div data-testid={`content-manager-${resource}`}>
+        <div className="space-y-4" data-testid={`content-manager-${resource}`}>
             <AdminPageHeader
                 title={spec.label}
                 description={resource === "events" ? t("adminEventPortalAutomatic") : spec.help}
@@ -876,7 +876,7 @@ function ContentList({ resource }: { resource: string }) {
             />
 
             {/* One-row filter bar: status tabs + search + bulk actions */}
-            <div className="mb-4 flex flex-wrap items-center gap-3" data-testid="content-filter-bar">
+            <div className="flex flex-wrap items-center gap-3" data-testid="content-filter-bar">
                 <div
                     className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1"
                 >
@@ -891,8 +891,11 @@ function ContentList({ resource }: { resource: string }) {
                                     setSelected([]); // a hidden row must never survive a filter switch
                                 }}
                                 aria-pressed={active}
-                                className="min-h-11 min-w-11 rounded-md px-3 py-2 text-sm font-medium transition-colors"
-                                style={active ? { background: "var(--tnl-green)", color: "var(--primary-foreground)" } : { color: "var(--tnl-body)" }}
+                                className={`min-h-11 min-w-11 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                                    active
+                                        ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]"
+                                        : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
+                                }`}
                                 data-testid={`content-tab-${t.id}`}
                             >
                                 {t.label}{active && totalRows !== undefined && !error ? ` (${totalRows})` : ""}
@@ -901,8 +904,8 @@ function ContentList({ resource }: { resource: string }) {
                     })}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                    <div className="relative">
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                    <div className="relative flex-1 sm:flex-none">
                         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--tnl-body)]" aria-hidden="true" />
                         <input
                             type="search"
@@ -912,7 +915,7 @@ function ContentList({ resource }: { resource: string }) {
                                 setSelected([]);
                             }}
                             placeholder={`${t("adminSearch")} ${resource.toLowerCase()}...`}
-                            className="tnl-field pl-9 sm:w-72"
+                            className="tnl-field w-full pl-9 sm:w-72"
                             aria-label={t("adminSearch")}
                             data-testid="content-search-input"
                         />
@@ -953,8 +956,11 @@ function ContentList({ resource }: { resource: string }) {
                                         setSelected([]);
                                     }}
                                     aria-pressed={active}
-                                    className="min-h-11 rounded-md px-3 py-2 text-xs font-medium transition-colors"
-                                    style={active ? { background: "var(--tnl-green)", color: "var(--primary-foreground)" } : { color: "var(--tnl-body)" }}
+                                    className={`min-h-11 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                                        active
+                                            ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]"
+                                            : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
+                                    }`}
                                     data-testid={`content-location-filter-${loc.testId}`}
                                 >
                                     {loc.label}
@@ -966,11 +972,10 @@ function ContentList({ resource }: { resource: string }) {
 
                 {selectedIds.size && (canPublishContent || canDeleteContent) ? (
                     <div
-                        className="flex flex-wrap items-center gap-2 rounded-[10px] border px-3 py-1.5"
-                        style={{ borderColor: "var(--tnl-border)", background: "var(--tnl-surface)" }}
+                        className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--tnl-border)] bg-[var(--tnl-surface)] px-3 py-2"
                         data-testid="content-bulk-bar"
                     >
-                        <span className="text-sm" style={{ color: "var(--tnl-tan-text)" }}>
+                        <span className="text-sm text-[var(--tnl-tan-text)]">
                             {selectedIds.size} {t("adminSelected")}
                         </span>
                         {canPublishContent ? (
@@ -1006,7 +1011,7 @@ function ContentList({ resource }: { resource: string }) {
                 ) : null}
             </div>
 
-            {tab === "draft" ? <p className="mb-3 text-xs text-[var(--tnl-body)]">{t("adminContentDraftFilterHelp")}</p> : null}
+            {tab === "draft" ? <p className="text-xs text-[var(--tnl-body)]">{t("adminContentDraftFilterHelp")}</p> : null}
             {error ? (
                 <AdminErrorBanner
                     testId="content-list-error"
@@ -1019,7 +1024,7 @@ function ContentList({ resource }: { resource: string }) {
             ) : rows.length === 0 ? (
                 !error ? <AdminCard>
                     <p className="text-sm text-[var(--tnl-body)]" data-testid="content-empty">
-                        {tab !== "all" || search
+                        {tab !== "all" || search || Boolean(locationFilter)
                             ? "No items match this filter."
                             : "Nothing here yet. Click “Add new” to create the first one."}
                     </p>
@@ -1027,10 +1032,10 @@ function ContentList({ resource }: { resource: string }) {
             ) : (
                 <AdminCard>
                     <div className="cms-content-table-region overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-link)]" role="region" aria-label={spec.label} tabIndex={0}>
-                    <table className="cms-content-table w-full min-w-[40rem] text-sm" data-testid="content-table" aria-busy={isFetching}>
+                    <table className="cms-content-table w-full min-w-[40rem] text-sm" data-sticky-actions="" data-testid="content-table" aria-busy={isFetching}>
                         <thead>
-                            <tr className="text-left text-[var(--tnl-muted)]">
-                                <th className="w-px pb-2 pr-3 font-medium">
+                            <tr className="text-left text-[var(--tnl-tan-text)]">
+                                <th scope="col" className="w-12 pr-3 font-semibold">
                                     <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
                                         <input
                                             type="checkbox"
@@ -1048,10 +1053,10 @@ function ContentList({ resource }: { resource: string }) {
                                         />
                                     </label>
                                 </th>
-                                {photoKey ? <th scope="col" className="cms-media-column w-20 pb-2 pr-4 font-medium">Preview</th> : null}
-                                <th className="pb-2 pr-4 font-medium">Title</th>
-                                <th className="w-36 pb-2 pr-4 font-medium">Status</th>
-                                <th className="w-px whitespace-nowrap pb-2 text-right font-medium">Actions</th>
+                                {photoKey ? <th scope="col" className="cms-media-column w-16 pr-4 font-semibold">Preview</th> : null}
+                                <th scope="col" className="pr-4 font-semibold">Title</th>
+                                <th scope="col" className="w-40 pr-4 font-semibold">Status</th>
+                                <th scope="col" className="w-px whitespace-nowrap text-right font-semibold">Actions</th>
                             </tr>
                         </thead>
                         <tbody>

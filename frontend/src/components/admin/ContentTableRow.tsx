@@ -67,8 +67,8 @@ export const ContentTableRow = memo(function ContentTableRow({
         }] : []),
     ];
     return (
-        <tr key={row.id} className="border-t align-middle" style={{ borderColor: "var(--tnl-border)" }} data-testid={`content-row-${row.id}`}>
-            <td className="py-1 pr-3">
+        <tr key={row.id} className="align-middle" data-testid={`content-row-${row.id}`}>
+            <td className="w-12 pr-3">
                 <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
                     <input
                         type="checkbox"
@@ -80,42 +80,45 @@ export const ContentTableRow = memo(function ContentTableRow({
                 </label>
             </td>
             {photoKey ? (
-                <td className="cms-media-column py-1 pr-4">
+                <td className="cms-media-column w-16 pr-4">
                     <Link
                         to={`/admin/content/${resource}/${row.id}`}
-                        className="block h-11 w-11 shrink-0 overflow-hidden rounded-lg border"
+                        className="block h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-[var(--tnl-border)] bg-[var(--tnl-surface)]"
                         aria-label={`${t("adminEdit")} ${title}`}
-                        style={{ borderColor: "var(--tnl-border)", background: "var(--tnl-surface)" }}
                         data-testid={`content-thumb-${row.id}`}
                     >
                         {thumb ? (
                             <img src={thumb} alt="" className="h-full w-full object-cover" loading="lazy" />
                         ) : (
-                            <span className="flex h-full w-full items-center justify-center text-[10px] text-[var(--tnl-body)]">—</span>
+                            <span className="flex h-full w-full items-center justify-center text-xs text-[var(--tnl-body)]">—</span>
                         )}
                     </Link>
                 </td>
             ) : null}
-            <td className="py-1 pr-4">
-                <Link
-                    to={`/admin/content/${resource}/${row.id}`}
-                    className="inline-flex min-h-11 items-center font-medium text-[var(--tnl-heading)] underline-offset-2 hover:underline"
-                    data-testid={`content-open-${row.id}`}
-                >
-                    {title}
-                </Link>
-                {row.needs_review ? (
-                    <AdminStatusBadge variant="warning" className="ml-2">
-                        Needs review
-                    </AdminStatusBadge>
-                ) : null}
+            <td className="pr-4">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <Link
+                        to={`/admin/content/${resource}/${row.id}`}
+                        className="inline-flex min-h-11 items-center font-medium text-[var(--tnl-heading)] underline-offset-2 hover:underline"
+                        data-testid={`content-open-${row.id}`}
+                    >
+                        {title}
+                    </Link>
+                    {row.needs_review ? (
+                        <AdminStatusBadge variant="warning">
+                            Needs review
+                        </AdminStatusBadge>
+                    ) : null}
+                </div>
                 {meta ? <p className="mt-0.5 text-xs text-[var(--tnl-body)]">{meta}</p> : null}
             </td>
-            <td className="py-1 pr-4">
-                <AdminStatusBadge variant={published ? "published" : "draft"} testId={`content-status-${row.id}`} />
-                {published && row.has_draft ? <AdminStatusBadge variant="neutral" className="ml-1" testId={`content-draft-${row.id}`}>{t("adminContentSavedDraft")}</AdminStatusBadge> : null}
+            <td className="w-40 pr-4">
+                <div className="flex flex-wrap items-center gap-1.5">
+                    <AdminStatusBadge variant={published ? "published" : "draft"} testId={`content-status-${row.id}`} />
+                    {published && row.has_draft ? <AdminStatusBadge variant="neutral" testId={`content-draft-${row.id}`}>{t("adminContentSavedDraft")}</AdminStatusBadge> : null}
+                </div>
             </td>
-            <td className="py-1">
+            <td>
                 <div className="flex items-center justify-end gap-2">
                     <Link
                         to={`/admin/content/${resource}/${row.id}`}

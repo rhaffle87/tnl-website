@@ -6,7 +6,7 @@ import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
 import { useFocusTrap } from "@/lib/a11y/useFocusTrap";
 import { AdminActionMenu } from "@/components/admin/AdminActions";
-import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, AdminSectionHeader, AdminSelect, AdminStatusBadge, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, AdminSectionHeader, AdminSelect, AdminStatusBadge, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
 import { DivisionSelector } from "@/components/admin/DivisionSelector";
 import type { AuthUser, ListResponse } from "@/lib/types/types";
@@ -49,18 +49,10 @@ function UsersConfirmDialog({
             aria-describedby={descriptionId}
             data-testid="confirm-dialog"
         >
-            <div className="w-full max-w-md rounded-xl border p-5 shadow-xl" style={{ borderColor: "var(--tnl-border)", background: "var(--tnl-surface)" }}>
-                <h2 id="users-confirm-title" className="text-base font-semibold text-[var(--tnl-heading)]">{title}</h2>
+            <div className="w-full max-w-md rounded-xl border border-[var(--tnl-border)] bg-[var(--card)] p-6 shadow-xl">
+                <h2 id="users-confirm-title" className="text-lg font-semibold text-[var(--tnl-heading)]">{title}</h2>
                 <p id={descriptionId} className="mt-2 text-sm text-[var(--tnl-body)]">{message}</p>
-                <div className="mt-5 flex justify-end gap-2">
-                    <button
-                        type="button"
-                        onClick={onAccept}
-                        className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm"
-                        data-testid="confirm-accept"
-                    >
-                        {t("adminConfirm")}
-                    </button>
+                <div className="mt-5 flex flex-wrap justify-end gap-2">
                     <button
                         ref={cancelRef}
                         type="button"
@@ -69,6 +61,14 @@ function UsersConfirmDialog({
                         data-testid="confirm-cancel"
                     >
                         {t("adminCancel")}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={onAccept}
+                        className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm"
+                        data-testid="confirm-accept"
+                    >
+                        {t("adminConfirm")}
                     </button>
                 </div>
             </div>
@@ -155,7 +155,7 @@ export function UsersPage() {
     };
 
     return (
-        <div data-testid="users-page" className="space-y-6">
+        <div data-testid="users-page" className="space-y-4">
             <AdminPageHeader
                 title={t("adminUsersTitle")}
                 description={t("adminUsersDescription")}
@@ -184,7 +184,7 @@ export function UsersPage() {
                 </AdminCard>
             </div>
 
-            <Panel>
+            <AdminCard>
                 <div className="flex items-center gap-2">
                     <UserPlus className="h-4 w-4 text-[var(--tnl-tan-text)]" aria-hidden="true" />
                     <AdminSectionHeader title={t("adminUsersInviteHeading")} description={ROLE_SUMMARIES[role]} />
@@ -206,7 +206,7 @@ export function UsersPage() {
                 <div className="mt-4 border-t border-[var(--tnl-border)] pt-4">
                     <DivisionSelector value={divisions} onChange={setDivisions} />
                 </div>
-            </Panel>
+            </AdminCard>
 
             {error ? (
                 <AdminErrorBanner
@@ -217,49 +217,58 @@ export function UsersPage() {
             ) : isLoading ? (
                 <Spinner label={t("adminLoading")} />
             ) : users.length === 0 ? (
-                <Panel>
+                <AdminCard>
                     <p className="text-sm text-[var(--tnl-body)]">{t("adminAccountsEmpty")}</p>
-                </Panel>
+                </AdminCard>
             ) : (
-                <Panel className="space-y-4">
+                <AdminCard className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--tnl-border)] pb-4">
-                        <div className="flex items-center gap-2">
-                            <Users className="h-4 w-4 text-[var(--tnl-tan-text)]" aria-hidden="true" />
+                        <div className="flex w-full items-center gap-2 sm:w-auto">
+                            <Users className="h-4 w-4 shrink-0 text-[var(--tnl-tan-text)]" aria-hidden="true" />
                             <input
                                 type="search"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Filter accounts by name or email..."
                                 aria-label="Filter accounts"
-                                className="tnl-field h-11 min-h-11 w-64 text-sm"
+                                className="tnl-field h-11 min-h-11 w-full text-sm sm:w-64"
                             />
                         </div>
-                        <div className="flex flex-wrap gap-1.5">
-                            {["all", ...ROLES].map((r) => (
-                                <button
-                                    key={r}
-                                    type="button"
-                                    onClick={() => setRoleFilter(r)}
-                                    className={`inline-flex min-h-11 items-center rounded-full border px-3.5 text-xs font-medium capitalize transition-colors ${
-                                        roleFilter === r
-                                            ? "border-[var(--gsm-primary)] bg-[var(--gsm-primary)] text-white"
-                                            : "border-[var(--tnl-border)] text-[var(--tnl-body)] hover:bg-[var(--tnl-surface-2)]"
-                                    }`}
-                                >
-                                    {r.replace("_", " ")}
-                                </button>
-                            ))}
+                        <div className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1">
+                            {["all", ...ROLES].map((r) => {
+                                const active = roleFilter === r;
+                                return (
+                                    <button
+                                        key={r}
+                                        type="button"
+                                        onClick={() => setRoleFilter(r)}
+                                        aria-pressed={active}
+                                        className={`inline-flex min-h-11 items-center rounded-md px-3 py-2 text-xs font-medium capitalize transition-colors ${
+                                            active
+                                                ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]"
+                                                : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
+                                        }`}
+                                    >
+                                        {r.replace("_", " ")}
+                                    </button>
+                                );
+                            })}
                         </div>
                     </div>
 
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm" data-testid="users-table">
+                    {shownUsers.length === 0 ? (
+                        <p className="py-4 text-sm text-[var(--tnl-body)]" data-testid="users-empty-filter">
+                            {t("adminAccountsNoMatch")}
+                        </p>
+                    ) : (
+                    <div className="cms-content-table-region overflow-x-auto">
+                        <table className="cms-content-table w-full min-w-[44rem] text-sm" data-testid="users-table">
                             <thead>
-                                <tr className="text-left" style={{ color: "var(--tnl-tan-text)" }}>
-                                    <th className="pb-2 pr-4 font-semibold">{t("adminUsersColName")}</th>
-                                    <th className="pb-2 pr-4 font-semibold">{t("adminUsersColRole")}</th>
-                                    <th className="pb-2 pr-4 font-semibold">{t("adminUsersColActive")}</th>
-                                    <th className="pb-2 font-semibold">{t("adminUsersColChange")}</th>
+                                <tr className="text-left text-[var(--tnl-tan-text)]">
+                                    <th scope="col" className="pr-4 font-semibold">{t("adminUsersColName")}</th>
+                                    <th scope="col" className="pr-4 font-semibold">{t("adminUsersColRole")}</th>
+                                    <th scope="col" className="pr-4 font-semibold">{t("adminUsersColActive")}</th>
+                                    <th scope="col" className="font-semibold">{t("adminUsersColChange")}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -268,8 +277,8 @@ export function UsersPage() {
                                     const currentDivs = divisionEdits[user.id] ?? user.divisions ?? [];
                                     const dirtyDivs = Boolean(divisionEdits[user.id]);
                                     return (
-                                    <tr key={user.id} className="border-t align-top" style={{ borderColor: "var(--tnl-border)" }} data-testid={`user-row-${user.id}`}>
-                                        <td className="py-4 pr-4">
+                                    <tr key={user.id} className="align-top" data-testid={`user-row-${user.id}`}>
+                                        <td className="pr-4">
                                             <div className="flex items-start gap-3">
                                                 <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] text-xs font-bold text-[var(--tnl-heading)]">
                                                     {initials}
@@ -285,17 +294,17 @@ export function UsersPage() {
                                                 </div>
                                             </div>
                                         </td>
-                                        <td className="py-4 pr-4 capitalize whitespace-nowrap">
+                                        <td className="pr-4 capitalize whitespace-nowrap">
                                             <AdminStatusBadge variant={user.role === "super_admin" ? "published" : "neutral"}>
                                                 {user.role.replace("_", " ")}
                                             </AdminStatusBadge>
                                         </td>
-                                        <td className="py-4 pr-4">
+                                        <td className="pr-4">
                                             <AdminStatusBadge variant={user.active ? "published" : "warning"}>
                                                 {user.active ? t("adminYes") : t("adminNo")}
                                             </AdminStatusBadge>
                                         </td>
-                                        <td className="py-4">
+                                        <td>
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <AdminSelect
                                                     className="h-11 min-h-11"
@@ -386,7 +395,8 @@ export function UsersPage() {
                             </tbody>
                         </table>
                     </div>
-                </Panel>
+                    )}
+                </AdminCard>
             )}
             {!error && !isLoading && filteredUsers.length > 0 ? (
                 <AdminLoadMore

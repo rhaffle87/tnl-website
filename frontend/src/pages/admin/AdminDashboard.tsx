@@ -241,7 +241,7 @@ export function ReviewQueuePage() {
     const items = data?.items ?? [];
 
     return (
-        <div data-testid="review-queue-page">
+        <div className="space-y-4" data-testid="review-queue-page">
             <AdminPageHeader
                 title={t("adminReviewTitle")}
                 description={t("adminReviewDescription")}
@@ -378,7 +378,7 @@ export function AuditLogPage() {
     })();
 
     return (
-        <div data-testid="audit-log-page">
+        <div className="space-y-4" data-testid="audit-log-page">
             <AdminPageHeader
                 title={t("adminActivityLog")}
                 description={t("adminAuditDescription")}
@@ -416,7 +416,7 @@ export function AuditLogPage() {
                 <div
                     role={verifyBanner.ok ? "status" : "alert"}
                     data-testid="audit-verify-result"
-                    className={`mb-4 rounded-xl border px-4 py-3 text-sm font-medium ${
+                    className={`rounded-xl border px-4 py-3 text-sm font-medium ${
                         verifyBanner.ok
                             ? "border-[var(--tnl-emerald-text)] bg-[var(--gsm-emerald)]/10 text-[var(--tnl-emerald-text)]"
                             : "border-[var(--tnl-danger-border)] bg-[var(--tnl-danger)]/10 text-[var(--tnl-danger)]"
@@ -425,7 +425,7 @@ export function AuditLogPage() {
                     {verifyBanner.text}
                 </div>
             ) : null}
-            <AdminCard className="mb-6">
+            <AdminCard>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-3">
                         <label htmlFor="audit-period-filter" className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--tnl-tan-text)" }}>{t("adminAuditTimeRange")}</label>
@@ -472,48 +472,53 @@ export function AuditLogPage() {
             ) : isLoading ? (
                 <Spinner label={t("adminLoading")} />
             ) : (
-                <AdminCard className="overflow-x-auto">
-                    <table className="w-full text-sm" data-testid="audit-table">
+                <AdminCard>
+                    <div className="cms-content-table-region overflow-x-auto">
+                    <table className="cms-content-table w-full min-w-[40rem] text-sm" data-testid="audit-table">
                         <thead>
-                            <tr className="text-left" style={{ color: "var(--tnl-tan-text)" }}>
+                            <tr className="text-left text-[var(--tnl-tan-text)]">
                                 {isSuperAdmin ? (
-                                    <th className="pb-2 pr-3 w-8">
-                                        <input
-                                            type="checkbox"
-                                            checked={allVisibleSelected}
-                                            onChange={toggleAll}
-                                            aria-label="Select all visible audit entries"
-                                            data-testid="audit-select-all"
-                                            className="h-4 w-4 rounded border-[var(--tnl-border)]"
-                                        />
+                                    <th scope="col" className="w-12 pr-3">
+                                        <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
+                                            <input
+                                                type="checkbox"
+                                                checked={allVisibleSelected}
+                                                onChange={toggleAll}
+                                                aria-label="Select all visible audit entries"
+                                                data-testid="audit-select-all"
+                                                className="h-4 w-4 rounded border-[var(--tnl-border)]"
+                                            />
+                                        </label>
                                     </th>
                                 ) : null}
-                                <th className="pb-2 pr-4 font-semibold">{t("adminAuditWhen")}</th>
-                                <th className="pb-2 pr-4 font-semibold">{t("adminAuditWho")}</th>
-                                <th className="pb-2 pr-4 font-semibold">{t("adminAuditAction")}</th>
-                                <th className="pb-2 font-semibold">{t("adminAuditItem")}</th>
+                                <th scope="col" className="pr-4 font-semibold">{t("adminAuditWhen")}</th>
+                                <th scope="col" className="pr-4 font-semibold">{t("adminAuditWho")}</th>
+                                <th scope="col" className="pr-4 font-semibold">{t("adminAuditAction")}</th>
+                                <th scope="col" className="font-semibold">{t("adminAuditItem")}</th>
                             </tr>
                         </thead>
                         <tbody>
                             {items.map((entry) => (
-                                <tr key={entry.id} className="border-t" style={{ borderColor: "var(--tnl-border)" }}>
+                                <tr key={entry.id} className="align-middle">
                                     {isSuperAdmin ? (
-                                        <td className="py-2.5 pr-3">
-                                            <input
-                                                type="checkbox"
-                                                disabled={Boolean(entry.archived_at) || bulkArchive.isPending}
-                                                checked={selectedIds.includes(entry.id)}
-                                                onChange={() => toggleRow(entry.id)}
-                                                aria-label={`Select audit entry ${entry.id}`}
-                                                data-testid={`audit-select-${entry.id}`}
-                                                className="h-4 w-4 rounded border-[var(--tnl-border)]"
-                                            />
+                                        <td className="w-12 pr-3">
+                                            <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
+                                                <input
+                                                    type="checkbox"
+                                                    disabled={Boolean(entry.archived_at) || bulkArchive.isPending}
+                                                    checked={selectedIds.includes(entry.id)}
+                                                    onChange={() => toggleRow(entry.id)}
+                                                    aria-label={`Select audit entry ${entry.id}`}
+                                                    data-testid={`audit-select-${entry.id}`}
+                                                    className="h-4 w-4 rounded border-[var(--tnl-border)]"
+                                                />
+                                            </label>
                                         </td>
                                     ) : null}
-                                    <td className="py-2.5 pr-4 whitespace-nowrap">{new Date(entry.created_at).toLocaleString()}</td>
-                                    <td className="py-2.5 pr-4">{entry.actor_email}</td>
-                                    <td className="py-2.5 pr-4 font-medium">{entry.action}{entry.archived_at ? <span className="ml-2 text-xs text-[var(--tnl-muted)]">{t("adminArchived")}</span> : null}</td>
-                                    <td className="py-2.5">{entry.resource}</td>
+                                    <td className="pr-4 whitespace-nowrap">{new Date(entry.created_at).toLocaleString()}</td>
+                                    <td className="pr-4">{entry.actor_email}</td>
+                                    <td className="pr-4 font-medium">{entry.action}{entry.archived_at ? <span className="ml-2 text-xs text-[var(--tnl-muted)]">{t("adminArchived")}</span> : null}</td>
+                                    <td>{entry.resource}</td>
                                 </tr>
                             ))}
                             {items.length === 0 ? (
@@ -525,6 +530,7 @@ export function AuditLogPage() {
                             ) : null}
                         </tbody>
                     </table>
+                    </div>
                 </AdminCard>
             )}
             {!error && !isLoading && items.length > 0 ? (
@@ -661,7 +667,7 @@ export function MaintainerGuidePage() {
     });
 
     return (
-        <div data-testid="maintainer-guide-page" className="space-y-6">
+        <div data-testid="maintainer-guide-page" className="space-y-4">
             <AdminPageHeader
                 title={t("adminGuideTitle")}
                 description={t("adminGuideDescription")}
@@ -681,26 +687,30 @@ export function MaintainerGuidePage() {
                             className="tnl-field h-11 min-h-11 pl-9 text-sm"
                         />
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1">
                         {[
                             { id: "all", label: "All topics" },
                             { id: "collections", label: "Collections & Blocks" },
                             { id: "content", label: "Content & Events" },
                             { id: "operations", label: "Operations & Security" },
-                        ].map((tab) => (
-                            <button
-                                key={tab.id}
-                                type="button"
-                                onClick={() => setCategory(tab.id as typeof category)}
-                                className={`inline-flex min-h-11 items-center rounded-full border px-3.5 text-xs font-medium transition-colors ${
-                                    category === tab.id
-                                        ? "border-[var(--gsm-primary)] bg-[var(--gsm-primary)] text-white"
-                                        : "border-[var(--tnl-border)] text-[var(--tnl-body)] hover:bg-[var(--tnl-surface-2)]"
-                                }`}
-                            >
-                                {tab.label}
-                            </button>
-                        ))}
+                        ].map((tab) => {
+                            const active = category === tab.id;
+                            return (
+                                <button
+                                    key={tab.id}
+                                    type="button"
+                                    onClick={() => setCategory(tab.id as typeof category)}
+                                    aria-pressed={active}
+                                    className={`inline-flex min-h-11 items-center rounded-md px-3 py-2 text-xs font-medium transition-colors ${
+                                        active
+                                            ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]"
+                                            : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
+                                    }`}
+                                >
+                                    {tab.label}
+                                </button>
+                            );
+                        })}
                     </div>
                 </div>
             </AdminCard>

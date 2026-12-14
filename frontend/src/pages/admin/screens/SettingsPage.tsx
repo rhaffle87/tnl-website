@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Check, Copy, FileJson, KeyRound, Upload } from "lucide-react";
 import { apiGet, apiPost, apiPut } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { AdminCard, AdminErrorBanner, AdminPageHeader, AdminSectionHeader, AdminSelect, AdminStatusBadge, AdminSwitch, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminCard, AdminErrorBanner, AdminPageHeader, AdminSectionHeader, AdminSelect, AdminStatusBadge, AdminSwitch, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
 import { InlineMediaField } from "@/components/admin/media";
 import type { FigmaImportTokensResult, FigmaSyncStatus, FigmaTokenResult, SiteSettings } from "@/lib/types/types";
@@ -24,6 +24,7 @@ function Field({ label, value, onChange, help, testId, type = "text" }: { label:
 export function SettingsPage() {
     const t = useAdminT();
     const qc = useQueryClient();
+    const analyticsId = useId();
     const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: ["admin", "settings"],
         queryFn: () => apiGet<SiteSettings>("/admin/settings"),
@@ -147,33 +148,31 @@ export function SettingsPage() {
         }
     };
 
-    if (isLoading) return <Spinner label={t("adminLoading")} />;
-    if (isError || !data) {
-        return (
-            <AdminErrorBanner
-                message={adminError(error, t("adminSettingsLoadError"))}
-                onRetry={() => void refetch()}
-            />
-        );
-    }
-
     const set = (patch: Partial<SiteSettings>) => setForm((prev) => ({ ...(prev ?? {}), ...patch }));
 
     return (
-        <div data-testid="settings-page">
+        <div className="space-y-4" data-testid="settings-page">
             <AdminPageHeader
                 title={t("adminSettingsTitle")}
                 description={t("adminSettingsDescription")}
                 actions={
-                    <button type="button" onClick={() => void saveSettings()} disabled={save.isPending} className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm" data-testid="settings-save-button">
+                    <button type="button" onClick={() => void saveSettings()} disabled={isLoading || isError || !data || save.isPending} className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm" data-testid="settings-save-button">
                         {t("adminSettingsSave")}
                     </button>
                 }
                 testId="settings-header"
             />
 
-            <div className="grid gap-4 lg:grid-cols-2">
-                <Panel>
+            {isLoading ? (
+                <Spinner label={t("adminLoading")} />
+            ) : isError || !data ? (
+                <AdminErrorBanner
+                    message={adminError(error, t("adminSettingsLoadError"))}
+                    onRetry={() => void refetch()}
+                />
+            ) : (
+            <div className="grid items-start gap-4 lg:grid-cols-2">
+                <AdminCard>
                     <AdminSectionHeader title={t("adminSettingsIdentity")} />
                     <div className="mt-3 space-y-3">
                         <Field label={t("adminSettingsNameEn")} value={current.site_title} onChange={(v) => set({ site_title: v })} testId="settings-title-en" />
@@ -193,9 +192,9 @@ export function SettingsPage() {
                             </label>
                         </div>
                     </div>
-                </Panel>
+                </AdminCard>
 
-                <Panel>
+                <AdminCard>
                     <AdminSectionHeader title={t("adminSettingsLogos")} />
                     <div className="mt-3 space-y-4">
                         <InlineMediaField
@@ -231,9 +230,9 @@ export function SettingsPage() {
                             testId="settings-og-image-url"
                         />
                     </div>
-                </Panel>
+                </AdminCard>
 
-                <Panel>
+                <AdminCard>
                     <AdminSectionHeader title={t("adminSettingsContact")} />
                     <div className="mt-3 space-y-3">
                         <Field label={t("adminSettingsEmail")} value={current.contact?.email ?? ""} onChange={(v) => set({ contact: { ...current.contact, email: v } })} testId="settings-contact-email" />
@@ -247,9 +246,9 @@ export function SettingsPage() {
                         <Field label="LinkedIn" value={current.social?.linkedin ?? ""} onChange={(v) => set({ social: { ...current.social, linkedin: v } })} testId="settings-linkedin" />
                         <Field label="GitHub" value={current.social?.github ?? ""} onChange={(v) => set({ social: { ...current.social, github: v } })} testId="settings-github" />
                     </div>
-                </Panel>
+                </AdminCard>
 
-                <Panel>
+                <AdminCard>
                     <AdminSectionHeader title={t("adminSettingsAnnouncement")} />
                     <div className="mt-3 space-y-3">
                         <AdminSwitch
@@ -303,9 +302,9 @@ export function SettingsPage() {
                             </>
                         )}
                     </div>
-                </Panel>
+                </AdminCard>
 
-                <Panel>
+                <AdminCard>
                     <AdminSectionHeader title={t("adminSettingsPrivacySection")} />
                     <div className="mt-3 space-y-3">
                         <Field label={t("adminSettingsSearchDesc")} value={current.seo?.default_description ?? ""} onChange={(v) => set({ seo: { ...current.seo, default_description: v } })} testId="settings-seo-description" />
@@ -325,8 +324,8 @@ export function SettingsPage() {
                             testId="settings-retention"
                         />
                         <div>
-                            <label className="mb-1.5 block text-sm font-medium">{t("adminSettingsAnalytics")}</label>
-                            <textarea className="tnl-field font-mono text-xs" rows={4} value={current.analytics_snippet ?? ""} onChange={(e) => set({ analytics_snippet: e.target.value })} data-testid="settings-analytics" />
+                            <label htmlFor={analyticsId} className="mb-1.5 block text-sm font-medium">{t("adminSettingsAnalytics")}</label>
+                            <textarea id={analyticsId} className="tnl-field font-mono text-xs" rows={4} value={current.analytics_snippet ?? ""} onChange={(e) => set({ analytics_snippet: e.target.value })} data-testid="settings-analytics" />
                         </div>
                         <AdminSwitch
                             label={t("adminSettingsWebVitals")}
@@ -342,9 +341,9 @@ export function SettingsPage() {
                             testId="settings-maintenance"
                         />
                     </div>
-                </Panel>
+                </AdminCard>
 
-                <Panel>
+                <AdminCard>
                     <AdminSectionHeader title="Research focus areas" description="One item per line. These labels feed the public research summary." />
                     <div className="mt-3 grid gap-3 sm:grid-cols-2">
                         <label className="block text-sm font-medium">
@@ -394,12 +393,12 @@ export function SettingsPage() {
                             />
                         </label>
                     </div>
-                </Panel>
+                </AdminCard>
 
-                <Panel>
+                <AdminCard>
                     <AdminSectionHeader title={t("adminSettingsGsmCardTitle")} />
                     <div className="mt-3 space-y-3">
-                        <AdminCard>
+                        <div className="rounded-lg border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-3">
                             <div className="flex items-center justify-between gap-2">
                                 <span className="text-xs font-semibold text-[var(--tnl-heading)]">{t("adminSettingsGsmActive")}</span>
                                 <AdminStatusBadge variant="published">
@@ -418,7 +417,7 @@ export function SettingsPage() {
                             <p className="mt-2 text-xs text-[var(--tnl-muted)]">
                                 {t("adminSettingsGsmHelp")}
                             </p>
-                        </AdminCard>
+                        </div>
                         <Link
                             to="/admin/theme"
                             className="tnl-btn tnl-btn-outline inline-flex items-center justify-center w-full h-11 min-h-11 text-sm font-semibold"
@@ -427,9 +426,9 @@ export function SettingsPage() {
                             {t("adminSettingsManageTheme")}
                         </Link>
                     </div>
-                </Panel>
+                </AdminCard>
 
-                <Panel>
+                <AdminCard>
                     <AdminSectionHeader
                         title={
                             <span className="inline-flex items-center gap-2">
@@ -448,7 +447,7 @@ export function SettingsPage() {
                                 type="file"
                                 accept=".json,application/json"
                                 onChange={handleFileUpload}
-                                className="block w-full text-xs text-[var(--tnl-muted)] file:mr-2 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-[var(--gsm-primary)] file:text-white hover:file:opacity-90"
+                                className="block w-full text-xs text-[var(--tnl-muted)] file:mr-2 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-[var(--tnl-green)] file:text-[var(--primary-foreground)] hover:file:opacity-90"
                             />
                         </div>
 
@@ -488,9 +487,9 @@ export function SettingsPage() {
                             {t(importTokensMutation.isPending ? "adminSettingsFigmaApplying" : "adminSettingsFigmaApplyDraft")}
                         </button>
                     </div>
-                </Panel>
+                </AdminCard>
 
-                <Panel>
+                <AdminCard>
                     <AdminSectionHeader
                         title={
                             <span className="inline-flex items-center gap-2">
@@ -502,7 +501,7 @@ export function SettingsPage() {
                     />
 
                     <div className="mt-3 space-y-3">
-                        <AdminCard className="text-xs space-y-1.5">
+                        <div className="rounded-lg border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-3 text-xs space-y-1.5">
                             <div className="flex items-center justify-between gap-2">
                                 <span className="text-[var(--tnl-muted)]">{t("adminSettingsFigmaTokenStatus")}</span>
                                 <AdminStatusBadge variant={figmaStatus?.configured ? "published" : "warning"}>
@@ -515,7 +514,7 @@ export function SettingsPage() {
                                     {figmaStatus?.endpoint_sync_frame || "https://labtnl.site/api/admin/figma/sync-frame"}
                                 </code>
                             </div>
-                        </AdminCard>
+                        </div>
 
                         {generatedToken && (
                             <div className="rounded-lg border p-3 bg-[var(--tnl-surface-2)] border-[var(--tnl-warning)]/40">
@@ -567,8 +566,9 @@ export function SettingsPage() {
                             </button>
                         </div>
                     </div>
-                </Panel>
+                </AdminCard>
             </div>
+            )}
         </div>
     );
 }

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiGet, apiPost, apiPut } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { AdminErrorBanner, AdminPageHeader, AdminSectionHeader, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminCard, AdminErrorBanner, AdminPageHeader, AdminSectionHeader, adminError } from "@/pages/admin/AdminUI";
 import { AdminActionMenu } from "@/components/admin/AdminActions";
 import { AdminColorField, opaqueColorForContrast } from "@/components/admin/AdminColorField";
 import { applyThemeTokens } from "@/lib/theme/theme";
@@ -96,15 +96,10 @@ export function ThemePage() {
         }
     };
 
-    if (isLoading) return <Spinner label={t("adminLoading")} />;
-    if (isError || !tokens) {
-        return (
-            <AdminErrorBanner
-                message={adminError(error, "Could not load theme settings.")}
-                onRetry={() => void refetch()}
-            />
-        );
-    }
+    const activePrimary = tokens?.primary_color || "#223027";
+    const activeEmerald = tokens?.emerald_color || "#5D8A6B";
+    const activeObsidian = tokens?.obsidian_color || "#0C100E";
+    const activeAccent = tokens?.accent_color || "#A8977B";
 
     const colorKeys: { key: keyof ThemeTokens; label: string }[] = [
         { key: "color_tan_text", label: t("adminThemeAccentTextLabel") },
@@ -123,7 +118,7 @@ export function ThemePage() {
     ];
 
     const resetToGsmStandard = () => {
-        if (writeLock.current || writing) return;
+        if (writeLock.current || writing || !tokens) return;
         setDraft({
             ...tokens,
             primary_color: "#223027",
@@ -144,10 +139,7 @@ export function ThemePage() {
         toast.info(t("adminThemeGsmPresetToast"));
     };
 
-    const activePrimary = tokens.primary_color || "#223027";
-    const activeEmerald = tokens.emerald_color || "#5D8A6B";
-    const activeObsidian = tokens.obsidian_color || "#0C100E";
-    const activeAccent = tokens.accent_color || "#A8977B";
+    const actionsDisabled = writing || !tokens || isLoading || isError;
 
     return (
         <div data-testid="theme-page" className="space-y-4">
@@ -159,16 +151,16 @@ export function ThemePage() {
                         <AdminActionMenu
                             label={t("adminReset")}
                             testId="theme-reset-menu"
-                            disabled={writing}
+                            disabled={actionsDisabled}
                             items={[
-                                { id: "theme-reset-gsm", label: t("adminThemeResetGsm"), danger: true, disabled: writing, testId: "theme-reset-gsm-button", onSelect: resetToGsmStandard, confirm: { question: t("adminThemeResetGsmQuestion"), confirmLabel: t("adminThemeResetGsmConfirm") } },
-                                { id: "theme-reset-db", label: t("adminThemeResetDb"), danger: true, disabled: writing, testId: "theme-reset-button", onSelect: () => writeTheme("reset"), confirm: { question: t("adminThemeResetDbQuestion"), confirmLabel: t("adminThemeResetDbConfirm") } },
+                                { id: "theme-reset-gsm", label: t("adminThemeResetGsm"), danger: true, disabled: actionsDisabled, testId: "theme-reset-gsm-button", onSelect: resetToGsmStandard, confirm: { question: t("adminThemeResetGsmQuestion"), confirmLabel: t("adminThemeResetGsmConfirm") } },
+                                { id: "theme-reset-db", label: t("adminThemeResetDb"), danger: true, disabled: actionsDisabled, testId: "theme-reset-button", onSelect: () => writeTheme("reset"), confirm: { question: t("adminThemeResetDbQuestion"), confirmLabel: t("adminThemeResetDbConfirm") } },
                             ]}
                         />
-                        <button type="button" onClick={() => void writeTheme("save")} disabled={writing} className="tnl-btn tnl-btn-outline h-11 min-h-[44px] text-xs" data-testid="theme-save-draft-button">
+                        <button type="button" onClick={() => void writeTheme("save")} disabled={actionsDisabled} className="tnl-btn tnl-btn-outline h-11 min-h-[44px] text-xs" data-testid="theme-save-draft-button">
                             {t("adminDraftSave")}
                         </button>
-                        <button type="button" onClick={() => void writeTheme("publish")} disabled={writing} className="tnl-btn tnl-btn-primary h-11 min-h-[44px] text-xs" data-testid="theme-publish-button">
+                        <button type="button" onClick={() => void writeTheme("publish")} disabled={actionsDisabled} className="tnl-btn tnl-btn-primary h-11 min-h-[44px] text-xs" data-testid="theme-publish-button">
                             {t("adminThemePublish")}
                         </button>
                     </>
@@ -176,7 +168,16 @@ export function ThemePage() {
                 testId="theme-header"
             />
 
-            <Panel>
+            {isLoading ? (
+                <Spinner label={t("adminLoading")} />
+            ) : isError || !tokens ? (
+                <AdminErrorBanner
+                    message={adminError(error, "Could not load theme settings.")}
+                    onRetry={() => void refetch()}
+                />
+            ) : (
+            <>
+            <AdminCard>
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <AdminSectionHeader
                         title={t("adminThemeEditionTitle")}
@@ -194,10 +195,10 @@ export function ThemePage() {
                         />
                     </div>
                 </div>
-            </Panel>
+            </AdminCard>
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <Panel>
+                <AdminCard>
                     <AdminSectionHeader
                         className="mb-4 border-b border-[var(--tnl-border)] pb-3"
                         title={t("adminThemeCoreTitle")}
@@ -235,10 +236,10 @@ export function ThemePage() {
                             ))}
                         </div>
                     </div>
-                </Panel>
+                </AdminCard>
 
                 <div className="space-y-4">
-                    <Panel>
+                    <AdminCard>
                         <AdminSectionHeader
                             title={t("adminThemePreviewTitle")}
                             description={t("adminThemePreviewDesc")}
@@ -332,9 +333,9 @@ export function ThemePage() {
                                 </div>
                             </div>
                         </div>
-                    </Panel>
+                    </AdminCard>
 
-                    <Panel>
+                    <AdminCard>
                         <AdminSectionHeader
                             title={t("adminThemeContrastTitle")}
                             description={t("adminThemeContrastDesc")}
@@ -345,20 +346,22 @@ export function ThemePage() {
                             {checks.map((check) => (
                                 <li
                                     key={check.label}
-                                    className="flex items-center justify-between gap-3 rounded-[8px] border px-4 py-2.5 text-sm"
+                                    className="flex items-center justify-between gap-3 rounded-lg border px-4 py-2.5 text-sm"
                                     style={{ borderColor: check.passes ? "var(--tnl-border)" : "var(--tnl-danger-border)" }}
                                     data-testid={`theme-contrast-${check.passes ? "pass" : "fail"}`}
                                 >
                                     <span className="font-medium text-xs sm:text-sm">{check.label}</span>
-                                    <span className="font-semibold text-xs shrink-0" style={{ color: check.passes ? "var(--gsm-emerald)" : "var(--tnl-danger)" }}>
+                                    <span className="font-semibold text-xs shrink-0" style={{ color: check.passes ? "var(--tnl-emerald-text)" : "var(--tnl-danger)" }}>
                                         {check.ratio} {check.passes ? t("adminThemeContrastPass") : t("adminThemeContrastNeed").replace("{ratio}", String(check.required))}
                                     </span>
                                 </li>
                             ))}
                         </ul>
-                    </Panel>
+                    </AdminCard>
                 </div>
             </div>
+            </>
+            )}
         </div>
     );
 }

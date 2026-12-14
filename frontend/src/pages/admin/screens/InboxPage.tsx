@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Sparkles } from "lucide-react";
 import { apiGet, apiPatch, apiPost } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { AdminErrorBanner, AdminPageHeader, AdminStatusBadge, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminCard, AdminErrorBanner, AdminPageHeader, AdminStatusBadge, adminError } from "@/pages/admin/AdminUI";
 import { useMe } from "@/lib/api/hooks";
 import { Spinner } from "@/components/site/Primitives";
 import { MailOutbox } from "@/components/admin/MailOutbox";
@@ -64,7 +64,7 @@ export function InboxPage() {
     const items = data?.items ?? [];
 
     return (
-        <div data-testid="inbox-page">
+        <div className="space-y-4" data-testid="inbox-page">
             <AdminPageHeader
                 title={t("adminInboxTitle")}
                 description={t("adminInboxDescription")}
@@ -84,13 +84,13 @@ export function InboxPage() {
                     onRetry={() => void refetch()}
                 />
             ) : items.length === 0 ? (
-                <Panel>
+                <AdminCard>
                     <p className="text-sm text-[var(--tnl-body)]" data-testid="inbox-empty">{t("adminInboxEmpty")}</p>
-                </Panel>
+                </AdminCard>
             ) : (
                 <div className="space-y-4">
                     {items.map((msg) => (
-                        <Panel key={msg.id}>
+                        <AdminCard key={msg.id}>
                             <div className="flex flex-wrap items-start justify-between gap-3">
                                 <div className="min-w-0 flex-[1_1_16rem]">
                                     <h2 className="break-words text-balance text-base font-semibold" data-testid={`message-subject-${msg.id}`}>{msg.subject}</h2>
@@ -135,7 +135,7 @@ export function InboxPage() {
                                     </button>
                                 </div>
                             ) : null}
-                        </Panel>
+                        </AdminCard>
                     ))}
                 </div>
             )}

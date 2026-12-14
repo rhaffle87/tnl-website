@@ -406,10 +406,11 @@ function renderControl(field: FieldSpec, form: Record<string, unknown>, setField
                                         type="button"
                                         onClick={() => setField(field.key, opt)}
                                         aria-pressed={selected}
-                                        className="rounded-md border px-2.5 py-1 text-xs font-medium transition-colors"
-                                        style={selected
-                                            ? { background: "var(--tnl-green)", borderColor: "var(--tnl-green)", color: "var(--primary-foreground)" }
-                                            : { borderColor: "var(--tnl-border)", color: "var(--tnl-body)" }}
+                                        className={`min-h-11 rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
+                                            selected
+                                                ? "border-[var(--tnl-green)] bg-[var(--tnl-green)] text-[var(--primary-foreground)]"
+                                                : "border-[var(--tnl-border)] text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
+                                        }`}
                                         data-testid={`${testId}-preset-${opt}`}
                                     >
                                         {opt}
@@ -488,7 +489,7 @@ function BilingualCard({
             description="Both languages are kept while you type — switch tabs to edit English or Bahasa Indonesia."
             testId="content-section-bilingual"
         >
-            <div className="inline-flex items-center gap-1 rounded-[10px] border p-1" style={{ borderColor: "var(--tnl-border)" }}>
+            <div className="inline-flex items-center gap-1 rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1">
                 {(["en", "id"] as const).map((code) => {
                     const active = lang === code;
                     const tabHasContent = code === "en" ? enHas : idHas;
@@ -498,13 +499,16 @@ function BilingualCard({
                             type="button"
                             onClick={() => setLang(code)}
                             aria-pressed={active}
-                            className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-sm font-medium transition-colors"
-                            style={active ? { background: "var(--tnl-green)", color: "var(--primary-foreground)" } : { color: "var(--tnl-body)" }}
+                            className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                                active
+                                    ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]"
+                                    : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
+                            }`}
                             data-testid={`content-lang-${code}`}
                         >
                             {code === "en" ? "English" : "Bahasa Indonesia"}
                             {!active && tabHasContent ? (
-                                <span className="h-1.5 w-1.5 rounded-full" style={{ background: "var(--tnl-green)" }} data-testid={`content-lang-dot-${code}`} />
+                                <span className="h-1.5 w-1.5 rounded-full bg-[var(--tnl-green)]" data-testid={`content-lang-dot-${code}`} />
                             ) : null}
                         </button>
                     );
@@ -575,7 +579,7 @@ function FollowUpAnnouncementCard({
     publicSlug?: string;
     publishedNow: boolean;
 }) {
-    const [lang, setLang] = useState<"id" | "en">("id");
+    const [lang, setLang] = useState<"en" | "id">("en");
     const [bulkPaste, setBulkPaste] = useState("");
     const enabled = Boolean(form.announcement_enabled);
     const toggleGroup = groups.find((g) => g.primary.key === "announcement_enabled");
@@ -635,9 +639,9 @@ function FollowUpAnnouncementCard({
             {bilingualGroups.length ? (
                 <div className="space-y-4 rounded-lg border p-4" style={{ borderColor: "var(--tnl-border)" }}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--tnl-tan-text)]">Announcement Copy (ID / EN)</p>
-                        <div className="inline-flex items-center gap-1 rounded-[10px] border p-1" style={{ borderColor: "var(--tnl-border)" }}>
-                            {(["id", "en"] as const).map((code) => {
+                        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--tnl-tan-text)]">Announcement Copy (EN / ID)</p>
+                        <div className="inline-flex items-center gap-1 rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1">
+                            {(["en", "id"] as const).map((code) => {
                                 const active = lang === code;
                                 return (
                                     <button
@@ -645,8 +649,11 @@ function FollowUpAnnouncementCard({
                                         type="button"
                                         onClick={() => setLang(code)}
                                         aria-pressed={active}
-                                        className="rounded-[8px] px-2.5 py-1 text-xs font-medium transition-colors"
-                                        style={active ? { background: "var(--tnl-green)", color: "var(--primary-foreground)" } : { color: "var(--tnl-body)" }}
+                                        className={`min-h-11 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                                            active
+                                                ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]"
+                                                : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
+                                        }`}
                                         data-testid={`followup-lang-${code}`}
                                     >
                                         {code === "id" ? "Bahasa Indonesia" : "English"}
@@ -681,7 +688,7 @@ function FollowUpAnnouncementCard({
                                     type="button"
                                     onClick={() => applyBulkPaste("merge")}
                                     disabled={!bulkPaste.trim()}
-                                    className="tnl-btn tnl-btn-primary h-10 min-h-10 px-3 text-xs"
+                                    className="tnl-btn tnl-btn-primary h-11 min-h-11 px-3 text-sm"
                                     data-testid="announcement-bulk-paste-merge"
                                 >
                                     Add / Merge Rows
@@ -690,7 +697,7 @@ function FollowUpAnnouncementCard({
                                     type="button"
                                     onClick={() => applyBulkPaste("replace")}
                                     disabled={!bulkPaste.trim()}
-                                    className="tnl-btn tnl-btn-outline h-10 min-h-10 px-3 text-xs"
+                                    className="tnl-btn tnl-btn-outline h-11 min-h-11 px-3 text-sm"
                                     data-testid="announcement-bulk-paste-replace"
                                 >
                                     Replace Entire List
@@ -1051,7 +1058,6 @@ export default function ContentEditor() {
                             onClick={onBack}
                             className="tnl-btn tnl-btn-outline min-h-11 min-w-11 shrink-0 px-3 text-sm"
                             aria-label={`Back to ${spec.label}`}
-                            style={{ borderColor: "var(--tnl-border)", color: "var(--tnl-body)" }}
                             data-testid="content-editor-back"
                         >
                             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -1178,7 +1184,7 @@ export default function ContentEditor() {
                             {t("adminEditorRecoveryFound").replace("{time}", new Date(localDraftInfo.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))}
                         </span>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
                         <button
                             type="button"
                             onClick={() => {
@@ -1194,7 +1200,7 @@ export default function ContentEditor() {
                                 setLocalDraftInfo(null);
                                 toast.success(t("adminEditorRecoveryRestored"));
                             }}
-                            className="font-medium underline hover:text-[var(--tnl-link)] text-sm"
+                            className="tnl-btn tnl-btn-primary h-11 min-h-11 px-3 text-sm"
                             data-testid="content-restore-draft-btn"
                         >
                             {t("adminEditorRecoveryRestore")}
@@ -1210,7 +1216,7 @@ export default function ContentEditor() {
                                 setLocalDraftInfo(null);
                                 setBrowserCopy(null);
                             }}
-                            className="text-xs text-[var(--tnl-body)] hover:underline"
+                            className="tnl-btn tnl-btn-outline h-11 min-h-11 px-3 text-sm"
                             data-testid="content-discard-draft-btn"
                         >
                             {t("adminEditorRecoveryDiscard")}
@@ -1327,7 +1333,7 @@ export default function ContentEditor() {
                 </div>
 
                 {/* Right: sticky inspector */}
-                <div className="space-y-4 xl:sticky xl:top-20" data-testid="content-inspector">
+                <div className="space-y-4 xl:sticky xl:top-36" data-testid="content-inspector">
                     {buckets.publish.length ? (
                         <SectionCard title="Publishing & Visibility" testId="content-section-publish">
                             {buckets.publish.map((group) => (
@@ -1370,7 +1376,7 @@ export default function ContentEditor() {
                                 type="button"
                                 onClick={() => setRevisionsOpen((v) => !v)}
                                 aria-expanded={revisionsOpen}
-                                className="flex w-full items-center justify-between text-left text-sm font-semibold text-[var(--tnl-heading)]"
+                                className="flex min-h-11 w-full items-center justify-between text-left text-sm font-semibold text-[var(--tnl-heading)]"
                                 data-testid="content-revisions-toggle"
                             >
                                 <span className="inline-flex items-center gap-2">
@@ -1432,40 +1438,40 @@ export default function ContentEditor() {
                             </span>
                         </div>
                         <div className="cms-preview-controls flex items-center gap-2">
-                            <div className="inline-flex items-center rounded-lg border p-1" style={{ borderColor: "var(--tnl-border)" }}>
+                            <div className="inline-flex items-center rounded-lg border border-[var(--tnl-border)] p-1">
                                 <button
                                     type="button"
                                     onClick={() => setPreviewDevice("desktop")}
                                     aria-pressed={previewDevice === "desktop"}
-                                    className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                                        previewDevice === "desktop" ? "bg-[var(--tnl-green)] text-white" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
+                                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-colors ${
+                                        previewDevice === "desktop" ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
                                     }`}
                                     data-testid="content-preview-device-desktop"
                                 >
                                     <Monitor className="h-3.5 w-3.5" /> Desktop
                                 </button>
                                 <button type="button" onClick={() => setPreviewDevice("tablet")} aria-pressed={previewDevice === "tablet"}
-                                    className={`inline-flex items-center rounded-md px-2.5 py-1 text-xs font-medium ${previewDevice === "tablet" ? "bg-[var(--tnl-green)] text-white" : "text-[var(--tnl-body)]"}`}
+                                    className={`inline-flex min-h-11 items-center rounded-md px-3 text-xs font-medium transition-colors ${previewDevice === "tablet" ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"}`}
                                     data-testid="content-preview-device-tablet">Tablet</button>
                                 <button
                                     type="button"
                                     onClick={() => setPreviewDevice("mobile")}
                                     aria-pressed={previewDevice === "mobile"}
-                                    className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                                        previewDevice === "mobile" ? "bg-[var(--tnl-green)] text-white" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
+                                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-colors ${
+                                        previewDevice === "mobile" ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
                                     }`}
                                     data-testid="content-preview-device-mobile"
                                 >
                                     <Smartphone className="h-3.5 w-3.5" /> Mobile
                                 </button>
                             </div>
-                            <div className="inline-flex items-center rounded-lg border p-1" style={{ borderColor: "var(--tnl-border)" }}>
+                            <div className="inline-flex items-center rounded-lg border border-[var(--tnl-border)] p-1">
                                 <button
                                     type="button"
                                     onClick={() => setPreviewLang("en")}
                                     aria-pressed={previewLang === "en"}
-                                    className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                                        previewLang === "en" ? "bg-[var(--tnl-green)] text-white" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
+                                    className={`inline-flex min-h-11 items-center rounded-md px-3 text-xs font-medium transition-colors ${
+                                        previewLang === "en" ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
                                     }`}
                                     data-testid="content-preview-lang-en"
                                 >
@@ -1475,8 +1481,8 @@ export default function ContentEditor() {
                                     type="button"
                                     onClick={() => setPreviewLang("id")}
                                     aria-pressed={previewLang === "id"}
-                                    className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                                        previewLang === "id" ? "bg-[var(--tnl-green)] text-white" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
+                                    className={`inline-flex min-h-11 items-center rounded-md px-3 text-xs font-medium transition-colors ${
+                                        previewLang === "id" ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
                                     }`}
                                     data-testid="content-preview-lang-id"
                                 >
@@ -1493,7 +1499,7 @@ export default function ContentEditor() {
                         <p className="cms-preview-notice">{interfaceLocale === "id" ? "Pratinjau portal editorial langsung memakai gambar sampul atau hero kustom Anda." : "Live editorial portal preview using your cover image or custom hero artwork."}</p>
                         <ArticlePortalPreview post={postForPreview(toPayload(form, spec))} device={previewDevice} locale={previewLang} onClose={() => setPreviewOpen(false)} />
                     </div> : <div className="flex-1 overflow-y-auto p-6 bg-black/[0.02] dark:bg-white/[0.02]" data-testid="content-preview-body">
-                        <div className={previewDevice === "mobile" ? "w-[390px] mx-auto rounded-2xl border shadow-xl bg-[var(--card)] p-5 overflow-hidden transition-all" : "max-w-3xl mx-auto bg-[var(--card)] rounded-xl border p-8 shadow-sm"}>
+                        <div className={previewDevice === "mobile" ? "w-[390px] max-w-full mx-auto rounded-2xl border shadow-xl bg-[var(--card)] p-5 overflow-hidden transition-all" : "max-w-3xl mx-auto bg-[var(--card)] rounded-xl border p-8 shadow-sm"}>
                             <div className="space-y-4">
                                 <div className="text-xs uppercase font-mono tracking-wider text-[var(--tnl-muted)]">{spec.label} Preview</div>
                                 <h1 className="tnl-h2 text-2xl font-bold">{title}</h1>
