@@ -176,8 +176,8 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   row-gap: clamp(1.25rem, 2.5svh, 2.25rem);
-  min-block-size: calc(100svh - 73px);
-  padding-block: clamp(1.25rem, 2.6svh, 2.25rem);
+  min-block-size: 100svh;
+  padding-block: calc(clamp(1.25rem, 2.6svh, 2.25rem) + 73px) clamp(1.25rem, 2.6svh, 2.25rem);
 }
 /* Badge on top, headline tightly coupled above a ruled intro/CTA row so copy + photo share one viewport cleanly. */
 .signal-hero-copy {
@@ -191,7 +191,7 @@
 .signal-kicker > span { width: 2.25rem; height: 1px; background: currentColor; transform-origin: left; }
 /* Contrast contract (legacy literal, now tokenized): .signal-hero h1, .editorial-content .signal-hero h1 { color: #F1F3EE } becomes var(--tnl-inverse-foreground). */
 .signal-hero h1, .editorial-content .signal-hero h1 { color: var(--tnl-inverse-foreground); align-self: end; margin: 0; max-inline-size: 100%; font-family: var(--font-heading, var(--font-sans)); font-size: var(--tnl-type-hero); line-height: .98; letter-spacing: -.055em; font-weight: 440; text-wrap: balance; overflow-wrap: break-word; }
-.signal-hero h1 em { font-style: normal; color: var(--tnl-tan); }
+.signal-hero h1 em { font-family: var(--font-quote, Georgia, serif); font-style: italic; font-weight: 400; color: var(--tnl-tan); }
 .signal-hero h1 { min-inline-size: 0; }
 /* Each word sits in its own clipped box and rises out of it. Padding gives descenders and tight tracking room; the matching negative margin keeps line metrics unchanged. */
 .signal-word { display: inline-block; max-inline-size: 100%; vertical-align: top; overflow: clip; padding: .06em .08em .14em .02em; margin: -.06em -.08em -.14em -.02em; }

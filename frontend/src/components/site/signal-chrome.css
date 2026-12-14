@@ -48,8 +48,10 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
 
 /* The existing navigation overlays loaded event & article portals. Other routes and
    unavailable/loading states retain the normal opaque header. 73px = row + rule. */
-.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal] { margin-block-end: -73px; }
-.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) {
+.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal],
+.site-surface:has(.signal-hero) > .signal-header { margin-block-end: -73px; }
+.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]),
+.site-surface:has(.signal-hero) > .signal-header:not([data-scrolled]) {
     --chrome-ink: var(--tnl-inverse-foreground);
     --chrome-muted: var(--tnl-inverse-foreground);
     --chrome-label: var(--tnl-inverse-foreground);
@@ -62,10 +64,14 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
 .site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal] .signal-brand-title-full,
 .site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal] .signal-brand-meta { display: none; }
 .site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal] .signal-brand-title-compact { display: block; }
-.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-brand-mark img[src$="tnl-logo-dark.svg"] { display: none; }
-.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-brand-mark img[src$="tnl-logo-white.svg"] { display: block; }
-.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-control:hover { background: color-mix(in oklab,var(--tnl-inverse-foreground) 12%,transparent); }
-.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-nav-pill { background: color-mix(in oklab,var(--tnl-inverse-foreground) 12%,transparent); }
+.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-brand-mark img[src$="tnl-logo-dark.svg"],
+.site-surface:has(.signal-hero) > .signal-header:not([data-scrolled]) .signal-brand-mark img[src$="tnl-logo-dark.svg"] { display: none; }
+.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-brand-mark img[src$="tnl-logo-white.svg"],
+.site-surface:has(.signal-hero) > .signal-header:not([data-scrolled]) .signal-brand-mark img[src$="tnl-logo-white.svg"] { display: block; }
+.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-control:hover,
+.site-surface:has(.signal-hero) > .signal-header:not([data-scrolled]) .signal-control:hover { background: color-mix(in oklab,var(--tnl-inverse-foreground) 12%,transparent); }
+.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-nav-pill,
+.site-surface:has(.signal-hero) > .signal-header:not([data-scrolled]) .signal-nav-pill { background: color-mix(in oklab,var(--tnl-inverse-foreground) 12%,transparent); }
 
 .signal-header-row,
 .signal-brand,
@@ -339,7 +345,7 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
         height: 2px;
         background: var(--chrome-label);
     }
-    .signal-desktop-subnav { border-top: 1px solid var(--chrome-rule); justify-content: center; }
+    .signal-desktop-subnav { border-top: 1px solid var(--chrome-rule); justify-content: flex-start; }
     .signal-desktop-subnav a[aria-current] {
         color: var(--chrome-ink);
         background: color-mix(in srgb, var(--chrome-ink) 7%, transparent);

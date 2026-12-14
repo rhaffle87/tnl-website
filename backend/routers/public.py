@@ -58,6 +58,22 @@ EVENT_PRIVATE_PROJECTION = {
     "announcement_rejected_message_id": 0,
 }
 
+PUBLIC_DOC_PROJECTION = {
+    "_id": 0,
+    "draft": 0,
+    "revisions": 0,
+    "issues": 0,
+    "ai_review": 0,
+    "needs_review": 0,
+}
+
+POST_BRIEF_FIELDS = (
+    "id", "slug", "title", "title_id", "excerpt", "excerpt_id",
+    "category", "tags", "cover_url", "cover_alt", "published_at", "author", "featured",
+)
+POST_BRIEF_PROJECTION = {"_id": 0, **{k: 1 for k in POST_BRIEF_FIELDS}}
+POST_RELATED_PROJECTION = {"_id": 0, **{k: 1 for k in ("id", "slug", "title", "title_id", "cover_url", "cover_alt", "category", "published_at")}}
+
 
 async def check_maintenance(request: Request) -> None:
     s = await get_settings()
@@ -76,9 +92,21 @@ def event_reg_status(ev: dict, today: str) -> dict:
 
 
 async def with_seats(evs: list[dict], today: str) -> list[dict]:
+    if not evs:
+        return evs
+    ids = [ev["id"] for ev in evs if ev.get("id")]
+    ledgers_by_id: dict[str, dict] = {}
+    if ids:
+        rows = await db.workflow_events.find(
+            {"_id": {"$in": ids}},
+            {"_id": 1, "entries.status": 1},
+        ).to_list(len(ids))
+        ledgers_by_id = {str(r["_id"]): r for r in rows}
     for ev in evs:
-        ledger = await event_ledger(ev["id"])
-        used = sum(entry["status"] in OCCUPIED for entry in ledger["entries"])
+        ledger = ledgers_by_id.get(ev["id"])
+        if ledger is None:
+            ledger = await event_ledger(ev["id"])
+        used = sum(entry.get("status") in OCCUPIED for entry in ledger.get("entries") or [])
         avail = _compute_event_availability(ev, used, today)
         ev.update(avail)
     return evs
@@ -134,7 +162,7 @@ async def public_stats(response: Response):
 @router.get("/public/pages/{slug}", dependencies=[Depends(check_maintenance)])
 async def public_page(slug: str, response: Response):
     async def _load():
-        page = await db.pages.find_one({"slug": slug, "status": "published"})
+        page = await db.pages.find_one({"slug": slug, "status": "published"}, PUBLIC_DOC_PROJECTION)
         if not page:
             raise HTTPException(status_code=404, detail="Page not found.")
         return jsonable(public_page_projection(page))
@@ -181,9 +209,8 @@ async def public_posts(response: Response, category: str | None = None, q: str |
                             {"excerpt": {"$regex": re.escape(q), "$options": "i"}},
                             {"body": {"$regex": re.escape(q), "$options": "i"}}]
         total = await db.posts.count_documents(query)
-        docs = await db.posts.find(query).sort("published_at", -1).skip(offset).limit(min(limit, 50)).to_list(50)
-        brief = [{k: d.get(k) for k in ("id", "slug", "title", "title_id", "excerpt", "excerpt_id", "category",
-                                        "tags", "cover_url", "cover_alt", "published_at", "author", "featured")} for d in docs]
+        docs = await db.posts.find(query, POST_BRIEF_PROJECTION).sort("published_at", -1).skip(offset).limit(min(limit, 50)).to_list(50)
+        brief = [{k: d.get(k) for k in POST_BRIEF_FIELDS} for d in docs]
         all_categories = await db.posts.distinct("category", {"status": "published"})
         return {"items": jsonable(brief), "total": total, "categories": [c for c in all_categories if c],
                 "limit": limit, "offset": offset, "has_more": offset + len(brief) < total}
@@ -197,12 +224,13 @@ async def public_posts(response: Response, category: str | None = None, q: str |
 @router.get("/public/posts/{slug}", dependencies=[Depends(check_maintenance)])
 async def public_post(slug: str, response: Response):
     async def _load():
-        post = await db.posts.find_one({"$or": [{"slug": slug}, {"id": slug}], "status": "published"})
+        post = await db.posts.find_one({"$or": [{"slug": slug}, {"id": slug}], "status": "published"}, PUBLIC_DOC_PROJECTION)
         if not post:
             raise HTTPException(status_code=404, detail="Article not found.")
         post_slug = post.get("slug") or slug
         related = await db.posts.find(
-            {"status": "published", "id": {"$ne": post.get("id")}, "slug": {"$ne": post_slug}, "category": post.get("category")}
+            {"status": "published", "id": {"$ne": post.get("id")}, "slug": {"$ne": post_slug}, "category": post.get("category")},
+            POST_RELATED_PROJECTION,
         ).sort("published_at", -1).limit(3).to_list(3)
         post["related"] = [{k: r.get(k) for k in ("id", "slug", "title", "title_id", "cover_url", "cover_alt",
                                                   "category", "published_at")} for r in related]
@@ -328,7 +356,7 @@ async def public_activities(response: Response, category: str | None = None):
         q: dict = {"published": True}
         if category:
             q["category"] = category
-        docs = await db.activities.find(q).sort([("order", 1), ("date", -1)]).to_list(200)
+        docs = await db.activities.find(q, PUBLIC_DOC_PROJECTION).sort([("order", 1), ("date", -1)]).to_list(200)
         return jsonable([public_content_projection(d) for d in docs])
     data, hit = await cached_public_json("activities", {"category": category}, _load)
     response.headers["X-Cache"] = "HIT" if hit else "MISS"
@@ -341,7 +369,7 @@ async def public_projects(response: Response, kind: str | None = None):
         q: dict = {"status": "published"}
         if kind in ("rd", "social"):
             q["kind"] = kind
-        docs = await db.projects.find(q).sort([("year", -1), ("created_at", -1)]).to_list(200)
+        docs = await db.projects.find(q, PUBLIC_DOC_PROJECTION).sort([("year", -1), ("created_at", -1)]).to_list(200)
         return jsonable([public_content_projection(d) for d in docs])
     data, hit = await cached_public_json("projects", {"kind": kind}, _load)
     response.headers["X-Cache"] = "HIT" if hit else "MISS"
@@ -358,7 +386,7 @@ async def public_publications(response: Response, year: int | None = None, ptype
             q["ptype"] = ptype
         if member_id:
             q["linked_member_ids"] = member_id
-        docs = await db.publications.find(q).sort([("year", -1), ("created_at", -1)]).to_list(500)
+        docs = await db.publications.find(q, PUBLIC_DOC_PROJECTION).sort([("year", -1), ("created_at", -1)]).to_list(500)
 
         # Attach member details for linked authors
         members_map = {
@@ -383,7 +411,7 @@ async def public_publications(response: Response, year: int | None = None, ptype
 @router.get("/public/partners", dependencies=[Depends(check_maintenance)])
 async def public_partners(response: Response):
     async def _load():
-        docs = await db.partners.find({"published": True}).sort([("order", 1)]).to_list(100)
+        docs = await db.partners.find({"published": True}, PUBLIC_DOC_PROJECTION).sort([("order", 1)]).to_list(100)
         return jsonable([public_content_projection(d) for d in docs])
     data, hit = await cached_public_json("partners", {"route": "list"}, _load)
     response.headers["X-Cache"] = "HIT" if hit else "MISS"
@@ -401,7 +429,7 @@ async def public_practicum(request: Request, response: Response):
     """
     response.headers["Cache-Control"] = "private, no-store, max-age=0"
     response.headers["Vary"] = "Cookie"
-    docs = await db.practicum.find({"published": True}).sort([("order", 1)]).to_list(100)
+    docs = await db.practicum.find({"published": True}, PUBLIC_DOC_PROJECTION).sort([("order", 1)]).to_list(100)
     can_access = await lab_assistant_for_request(request) is not None
     return [public_practicum_doc(jsonable(public_content_projection(doc)), can_access) for doc in docs]
 
@@ -442,7 +470,7 @@ async def public_collection(key: str, response: Response, limit: int = Query(24,
             raise HTTPException(404, "Collection not found.")
         query = {"collection_key": key, "status": "published"}
         total = await db.collection_items.count_documents(query)
-        rows = await db.collection_items.find(query).sort([("created_at", -1), ("id", 1)]).skip(offset).limit(limit).to_list(limit)
+        rows = await db.collection_items.find(query, PUBLIC_DOC_PROJECTION).sort([("created_at", -1), ("id", 1)]).skip(offset).limit(limit).to_list(limit)
         fields = {"id", "collection_key", "values", "status", "created_at", "updated_at"}
         return jsonable({"definition": {k: definition.get(k) for k in ("key", "name", "fields", "template")},
                          "items": [{k: v for k, v in public_content_projection(row).items() if k in fields} for row in rows],

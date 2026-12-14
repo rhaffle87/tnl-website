@@ -34,8 +34,8 @@ export function PublicationsCatalogue() {
     });
 
     // Built as single strings: a multi-expression child inside <option> is invalid HTML.
-    const yearAllLabel = `${t("year")}: ${t("all_categories")}`;
-    const typeAllLabel = `${t("category")}: ${t("all_categories")}`;
+    const yearAllLabel = locale === "id" ? "Semua tahun" : "All years";
+    const typeAllLabel = locale === "id" ? "Semua kategori" : "All categories";
 
     const copyCitation = async (pub: Publication) => {
         const authors = pub.authors?.trim() ? `${pub.authors.replace(/\.$/, "")}. ` : "";

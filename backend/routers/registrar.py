@@ -24,21 +24,12 @@ from lib.registration_integrity import normalize_email, normalize_nim
 from lib.registration_workflow import event_ledger, sync_ledger, change_registration, queue_registration_notifications
 from lib.privacy import (delete_private_upload as delete_object,
                          request_erasure, run_retention_sweep, erase_notifications)
-from lib.serialize import jsonable
+from lib.serialize import formula_safe as _formula_safe, jsonable
 from models.core import BulkEmailIn, CheckinIn, IssueCertificatesIn, MessagePatch, RegistrationPatch
 
 router = APIRouter(prefix="/admin", tags=["registrar"])
 
 STATUSES = ("pending", "accepted", "rejected", "attended", "waitlisted")
-
-
-def _formula_safe(value) -> str:
-    """Neutralise CSV/XLSX formula injection while preserving the visible text."""
-    text = "" if value is None else str(value)
-    stripped = text.lstrip(" \t\r\n")
-    if text[:1] in ("=", "+", "-", "@", "\t", "\r", "\n") or stripped[:1] in ("=", "+", "-", "@"):
-        return "'" + text
-    return text
 
 
 def _display_name(reg: dict) -> str:

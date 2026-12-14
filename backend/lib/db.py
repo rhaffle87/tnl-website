@@ -45,6 +45,7 @@ INDEXES: dict[str, list[IndexModel]] = {
         IndexModel([("id", ASCENDING)], name="id", unique=True),
         IndexModel([("slug", ASCENDING)], name="slug", unique=True),
         IndexModel([("status", ASCENDING), ("published_at", DESCENDING)], name="status_published"),
+        IndexModel([("status", ASCENDING), ("category", ASCENDING), ("published_at", DESCENDING)], name="status_cat_published"),
         IndexModel([("category", ASCENDING)], name="category"),
         IndexModel([("tags", ASCENDING)], name="tags"),
         IndexModel([("needs_review", ASCENDING)], name="needs_review"),
@@ -54,6 +55,7 @@ INDEXES: dict[str, list[IndexModel]] = {
     "members": [
         IndexModel([("id", ASCENDING)], name="id", unique=True),
         IndexModel([("published", ASCENDING), ("order", ASCENDING)], name="published_order"),
+        IndexModel([("published", ASCENDING), ("role", ASCENDING), ("status", ASCENDING)], name="published_role_status"),
         IndexModel([("role", ASCENDING), ("status", ASCENDING)], name="role_status"),
         IndexModel([("batch", ASCENDING)], name="batch"),
         IndexModel([("needs_review", ASCENDING)], name="needs_review"),
@@ -74,6 +76,7 @@ INDEXES: dict[str, list[IndexModel]] = {
     "activities": [
         IndexModel([("id", ASCENDING)], name="id", unique=True),
         IndexModel([("published", ASCENDING), ("order", ASCENDING)], name="published_order"),
+        IndexModel([("published", ASCENDING), ("order", ASCENDING), ("date", DESCENDING)], name="published_order_date"),
         IndexModel([("category", ASCENDING)], name="category"),
         IndexModel([("location", ASCENDING)], name="location"),
         IndexModel([("draft.location", ASCENDING)], name="draft_location"),
@@ -94,6 +97,8 @@ INDEXES: dict[str, list[IndexModel]] = {
     "projects": [
         IndexModel([("id", ASCENDING)], name="id", unique=True),
         IndexModel([("status", ASCENDING), ("kind", ASCENDING)], name="status_kind"),
+        IndexModel([("status", ASCENDING), ("kind", ASCENDING), ("year", DESCENDING), ("created_at", DESCENDING)], name="status_kind_year_created"),
+        IndexModel([("status", ASCENDING), ("year", DESCENDING), ("created_at", DESCENDING)], name="status_year_created"),
         IndexModel([("needs_review", ASCENDING)], name="needs_review"),
         IndexModel([("draft.needs_review", ASCENDING)], name="draft_needs_review"),
         IndexModel([("created_at", DESCENDING)], name="admin_created_desc"),
@@ -101,6 +106,7 @@ INDEXES: dict[str, list[IndexModel]] = {
     "publications": [
         IndexModel([("id", ASCENDING)], name="id", unique=True),
         IndexModel([("status", ASCENDING), ("year", DESCENDING)], name="status_year"),
+        IndexModel([("status", ASCENDING), ("linked_member_ids", ASCENDING), ("year", DESCENDING)], name="status_member_year"),
         IndexModel([("needs_review", ASCENDING)], name="needs_review"),
         IndexModel([("draft.needs_review", ASCENDING)], name="draft_needs_review"),
         IndexModel([("created_at", DESCENDING)], name="admin_created_desc"),
@@ -173,6 +179,7 @@ INDEXES: dict[str, list[IndexModel]] = {
     "collection_items": [
         IndexModel([("id", ASCENDING)], name="id", unique=True),
         IndexModel([("collection_key", ASCENDING), ("created_at", DESCENDING)], name="collection_created"),
+        IndexModel([("collection_key", ASCENDING), ("status", ASCENDING), ("created_at", DESCENDING), ("id", ASCENDING)], name="collection_status_created_id"),
     ],
     "outbox": [
         IndexModel([("id", ASCENDING)], name="notification_id", unique=True, sparse=True),

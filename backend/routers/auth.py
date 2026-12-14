@@ -52,6 +52,9 @@ def _app_link(path: str) -> str:
 
 
 def public_user(u: dict) -> dict:
+    invite_exp = u.get("invite_expires_at")
+    created_at = u.get("created_at")
+    last_login = u.get("last_login_at")
     return {
         "id": u.get("id", ""),
         "name": u.get("name", ""),
@@ -62,9 +65,9 @@ def public_user(u: dict) -> dict:
         "totp_enabled": bool(u.get("totp_enabled")),
         "recovery_codes_remaining": len(u.get("totp_recovery_hashes") or []),
         "invite_pending": bool(u.get("invite_token")),
-        "invite_expires_at": u["invite_expires_at"].isoformat() if isinstance(u.get("invite_expires_at"), datetime) else u.get("invite_expires_at"),
-        "created_at": u.get("created_at").isoformat() if isinstance(u.get("created_at"), datetime) else u.get("created_at"),
-        "last_login_at": u.get("last_login_at").isoformat() if isinstance(u.get("last_login_at"), datetime) else u.get("last_login_at"),
+        "invite_expires_at": invite_exp.isoformat() if isinstance(invite_exp, datetime) else invite_exp,
+        "created_at": created_at.isoformat() if isinstance(created_at, datetime) else created_at,
+        "last_login_at": last_login.isoformat() if isinstance(last_login, datetime) else last_login,
     }
 
 

@@ -96,6 +96,8 @@ export default defineConfig(() => {
       rollupOptions: {
         output: {
           codeSplitting: { groups: [
+            // Core React runtime kept cleanly isolated from lazy admin/editor chunks
+            { name: "vendor-react", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
             // Heavy editor deps (tiptap + extensions)
             { name: "vendor-editor", test: /node_modules[\\/](@tiptap|prosemirror-[^\\/]+)[\\/]/ },
             // Data viz
