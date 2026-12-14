@@ -434,23 +434,24 @@ for (const locale of ["en", "id"] as const) {
         await expect(page.getByTestId("cta-band-link")).toHaveAttribute("href", "/contact");
         await expect(page.getByTestId("footer-collab-cta-button")).toHaveCount(0);
         const footerGeometry = await page.evaluate(() => {
-            const grid = document.querySelector(".signal-footer-grid")!;
-            const navs = Array.from(grid.querySelectorAll(":scope > nav"));
-            const contact = grid.querySelector(":scope > .signal-footer-contact")!;
+            const row = document.querySelector(".signal-footer-top-row")!;
+            const navs = Array.from(row.querySelectorAll<HTMLElement>(":scope > nav"));
+            const lead = row.querySelector<HTMLElement>(":scope > .signal-footer-lead")!;
+            // offsetTop ignores the reveal transform, so unrevealed blocks do not skew the comparison.
             return {
-                columns: getComputedStyle(grid).gridTemplateColumns.split(" ").length,
-                navTops: navs.map(node => node.getBoundingClientRect().top),
-                contactTop: contact.getBoundingClientRect().top,
+                columns: getComputedStyle(row).gridTemplateColumns.split(" ").length,
+                navTops: navs.map(node => node.offsetTop),
+                leadTop: lead.offsetTop,
                 viewportWidth: innerWidth,
             };
         });
-        if (footerGeometry.viewportWidth >= 1024) {
-            expect(footerGeometry.columns).toBe(4);
-            expect(Math.max(...footerGeometry.navTops, footerGeometry.contactTop) - Math.min(...footerGeometry.navTops, footerGeometry.contactTop)).toBeLessThanOrEqual(2);
+        if (footerGeometry.viewportWidth >= 768) {
+            expect(footerGeometry.columns).toBe(3);
+            expect(Math.max(...footerGeometry.navTops, footerGeometry.leadTop) - Math.min(...footerGeometry.navTops, footerGeometry.leadTop)).toBeLessThanOrEqual(2);
         } else if (footerGeometry.viewportWidth >= 380) {
             expect(footerGeometry.columns).toBe(2);
             expect(Math.max(...footerGeometry.navTops) - Math.min(...footerGeometry.navTops)).toBeLessThanOrEqual(2);
-            expect(footerGeometry.contactTop).toBeGreaterThan(Math.max(...footerGeometry.navTops));
+            expect(Math.min(...footerGeometry.navTops)).toBeGreaterThan(footerGeometry.leadTop);
         }
         await page.emulateMedia({ reducedMotion: "no-preference" });
         expect(await page.locator(".signal-hero").evaluate(node => node.getAnimations({ subtree: true }).every(animation => animation.effect?.getTiming().iterations !== Infinity))).toBe(true);

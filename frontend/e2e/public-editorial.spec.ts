@@ -78,7 +78,7 @@ for (const locale of ["en", "id"] as const) {
         }
       }
       return {
-        columns: getComputedStyle(node.querySelector(".signal-footer-grid")!).gridTemplateColumns.split(" ").length,
+        columns: getComputedStyle(node.querySelector(".signal-footer-top-row")!).gridTemplateColumns.split(" ").length,
         narrowestNav: Math.min(...navs.map(nav => nav.getBoundingClientRect().width)),
         fontSize: parseFloat(getComputedStyle(document.documentElement).fontSize),
         splitWords,

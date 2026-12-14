@@ -10,7 +10,6 @@ import {
     ArrowUpRight,
     Globe,
     Instagram,
-    Mail,
     MapPin,
     Menu,
     Moon,
@@ -426,9 +425,12 @@ const FOOTER_COPY = {
         labName: "Telecommunication Network Laboratory",
         labShortDesc:
             "Teaching, research, and network engineering innovation under the Department of Electrical Engineering, ITS Surabaya.",
-        exploreTitle: "EXPLORE",
-        resourcesTitle: "LAB & RESOURCES",
-        contactTitle: "LOCATION & DESK",
+        leadBefore: "Let’s build resilient ",
+        leadAccent: "networks",
+        leadAfter: " together.",
+        reachLabel: "Write to the lab",
+        exploreTitle: "Explore",
+        resourcesTitle: "Lab & resources",
         verifyBadge: "Verify e-Certificate",
         backToTop: "Back to top",
         rights:
@@ -455,9 +457,12 @@ const FOOTER_COPY = {
         labName: "Laboratorium Jaringan Telekomunikasi",
         labShortDesc:
             "Pendidikan, penelitian, dan inovasi rekayasa jaringan di bawah Departemen Teknik Elektro, ITS Surabaya.",
-        exploreTitle: "JELAJAHI",
-        resourcesTitle: "LAB & SUMBER DAYA",
-        contactTitle: "LOKASI & KONTAK",
+        leadBefore: "Mari membangun ",
+        leadAccent: "jaringan",
+        leadAfter: " yang tangguh, bersama.",
+        reachLabel: "Hubungi laboratorium",
+        exploreTitle: "Jelajahi",
+        resourcesTitle: "Lab & sumber daya",
         verifyBadge: "Verifikasi e-Sertifikat",
         backToTop: "Kembali ke atas",
         rights:
@@ -482,28 +487,8 @@ const FOOTER_COPY = {
     },
 } as const;
 
-function formatSurabayaTime(): string {
-    try {
-        return new Intl.DateTimeFormat("en-GB", {
-            timeZone: "Asia/Jakarta",
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: false,
-        }).format(new Date());
-    } catch {
-        return "";
-    }
-}
-
-function useSurabayaTime(): string {
-    const [clock, setClock] = useState<string>(formatSurabayaTime);
-    useEffect(() => {
-        const tick = () => setClock(formatSurabayaTime());
-        const id = window.setInterval(tick, 30_000);
-        return () => window.clearInterval(id);
-    }, []);
-    return clock;
-}
+// The closing wordmark is decorative; each letter rises on its own when the footer is reached.
+const FOOTER_WORDMARK = ["T", "N", "L"] as const;
 
 export function SiteFooter({
     lang: propLang,
@@ -526,7 +511,6 @@ export function SiteFooter({
     const igUrl = settings?.instagram_url || instagram?.url || "https://www.instagram.com/tnlab_its/";
     const igHandle = settings?.instagram_handle || instagram?.handle || "@tnlab_its";
     const { scrollTo } = useSmoothScroll();
-    const surabayaTime = useSurabayaTime();
     const [copyrightYear] = useState(() => new Date().getFullYear());
     const footerRef = useRef<HTMLElement>(null);
     const reducedMotion = useReducedMotion();
@@ -590,106 +574,96 @@ export function SiteFooter({
             data-testid="site-footer"
         >
             <div className="tnl-container">
-                    <div className="signal-footer-grid">
-                        <div className="signal-footer-brand" data-reveal>
-                            <h2 className="signal-footer-title">
-                                <Link to="/" viewTransition className="signal-footer-home">
-                                    <span className="signal-footer-mark" aria-hidden="true">
-                                        <TnlLogo variant="light" className="h-7 w-7" />
-                                    </span>
-                                    <span className="signal-footer-name">{title}</span>
-                                </Link>
-                            </h2>
-                            <p className="signal-footer-description">{t.labShortDesc}</p>
-                        </div>
-
-                        <nav className="signal-footer-group" aria-label={t.exploreTitle} data-reveal>
-                            <h3 className="signal-footer-group-label"><span className="signal-footer-group-index" aria-hidden="true">01</span>{t.exploreTitle}</h3>
-                            <ul>
-                                {t.navLinks.map((item) => (
-                                    <li key={item.to}>
-                                        <Link
-                                            to={item.to}
-                                            viewTransition
-                                            className="signal-footer-link"
-                                            data-testid={`footer-${item.to === "/" ? "home" : item.to.slice(1)}-link`}
-                                        >
-                                            <span>{item.label}</span>
-                                            <ArrowUpRight className="signal-footer-link-arrow h-3.5 w-3.5" aria-hidden="true" />
-                                        </Link>
-                                    </li>
-                                ))}
-                            </ul>
-                        </nav>
-
-                        <nav className="signal-footer-group" aria-label={t.resourcesTitle} data-reveal>
-                            <h3 className="signal-footer-group-label"><span className="signal-footer-group-index" aria-hidden="true">02</span>{t.resourcesTitle}</h3>
-                            <ul>
-                                {t.resourceLinks.map((item) => (
-                                    <li key={item.to}>
-                                        <Link to={item.to} viewTransition className="signal-footer-link">
-                                            <span>{item.label}</span>
-                                            <ArrowUpRight className="signal-footer-link-arrow h-3.5 w-3.5" aria-hidden="true" />
-                                        </Link>
-                                    </li>
-                                ))}
-                            </ul>
-                        </nav>
-
-                        <div className="signal-footer-contact" data-reveal>
-                            <h3 className="signal-footer-group-label"><span className="signal-footer-group-index" aria-hidden="true">03</span>{t.contactTitle}</h3>
-                            <div className="signal-footer-address">
-                                <MapPin className="h-4 w-4" aria-hidden="true" />
-                                <span data-testid="footer-address">{address}</span>
-                            </div>
-                            <a href={`mailto:${email}`} className="signal-footer-icon-link" data-testid="footer-email-link">
-                                <Mail className="h-4 w-4" aria-hidden="true" />
-                                <span>{email}</span>
-                            </a>
-                            <a
-                                href={igUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label={`Instagram ${igHandle}`}
-                                className="signal-footer-icon-link"
-                                data-testid="footer-instagram-link"
-                            >
-                                <Instagram className="h-4 w-4" aria-hidden="true" />
-                                <span>{igHandle}</span>
-                            </a>
-                        </div>
-                    </div>
-
-                    <div className="signal-footer-wordmark" aria-hidden="true" data-testid="footer-wordmark" data-reveal>
-                        <span className="signal-footer-wordmark-text">TNL</span>
-                        <span className="signal-footer-wordmark-meta">
-                            <span className="signal-footer-status-dot" />
-                            <span>
-                                SURABAYA · {surabayaTime ? `${surabayaTime} WIB` : "UTC+7"}
+                <div className="signal-footer-top-row">
+                    <div className="signal-footer-lead" data-reveal>
+                        <Link to="/" viewTransition className="signal-footer-home" data-testid="footer-brand">
+                            <span className="signal-footer-mark" aria-hidden="true">
+                                <TnlLogo variant="light" className="h-6 w-6" />
                             </span>
-                        </span>
+                            <span className="signal-footer-name">{title}</span>
+                        </Link>
+                        <h2 className="signal-footer-statement">
+                            {t.leadBefore}<em>{t.leadAccent}</em>{t.leadAfter}
+                        </h2>
+                        <a href={`mailto:${email}`} className="signal-footer-mail" data-testid="footer-email-link">
+                            <span>{email}</span>
+                            <ArrowUpRight className="signal-footer-mail-arrow h-5 w-5" aria-hidden="true" />
+                        </a>
+
+                    <p className="signal-footer-address">
+                        <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span data-testid="footer-address">{address}</span>
+                    </p>
                     </div>
 
-                    <div className="signal-footer-utility" data-reveal>
-                        <p className="signal-footer-institution" data-testid="footer-institution-line">
-                            © {copyrightYear} {locale === "id" ? "Departemen Teknik Elektro, ITS Surabaya." : "Department of Electrical Engineering, ITS Surabaya."}
-                        </p>
-                        <div className="signal-footer-legal">
-                            <Link to="/terms" viewTransition className="signal-footer-link" data-testid="footer-terms-link">{t.terms}</Link>
-                            <Link to="/privacy" viewTransition className="signal-footer-link" data-testid="footer-privacy-link">{t.privacy}</Link>
-                        </div>
-                        <button type="button" className="signal-footer-top" onClick={() => scrollTo(0, {
-                            duration: 0.8,
-                            immediate: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
-                        })} data-testid="footer-back-to-top-button">
-                            <span>{t.backToTop}</span>
-                            <span className="signal-footer-top-icon" aria-hidden="true">
-                                <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
-                            </span>
-                        </button>
-                    </div>
+                    <nav className="signal-footer-group" aria-label={t.exploreTitle} data-reveal>
+                        <h3 className="signal-footer-group-label">{t.exploreTitle}</h3>
+                        <ul>
+                            {t.navLinks.map((item) => (
+                                <li key={item.to}>
+                                    <Link
+                                        to={item.to}
+                                        viewTransition
+                                        className="signal-footer-link"
+                                        data-testid={`footer-${item.to === "/" ? "home" : item.to.slice(1)}-link`}
+                                    >
+                                        {item.label}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    </nav>
+
+                    <nav className="signal-footer-group" aria-label={t.resourcesTitle} data-reveal>
+                        <h3 className="signal-footer-group-label">{t.resourcesTitle}</h3>
+                        <ul>
+                            {t.resourceLinks.map((item) => (
+                                <li key={item.to}>
+                                    <Link to={item.to} viewTransition className="signal-footer-link">
+                                        {item.label}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    </nav>
                 </div>
-            </footer>
+
+                <div className="signal-footer-utility" data-reveal>
+                    <p className="signal-footer-institution" data-testid="footer-institution-line">
+                        © {copyrightYear} {locale === "id" ? "Departemen Teknik Elektro, ITS Surabaya." : "Department of Electrical Engineering, ITS Surabaya."}
+                    </p>                    <a
+                        href={igUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Instagram ${igHandle}`}
+                        className="signal-footer-icon-link"
+                        data-testid="footer-instagram-link"
+                    >
+                        <Instagram className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{igHandle}</span>
+                    </a>
+                    <div className="signal-footer-legal">
+                        <Link to="/terms" viewTransition className="signal-footer-link" data-testid="footer-terms-link">{t.terms}</Link>
+                        <Link to="/privacy" viewTransition className="signal-footer-link" data-testid="footer-privacy-link">{t.privacy}</Link>
+                    </div>
+                    <button type="button" className="signal-footer-top" onClick={() => scrollTo(0, {
+                        duration: 0.8,
+                        immediate: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
+                    })} data-testid="footer-back-to-top-button">
+                        <span>{t.backToTop}</span>
+                        <span className="signal-footer-top-icon" aria-hidden="true">
+                            <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                        </span>
+                    </button>
+                </div>
+
+                <div className="signal-footer-wordmark" aria-hidden="true" data-testid="footer-wordmark" data-reveal>
+                    {FOOTER_WORDMARK.map((letter, index) => (
+                        <span key={letter} className="signal-footer-letter" style={{ "--letter-index": index } as CSSProperties}>{letter}</span>
+                    ))}
+                </div>
+            </div>
+        </footer>
     );
 }
 
