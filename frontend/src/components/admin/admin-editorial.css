@@ -177,7 +177,7 @@
 .cms-content-table-region { max-inline-size: 100%; container: cms-list / inline-size; }
 .cms-content-table { border-collapse: separate; border-spacing: 0; }
 .cms-content-table th { padding-block: .75rem; font-size: .75rem; border-bottom: 1px solid var(--tnl-border); }
-.cms-content-table td { padding-block: .625rem; }
+.cms-content-table td { padding-block: .375rem; }
 .cms-content-table :is(th, td):has([data-testid*="-select-"]) { padding-block: 0; }
 .cms-content-table tbody tr { transition: background-color 120ms ease; }
 .cms-content-table tbody tr + tr td { border-top: 1px solid var(--tnl-border); }
