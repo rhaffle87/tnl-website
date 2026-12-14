@@ -369,7 +369,7 @@ function MemberModal({ member, onClose, portraitTransition, isMobileSheet }: { m
         const handleKey = (event: KeyboardEvent) => {
             if (event.key === "Escape") closeRef.current();
             if (event.key === "Tab") {
-                const items = dialogRef.current?.querySelectorAll<HTMLElement>('button, a[href], [tabindex="0"]');
+                const items = dialogRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])');
                 if (!items?.length) return;
                 const first = items[0], last = items[items.length - 1];
                 if (!dialogRef.current?.contains(document.activeElement)) { event.preventDefault(); (event.shiftKey ? last : first).focus(); }
@@ -380,7 +380,7 @@ function MemberModal({ member, onClose, portraitTransition, isMobileSheet }: { m
         window.addEventListener("keydown", handleKey);
         const overflow = document.body.style.overflow;
         document.body.style.overflow = "hidden";
-        return () => { window.removeEventListener("keydown", handleKey); document.body.style.overflow = overflow; previous?.focus(); };
+        return () => { window.removeEventListener("keydown", handleKey); document.body.style.overflow = overflow; if (previous?.isConnected) previous.focus(); };
     }, []);
 
     return (
@@ -610,7 +610,7 @@ function MemberModal({ member, onClose, portraitTransition, isMobileSheet }: { m
 }
 
 export function MemberSections() {
-    const { t } = useLocale();
+    const { locale, t } = useLocale();
     const [statusFilter, setStatusFilter] = useState<"active" | "alumni">("active");
     // Fetch all members so switching to alumni never removes lecturers or Head of Lab
     const { data: members, isLoading } = useMembers();
@@ -727,9 +727,22 @@ export function MemberSections() {
 
     return (
         <div className="member-editorial">
-            {head ? <HeadBanner member={head} onOpen={(portrait) => openMember(head, portrait)} /> : null}
+            <nav aria-label={locale === "id" ? "Navigasi direktori anggota" : "Member directory sections"} className="tnl-container flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-[var(--tnl-border)] py-3 text-sm">
+                {head ? (
+                    <a href="#head-of-lab" className="inline-flex min-h-[44px] items-center font-medium text-[var(--tnl-body)] transition-colors hover:text-[var(--tnl-link)]">
+                        {t("head_of_lab")}
+                    </a>
+                ) : null}
+                <a href="#lecturers" className="inline-flex min-h-[44px] items-center font-medium text-[var(--tnl-body)] transition-colors hover:text-[var(--tnl-link)]">
+                    {t("lecturers")}
+                </a>
+                <a href="#assistants" className="inline-flex min-h-[44px] items-center font-medium text-[var(--tnl-body)] transition-colors hover:text-[var(--tnl-link)]">
+                    {t("assistants")}
+                </a>
+            </nav>
+            {head ? <div id="head-of-lab"><HeadBanner member={head} onOpen={(portrait) => openMember(head, portrait)} /></div> : null}
 
-            <section className="tnl-section pt-0" data-testid="lecturers-section">
+            <section id="lecturers" className="tnl-section pt-6" data-testid="lecturers-section">
                 <div className="tnl-container">
                     <SectionHeading
                         title={t("lecturers")}
@@ -751,7 +764,7 @@ export function MemberSections() {
                 </div>
             </section>
 
-            <section className="tnl-section member-assistants" data-testid="assistants-section">
+            <section id="assistants" className="tnl-section member-assistants" data-testid="assistants-section">
                 <div className="tnl-container">
                     <SectionHeading
                         title={t("assistants")}

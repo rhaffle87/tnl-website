@@ -27,13 +27,13 @@ import { categoryKey, localizeCategory } from "@/lib/i18n/categoryLabels";
 import { usePartners, usePosts, usePublicCollection, useSettings, useStats } from "@/lib/api/hooks";
 import { EmptyState, FilterChip, SectionHeading, SignalStateSwap, Spinner, formatDate } from "@/components/site/Primitives";
 import { PublicRequestError } from "@/components/site/PublicRequestError";
-import { MemberSections } from "@/components/site/MemberSections";
-import { ContactForm } from "@/components/site/ContactForm";
 import { CountUp } from "@/components/site/CountUp";
 import { SignalHero } from "@/components/site/SignalHero";
 import { SignalGallery } from "@/components/site/SignalGallery";
 import "./signal-media-hover.css";
 import "./signal-cta-band.css";
+const MemberSections = lazy(() => import("@/components/site/MemberSections").then(module => ({ default: module.MemberSections })));
+const ContactForm = lazy(() => import("@/components/site/ContactForm").then(module => ({ default: module.ContactForm })));
 const ActivityCollection = lazy(() => import("@/components/site/ActivityCollection").then(module => ({ default: module.ActivityCollection })));
 const PublicationsCatalogue = lazy(() => import("@/components/site/PublicationsCatalogue").then(module => ({ default: module.PublicationsCatalogue })));
 import type { Block, CollectionField, CollectionItem } from "@/lib/types/types";
@@ -105,7 +105,7 @@ function InnerHeroBlock({ props }: { props: Record<string, unknown> }) {
     const { locale } = useLocale();
     return (
         <section className="signal-inner-hero" data-testid="block-inner-hero">
-            <div className="tnl-container signal-scroll-fade py-14 lg:py-20">
+            <div className="tnl-container signal-scroll-fade py-8 lg:py-11">
                 <h1 className="tnl-hero-title font-bold" style={{ color: "var(--tnl-heading)" }} data-testid="inner-hero-title">
                     {pickProp(locale, props, "title")}
                 </h1>
@@ -1310,7 +1310,7 @@ function BlockView({ block, renderers }: { block: Block; renderers?: Partial<Rec
         case "contact_panel":
             return <ContactPanelBlock />;
         case "contact_form":
-            return <ContactForm />;
+            return <Suspense fallback={<div className="tnl-container tnl-section"><Spinner label={t("loading")} /></div>}><ContactForm /></Suspense>;
         case "map":
             return <MapBlock props={props} />;
         case "rich_text":
@@ -1329,7 +1329,7 @@ function BlockView({ block, renderers }: { block: Block; renderers?: Partial<Rec
         case "download_list":
             return <DownloadListBlock props={props} />;
         case "member_sections":
-            return <MemberSections />;
+            return <Suspense fallback={<div className="tnl-container tnl-section"><Spinner label={t("loading")} /></div>}><MemberSections /></Suspense>;
         case "collection_list":
             return <CustomCollectionBlock props={props} />;
         case "activity_tabs":
@@ -1340,5 +1340,3 @@ function BlockView({ block, renderers }: { block: Block; renderers?: Partial<Rec
             return null;
     }
 }
-
-export { MemberSectionsPlaceholder } from "@/components/site/MemberSections";

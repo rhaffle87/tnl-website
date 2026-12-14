@@ -1,6 +1,6 @@
 /* Scoped collection and detail surfaces. Theme values remain CMS-controlled. */
 .member-editorial, .activity-editorial, .event-detail-editorial { color: var(--foreground); background: var(--background); }
-.member-head-feature { display: block; padding-block: clamp(1.5rem, 4vw, 3rem); border-block: 1px solid var(--tnl-border); }
+.member-head-feature { display: block; padding-block: clamp(1.25rem, 3vw, 2rem); border-block: 1px solid var(--tnl-border); }
 .member-head-feature h2 { max-width: 24ch; }
 .member-head-quote { color: var(--foreground); font-family: var(--font-quote); font-size: 1.25rem; }
 .member-photo-placeholder { background: var(--muted); color: var(--foreground); }
@@ -17,7 +17,7 @@
 .member-directory-card a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; color: var(--tnl-link); }
 .member-assistants { background: var(--tnl-surface); border-block: 1px solid var(--tnl-border); }
 .dark .member-assistants .tnl-count-chip { color: var(--tnl-tan-text); }
-.activity-editorial .activity-masthead { position: relative; overflow: clip; padding-block: clamp(2rem, 6vw, 5rem); background: var(--tnl-surface); border-bottom: 1px solid var(--tnl-border); }
+.activity-editorial .activity-masthead { position: relative; overflow: clip; padding-block: clamp(1.75rem, 4vw, 3rem); background: var(--tnl-surface); border-bottom: 1px solid var(--tnl-border); }
 .activity-editorial .activity-masthead::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 80% at 88% 15%, color-mix(in srgb, var(--gsm-primary) 10%, transparent), transparent 68%); pointer-events: none; }
 .activity-editorial .activity-masthead > .tnl-container { position: relative; z-index: 1; }
 @media (prefers-reduced-motion: no-preference) {
@@ -42,7 +42,7 @@
 .activity-collection :has(> .tnl-h2) { min-inline-size: 0; }
 .activity-collection .tnl-count-chip, .project-metadata { font: var(--tnl-type-label)/1.6 var(--font-mono); }
 .research-collection { display: block; }
-.activity-editorial .project-record { position: relative; display: grid; grid-template-columns: minmax(0, .5fr) minmax(0, 1fr); column-gap: clamp(2rem, 5vw, 5rem); padding: 1.75rem 0 2.5rem; min-width: 0; border: 0; border-top: 1px solid var(--tnl-border); background: transparent; border-radius: 0; box-shadow: none; }
+.activity-editorial .project-record { position: relative; display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); column-gap: clamp(1.5rem, 4vw, 3.5rem); padding: 1.25rem 0 1.65rem; min-width: 0; border: 0; border-top: 1px solid var(--tnl-border); background: transparent; border-radius: 0; box-shadow: none; }
 .activity-editorial .project-record::before,
 .activity-editorial .equipment-record::before,
 .activity-editorial .practicum-record::before { content: ""; position: absolute; inset: -1px 0 auto; height: 2px; background: var(--tnl-link); transform: scaleX(0); transform-origin: left; transition: transform .28s cubic-bezier(0.16, 1, 0.3, 1); pointer-events: none; }

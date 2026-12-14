@@ -21,6 +21,7 @@ def jsonable(node):
 def formula_safe(value) -> str:
     """Neutralize CSV/XLSX formula injection while preserving visible text."""
     text = "" if value is None else str(value)
-    if text[:1] in ("=", "+", "-", "@", "\t", "\r"):
+    stripped = text.lstrip(" \t\r\n")
+    if text[:1] in ("=", "+", "-", "@", "\t", "\r", "\n") or stripped[:1] in ("=", "+", "-", "@"):
         return "'" + text
     return text

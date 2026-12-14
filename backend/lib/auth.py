@@ -137,17 +137,31 @@ async def user_for_request(request: Request) -> dict | None:
     return user
 
 
+def _cookie_secure() -> bool:
+    explicit = os.environ.get("COOKIE_SECURE")
+    if explicit is not None and explicit.strip() != "":
+        return explicit.strip().lower() == "true"
+    origin = (os.environ.get("PUBLIC_SITE_URL") or os.environ.get("APP_URL") or "").strip().lower()
+    return origin.startswith("https://")
+
+
 def set_session_cookie(response, token: str) -> None:
     response.set_cookie(
         SESSION_COOKIE, token,
         max_age=SESSION_TTL_DAYS * 24 * 3600,
         httponly=True, samesite="lax", path="/",
-        secure=os.environ.get("COOKIE_SECURE", "false").lower() == "true",
+        secure=_cookie_secure(),
     )
 
 
 def clear_session_cookie(response) -> None:
-    response.delete_cookie(SESSION_COOKIE, path="/")
+    response.delete_cookie(
+        SESSION_COOKIE,
+        path="/",
+        httponly=True,
+        samesite="lax",
+        secure=_cookie_secure(),
+    )
 
 
 # ---------------------------------------------------------------- authorization
@@ -393,7 +407,7 @@ async def _audit_head() -> dict:
     return {"hash": tails.pop()}
 
 
-async def audit(request: Request, action: str, resource: str, target_id: str | None = None,
+async def audit(request: Request | None, action: str, resource: str, target_id: str | None = None,
                 detail: dict | None = None, actor: dict | None = None) -> None:
     state = getattr(getattr(request, "state", None), "user", None)
     user = actor or state or {}

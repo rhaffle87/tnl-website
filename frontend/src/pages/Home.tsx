@@ -41,7 +41,7 @@ export function CmsPage({ slug, testId, missing = "coming-soon" }: {
 
     if (isLoading && !page) {
         return (
-            <div className="tnl-container tnl-section" data-testid={`${testId}-loading`}>
+            <div className="tnl-container tnl-section flex min-h-[calc(100dvh-73px)] items-center justify-center" data-testid={`${testId}-loading`}>
                 <Spinner label={t("loading")} />
             </div>
         );
@@ -52,6 +52,7 @@ export function CmsPage({ slug, testId, missing = "coming-soon" }: {
             return (
                 <div className="tnl-container tnl-section" data-testid={`${testId}-preview-login`}>
                     <EmptyState
+                        as="h1"
                         title={locale === "id" ? "Masuk untuk melihat pratinjau" : "Sign in to preview this page"}
                         body={locale === "id" ? "Pratinjau hanya tersedia bagi pengguna Studio yang berwenang." : "Preview is available only to authorized Studio users."}
                         testId={`${testId}-preview-login-state`}
@@ -69,14 +70,14 @@ export function CmsPage({ slug, testId, missing = "coming-soon" }: {
         if (missingPage && !preview && missing === "not-found") {
             return (
                 <div className="tnl-container tnl-section" data-testid={`${testId}-empty`}>
-                    <EmptyState title={t("not_found_title")} body={t("not_found_body")} testId={`${testId}-empty-state`} />
+                    <EmptyState as="h1" title={t("not_found_title")} body={t("not_found_body")} testId={`${testId}-empty-state`} />
                 </div>
             );
         }
         if (missingPage && !preview) {
             return (
                 <div className="tnl-container tnl-section" data-testid={`${testId}-empty`}>
-                    <EmptyState title={t("coming_soon")} body={t("coming_soon_body")} testId={`${testId}-empty-state`} />
+                    <EmptyState as="h1" title={t("coming_soon")} body={t("coming_soon_body")} testId={`${testId}-empty-state`} />
                 </div>
             );
         }
@@ -91,7 +92,7 @@ export function CmsPage({ slug, testId, missing = "coming-soon" }: {
     if (!page) {
         return (
             <div className="tnl-container tnl-section" data-testid={`${testId}-empty`}>
-                <EmptyState title={t("coming_soon")} body={t("coming_soon_body")} testId={`${testId}-empty-state`} />
+                <EmptyState as="h1" title={t("coming_soon")} body={t("coming_soon_body")} testId={`${testId}-empty-state`} />
             </div>
         );
     }
@@ -110,7 +111,7 @@ export function CmsPage({ slug, testId, missing = "coming-soon" }: {
                     <PublicRequestError onRetry={() => void refetch()} retrying={isFetching} locale={locale} testId={`${testId}-request-error`} stale />
                 </div>
             ) : null}
-            <Suspense fallback={<div className="tnl-container tnl-section"><Spinner label={t("loading")} /></div>}>
+            <Suspense fallback={<div className="tnl-container tnl-section flex min-h-[calc(100dvh-73px)] items-center justify-center"><Spinner label={t("loading")} /></div>}>
             {slug === "home" ? <HomeContent blocks={page.blocks ?? []} />
                 : slug === "contact" ? <ContactContent blocks={page.blocks ?? []} />
                 : slug === "publications" ? <PublicationsContent blocks={page.blocks ?? []} />

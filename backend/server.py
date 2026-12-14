@@ -1,12 +1,13 @@
+import asyncio
 import logging
 import os
-import asyncio
+import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
-from fastapi import APIRouter, FastAPI, Request
+from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.cors import CORSMiddleware
 
@@ -62,10 +63,19 @@ async def lifespan(app: FastAPI):
                     client.close()
 
 
+_openapi_enabled = (
+    os.environ.get("ENABLE_OPENAPI_DOCS", "").lower() == "true"
+    or os.environ.get("TESTING", "") == "1"
+    or "pytest" in sys.modules
+)
+
 app = FastAPI(
     lifespan=lifespan,
     title="TNL Studio API",
     description="Public site + CMS API for the Telecommunication Network Laboratory, ITS Surabaya.",
+    docs_url="/docs" if _openapi_enabled else None,
+    redoc_url="/redoc" if _openapi_enabled else None,
+    openapi_url="/openapi.json" if _openapi_enabled else None,
 )
 app.add_middleware(AdminUploadBodyLimitMiddleware)
 
@@ -74,7 +84,9 @@ api_router = APIRouter(prefix="/api")
 
 @api_router.get("/openapi.json", include_in_schema=False)
 async def openapi_schema():
-    """Expose the generated schema through the same /api proxy as every API route."""
+    """Expose the generated schema through the same /api proxy when OpenAPI docs are enabled."""
+    if not _openapi_enabled:
+        raise HTTPException(status_code=404, detail="Not found.")
     return JSONResponse(app.openapi())
 
 

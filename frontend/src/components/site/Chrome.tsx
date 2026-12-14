@@ -194,7 +194,7 @@ function MobileNav({ open, id, title, onClose, triggerRef, desktopFocusRef }: {
 function LogoMark() {
     return (
         <span className="signal-brand-mark flex shrink-0 items-center justify-center" aria-hidden="true">
-            <TnlLogo variant="auto" alt="" className="h-9 w-9" />
+            <TnlLogo variant="auto" alt="" className="h-9 w-9" priority />
         </span>
     );
 }
@@ -848,8 +848,13 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
         (!registrationTarget || closedRegistration ? t("read_more") : registration?.waitlist
             ? (locale === "id" ? "Daftar Tunggu" : "Join Waitlist")
             : t("register_now"));
-    const title = latestEvent ? pick(locale, latestEvent.title, latestEvent.title_id) : (announcement ? pick(locale, announcement.title, announcement.title_id) : "");
-    const body = latestEvent ? pick(locale, latestEvent.description, latestEvent.description_id) : (announcement ? pick(locale, announcement.body, announcement.body_id) : "");
+    const cleanCopy = (raw: string) => raw
+        .replace(/#[\w-]+/g, "")
+        .replace(/\p{Extended_Pictographic}/gu, "")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+    const title = cleanCopy(latestEvent ? pick(locale, latestEvent.title, latestEvent.title_id) : (announcement ? pick(locale, announcement.title, announcement.title_id) : ""));
+    const body = cleanCopy(latestEvent ? pick(locale, latestEvent.description, latestEvent.description_id) : (announcement ? pick(locale, announcement.body, announcement.body_id) : ""));
 
     const enterTransition = reducedMotion ? { duration: 0 } : { duration: 0.28, ease: SIGNAL_EASE };
     const exitTransition = reducedMotion ? { duration: 0 } : { duration: SIGNAL_DUR_LEAVE, ease: SIGNAL_EASE_LEAVE };
@@ -862,7 +867,7 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ ...(reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.985 }), transition: exitTransition }}
             transition={enterTransition}
-            className={`tnl-announcement-panel relative z-10 w-full max-w-[460px] rounded-2xl border border-[var(--tnl-border)] bg-[var(--tnl-surface)] shadow-2xl ${asCard ? "tnl-announcement-card-panel" : "tnl-announcement-modal-panel"}`}
+            className={`tnl-announcement-panel relative z-10 w-full overflow-hidden rounded-2xl border border-[var(--tnl-border)] bg-[var(--tnl-surface)] shadow-xl ${asCard ? "max-w-[360px]" : "max-w-[460px]"} ${asCard ? "tnl-announcement-card-panel" : "tnl-announcement-modal-panel"}`}
             data-lenis-prevent
             // The shared focus trap suppresses native focus scrolling.
             onFocusCapture={(event) => event.target.scrollIntoView?.({ block: "nearest", inline: "nearest" })}
@@ -873,7 +878,7 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
                 style={{ background: "linear-gradient(90deg, var(--gsm-primary, var(--tnl-green)), var(--gsm-accent))" }}
             />
 
-            <div className="tnl-announcement-header flex items-start justify-between gap-4 px-5 pt-5 sm:px-7 sm:pt-6">
+            <div className={`tnl-announcement-header flex items-center justify-between gap-3 ${asCard ? "px-4 pt-3.5" : "px-5 pt-5 sm:px-7 sm:pt-6"}`}>
                 <span className="tnl-announcement-badge tnl-mono-label inline-flex items-center gap-2 rounded-full border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] px-2.5 py-1 font-bold uppercase text-[var(--tnl-body)]">
                     <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--tnl-green)]" />
                     <span className="tnl-announcement-badge-text">{t("announcement")}</span>
@@ -889,24 +894,24 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
                 </button>
             </div>
 
-            <div className="tnl-announcement-content px-5 pb-5 pt-4 sm:px-7 sm:pb-7">
+            <div className={`tnl-announcement-content ${asCard ? "px-4 pb-3.5 pt-2.5" : "px-5 pb-5 pt-4 sm:px-7 sm:pb-7"}`}>
                 <h2
                     id="announcement-title"
-                    className="text-xl font-semibold leading-snug tracking-tight text-[var(--tnl-heading)]"
+                    className={`font-semibold leading-snug tracking-tight text-[var(--tnl-heading)] ${asCard ? "text-base" : "text-xl"}`}
                 >
                     {title}
                 </h2>
                 {body && (
-                    <p className="mt-3 text-sm leading-relaxed text-[var(--tnl-body)]">
+                    <p className={`text-[var(--tnl-body)] ${asCard ? "mt-1.5 text-xs leading-relaxed" : "mt-3 text-sm leading-relaxed"}`}>
                         {body}
                     </p>
                 )}
 
-                <div className="tnl-announcement-actions mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-end">
+                <div className={`tnl-announcement-actions flex flex-wrap items-center justify-end gap-2 ${asCard ? "mt-3" : "mt-6 flex-col-reverse gap-2.5 sm:flex-row"}`}>
                     <button
                         type="button"
                         onClick={dismiss}
-                        className="tnl-btn tnl-btn-outline w-full sm:w-auto"
+                        className={`tnl-btn tnl-btn-outline ${asCard ? "min-h-[44px] px-3 py-1.5 text-xs" : "w-full sm:w-auto"}`}
                         data-testid="announcement-dismiss-button"
                     >
                         {t("dismiss")}
@@ -915,7 +920,7 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
                         to={ctaTarget}
                         onClick={dismiss}
                         viewTransition
-                        className="tnl-btn tnl-btn-primary inline-flex w-full items-center justify-center gap-1.5 sm:w-auto"
+                        className={`tnl-btn tnl-btn-primary inline-flex items-center justify-center gap-1.5 ${asCard ? "min-h-[44px] px-3.5 py-1.5 text-xs" : "w-full sm:w-auto"}`}
                         data-testid="announcement-cta-button"
                     >
                         <span>{ctaLabel}</span>
@@ -939,7 +944,7 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
                         data-testid="announcement-popup"
                         data-announcement-style="card"
                     >
-                        <div className="tnl-announcement-card-wrapper pointer-events-auto w-full max-w-[360px] sm:max-w-[400px]">
+                        <div className="tnl-announcement-card-wrapper pointer-events-auto w-full max-w-[360px]">
                             {panel}
                         </div>
                     </aside>

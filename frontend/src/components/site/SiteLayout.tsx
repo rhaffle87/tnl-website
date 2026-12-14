@@ -285,8 +285,12 @@ function routeSlug(pathname: string, pattern: RegExp): string | undefined {
 export function LocaleProvider({ children }: { children: ReactNode }) {
     const { data: settings } = useSettings();
     const [chosenLocale, setLocaleState] = useState<Locale | null>(() => {
-        const stored = localStorage.getItem(LOCALE_STORAGE_KEY);
-        return stored === "en" || stored === "id" ? stored : null;
+        try {
+            const stored = localStorage.getItem(LOCALE_STORAGE_KEY);
+            return stored === "en" || stored === "id" ? stored : null;
+        } catch {
+            return null;
+        }
     });
     const locale: Locale = chosenLocale ?? (settings?.language_default === "en" ? "en" : "id");
 
@@ -299,7 +303,9 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
             locale,
             setLocale: (l: Locale) => {
                 setLocaleState(l);
-                localStorage.setItem(LOCALE_STORAGE_KEY, l);
+                try {
+                    localStorage.setItem(LOCALE_STORAGE_KEY, l);
+                } catch {}
             },
             t: (key: StringKey) => STRINGS[locale][key] ?? STRINGS.en[key],
         }),
@@ -336,7 +342,7 @@ export default function SiteLayout() {
             if (disposed) return;
             const cleanup = await startPerformanceCollection();
             if (disposed) cleanup(); else stop = cleanup;
-        });
+        }).catch(() => undefined);
         return () => { disposed = true; stop?.(); };
     }, [settings?.web_vitals_enabled]);
     const location = useLocation();
@@ -355,7 +361,7 @@ export default function SiteLayout() {
                 <MaintenanceNotice />
                 <SiteHeader />
                 {/^\/news\/[^/]+\/?$/.test(location.pathname) ? <ReadingProgressBar /> : null}
-                <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
+                <main id="main-content" tabIndex={-1} className="min-h-[calc(100dvh-73px)] flex-1 focus:outline-none">
                     <Outlet />
                 </main>
                 <SiteFooter />

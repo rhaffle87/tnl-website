@@ -27,7 +27,16 @@ RUN printf 'server {\n\
     client_max_body_size 2M;\n\
     root /usr/share/nginx/html;\n\
     index index.html;\n\
-    location ~ ^/api/(?:admin/media|admin/lab-photos/|registrations/) { client_max_body_size 50M; proxy_pass http://backend:8001; proxy_set_header Host $host; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_set_header X-Forwarded-Proto $scheme; }\n\
+    add_header X-Frame-Options "SAMEORIGIN" always;\n\
+    add_header X-Content-Type-Options "nosniff" always;\n\
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;\n\
+    add_header Permissions-Policy "geolocation=(), microphone=(), camera=()" always;\n\
+    add_header Cross-Origin-Opener-Policy "same-origin" always;\n\
+    add_header Cross-Origin-Resource-Policy "same-origin" always;\n\
+    add_header Content-Security-Policy "default-src \x27self\x27; script-src \x27self\x27 https://accounts.google.com https://static.cloudflareinsights.com https://challenges.cloudflare.com; script-src-attr \x27none\x27; style-src \x27self\x27 \x27unsafe-inline\x27; font-src \x27self\x27 data:; img-src \x27self\x27 data: blob: https:; connect-src \x27self\x27 https://labtnl.site https://accounts.google.com https://cloudflareinsights.com https://challenges.cloudflare.com; frame-src \x27self\x27 https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com; worker-src \x27self\x27; manifest-src \x27self\x27; form-action \x27self\x27; object-src \x27none\x27; base-uri \x27self\x27; frame-ancestors \x27self\x27;" always;\n\
+    location ~ (^|/)\.(?!well-known(?:/|$)) { return 404; }\n\
+    location ~ ^/api/(?:admin/media|admin/lab-photos/) { client_max_body_size 11M; proxy_pass http://backend:8001; proxy_set_header Host $host; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_set_header X-Forwarded-Proto $scheme; }\n\
+    location ^~ /api/registrations/ { client_max_body_size 21M; proxy_pass http://backend:8001; proxy_set_header Host $host; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_set_header X-Forwarded-Proto $scheme; }\n\
     location /api/ { proxy_pass http://backend:8001; proxy_set_header Host $host; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_set_header X-Forwarded-Proto $scheme; }\n\
     location / { try_files $uri $uri/ /index.html; }\n\
     }\n' > /etc/nginx/conf.d/default.conf

@@ -50,8 +50,7 @@ function Headline({ segments }: { segments: { value: string; accent?: boolean }[
 export function SignalHero({ props }: { props: Record<string, unknown> }) {
     const { locale, t } = useLocale();
     const image = text(props, "image_url");
-    const caption = pickProp(locale, props, "image_caption") || (image.includes("/illustrative/")
-        ? (locale === "id" ? "Ilustrasi infrastruktur jaringan" : "Network infrastructure illustration") : "");
+    const caption = pickProp(locale, props, "image_caption");
     const before = pickProp(locale, props, "title_before");
     const accent = pickProp(locale, props, "title_accent");
     const after = pickProp(locale, props, "title_after");

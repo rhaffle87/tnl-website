@@ -713,20 +713,27 @@ function ActivityRow({ activity, index }: { activity: Activity; index: number })
 // ---------------------------------------------------------------- R&D
 function ProjectCard({ project }: { project: Project }) {
     const { locale, t } = useLocale();
+    const titleText = pick(locale, project.title, project.title_id).trim();
+    const clusterText = (project.cluster || "").trim();
+    const focusText = (project.focus || "").trim();
+    const showCluster = Boolean(clusterText) && clusterText.toLowerCase() !== titleText.toLowerCase();
+    const showFocus = Boolean(focusText) &&
+        focusText.toLowerCase() !== clusterText.toLowerCase() &&
+        focusText.toLowerCase() !== titleText.toLowerCase();
     return (
         <article
             className="project-record tnl-scroll-reveal flex flex-col justify-between"
             data-testid={`project-card-${project.id}`}
         >
             <div className="project-metadata flex flex-wrap items-center gap-2">
-                {project.cluster ? <span className="tnl-count-chip">{project.cluster}</span> : null}
+                {showCluster ? <span className="tnl-count-chip">{clusterText}</span> : null}
                 {project.year ? (
                     <span className="text-sm" style={{ color: "var(--tnl-body)" }}>
                         {project.year}
                     </span>
                 ) : null}
             </div>
-            <h3 className="mt-3 text-[19px] font-bold leading-snug">{pick(locale, project.title, project.title_id)}</h3>
+            <h3 className="mt-3 text-[19px] font-bold leading-snug">{titleText}</h3>
             <p className="mt-2 text-sm leading-relaxed text-[var(--tnl-body)]">
                 {pick(locale, project.description, project.description_id)}
             </p>
@@ -743,9 +750,9 @@ function ProjectCard({ project }: { project: Project }) {
                     ))}
                 </div>
             ) : null}
-            {project.focus ? (
+            {showFocus ? (
                 <p className="mt-3 text-xs" style={{ color: "var(--tnl-tan-text)" }}>
-                    {t("focus_technology")}: {project.focus}
+                    {t("focus_technology")}: {focusText}
                 </p>
             ) : null}
         </article>

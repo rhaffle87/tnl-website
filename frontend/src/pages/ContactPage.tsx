@@ -232,7 +232,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
         const pageDescription = pickProp(locale, props, "description");
         return (
             <section className="signal-inner-hero" data-testid="block-inner-hero">
-                <div className="tnl-container signal-scroll-fade py-14 lg:py-20">
+                <div className="tnl-container signal-scroll-fade py-8 lg:py-10">
                     <div className="tnl-eyebrow mb-3">
                         <span>{(typeof pageEyebrow === "string" && pageEyebrow.trim()) || "ROOM B-301 · SURABAYA"}</span>
                     </div>
