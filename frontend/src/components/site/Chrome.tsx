@@ -566,6 +566,33 @@ export function SiteFooter({
         };
     }, [reducedMotion]);
 
+    // A soft gold light follows the cursor across the footer; it is skipped for touch and reduced motion.
+    useEffect(() => {
+        const root = footerRef.current;
+        if (!root || reducedMotion || !window.matchMedia?.("(pointer: fine)").matches) return;
+        let frame = 0;
+        let point: { x: number; y: number } | null = null;
+        const paint = () => {
+            frame = 0;
+            if (!point) return;
+            const box = root.getBoundingClientRect();
+            root.style.setProperty("--glow-x", `${point.x - box.left}px`);
+            root.style.setProperty("--glow-y", `${point.y - box.top}px`);
+        };
+        const move = (event: PointerEvent) => {
+            if (event.pointerType === "touch") return;
+            point = { x: event.clientX, y: event.clientY };
+            if (!frame) frame = requestAnimationFrame(paint);
+        };
+        root.addEventListener("pointermove", move, { passive: true });
+        return () => {
+            root.removeEventListener("pointermove", move);
+            if (frame) cancelAnimationFrame(frame);
+            root.style.removeProperty("--glow-x");
+            root.style.removeProperty("--glow-y");
+        };
+    }, [reducedMotion]);
+
     return (
         <footer
             ref={footerRef}
