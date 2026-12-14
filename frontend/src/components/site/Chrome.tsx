@@ -580,6 +580,7 @@ export function SiteFooter({
             root.style.setProperty("--glow-y", `${point.y - box.top}px`);
         };
         const move = (event: PointerEvent) => {
+            if (event.pointerType === "touch") return;
             point = { x: event.clientX, y: event.clientY };
             if (!frame) frame = requestAnimationFrame(paint);
         };

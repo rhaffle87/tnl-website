@@ -297,4 +297,49 @@ describe("Signal Editorial chrome", () => {
     fireEvent(window, new Event("scroll"));
     expect(header).not.toHaveAttribute("data-scrolled");
   });
+
+  it("moves the footer glow for mouse pointers but ignores touch on hybrid devices", () => {
+    const origMatchMedia = window.matchMedia;
+    vi.stubGlobal("matchMedia", vi.fn((query: string) => ({
+      matches: query === "(pointer: fine)",
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })));
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+      cb(0);
+      return 1;
+    });
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+
+    try {
+      renderWithProviders(<SiteFooter />, { route: "/" });
+      const footer = screen.getByTestId("site-footer");
+      vi.spyOn(footer, "getBoundingClientRect").mockReturnValue({
+        left: 10, top: 20, right: 810, bottom: 620, width: 800, height: 600, x: 10, y: 20, toJSON: () => ({}),
+      });
+
+      const touchMove = new Event("pointermove", { bubbles: true });
+      Object.defineProperty(touchMove, "pointerType", { value: "touch" });
+      Object.defineProperty(touchMove, "clientX", { value: 120 });
+      Object.defineProperty(touchMove, "clientY", { value: 140 });
+      fireEvent(footer, touchMove);
+      expect(footer.style.getPropertyValue("--glow-x")).toBe("");
+      expect(footer.style.getPropertyValue("--glow-y")).toBe("");
+
+      const mouseMove = new Event("pointermove", { bubbles: true });
+      Object.defineProperty(mouseMove, "pointerType", { value: "mouse" });
+      Object.defineProperty(mouseMove, "clientX", { value: 120 });
+      Object.defineProperty(mouseMove, "clientY", { value: 140 });
+      fireEvent(footer, mouseMove);
+      expect(footer.style.getPropertyValue("--glow-x")).toBe("110px");
+      expect(footer.style.getPropertyValue("--glow-y")).toBe("120px");
+    } finally {
+      vi.stubGlobal("matchMedia", origMatchMedia);
+    }
+  });
 });

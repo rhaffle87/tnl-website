@@ -31,8 +31,8 @@
 .signal-footer::before {
     content: "";
     position: absolute;
-    inset: -20%;
-    background: radial-gradient(38rem circle at var(--glow-x, 68%) var(--glow-y, 32%),
+    inset: -3rem;
+    background: radial-gradient(38rem circle at calc(var(--glow-x, 68%) + 3rem) calc(var(--glow-y, 32%) + 3rem),
         color-mix(in srgb, var(--footer-accent) 16%, transparent), transparent 62%);
     pointer-events: none;
 }
@@ -272,6 +272,11 @@
     .signal-footer-top { min-block-size: 36px; }
     .signal-footer-legal .signal-footer-link { min-block-size: 36px; }
 }
+@media (min-width: 1280px) {
+    :root:has(.signal-desktop-subnav:not([hidden])) .signal-footer {
+        --footer-nav-height: calc(4.5rem + 46px);
+    }
+}
 @media (max-width: 767px) {
     .signal-footer-top { margin-inline-start: 0; }
 }
@@ -331,7 +336,8 @@
 }
 
 /* Keyboard navigation never waits for a decorative reveal. */
-.signal-footer [data-reveal]:focus-within {
+.signal-footer [data-reveal]:focus-within,
+.signal-footer [data-reveal]:focus-within li {
     opacity: 1 !important;
     transform: none !important;
     translate: none !important;
@@ -339,8 +345,8 @@
 }
 
 @keyframes signalFooterDrift {
-    from { transform: translate3d(-3%, -2%, 0); }
-    to { transform: translate3d(3%, 2%, 0); }
+    from { transform: translate3d(-2rem, -1.5rem, 0); }
+    to { transform: translate3d(2rem, 1.5rem, 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
