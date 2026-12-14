@@ -501,4 +501,94 @@ for (const locale of ["en", "id"] as const) {
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
         await page.screenshot({ path: info.outputPath("cms-events-list.png"), fullPage: true });
     });
+
+    test(`news article hero fits one viewport height across viewports and scales (${locale})`, async ({ context, page, baseURL }) => {
+        const longPost = {
+            id: "news-viewport-gate",
+            slug: "surrogate-antenna-ami-scada-research-2026",
+            title: "Surrogate antenna optimization and smart metering ecosystem studies (2026)",
+            title_id: "Optimasi antena berbasis surrogate dan prioritisasi AMI perkotaan (2026)",
+            subtitle: "2026 TNL publications connect surrogate-assisted RF design, urban smart-grid prioritization, VHF/UHF propagation, and SCADA security datasets.",
+            subtitle_id: "Rangkaian publikasi 2026 memadukan optimasi antena RF berbasis surrogate, prioritisasi AMI perkotaan, model propagasi VHF/UHF, dan dataset keamanan SCADA.",
+            excerpt: "Dr. Ir. Achmad Affandi and Prof. Eko Setijadi published surrogate-assisted microstrip antenna optimization alongside Fuzzy AHP smart-metering studies at ISITIA 2026.",
+            excerpt_id: "Dr. Ir. Achmad Affandi dan Prof. Eko Setijadi menerbitkan kerangka optimasi antena mikrostrip berbasis surrogate serta studi ekosistem AMI perkotaan pada ISITIA 2026.",
+            category: "Research",
+            author: "Telecommunication Network Laboratory",
+            published_at: "2026-11-22T05:30:56Z",
+            featured: true,
+            source_url: "https://doi.org/10.48084/etasr.18616",
+            source_label: "Read ETASR Paper",
+            tags: ["smart grid", "microstrip antenna", "ISITIA", "ETASR"],
+            cover_url: "/assets/events/portal-network.svg",
+            cover_alt: "Engineering research presentation and laboratory symposium",
+            hero_image: "/assets/events/portal-network.svg",
+            hero_position: "center",
+            portal_accent: "sand",
+            gallery_images: [],
+            related: [],
+            body: "<p>Lead summary covering 2026 research output from Room B-301.</p><h2>Surrogate Antenna Optimization</h2><p>Multi-parameter tuning across simultaneous constraints.</p><blockquote>Bridging RF precision with urban digital infrastructure.</blockquote>",
+            body_id: "<p>Ringkasan utama riset laboratorium tahun 2026 dari Ruang B-301.</p><h2>Optimasi Antena Berbasis Surrogate</h2><p>Penalaan multi-parameter secara efisien.</p><blockquote>Mempertemukan ketelitian RF dengan infrastruktur digital perkotaan.</blockquote>",
+            status: "published",
+        };
+        await context.route(/^https?:\/\//, route => new URL(route.request().url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort());
+        await page.addInitScript(value => localStorage.setItem("tnl-locale", value), locale);
+        await page.route("**/api/public/posts/**", route => route.fulfill({ json: longPost }));
+        await page.goto("news/surrogate-antenna-ami-scada-research-2026");
+        await expect(page.getByTestId("article-title")).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+
+        const initialViewport = page.viewportSize()!;
+        const checkSizes = initialViewport.width >= 768
+            ? [initialViewport, { width: 1280, height: 720 }, { width: 768, height: 1024 }]
+            : [initialViewport];
+
+        for (const size of checkSizes) {
+            await page.setViewportSize(size);
+            await expect.poll(async () => {
+                return page.evaluate(() => {
+                    const masthead = document.querySelector(".article-masthead")?.getBoundingClientRect();
+                    const factsBar = document.querySelector(".article-facts-bar")?.getBoundingClientRect();
+                    const title = document.querySelector('[data-testid="article-title"]')?.getBoundingClientRect();
+                    const heroCopy = document.querySelector(".article-hero-copy")?.getBoundingClientRect();
+                    const scroller = document.documentElement;
+                    if (!masthead || !factsBar || !title || !heroCopy) return null;
+                    return {
+                        mastheadHeight: Math.round(masthead.height),
+                        factsBottom: Math.round(factsBar.bottom),
+                        factsAboveCopy: factsBar.top >= heroCopy.bottom - 1,
+                        viewportHeight: window.innerHeight,
+                        overflowX: scroller.scrollWidth > window.innerWidth + 1,
+                    };
+                });
+            }).toMatchObject({
+                overflowX: false,
+                factsAboveCopy: true,
+            });
+            const metrics = await page.evaluate(() => {
+                const masthead = document.querySelector(".article-masthead")!.getBoundingClientRect();
+                const factsBar = document.querySelector(".article-facts-bar")!.getBoundingClientRect();
+                return {
+                    mastheadHeight: masthead.height,
+                    factsBottom: factsBar.bottom,
+                    viewportHeight: window.innerHeight,
+                };
+            });
+            expect(metrics.mastheadHeight, `Hero masthead exceeds 1dvh at ${size.width}x${size.height}`).toBeLessThanOrEqual(metrics.viewportHeight + 2);
+            expect(metrics.factsBottom, `Facts bar extends below fold at ${size.width}x${size.height}`).toBeLessThanOrEqual(metrics.viewportHeight + 2);
+        }
+
+        await page.setViewportSize(initialViewport);
+        await page.evaluate(async () => {
+            document.documentElement.style.setProperty("font-size", "200%");
+            await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        });
+        await expect.poll(() => page.evaluate(() => {
+            const heroCopy = document.querySelector(".article-hero-copy")?.getBoundingClientRect();
+            const factsBar = document.querySelector(".article-facts-bar")?.getBoundingClientRect();
+            return {
+                overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
+                nonOverlapping: Boolean(heroCopy && factsBar && factsBar.top >= heroCopy.bottom - 1),
+            };
+        })).toEqual({ overflowX: false, nonOverlapping: true });
+    });
 }

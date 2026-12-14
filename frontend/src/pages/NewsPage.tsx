@@ -159,7 +159,7 @@ export function NewsArticleView({
                             ) : null}
 
                             <div className="article-host">
-                                <TnlLogo variant="white" className="size-9 shrink-0" />
+                                <TnlLogo variant="white" className="size-8 shrink-0" />
                                 <p>
                                     Laboratorium Jaringan Telekomunikasi
                                     <span>Institut Teknologi Sepuluh Nopember</span>
