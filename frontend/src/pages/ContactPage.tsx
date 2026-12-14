@@ -232,7 +232,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
         const pageDescription = pickProp(locale, props, "description");
         return (
             <section className="signal-inner-hero" data-testid="block-inner-hero">
-                <div className="tnl-container signal-scroll-fade py-8 lg:py-10">
+                <div className="tnl-container signal-scroll-fade py-5 lg:py-6">
                     <div className="tnl-eyebrow mb-3">
                         <span>{(typeof pageEyebrow === "string" && pageEyebrow.trim()) || "ROOM B-301 · SURABAYA"}</span>
                     </div>
@@ -265,7 +265,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                 )}
                             </div>
 
-                            <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                            <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                                 <div>
                                     <h2 className="tnl-h3 font-bold tracking-tight text-[var(--foreground)]">
                                         {isId ? "Gedung B, Ruang B-301" : "Building B, Room B-301"}
@@ -310,7 +310,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                 </span>
                             </div>
 
-                            <div className="p-5 space-y-3">
+                            <div className="p-4 space-y-2.5">
                                 <div className="tnl-inset-tile flex flex-wrap items-center justify-between gap-3">
                                     <div className="min-w-0 flex-1">
                                         <span className="block text-xs font-mono uppercase tracking-wider text-[var(--tnl-tan-text)]">
@@ -380,7 +380,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                     </span>
                                 </div>
 
-                                <div className="p-5">
+                                <div className="p-4">
                                     <div className="divide-y divide-[var(--tnl-border)] text-sm">
                                         <div className="py-2.5 first:pt-0 flex items-center justify-between gap-2">
                                             <span className="text-xs sm:text-sm font-medium text-[var(--tnl-body)]">
@@ -448,14 +448,14 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                 </h2>
                             </div>
 
-                            <div className="p-5 sm:p-7 flex-1 flex flex-col justify-between">
+                            <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
                                 <div>
                                     {/* Quick Topic Pills */}
-                                    <div className="pb-5 border-b border-[var(--tnl-border)] mb-5">
-                                        <span id="contact-topic-label" className="block text-xs font-mono font-semibold text-[var(--tnl-tan-text)] uppercase tracking-wider mb-2.5">
+                                    <div className="pb-3 border-b border-[var(--tnl-border)] mb-3.5">
+                                        <span id="contact-topic-label" className="block text-xs font-mono font-semibold text-[var(--tnl-tan-text)] uppercase tracking-wider mb-2">
                                             {isId ? "Topik" : "Topic"}
                                         </span>
-                                        <div className="flex flex-wrap gap-2" role="group" aria-labelledby="contact-topic-label">
+                                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5" role="group" aria-labelledby="contact-topic-label">
                                             {TOPIC_PILLS.map((pill) => {
                                                 const label = isId ? pill.label_id : pill.label_en;
                                                 const isSelected = activePill === pill.id;
@@ -466,7 +466,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                         onClick={() => handleSelectPill(pill)}
                                                         aria-pressed={isSelected}
                                                         data-motion-pill={!reducedMotion ? "true" : undefined}
-                                                        className={`relative overflow-hidden inline-flex min-h-[44px] items-center rounded-full px-3.5 py-1.5 text-xs transition-all ${
+                                                        className={`relative overflow-hidden inline-flex min-h-[44px] w-full items-center justify-center rounded-full px-2.5 py-1.5 text-center text-xs leading-tight transition-all ${
                                                             isSelected
                                                                 ? "bg-[var(--gsm-primary)] text-white border border-[var(--gsm-primary)] dark:bg-[var(--gsm-accent)] dark:text-[var(--gsm-accent-ink)] dark:border-[var(--gsm-accent)] font-semibold"
                                                                 : "border border-[var(--gsm-border-input)] bg-[var(--gsm-bg-surface)] dark:bg-[var(--gsm-bg-recessed)] text-[var(--foreground)] hover:border-[var(--gsm-primary)] dark:hover:border-[var(--gsm-accent)] font-medium"
@@ -532,7 +532,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                             exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
                                             transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
                                             onSubmit={onSubmit}
-                                            className="space-y-4"
+                                            className="space-y-3"
                                             noValidate
                                             data-testid="contact-form"
                                         >
@@ -674,7 +674,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                 <textarea
                                                     id="contact-message"
                                                     name="message"
-                                                    rows={5}
+                                                    rows={3}
                                                     maxLength={5000}
                                                     value={message}
                                                     onChange={(e) => {

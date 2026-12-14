@@ -142,71 +142,72 @@ export function PublicationsCatalogue() {
                                     className="editorial-publication tnl-scroll-reveal"
                                     data-testid={`publication-${pub.id}`}
                                 >
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <span className="tnl-count-chip">{pub.ptype}</span>
+                                    <div className="editorial-pub-rail flex flex-wrap items-baseline gap-2 md:flex-col md:gap-1">
                                         {pub.year ? (
-                                            <span className="text-sm" style={{ color: "var(--tnl-body)" }}>
+                                            <span className="font-mono text-sm font-semibold tabular-nums" style={{ color: "var(--foreground)" }}>
                                                 {pub.year}
                                             </span>
                                         ) : null}
+                                        <span className="tnl-count-chip">{pub.ptype}</span>
                                     </div>
-                                    <h3 className="mt-3 text-[19px] font-bold leading-snug">{pub.title}</h3>
-                                    {pub.authors ? (
-                                        <p className="mt-1.5 text-sm" style={{ color: "var(--tnl-body)" }}>
-                                            {pub.authors}
-                                        </p>
-                                    ) : null}
-                                    {pub.linked_members && pub.linked_members.length > 0 ? (
-                                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5" data-testid={`publication-linked-members-${pub.id}`}>
-                                            <span className="text-xs font-semibold" style={{ color: "var(--tnl-tan-text)" }}>
-                                                {locale === "id" ? "Tim TNL:" : "TNL Team:"}
-                                            </span>
-                                            {pub.linked_members.map((m) => (
-                                                <Link
-                                                    key={m.id}
-                                                    to={`/member?highlight=${m.id}`}
-                                                    className="editorial-author-link"
-                                                    data-testid={`pub-author-link-${pub.id}-${m.id}`}
-                                                >
-                                                    <Users className="h-3 w-3" />
-                                                    {m.name}
-                                                </Link>
-                                            ))}
-                                        </div>
-                                    ) : null}
-                                    {pub.venue ? (
-                                        <p className="mt-0.5 text-sm italic" style={{ color: "var(--tnl-tan-text)" }}>
-                                            {pub.venue}
-                                        </p>
-                                    ) : null}
-                                    {pub.abstract ? <details className="publication-abstract">
-                                        <summary>{locale === "id" ? "Abstrak" : "Abstract"}</summary>
-                                        <p>{pub.abstract}</p>
-                                    </details> : null}
-                                    <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-                                        {pub.url || pub.doi ? (
-                                            <a
-                                                href={pub.url || `https://doi.org/${pub.doi}`}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="inline-flex min-h-[44px] min-w-0 max-w-full items-center gap-2 text-sm font-semibold hover:underline"
-                                                style={{ color: "var(--tnl-link)" }}
-                                                data-testid={`publication-link-${pub.id}`}
-                                            >
-                                                <span className="min-w-0 [overflow-wrap:anywhere]">{pub.doi ? `DOI ${pub.doi}` : t("read_more")}</span>
-                                                <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                            </a>
+                                    <div className="editorial-pub-main min-w-0">
+                                        <h3 className="text-[17px] font-semibold leading-snug">{pub.title}</h3>
+                                        {(pub.authors || pub.venue) ? (
+                                            <p className="mt-1 text-sm leading-snug" style={{ color: "var(--tnl-body)" }}>
+                                                {pub.authors}
+                                                {pub.authors && pub.venue ? " · " : ""}
+                                                {pub.venue ? <em style={{ color: "var(--tnl-tan-text)" }}>{pub.venue}</em> : null}
+                                            </p>
                                         ) : null}
-                                        <button
-                                            type="button"
-                                            onClick={() => copyCitation(pub)}
-                                            className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold hover:underline"
-                                            style={{ color: "var(--tnl-link)" }}
-                                            data-testid={`publication-copy-citation-${pub.id}`}
-                                        >
-                                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                                            {locale === "id" ? "Salin sitasi" : "Copy citation"}
-                                        </button>
+                                        {pub.linked_members && pub.linked_members.length > 0 ? (
+                                            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5" data-testid={`publication-linked-members-${pub.id}`}>
+                                                <span className="text-xs font-semibold" style={{ color: "var(--tnl-tan-text)" }}>
+                                                    {locale === "id" ? "Tim TNL:" : "TNL Team:"}
+                                                </span>
+                                                {pub.linked_members.map((m) => (
+                                                    <Link
+                                                        key={m.id}
+                                                        to={`/member?highlight=${m.id}`}
+                                                        className="editorial-author-link"
+                                                        data-testid={`pub-author-link-${pub.id}-${m.id}`}
+                                                    >
+                                                        <Users className="h-3 w-3" />
+                                                        {m.name}
+                                                    </Link>
+                                                ))}
+                                            </div>
+                                        ) : null}
+                                        <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1">
+                                            {pub.url || pub.doi ? (
+                                                <a
+                                                    href={pub.url || `https://doi.org/${pub.doi}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="inline-flex min-h-[44px] min-w-0 max-w-full items-center gap-1.5 text-sm font-semibold hover:underline"
+                                                    style={{ color: "var(--tnl-link)" }}
+                                                    data-testid={`publication-link-${pub.id}`}
+                                                >
+                                                    <span className="min-w-0 [overflow-wrap:anywhere]">{pub.doi ? `DOI ${pub.doi}` : t("read_more")}</span>
+                                                    <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                                </a>
+                                            ) : null}
+                                            <button
+                                                type="button"
+                                                onClick={() => copyCitation(pub)}
+                                                className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold hover:underline"
+                                                style={{ color: "var(--tnl-link)" }}
+                                                data-testid={`publication-copy-citation-${pub.id}`}
+                                            >
+                                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                                {locale === "id" ? "Salin sitasi" : "Copy citation"}
+                                            </button>
+                                        </div>
+                                        {pub.abstract ? (
+                                            <details className="publication-abstract">
+                                                <summary>{locale === "id" ? "Abstrak" : "Abstract"}</summary>
+                                                <p>{pub.abstract}</p>
+                                            </details>
+                                        ) : null}
                                     </div>
                                 </article>
                                 </li>

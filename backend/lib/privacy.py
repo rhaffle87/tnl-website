@@ -239,7 +239,8 @@ async def run_retention_sweep(limit: int = 200) -> dict:
                                           "status": {"$ne": "erased"}}, {
         "$set": {"status": "erased", "to": "", "subject": "[expired]", "html": ""},
         "$unset": {"payload": "", "reply_to": "", "error": "", "claim": "", "lease_until": ""}})
-    message_days = max(1, int(os.environ.get("MESSAGE_RETENTION_DAYS") or days))
+    raw_msg_days = os.environ.get("MESSAGE_RETENTION_DAYS")
+    message_days = max(1, int(raw_msg_days)) if raw_msg_days else max(1, min(days, 365))
     async for message in db.messages.find({"created_at": {"$lt": now - timedelta(days=message_days)}}).limit(limit):
         await erase_notifications(message_id=message["id"], email=message.get("email"))
         await db.messages.delete_one({"_id": message["_id"]})

@@ -261,6 +261,7 @@ def render_metadata(
     robots: str,
     locale: str,
     organization: dict | None,
+    extra_jsonld: dict | None = None,
 ) -> str:
     parsed = _MetadataTags(source)
     for start, end in sorted(parsed.spans, reverse=True):
@@ -303,6 +304,16 @@ def render_metadata(
         )
         tags.append(
             f'<script type="application/ld+json" data-tnl-jsonld="1">{data}</script>'
+        )
+    if extra_jsonld:
+        extra_data = (
+            json.dumps(extra_jsonld, ensure_ascii=False)
+            .replace("<", "\\u003c")
+            .replace(">", "\\u003e")
+            .replace("&", "\\u0026")
+        )
+        tags.append(
+            f'<script type="application/ld+json" data-tnl-jsonld-entity="1">{extra_data}</script>'
         )
     source, language_count = re.subn(
         r"(<html\b[^>]*\s+lang\s*=\s*)(?:\"[^\"]*\"|'[^']*'|[^\s>]+)",

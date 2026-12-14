@@ -853,8 +853,14 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
         .replace(/\p{Extended_Pictographic}/gu, "")
         .replace(/\s{2,}/g, " ")
         .trim();
+    const rawBody = latestEvent
+        ? pick(locale, latestEvent.description, latestEvent.description_id)
+        : (announcement ? pick(locale, announcement.body, announcement.body_id) : "");
+    const cleanedBody = cleanCopy(rawBody);
+    const body = automatic && latestEvent && cleanedBody.length > 115
+        ? cleanedBody.split(/(?<=[.!?])\s+/)[0] || cleanedBody.slice(0, 115).trim()
+        : cleanedBody;
     const title = cleanCopy(latestEvent ? pick(locale, latestEvent.title, latestEvent.title_id) : (announcement ? pick(locale, announcement.title, announcement.title_id) : ""));
-    const body = cleanCopy(latestEvent ? pick(locale, latestEvent.description, latestEvent.description_id) : (announcement ? pick(locale, announcement.body, announcement.body_id) : ""));
 
     const enterTransition = reducedMotion ? { duration: 0 } : { duration: 0.28, ease: SIGNAL_EASE };
     const exitTransition = reducedMotion ? { duration: 0 } : { duration: SIGNAL_DUR_LEAVE, ease: SIGNAL_EASE_LEAVE };
@@ -867,19 +873,19 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ ...(reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.985 }), transition: exitTransition }}
             transition={enterTransition}
-            className={`tnl-announcement-panel relative z-10 w-full overflow-hidden rounded-2xl border border-[var(--tnl-border)] bg-[var(--tnl-surface)] shadow-xl ${asCard ? "max-w-[360px]" : "max-w-[460px]"} ${asCard ? "tnl-announcement-card-panel" : "tnl-announcement-modal-panel"}`}
+            className={`tnl-announcement-panel relative z-10 w-full overflow-hidden rounded-2xl border border-[var(--tnl-border)] bg-[var(--tnl-surface)] shadow-xl ${asCard ? "max-w-[360px] md:max-w-none md:flex md:flex-wrap md:items-center md:justify-between md:gap-4 md:px-4 md:py-2" : "max-w-[460px]"} ${asCard ? "tnl-announcement-card-panel" : "tnl-announcement-modal-panel"}`}
             data-lenis-prevent
             // The shared focus trap suppresses native focus scrolling.
             onFocusCapture={(event) => event.target.scrollIntoView?.({ block: "nearest", inline: "nearest" })}
         >
             <span
                 aria-hidden="true"
-                className="absolute inset-x-0 top-0 h-[3px]"
+                className={`absolute inset-x-0 top-0 ${asCard ? "h-[2px]" : "h-[3px]"}`}
                 style={{ background: "linear-gradient(90deg, var(--gsm-primary, var(--tnl-green)), var(--gsm-accent))" }}
             />
 
-            <div className={`tnl-announcement-header flex items-center justify-between gap-3 ${asCard ? "px-4 pt-3.5" : "px-5 pt-5 sm:px-7 sm:pt-6"}`}>
-                <span className="tnl-announcement-badge tnl-mono-label inline-flex items-center gap-2 rounded-full border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] px-2.5 py-1 font-bold uppercase text-[var(--tnl-body)]">
+            <div className={`tnl-announcement-header flex items-center justify-between gap-3 ${asCard ? "px-4 pt-3 md:contents" : "px-5 pt-5 sm:px-7 sm:pt-6"}`}>
+                <span className="tnl-announcement-badge tnl-mono-label inline-flex shrink-0 items-center gap-2 rounded-full border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] px-2.5 py-1 font-bold uppercase text-[var(--tnl-body)]">
                     <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--tnl-green)]" />
                     <span className="tnl-announcement-badge-text">{t("announcement")}</span>
                 </span>
@@ -887,27 +893,29 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
                     type="button"
                     onClick={dismiss}
                     aria-label={pick(locale, "Close announcement", "Tutup pengumuman")}
-                    className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--tnl-body)] transition-colors hover:bg-[var(--tnl-surface-2)] hover:text-[var(--tnl-heading)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-link)]"
+                    className={`-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--tnl-body)] transition-colors hover:bg-[var(--tnl-surface-2)] hover:text-[var(--tnl-heading)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-link)] ${asCard ? "md:order-last md:mr-0" : "-mt-2"}`}
                     data-testid="announcement-close-button"
                 >
                     <X className="h-4 w-4" aria-hidden="true" />
                 </button>
             </div>
 
-            <div className={`tnl-announcement-content ${asCard ? "px-4 pb-3.5 pt-2.5" : "px-5 pb-5 pt-4 sm:px-7 sm:pb-7"}`}>
-                <h2
-                    id="announcement-title"
-                    className={`font-semibold leading-snug tracking-tight text-[var(--tnl-heading)] ${asCard ? "text-base" : "text-xl"}`}
-                >
-                    {title}
-                </h2>
-                {body && (
-                    <p className={`text-[var(--tnl-body)] ${asCard ? "mt-1.5 text-xs leading-relaxed" : "mt-3 text-sm leading-relaxed"}`}>
-                        {body}
-                    </p>
-                )}
+            <div className={`tnl-announcement-content ${asCard ? "min-w-0 px-4 pb-3.5 pt-2 md:flex md:flex-1 md:flex-wrap md:items-center md:justify-between md:gap-4 md:p-0" : "px-5 pb-5 pt-4 sm:px-7 sm:pb-7"}`}>
+                <div className={asCard ? "min-w-0 md:flex md:flex-1 md:flex-wrap md:items-baseline md:gap-x-3 md:gap-y-0.5" : ""}>
+                    <h2
+                        id="announcement-title"
+                        className={`font-semibold leading-snug tracking-tight text-[var(--tnl-heading)] ${asCard ? "text-sm md:shrink-0" : "text-xl"}`}
+                    >
+                        {title}
+                    </h2>
+                    {body && (
+                        <p className={`text-[var(--tnl-body)] ${asCard ? "mt-1 text-xs leading-relaxed md:mt-0 md:min-w-0" : "mt-3 text-sm leading-relaxed"}`}>
+                            {body}
+                        </p>
+                    )}
+                </div>
 
-                <div className={`tnl-announcement-actions flex flex-wrap items-center justify-end gap-2 ${asCard ? "mt-3" : "mt-6 flex-col-reverse gap-2.5 sm:flex-row"}`}>
+                <div className={`tnl-announcement-actions flex flex-wrap items-center justify-end gap-2 ${asCard ? "mt-3 shrink-0 md:mt-0" : "mt-6 flex-col-reverse gap-2.5 sm:flex-row"}`}>
                     <button
                         type="button"
                         onClick={dismiss}
@@ -939,12 +947,12 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
                 asCard ? (
                     <aside
                         key="announcement-card"
-                        className="pointer-events-none fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[95] flex justify-end sm:inset-x-auto sm:right-6 sm:bottom-6"
+                        className="pointer-events-none fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[95] flex justify-center sm:inset-x-4 sm:bottom-3"
                         aria-live="polite"
                         data-testid="announcement-popup"
                         data-announcement-style="card"
                     >
-                        <div className="tnl-announcement-card-wrapper pointer-events-auto w-full max-w-[360px]">
+                        <div className="tnl-announcement-card-wrapper pointer-events-auto w-full max-w-[360px] md:max-w-[920px]">
                             {panel}
                         </div>
                     </aside>

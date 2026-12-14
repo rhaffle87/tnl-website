@@ -33,6 +33,7 @@ export default defineConfig(() => {
         injectManifest: { globPatterns: ["offline.html"] },
         manifestFilename: "site.webmanifest",
         manifest: {
+          id: "/",
           name: "Laboratorium Jaringan Telekomunikasi ITS",
           short_name: "Lab TNL ITS",
           description: "Telecommunication Network Laboratory, ITS Surabaya",
@@ -42,8 +43,9 @@ export default defineConfig(() => {
           start_url: ".",
           scope: ".",
           icons: [
-            { src: "android-chrome-192x192.png", sizes: "192x192", type: "image/png" },
-            { src: "android-chrome-512x512.png", sizes: "512x512", type: "image/png" },
+            { src: "android-chrome-192x192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+            { src: "android-chrome-512x512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+            { src: "android-chrome-512x512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
           ],
         },
       }),

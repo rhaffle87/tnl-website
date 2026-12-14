@@ -299,7 +299,7 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
         inset-block-start: 50%;
         width: 1px;
         height: 24px;
-        background: var(--chrome-rule);
+        background: transparent;
         transform: translateY(-50%);
         pointer-events: none;
     }
@@ -348,7 +348,7 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
     .signal-desktop-subnav { border-top: 1px solid var(--chrome-rule); justify-content: flex-start; }
     .signal-desktop-subnav a[aria-current] {
         color: var(--chrome-ink);
-        background: color-mix(in srgb, var(--chrome-ink) 7%, transparent);
+        background: transparent;
     }
 }
 
