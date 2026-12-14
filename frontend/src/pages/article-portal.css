@@ -620,3 +620,25 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+@media (max-height: 44rem) {
+  .article-portal .article-masthead {
+    padding-block-start: calc(0.45rem + 73px);
+  }
+  .article-portal .article-hero {
+    padding-block: 0.65rem;
+  }
+  .article-portal .article-eyebrow {
+    margin-block-end: 0.45rem;
+  }
+  .article-portal .article-lead {
+    margin-block-start: 0.45rem;
+    line-height: 1.45;
+  }
+  .article-portal .article-host {
+    margin-block-start: 0.55rem;
+  }
+  .article-portal .article-facts-bar {
+    padding-block: 0.6rem 0.75rem;
+    gap: 0.6rem 1.25rem;
+  }
+}

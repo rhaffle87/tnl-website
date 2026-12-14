@@ -22,7 +22,9 @@ from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 from lib.auth import hash_password  # noqa: E402
+from lib.cache import invalidate_public_cache  # noqa: E402
 from lib.db import db, ensure_indexes  # noqa: E402
+from lib.publishing import sanitize_html  # noqa: E402
 from data.equipment_inventory import build_cabinet_equipment  # noqa: E402
 from models.content import (  # noqa: E402
     Activity, Equipment, Event, MediaItem, Member, MemberProject, MemberSocial, Partner, Post, PracticumModule, PracticumResource, PracticumShift, Project, Publication,
@@ -1538,7 +1540,6 @@ async def seed_posts(photos: dict[str, str] | None = None) -> None:
             cover_url=photos.get("news-cisco-packet-tracer.jpg"),
             cover_alt="Telecommunication network infrastructure and routing hardware configuration",
             source_url="/activity?tab=events",
-            source_label="Open Activity & Registration",
             excerpt=("The laboratory has opened registration for its Cisco Packet Tracer training, "
                      "aimed at strengthening practical networking skills."),
             excerpt_id=("Laboratorium membuka pendaftaran pelatihan Cisco Packet Tracer untuk memperkuat "
@@ -1605,7 +1606,6 @@ async def seed_posts(photos: dict[str, str] | None = None) -> None:
             cover_url=photos.get("news-rural-telecom.jpg"),
             cover_alt="Rural telecommunication antenna and wireless connectivity tower",
             source_url="https://doi.org/10.12962/j26139960.v9i2.2416",
-            source_label="Read Sewagati Article",
             excerpt=("Laboratory staff reported the deployment of a village internet network at the Sedaeng "
                      "village office in the journal Sewagati."),
             excerpt_id=("Sivitas laboratorium melaporkan pembangunan jaringan internet desa di Kantor Desa "
@@ -1679,7 +1679,6 @@ async def seed_posts(photos: dict[str, str] | None = None) -> None:
             cover_url=photos.get("news-scientific-conference.jpg"),
             cover_alt="Academic conference presentation hall and research symposium",
             source_url="https://doi.org/10.1109/ISITIA66279.2025.11137541",
-            source_label="Read ISITIA 2025 Paper",
             excerpt=("Several studies involving laboratory staff were presented at the International Seminar "
                      "on Intelligent Technology and Its Applications."),
             excerpt_id=("Sejumlah penelitian yang melibatkan sivitas laboratorium dipresentasikan pada "
@@ -1747,7 +1746,6 @@ async def seed_posts(photos: dict[str, str] | None = None) -> None:
             cover_url=photos.get("news-rural-telecom.jpg"),
             cover_alt="Telecommunication antenna and wireless propagation testbed",
             source_url="https://doi.org/10.1109/ACCESS.2024.3359168",
-            source_label="Read IEEE Access Paper",
             excerpt=("Prof. Eko Setijadi and Dr. Prasetiyono Hari Mukti published millimeter-wave 5G antenna "
                      "research in PIER C, alongside Prof. Setijadi's super-wideband Vivaldi GPR studies in IEEE AWPL and IEEE Access."),
             excerpt_id=("Prof. Eko Setijadi dan Dr. Prasetiyono Hari Mukti menerbitkan riset antena gelombang "
@@ -1821,7 +1819,6 @@ async def seed_posts(photos: dict[str, str] | None = None) -> None:
             cover_url=photos.get("news-cisco-packet-tracer.jpg"),
             cover_alt="RF signal processing and telecommunication laboratory workbench",
             source_url="https://doi.org/10.1109/access.2025.3581842",
-            source_label="Read IEEE Access Paper",
             excerpt=("Dr. Prasetiyono Hari Mukti co-authored IEEE Access and IEEE ICARES studies on multibeam "
                      "CC-OFDM-MIMO radar receiver processing and Hadamard difference-set array synthesis."),
             excerpt_id=("Dr. Prasetiyono Hari Mukti bersama tim riset mempublikasikan pemrosesan sinyal penerima "
@@ -1893,7 +1890,6 @@ async def seed_posts(photos: dict[str, str] | None = None) -> None:
             cover_url=photos.get("news-scientific-conference.jpg"),
             cover_alt="Engineering research presentation and laboratory symposium",
             source_url="https://doi.org/10.48084/etasr.18616",
-            source_label="Read ETASR Paper",
             excerpt=("Dr. Ir. Achmad Affandi and Prof. Eko Setijadi published surrogate-assisted microstrip "
                      "antenna optimization alongside Fuzzy AHP smart-metering studies at ISITIA 2026."),
             excerpt_id=("Dr. Ir. Achmad Affandi dan Prof. Eko Setijadi menerbitkan kerangka optimasi antena "
@@ -1970,7 +1966,6 @@ async def seed_posts(photos: dict[str, str] | None = None) -> None:
             cover_url=photos.get("news-rural-telecom.jpg"),
             cover_alt="Optical transmission and wireless radio research equipment",
             source_url="https://doi.org/10.1109/ISRITI56927.2022.10053024",
-            source_label="Read IEEE ISRITI Paper",
             excerpt=("Sri Rahayu, Prof. Eko Setijadi, and Dr. Achmad Affandi investigated RF waveform modulation "
                      "for wireless power transfer alongside 16x16 AWG DWDM optical transmission planning."),
             excerpt_id=("Sri Rahayu, Prof. Eko Setijadi, dan Dr. Achmad Affandi meneliti modulasi sinyal transfer "
@@ -2034,7 +2029,12 @@ async def seed_posts(photos: dict[str, str] | None = None) -> None:
             status="published", published_at=NOW - timedelta(days=36),
         ),
     ]
+    for post in posts:
+        post.body = sanitize_html(post.body)
+        if post.body_id:
+            post.body_id = sanitize_html(post.body_id)
     await db.posts.insert_many([p.model_dump() for p in posts])
+    await invalidate_public_cache("posts")
     print(f"  posts: {len(posts)} published, each grounded in a citable activity (no placeholder articles)")
 
 
