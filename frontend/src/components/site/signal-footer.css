@@ -11,8 +11,12 @@
     --footer-display: "Lora Variable", Georgia, "Times New Roman", serif;
     --footer-ease: cubic-bezier(0.22, 1, 0.36, 1);
     --footer-reveal: 700ms;
+    --footer-nav-height: 4.5rem;
     --chrome-focus: var(--footer-accent);
     position: relative;
+    display: flex;
+    flex-direction: column;
+    min-block-size: calc(100dvh - var(--footer-nav-height));
     overflow: clip;
     margin-top: auto;
     border-top: 1px solid var(--footer-rule);
@@ -23,11 +27,25 @@
     overflow-wrap: anywhere;
 }
 
+/* Soft gold light behind the content; it drifts slowly and follows the cursor. */
+.signal-footer::before {
+    content: "";
+    position: absolute;
+    inset: -20%;
+    background: radial-gradient(38rem circle at var(--glow-x, 68%) var(--glow-y, 32%),
+        color-mix(in srgb, var(--footer-accent) 16%, transparent), transparent 62%);
+    pointer-events: none;
+}
 .signal-footer > .tnl-container {
     container-type: inline-size;
     position: relative;
+    display: flex;
+    inline-size: 100%;
+    flex: 1 1 auto;
+    flex-direction: column;
     padding-block: clamp(2.5rem, 6dvh, 4rem) env(safe-area-inset-bottom);
 }
+.signal-footer-top-row { margin-block: auto; }
 
 /* Statement + two link groups */
 .signal-footer-top-row {
@@ -145,8 +163,8 @@
     align-items: center;
     gap: .25rem 1.5rem;
     margin-top: clamp(1rem, 3dvh, 2rem);
+    position: relative;
     padding-block: .35rem;
-    border-top: 1px solid var(--footer-rule);
     color: var(--footer-dim);
     font-size: .8125rem;
 }
@@ -224,7 +242,7 @@
     display: flex;
     justify-content: space-between;
     margin-top: clamp(.5rem, 2dvh, 1.5rem);
-    block-size: min(15cqi, 17dvh);
+    block-size: min(20cqi, 24dvh);
     overflow: clip;
     user-select: none;
     pointer-events: none;
@@ -232,11 +250,12 @@
 .signal-footer-letter {
     display: block;
     font-family: var(--footer-display);
-    font-size: min(30cqi, 34dvh);
+    font-size: min(40cqi, 46dvh);
     font-weight: 500;
     line-height: .8;
     letter-spacing: -.04em;
-    color: color-mix(in srgb, var(--footer-ink) 8%, var(--footer-surface));
+    /* Translucent fill lets the gold light show through the letters. */
+    color: color-mix(in srgb, var(--footer-ink) 7%, transparent);
     transition: color 600ms ease;
 }
 .signal-footer-wordmark { margin-inline: auto; inline-size: fit-content; gap: min(2cqi, 3dvh); justify-content: center; }
@@ -262,7 +281,30 @@
     .signal-footer-lead { grid-column: 1 / -1; }
 }
 
+.signal-footer-utility::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    block-size: 1px;
+    background: var(--footer-rule);
+    transform-origin: left;
+}
+@media (hover: hover) {
+    .signal-footer-group:has(.signal-footer-link:hover) .signal-footer-link:not(:hover) { opacity: .45; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+    .signal-footer::before { animation: signalFooterDrift 26s ease-in-out infinite alternate; }
+    .signal-footer-link { transition: color 300ms var(--footer-ease), opacity 300ms ease; }
+    .signal-footer-utility::before { transition: transform 1100ms var(--footer-ease) 200ms; }
+    .signal-footer[data-footer-reveal-ready="true"] .signal-footer-utility:not([data-revealed="true"])::before { transform: scaleX(0); }
+    .signal-footer-group li { transition: opacity 600ms var(--footer-ease) calc(var(--reveal-delay, 0ms) + var(--i, 0) * 70ms + 150ms), transform 600ms var(--footer-ease) calc(var(--reveal-delay, 0ms) + var(--i, 0) * 70ms + 150ms); }
+    .signal-footer-group li:nth-child(2) { --i: 1; }
+    .signal-footer-group li:nth-child(3) { --i: 2; }
+    .signal-footer-group li:nth-child(4) { --i: 3; }
+    .signal-footer-group li:nth-child(5) { --i: 4; }
+    .signal-footer-group li:nth-child(6) { --i: 5; }
+    .signal-footer[data-footer-reveal-ready="true"] .signal-footer-group:not([data-revealed="true"]) li { opacity: 0; transform: translate3d(0, 10px, 0); }
     .signal-footer [data-reveal] {
         transition:
             opacity var(--footer-reveal) var(--footer-ease) var(--reveal-delay, 0ms),
@@ -296,7 +338,13 @@
     transition: none !important;
 }
 
+@keyframes signalFooterDrift {
+    from { transform: translate3d(-3%, -2%, 0); }
+    to { transform: translate3d(3%, 2%, 0); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+    .signal-footer::before { animation: none; }
     .signal-footer a,
     .signal-footer button,
     .signal-footer svg,
