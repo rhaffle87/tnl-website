@@ -29,9 +29,9 @@ export function DivisionSelector({ value, onChange, label, children }: { value: 
                     return (
                         <label
                             key={choice.value}
-                            className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                            className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition-colors ${
                                 checked
-                                    ? "border-[var(--gsm-primary)] bg-[var(--gsm-primary)] text-white"
+                                    ? "border-[var(--tnl-green)] bg-[var(--tnl-green)] text-[var(--primary-foreground)]"
                                     : "border-[var(--tnl-border)] bg-[var(--tnl-surface)] text-[var(--tnl-body)] hover:bg-[var(--tnl-surface-2)]"
                             }`}
                         >

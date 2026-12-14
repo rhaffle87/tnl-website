@@ -99,13 +99,13 @@ function Shell({ title, subtitle, children }: { title: string; subtitle: string;
                     >
                         TNL STUDIO
                     </span>
-                    <h1
+                    <p
                         className="tnl-h2 mt-4 text-[32px]"
                         style={{ color: "var(--tnl-inverse-foreground)" }}
                         data-testid="login-brand-title"
                     >
                         Telecommunication Network Laboratory
-                    </h1>
+                    </p>
                     <p
                         className="mt-4 max-w-md text-sm leading-relaxed"
                         style={{ color: "color-mix(in srgb, var(--tnl-inverse-foreground) 85%, transparent)" }}
@@ -143,7 +143,7 @@ function Shell({ title, subtitle, children }: { title: string; subtitle: string;
                                 <span className="text-xs font-bold uppercase tracking-widest text-[var(--tnl-tan-text)]">
                                     TNL Studio
                                 </span>
-                                <h2 className="tnl-h4 text-[22px] leading-tight">{title}</h2>
+                                <h1 className="tnl-h4 text-[22px] leading-tight">{title}</h1>
                             </div>
                         </div>
                         <div className="flex items-center gap-2">
@@ -291,11 +291,11 @@ export default function AdminLogin() {
                         <label className="sr-only" htmlFor="login-code">{t("adminAuthTwoFactorCode")}</label>
                         <input id="login-code" ref={codeRef} name="code" inputMode={recoveryCode ? "text" : "numeric"} autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} required className="tnl-field" data-testid="login-totp-input" />
                         <p className="mt-1 text-xs text-[var(--tnl-body)]">{t(recoveryCode ? "adminSecurityCode" : "adminAuthTwoFactorHint")}</p>
-                        <button type="button" aria-pressed={recoveryCode} className="mt-2 text-xs text-[var(--tnl-link)] underline" onClick={() => { setRecoveryCode(!recoveryCode); codeRef.current?.focus(); }}>{t(recoveryCode ? "adminUseAuthenticatorCode" : "adminUseRecoveryCode")}</button>
+                        <button type="button" aria-pressed={recoveryCode} className="mt-1 inline-flex min-h-11 items-center text-sm text-[var(--tnl-link)] underline" onClick={() => { setRecoveryCode(!recoveryCode); codeRef.current?.focus(); }}>{t(recoveryCode ? "adminUseAuthenticatorCode" : "adminUseRecoveryCode")}</button>
                     </div>
                 ) : null}
                 <div
-                    className="min-h-5 text-xs leading-relaxed"
+                    className="min-h-5 text-sm leading-relaxed"
                     style={{ color: "var(--tnl-danger)" }}
                     role="alert"
                     aria-live="polite"
@@ -308,7 +308,7 @@ export default function AdminLogin() {
                     {!busy ? <LogIn className="h-4 w-4" aria-hidden="true" /> : null}
                 </button>
             </form>
-            <button type="button" className="mt-4 text-sm text-[var(--tnl-link)] underline" onClick={() => setRecovering(true)}>{t("adminRecoveryForgot")}</button>
+            <button type="button" className="mt-2 inline-flex min-h-11 items-center text-sm text-[var(--tnl-link)] underline" onClick={() => setRecovering(true)}>{t("adminRecoveryForgot")}</button>
 
             {googleConfig?.enabled && !googleChallenge ? (
                 <>

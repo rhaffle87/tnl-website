@@ -244,7 +244,7 @@ export default function AdminLayout() {
 
     if (isLoading) {
         return (
-            <div className="flex min-h-svh items-center justify-center" style={{ background: "var(--tnl-surface)" }}>
+            <div className="flex min-h-svh items-center justify-center bg-[var(--gsm-bg-page)]">
                 <Spinner label="Checking your sign-in…" />
             </div>
         );
@@ -316,7 +316,7 @@ export default function AdminLayout() {
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder={t("adminNavSearchPlaceholder")}
-                        className="h-11 w-full rounded-md border border-[var(--tnl-inverse-border)] bg-[var(--tnl-inverse-foreground)]/[0.06] pl-8 pr-11 text-xs text-[var(--tnl-inverse-foreground)] placeholder:text-[var(--tnl-inverse-muted)] transition-colors focus:border-[var(--gsm-emerald)] focus:bg-[var(--tnl-inverse-foreground)]/[0.1] focus:outline-none"
+                        className="h-11 w-full rounded-md border border-[var(--tnl-inverse-border)] bg-[var(--tnl-inverse-foreground)]/[0.06] pl-8 pr-11 text-sm text-[var(--tnl-inverse-foreground)] placeholder:text-[var(--tnl-inverse-muted)] transition-colors focus:border-[var(--gsm-emerald)] focus:bg-[var(--tnl-inverse-foreground)]/[0.1] focus:outline-none"
                         aria-label={t("adminNavSearch")}
                         data-testid="admin-nav-search"
                     />
@@ -343,7 +343,7 @@ export default function AdminLayout() {
                 aria-label={t("adminNavigation")}
             >
                 {filteredGroups.length === 0 ? (
-                    <div className="px-2 py-4 text-center text-xs text-white/40" data-testid="admin-nav-no-results">
+                    <div className="px-2 py-4 text-center text-xs text-white/65" data-testid="admin-nav-no-results">
                         {t("adminMenuNoResults")}
                     </div>
                 ) : (
@@ -503,7 +503,7 @@ export default function AdminLayout() {
                                 <button
                                     type="button"
                                     onClick={() => (location.key === "default" ? navigate("/admin") : navigate(-1))}
-                                    className="-ml-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-[var(--tnl-border)] text-[var(--tnl-body)] transition-colors hover:border-[var(--tnl-link)] hover:bg-[var(--tnl-surface)] hover:text-[var(--tnl-heading)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-link)]"
+                                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-[var(--tnl-border)] text-[var(--tnl-body)] transition-colors hover:border-[var(--tnl-link)] hover:bg-[var(--tnl-surface)] hover:text-[var(--tnl-heading)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-link)]"
                                     aria-label={t("adminBackPrevious")}
                                     title={t("adminBack")}
                                     data-testid="admin-back"
@@ -553,7 +553,7 @@ export default function AdminLayout() {
                     data-lenis-prevent
                     className="flex-1 min-h-0 overflow-y-auto overscroll-contain focus:outline-none"
                 >
-                    <div className="tnl-admin-workspace p-4 lg:p-6" data-testid="admin-content-canvas">
+                    <div className="tnl-admin-workspace mx-auto w-full max-w-[90rem] p-4 lg:p-6" data-testid="admin-content-canvas">
                         <Outlet />
                     </div>
                 </main>

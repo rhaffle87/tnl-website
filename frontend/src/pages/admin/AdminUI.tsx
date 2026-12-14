@@ -105,12 +105,16 @@ export function AdminPageHeader({
     className?: string;
 }) {
     return (
-        <div className={cn("mb-4 flex min-w-0 flex-wrap items-start justify-between gap-3", className)} data-testid={testId}>
+        <div
+            className={cn("mb-4 flex min-w-0 flex-wrap items-start justify-between gap-3", className)}
+            data-admin-header=""
+            data-testid={testId}
+        >
             <div className="min-w-0 flex-[1_1_16rem]">
                 <h1 className="text-balance text-2xl font-semibold leading-tight text-[var(--tnl-heading)]">{title}</h1>
                 {description ? <p className="mt-1 max-w-2xl text-pretty text-sm leading-6 text-[var(--tnl-muted)]">{description}</p> : null}
             </div>
-            {actions ? <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2 [&_.tnl-btn]:h-11 [&_.tnl-btn]:min-h-11 [&_.tnl-btn]:rounded-[var(--tnl-radius-button)] [&_.tnl-btn]:px-3 [&_.tnl-btn]:text-sm">{actions}</div> : null}
+            {actions ? <div className="flex min-w-0 max-w-full flex-wrap items-center justify-start gap-2 sm:ml-auto sm:justify-end [&_.tnl-btn]:h-11 [&_.tnl-btn]:min-h-11 [&_.tnl-btn]:rounded-[var(--tnl-radius-button)] [&_.tnl-btn]:px-3 [&_.tnl-btn]:text-sm">{actions}</div> : null}
         </div>
     );
 }
@@ -131,8 +135,8 @@ export function AdminHeader({
 }
 
 /** Backwards-compatible card surface — older screens import `Panel`. */
-export function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
-    return <AdminCard className={className}>{children}</AdminCard>;
+export function Panel({ children, className = "", testId }: { children: ReactNode; className?: string; testId?: string }) {
+    return <AdminCard className={className} testId={testId}>{children}</AdminCard>;
 }
 
 // The toggle and select primitives live in components/admin/controls.tsx so the
@@ -156,7 +160,7 @@ export function IssueList({ issues, testId }: { issues: QualityIssue[]; testId?:
                 return (
                     <li
                         key={`${issue.code}-${i}`}
-                        className="flex gap-3 rounded-[8px] border px-4 py-3 text-sm"
+                        className="flex gap-3 rounded-lg border px-4 py-3 text-sm"
                         style={{ borderColor: "var(--tnl-border)" }}
                         data-testid={`quality-issue-${issue.code}`}
                     >
@@ -251,7 +255,7 @@ export function ConfirmButton({
             role="dialog"
             aria-modal="true"
             aria-labelledby={questionId}
-            className="inline-flex flex-wrap items-center gap-2 rounded-[6px] border px-3 py-1.5"
+            className="inline-flex flex-wrap items-center gap-2 rounded-md border px-3 py-1.5"
             style={{ borderColor: "var(--tnl-danger-border)" }}
         >
             <span id={questionId} className="text-xs" style={{ color: "var(--tnl-danger)" }}>
@@ -262,8 +266,12 @@ export function ConfirmButton({
                 disabled={pending || disabled}
                 aria-busy={pending}
                 onClick={() => void accept()}
-                className="tnl-btn h-11 min-h-11 min-w-11 px-3 text-sm font-semibold text-white disabled:opacity-50"
-                style={{ background: variant === "destructive" ? "var(--tnl-danger)" : "var(--tnl-green)" }}
+                className={cn(
+                    "tnl-btn h-11 min-h-11 min-w-11 px-3 text-sm font-semibold disabled:opacity-50",
+                    variant === "destructive"
+                        ? "border border-[var(--tnl-danger-border)] bg-[color-mix(in_srgb,var(--tnl-danger)_14%,var(--card))] text-[var(--tnl-danger)] hover:bg-[color-mix(in_srgb,var(--tnl-danger)_22%,var(--card))]"
+                        : "bg-[var(--tnl-green)] text-[var(--primary-foreground)]",
+                )}
                 data-testid={`${testId}-confirm`}
             >
                 {pending ? t("adminWorking") : confirmLabel}
@@ -297,6 +305,7 @@ export function AdminErrorBanner({
     return (
         <div
             role="alert"
+            data-admin-error=""
             className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm"
             style={{ borderColor: "var(--tnl-danger-border)", color: "var(--tnl-danger)" }}
             data-testid={testId}
@@ -360,7 +369,7 @@ export function AdminLoadMore({
 type StatusVariant = "published" | "draft" | "hidden" | "error" | "warning" | "neutral";
 
 const STATUS_STYLES: Record<StatusVariant, { className: string; label: AdminStringKey | "" }> = {
-    published: { className: "border-[var(--tnl-green)] bg-[var(--tnl-green)] text-white", label: "adminPublished" },
+    published: { className: "border-[var(--tnl-green)] bg-[var(--tnl-green)] text-[var(--primary-foreground)]", label: "adminPublished" },
     draft: { className: "border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] text-[var(--tnl-body)]", label: "adminDraft" },
     hidden: { className: "border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] text-[var(--tnl-tan-text)]", label: "adminHidden" },
     error: {

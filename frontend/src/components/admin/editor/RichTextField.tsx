@@ -371,12 +371,11 @@ export function RichTextField({
                             onClick={() => switchMode(option)}
                             data-testid={`${testId}-mode-${option}`}
                             aria-pressed={mode === option}
-                            className="rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
-                            style={
+                            className={`inline-flex min-h-11 items-center rounded-md px-3 text-xs font-medium transition-colors ${
                                 mode === option
-                                    ? { background: "var(--tnl-green)", color: "var(--tnl-surface)" }
-                                    : { color: "var(--tnl-body)", border: "1px solid var(--tnl-border)" }
-                            }
+                                    ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]"
+                                    : "border border-[var(--tnl-border)] text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
+                            }`}
                         >
                             {option === "write" ? t("adminBuilderWrite") : option === "preview" ? t("adminBuilderPreview") : "</> HTML"}
                         </button>
@@ -429,7 +428,7 @@ export function RichTextField({
             ) : (
                 <textarea
                     id={id}
-                    className="tnl-field min-h-[220px] rounded-b-[var(--tnl-radius-button)] font-mono text-xs"
+                    className="tnl-field min-h-[220px] rounded-b-[var(--tnl-radius-button)] rounded-t-none font-mono text-xs"
                     value={rawHtml === "<p></p>" ? "" : rawHtml}
                     aria-label={t("adminBuilderRawHtml")}
                     data-testid={`${testId}-html-source`}

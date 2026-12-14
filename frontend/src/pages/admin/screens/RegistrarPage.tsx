@@ -8,7 +8,7 @@ import { useAdminT } from "@/lib/i18n/admin-i18n";
 import { apiHref } from "@/lib/utils/utils";
 import { FEATURES } from "@/lib/utils/features";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { AdminCard, AdminErrorBanner, AdminPageHeader, AdminSelect, AdminStatusBadge, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminCard, AdminErrorBanner, AdminPageHeader, AdminSelect, AdminStatusBadge, adminError } from "@/pages/admin/AdminUI";
 import { useMe } from "@/lib/api/hooks";
 import { Spinner } from "@/components/site/Primitives";
 import { AdminActionMenu, type AdminAction } from "@/components/admin/AdminActions";
@@ -133,7 +133,7 @@ export function RegistrationTimelineChart({ event, items }: { event: LabEvent; i
     const maxCount = Math.max(1, peakCount);
 
     return (
-        <AdminCard className="mb-5 !p-4" testId="registration-timeline-chart">
+        <AdminCard testId="registration-timeline-chart">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--tnl-border)]">
                 <div>
                     <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--tnl-tan-text)" }}>
@@ -388,7 +388,7 @@ export function RegistrarPage() {
                 <button
                     type="button"
                     onClick={() => setPreviewFile(attachment)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--tnl-border)] px-2.5 py-1 text-xs font-medium text-[var(--tnl-link)] hover:bg-[var(--tnl-surface-2)]"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--tnl-border)] px-3 py-1.5 text-xs font-medium text-[var(--tnl-link)] hover:bg-[var(--tnl-surface-2)]"
                     data-testid={`registration-attachment-${regId}-${colKey}`}
                 >
                     <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -405,7 +405,7 @@ export function RegistrarPage() {
                 <button
                     type="button"
                     onClick={() => setExpandedCell({ label: label ?? formatKeyLabel(colKey), value: text, reg })}
-                    className="group -mx-1.5 -my-1 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-[var(--tnl-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tnl-focus)]"
+                    className="group -mx-1.5 inline-flex min-h-11 items-center rounded-md px-1.5 py-1 text-left transition-colors hover:bg-[var(--tnl-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tnl-focus)]"
                     title="Click to read full answer"
                 >
                     <span className="line-clamp-3 max-w-[200px] whitespace-normal break-words text-xs leading-relaxed text-[var(--tnl-body)] group-hover:text-[var(--tnl-heading)]">
@@ -499,7 +499,7 @@ export function RegistrarPage() {
     const inspectEntries = inspectReg ? answerEntriesFor(inspectReg, inspectEvent) : [];
 
     return (
-        <div data-testid="registrar-page">
+        <div className="space-y-4" data-testid="registrar-page">
             <AdminPageHeader
                 title={t("adminRegistrarTitle")}
                 description={t(FEATURES.doorCheckIn || FEATURES.certificates ? "adminRegistrarDescEnabled" : "adminRegistrarDescLimited")}
@@ -536,7 +536,7 @@ export function RegistrarPage() {
                 testId="registrar-header"
             />
 
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2" data-testid="registrations-live-status">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2" data-testid="registrations-live-status">
                 <div className="flex flex-wrap items-center gap-3" data-testid="registrations-live-badge">
                     <span className="inline-flex items-center gap-2 text-xs font-medium">
                         <span className={`tnl-admin-live-badge-dot${isLive ? "" : " is-paused"}`} aria-hidden="true" />
@@ -558,7 +558,7 @@ export function RegistrarPage() {
             </div>
 
             {bulkOpen && canManage ? (
-                <Panel className="mb-5" data-testid="registrar-bulk-email-panel">
+                <AdminCard testId="registrar-bulk-email-panel">
                     <div className="space-y-3">
                         <div className="grid gap-3 lg:grid-cols-2">
                             <AdminSelect
@@ -614,11 +614,11 @@ export function RegistrarPage() {
                             {bulkResult ? <span role="status" className="text-xs font-medium text-[var(--tnl-body)]" data-testid="bulk-email-result">{bulkResult}</span> : null}
                         </div>
                     </div>
-                </Panel>
+                </AdminCard>
             ) : null}
 
-            <div className={`mb-5 grid grid-cols-1 gap-3 ${rejected > 0 ? "sm:grid-cols-2" : ""}`} data-testid="checkin-kpi-strip">
-                <AdminCard className="!p-4" testId="checkin-kpi-registered">
+            <div className={`grid grid-cols-1 gap-3 ${rejected > 0 ? "sm:grid-cols-2" : ""}`} data-testid="checkin-kpi-strip">
+                <AdminCard testId="checkin-kpi-registered">
                     <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--tnl-tan-text)" }}>{t("adminRegistrarKpiRegistered")}</p>
                     <p className="mt-1 text-2xl font-bold tabular-nums">{registered} <span className="text-base font-medium" style={{ color: "var(--tnl-tan-text)" }}>/ {quota || "—"}</span></p>
                     <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full" style={{ background: "var(--tnl-border)" }}>
@@ -631,7 +631,7 @@ export function RegistrarPage() {
                     ) : null}
                 </AdminCard>
                 {rejected > 0 ? (
-                    <AdminCard className="!p-4" testId="checkin-kpi-rejected">
+                    <AdminCard testId="checkin-kpi-rejected">
                         <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--tnl-tan-text)" }}>{t("adminRegistrarKpiRejected")}</p>
                         <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--tnl-danger)]">{rejected}</p>
                     </AdminCard>
@@ -640,7 +640,7 @@ export function RegistrarPage() {
 
             {selectedEvent ? <RegistrationTimelineChart event={selectedEvent} items={items} /> : null}
 
-            <Panel className="mb-5">
+            <AdminCard>
                 <div className="grid gap-3 lg:grid-cols-2">
                     <AdminSelect value={eventId} onChange={(e) => setEventId(e.target.value)} aria-label={t("adminRegistrarEventLabel")} data-testid="registrations-event-filter">
                         <option value="">{t("adminRegistrarAllEvents")}</option>
@@ -710,7 +710,7 @@ export function RegistrarPage() {
                     ) : null}
                 </div>
                 ) : null}
-            </Panel>
+            </AdminCard>
 
             {isLoading ? (
                 <Spinner label={t("adminLoading")} />
@@ -720,17 +720,17 @@ export function RegistrarPage() {
                     onRetry={() => void refetch()}
                 />
             ) : items.length === 0 ? (
-                <Panel>
+                <AdminCard>
                     <p className="text-sm text-[var(--tnl-body)]" data-testid="registrations-empty">{t("adminRegistrationsEmpty")}</p>
-                </Panel>
+                </AdminCard>
             ) : (
             <>
-            <div className="mb-5 space-y-3 md:hidden" data-testid="registrations-mobile-cards">
+            <div className="space-y-3 md:hidden" data-testid="registrations-mobile-cards">
                 {items.map((reg) => {
                     const name = displayNameFor(reg);
                     const sub = reg.email || (reg.nim ? `NRP ${reg.nim}` : "");
                     return (
-                        <AdminCard key={reg.id} className="!p-4" testId={`registration-mobile-card-${reg.id}`}>
+                        <AdminCard key={reg.id} testId={`registration-mobile-card-${reg.id}`}>
                             <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0">
                                     <p className="truncate font-semibold">{name}</p>
@@ -738,9 +738,9 @@ export function RegistrarPage() {
                                     {reg.email && reg.nim ? <p className="mt-0.5 font-mono text-xs">{reg.nim}</p> : null}
                                 </div>
                                 <div className="flex flex-col items-end gap-1">
-                                    <span className="shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold capitalize" style={{ borderColor: "var(--tnl-border)", color: reg.status === "attended" ? "var(--tnl-link)" : "var(--tnl-tan-text)" }}>
+                                    <AdminStatusBadge variant={reg.status === "attended" || reg.status === "accepted" ? "published" : reg.status === "rejected" ? "error" : "neutral"} className="capitalize">
                                         {reg.status}
-                                    </span>
+                                    </AdminStatusBadge>
                                     {reg.anonymized ? <AdminStatusBadge variant="neutral">{t("adminRegistrarAnonymizedBadge")}</AdminStatusBadge> : null}
                                 </div>
                             </div>
@@ -752,7 +752,7 @@ export function RegistrarPage() {
                                         return (
                                             <div key={k} className="flex items-start justify-between gap-2">
                                                 <dt className="font-medium text-[var(--tnl-tan-text)]">{f.label}</dt>
-                                                <dd className="text-right">{renderAnswerCell(reg.data?.[k], reg.id, k)}</dd>
+                                                <dd className="text-right">{renderAnswerCell(reg.data?.[k], reg.id, k, f.label, reg)}</dd>
                                             </div>
                                         );
                                     })}
@@ -766,27 +766,27 @@ export function RegistrarPage() {
                 })}
             </div>
 
-                <Panel className="hidden md:block">
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm" data-testid="registrations-table">
+                <AdminCard className="hidden md:block">
+                    <div className="cms-content-table-region overflow-x-auto">
+                        <table className="cms-content-table w-full min-w-[44rem] text-sm" data-sticky-actions="" data-testid="registrations-table">
                         <caption className="sr-only">{t("adminRegistrarTitle")}</caption>
                         <thead>
-                            <tr className="text-left" style={{ color: "var(--tnl-tan-text)" }}>
-                                <th scope="col" className="pb-2 pr-4 font-semibold">{t("adminRegistrarColName")}</th>
-                                <th scope="col" className="pb-2 pr-4 font-semibold">{t("adminRegistrarColEvent")}</th>
-                                <th scope="col" className="pb-2 pr-4 font-semibold">{t("adminRegistrarColStatus")}</th>
+                            <tr className="text-left text-[var(--tnl-tan-text)]">
+                                <th scope="col" className="pr-4 font-semibold">{t("adminRegistrarColName")}</th>
+                                <th scope="col" className="pr-4 font-semibold">{t("adminRegistrarColEvent")}</th>
+                                <th scope="col" className="pr-4 font-semibold">{t("adminRegistrarColStatus")}</th>
                                 {eventColumns.map((f) => (
                                     <th
                                         key={fieldKey(f.label)}
                                         scope="col"
-                                        className="pb-2.5 pr-4 align-bottom font-semibold min-w-[120px] max-w-[190px]"
+                                        className="pr-4 align-bottom font-semibold min-w-[120px] max-w-[190px]"
                                         title={f.label}
                                     >
                                         <span className="line-clamp-2 whitespace-normal break-words leading-snug">{f.label}</span>
                                     </th>
                                 ))}
-                                {FEATURES.certificates ? <th scope="col" className="pb-2 pr-4 font-semibold">{t("adminRegistrarColCert")}</th> : null}
-                                <th scope="col" className="pb-2 font-semibold">{t("adminRegistrarActions")}</th>
+                                {FEATURES.certificates ? <th scope="col" className="pr-4 font-semibold">{t("adminRegistrarColCert")}</th> : null}
+                                <th scope="col" className="text-right font-semibold">{t("adminRegistrarActions")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -794,13 +794,13 @@ export function RegistrarPage() {
                                 const name = displayNameFor(reg);
                                 const sub = reg.email || (reg.nim ? `NRP ${reg.nim}` : "");
                                 return (
-                                <tr key={reg.id} className="border-t" style={{ borderColor: "var(--tnl-border)" }} data-testid={`registration-row-${reg.id}`}>
-                                    <td className="py-3 pr-4">
+                                <tr key={reg.id} className="align-top" data-testid={`registration-row-${reg.id}`}>
+                                    <td className="pr-4">
                                         <span className="font-medium">{name}</span>
                                         {sub ? <span className="block text-xs" style={{ color: "var(--tnl-tan-text)" }}>{sub}</span> : null}
                                     </td>
-                                    <td className="py-3 pr-4 whitespace-nowrap">{reg.event_title}</td>
-                                     <td className="py-3 pr-4 capitalize">
+                                    <td className="pr-4 whitespace-nowrap">{reg.event_title}</td>
+                                     <td className="pr-4 capitalize">
                                         <AdminStatusBadge variant={reg.status === "attended" || reg.status === "accepted" ? "published" : reg.status === "rejected" ? "error" : "neutral"} className="capitalize">
                                             {reg.status}
                                         </AdminStatusBadge>
@@ -809,13 +809,13 @@ export function RegistrarPage() {
                                     {eventColumns.map((f) => {
                                         const k = fieldKey(f.label);
                                         return (
-                                            <td key={k} className="py-3 pr-4 align-top max-w-[200px]">
+                                            <td key={k} className="pr-4 align-top max-w-[200px]">
                                                 {renderAnswerCell(reg.data?.[k], reg.id, k, f.label, reg)}
                                             </td>
                                         );
                                     })}
                                     {FEATURES.certificates ? (
-                                        <td className="py-3 pr-4">
+                                        <td className="pr-4">
                                             {reg.certificate_code ? (
                                                 <span className="text-xs font-mono font-semibold">
                                                     {reg.certificate_code}
@@ -825,7 +825,7 @@ export function RegistrarPage() {
                                             )}
                                         </td>
                                     ) : null}
-                                    <td className="py-3">
+                                    <td className="text-right">
                                         {renderRegistrationActions(reg)}
                                     </td>
                                 </tr>
@@ -834,9 +834,9 @@ export function RegistrarPage() {
                         </tbody>
                         </table>
                     </div>
-                </Panel>
+                </AdminCard>
                 {offset > 0 || registered > limit ? (
-                    <div className="mt-4 flex items-center justify-between gap-3">
+                    <div className="flex items-center justify-between gap-3">
                         <span className="text-xs text-[var(--tnl-body)]">
                             {offset + 1}-{Math.min(offset + items.length, registered)} / {registered}
                         </span>

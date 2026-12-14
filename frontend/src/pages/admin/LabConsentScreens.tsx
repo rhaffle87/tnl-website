@@ -147,7 +147,7 @@ function SlotCard({ slot, onChanged }: { slot: LabPhotoSlot; onChanged: () => vo
                                 <button
                                     type="button"
                                     onClick={() => setSelectedMedia(null)}
-                                    className="shrink-0 underline hover:text-[var(--tnl-heading)]"
+                                    className="inline-flex min-h-11 shrink-0 items-center px-2 underline hover:text-[var(--tnl-heading)]"
                                 >
                                     {t("adminClear")}
                                 </button>
@@ -227,13 +227,13 @@ export function LabPhotosPage() {
     };
 
     return (
-        <div data-testid="lab-photos-page">
+        <div className="space-y-4" data-testid="lab-photos-page">
             <AdminPageHeader
                 title={t("adminPagesLabPhotos")}
                 description={t("adminPagesLabPhotosDescription")}
             />
             {storage ? (
-                <AdminCard className="mb-4 text-xs flex flex-wrap items-center gap-4" testId="lab-photos-storage-info">
+                <AdminCard className="text-xs flex flex-wrap items-center gap-4" testId="lab-photos-storage-info">
                     <span className="font-semibold text-[var(--tnl-heading)]">{t("adminLabPhotosStorage")}:</span>
                     <span>
                         {t("adminLabPhotosStorageBackend")}: <code className="font-mono">{storage.backend}</code>
@@ -250,7 +250,7 @@ export function LabPhotosPage() {
             ) : null}
             {data && data.illustrative_count > 0 ? (
                 <div
-                    className="mb-5 rounded-xl border border-[color-mix(in_srgb,var(--tnl-warning)_35%,transparent)] bg-[color-mix(in_srgb,var(--tnl-warning)_12%,transparent)] px-4 py-3 text-sm text-[var(--tnl-warning)]"
+                    className="rounded-xl border border-[color-mix(in_srgb,var(--tnl-warning)_35%,transparent)] bg-[color-mix(in_srgb,var(--tnl-warning)_12%,transparent)] px-4 py-3 text-sm text-[var(--tnl-warning)]"
                     data-testid="lab-photos-stock-warning"
                 >
                     <strong>{data.illustrative_count}</strong> {t(data.illustrative_count === 1 ? "adminPagesStockSlotSingular" : "adminPagesStockSlotPlural")} {t("adminPagesStockWarning")}
@@ -320,13 +320,13 @@ export function PublicationImportPage() {
     const selectedCount = Object.values(picked).filter(Boolean).length;
 
     return (
-        <div data-testid="publication-import-page">
+        <div className="space-y-4" data-testid="publication-import-page">
             <AdminPageHeader
                 title={t("adminPagesImportPublications")}
                 description={t("adminPagesImportDescription")}
             />
 
-            <AdminCard className="mb-4 text-sm" testId="import-source-note">
+            <AdminCard className="text-sm" testId="import-source-note">
                 {t("adminPagesImportSourcePrefix")}<strong>Crossref</strong>{t("adminPagesImportSourceBody")}<strong>{t("adminPagesImportDrafts")}</strong>{t("adminPagesImportSourceSuffix")}
             </AdminCard>
 
@@ -371,8 +371,8 @@ export function PublicationImportPage() {
             </AdminCard>
 
             {hits ? (
-                <div className="mt-5">
-                    <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
                         <p className="text-sm text-[var(--tnl-body)]" data-testid="import-result-count">
                             {hits.length} {t(hits.length === 1 ? "adminPagesPaperSingular" : "adminPagesPaperPlural")} {t("adminPagesFound")}
                         </p>
@@ -392,14 +392,17 @@ export function PublicationImportPage() {
                         </button>
                     </div>
 
-                    <AdminCard className="overflow-x-auto p-0 sm:p-0">
-                        <table className="w-full text-sm">
-                            <thead className="bg-[var(--tnl-surface-2)] text-left text-xs uppercase tracking-wide text-[var(--tnl-body)]">
-                                <tr>
-                                    <th className="w-10 px-4 py-3" />
-                                    <th className="px-4 py-3">{t("adminPagesPaperColumn")}</th>
-                                    <th className="w-24 px-4 py-3">{t("adminPagesYearColumn")}</th>
-                                    <th className="w-28 px-4 py-3">{t("adminPagesKindColumn")}</th>
+                    <AdminCard>
+                        <div className="cms-content-table-region overflow-x-auto">
+                        <table className="cms-content-table w-full min-w-[40rem] text-sm">
+                            <thead>
+                                <tr className="text-left text-[var(--tnl-tan-text)]">
+                                    <th scope="col" className="w-12 pr-3 font-semibold">
+                                        <span className="sr-only">{t("adminPagesSelectPaper")}</span>
+                                    </th>
+                                    <th scope="col" className="pr-4 font-semibold">{t("adminPagesPaperColumn")}</th>
+                                    <th scope="col" className="w-24 pr-4 font-semibold">{t("adminPagesYearColumn")}</th>
+                                    <th scope="col" className="w-28 text-right font-semibold">{t("adminPagesKindColumn")}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -407,8 +410,8 @@ export function PublicationImportPage() {
                                     <EmptyRow colSpan={4} label={t("adminPagesNoPapers")} />
                                 ) : (
                                     hits.map((hit) => (
-                                        <tr key={hit.doi} className="border-t" data-testid={`import-row-${hit.doi}`}>
-                                            <td className="px-4 py-3 align-top">
+                                        <tr key={hit.doi} data-testid={`import-row-${hit.doi}`}>
+                                            <td className="pr-3 align-top">
                                                 <AdminSwitch
                                                     label={`${t("adminPagesSelectPaper")} ${hit.title}`}
                                                     labelHidden
@@ -418,7 +421,7 @@ export function PublicationImportPage() {
                                                     testId={`import-check-${hit.doi}`}
                                                 />
                                             </td>
-                                            <td className="px-4 py-3 align-top">
+                                            <td className="pr-4 align-top">
                                                 <p className="font-medium leading-snug">{hit.title}</p>
                                                 <p className="mt-0.5 text-xs text-[var(--tnl-body)]">{hit.authors || t("adminPagesAuthorsMissing")}</p>
                                                 <p className="text-xs text-[var(--tnl-body)]">{hit.venue}</p>
@@ -436,17 +439,18 @@ export function PublicationImportPage() {
                                                     </AdminStatusBadge>
                                                 ) : null}
                                             </td>
-                                            <td className="px-4 py-3 align-top">{hit.year ?? "—"}</td>
-                                            <td className="px-4 py-3 align-top capitalize">{hit.ptype}</td>
+                                            <td className="pr-4 align-top">{hit.year ?? "—"}</td>
+                                            <td className="text-right align-top capitalize">{hit.ptype}</td>
                                         </tr>
                                     ))
                                 )}
                             </tbody>
                         </table>
+                        </div>
                     </AdminCard>
                 </div>
             ) : (
-                <AdminCard className="mt-6 flex items-center gap-3 px-5 py-8 text-sm">
+                <AdminCard className="flex items-center gap-3 px-5 py-8 text-sm">
                     <BookOpen className="h-5 w-5" aria-hidden="true" />
                     {t("adminPagesSearchPrompt")}
                 </AdminCard>
