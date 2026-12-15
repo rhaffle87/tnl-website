@@ -49,6 +49,11 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
     color: var(--foreground);
     border-bottom: 1px solid var(--tnl-border);
 }
+.site-surface:has(:is(.signal-hero, .activity-obsidian-masthead)) > .tnl-announcement-ribbon {
+    background: var(--gsm-obsidian);
+    color: var(--tnl-inverse-foreground);
+    border-bottom-color: color-mix(in srgb, var(--tnl-inverse-foreground) 12%, transparent);
+}
 .tnl-announcement-ribbon :is(h2, p, button, a, .tnl-announcement-badge) {
     color: inherit;
 }
@@ -196,7 +201,7 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
 .site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-join,
 .site-surface:has(.signal-hero) > .signal-header:not([data-scrolled]) .signal-join,
 .site-surface:has(.activity-obsidian-masthead) > .signal-header:not([data-scrolled]) .signal-join {
-    border-color: color-mix(in srgb, var(--tnl-inverse-foreground) 32%, transparent);
+    border-color: color-mix(in srgb, var(--tnl-inverse-foreground) 26%, transparent);
     background: transparent;
     color: var(--tnl-inverse-foreground);
 }
@@ -370,7 +375,7 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
     .signal-nav-active-bar {
         position: absolute;
         inset: auto .65rem .125rem;
-        height: 2px;
+        height: 1.5px;
         border-radius: 999px;
         background: var(--chrome-label);
         z-index: 1;
@@ -381,10 +386,13 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
         position: absolute;
         content: "";
         inset: auto .65rem .125rem;
-        height: 2px;
+        height: 1.5px;
         background: var(--chrome-label);
     }
     .signal-desktop-subnav { border-top: 1px solid var(--chrome-rule); justify-content: flex-start; }
+    .site-surface:has(.activity-obsidian-masthead) > .signal-header:not([data-scrolled]) .signal-desktop-subnav {
+        border-top-color: color-mix(in srgb, var(--tnl-inverse-foreground) 10%, transparent);
+    }
     .signal-desktop-subnav a[aria-current] {
         color: var(--chrome-ink);
         background: transparent;
