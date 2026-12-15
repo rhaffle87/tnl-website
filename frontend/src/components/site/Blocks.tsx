@@ -17,6 +17,8 @@ import {
     Mail,
     MapPin,
     Minus,
+    Pause,
+    Play,
     Plus,
     Radio,
     Users,
@@ -653,6 +655,7 @@ export function NewsFeedBlock({ props }: { props: Record<string, unknown> }) {
 function PartnersBlock({ props }: { props: Record<string, unknown> }) {
     const { locale, t } = useLocale();
     const { data: partners, isLoading } = usePartners();
+    const [paused, setPaused] = useState(false);
     const list = partners ?? [];
 
     const renderPartner = (p: (typeof list)[0], keySuffix: string | number, isDuplicate = false) => {
@@ -722,12 +725,34 @@ function PartnersBlock({ props }: { props: Record<string, unknown> }) {
     return (
         <section className="tnl-section overflow-hidden" style={{ background: "var(--tnl-surface)" }} data-testid="block-partners">
             <div className="tnl-container">
-                <SectionHeading title={pickProp(locale, props, "heading") || t("partners")} testId="partners-heading" />
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                    <SectionHeading title={pickProp(locale, props, "heading") || t("partners")} testId="partners-heading" />
+                    {list.length > 0 ? (
+                        <button
+                            type="button"
+                            onClick={() => setPaused((p) => !p)}
+                            aria-pressed={paused}
+                            aria-label={
+                                paused
+                                    ? locale === "id" ? "Putar animasi mitra" : "Play partners marquee"
+                                    : locale === "id" ? "Jeda animasi mitra" : "Pause partners marquee"
+                            }
+                            className="motion-reduce:hidden inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--tnl-border)] px-3.5 text-xs font-medium text-[var(--tnl-heading)] transition-colors hover:border-[var(--tnl-link)] hover:text-[var(--tnl-link)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gsm-border-focus)]"
+                            data-testid="partners-marquee-toggle"
+                        >
+                            {paused ? <Play className="h-3.5 w-3.5" aria-hidden="true" /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}
+                            <span>{paused ? (locale === "id" ? "Putar" : "Play") : (locale === "id" ? "Jeda" : "Pause")}</span>
+                        </button>
+                    ) : null}
+                </div>
                 {!isLoading && list.length === 0 ? (
                     <EmptyState title={t("coming_soon")} body={t("coming_soon_body")} testId="partners-empty-state" />
                 ) : (
                     <div className="partners-marquee-viewport group relative mt-6 w-full overflow-hidden py-4 [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
-                        <div className="partners-marquee-track flex w-max items-center animate-marquee group-hover:[animation-play-state:paused] motion-reduce:[animation-play-state:paused]">
+                        <div
+                            className="partners-marquee-track flex w-max items-center animate-marquee group-hover:[animation-play-state:paused] group-focus-within:[animation-play-state:paused] motion-reduce:[animation-play-state:paused]"
+                            style={paused ? { animationPlayState: "paused" } : undefined}
+                        >
                             <div className="flex items-center gap-6 sm:gap-8 md:gap-10 pr-6 sm:pr-8 md:pr-10">
                                 {list.map((p, idx) => renderPartner(p, `track1-${idx}`))}
                             </div>
@@ -1130,7 +1155,8 @@ function CollectionValue({ field, value, locale }: { field: CollectionField; val
     if (!text) return null;
     if (field.type === "media") {
         const src = collectionMedia(text);
-        return src ? <img src={src} alt="" width="1200" height="675" loading="lazy" className="aspect-video w-full rounded-lg object-cover" /> : null;
+        const mediaAlt = field.label || (locale === "id" ? "Media koleksi" : "Collection media");
+        return src ? <img src={src} alt={mediaAlt} width="1200" height="675" loading="lazy" className="aspect-video w-full rounded-lg object-cover" /> : null;
     }
     if (field.type === "url") {
         const link = collectionLink(text);

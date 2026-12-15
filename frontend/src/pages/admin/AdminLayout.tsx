@@ -238,7 +238,8 @@ export default function AdminLayout() {
         if (!sidebarScrollRef.current) return;
         const activeLink = sidebarScrollRef.current.querySelector<HTMLElement>('[data-active="true"]');
         if (activeLink && typeof activeLink.scrollIntoView === "function") {
-            activeLink.scrollIntoView({ block: "nearest", behavior: "smooth" });
+            const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+            activeLink.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
         }
     }, [location.pathname]);
 

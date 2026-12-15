@@ -55,7 +55,8 @@ function EventAnnouncementContent({ slug }: { slug?: string }) {
 
     useEffect(() => {
         if (result) {
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+            window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
             resultHeadingRef.current?.focus();
         }
     }, [result]);

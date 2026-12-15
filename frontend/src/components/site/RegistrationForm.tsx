@@ -245,7 +245,15 @@ export function RegistrationForm({
                         required={f.required}
                         value={values[key] ?? ""}
                         inputMode={f.type === "nim" ? "numeric" : undefined}
-                        autoComplete={f.type === "email" ? "email" : f.type === "tel" ? "tel" : undefined}
+                        autoComplete={
+                            f.type === "email"
+                                ? "email"
+                                : f.type === "tel"
+                                  ? "tel"
+                                  : /(?:name|nama)/i.test(key)
+                                    ? "name"
+                                    : undefined
+                        }
                         placeholder={f.type === "nim" ? "cth. 5022201045" : f.type === "email" ? (locale === "id" ? "nama@gmail.com" : "name@gmail.com") : undefined}
                         onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.value }))}
                         {...invalidProps}

@@ -196,18 +196,22 @@
   letter-spacing: .12em;
   font-variant-numeric: tabular-nums;
   border-radius: 0;
-  outline: none;
   transition: border-color 160ms ease, background-color 160ms ease;
 }
 
 .announcement-portal .announcement-nrp-input::placeholder {
-  color: color-mix(in srgb, var(--tnl-inverse-foreground) 36%, transparent);
+  color: color-mix(in srgb, var(--tnl-inverse-foreground) 56%, transparent);
   letter-spacing: .06em;
 }
 
 .announcement-portal .announcement-nrp-input:focus {
   border-color: var(--portal-accent);
   background: color-mix(in srgb, var(--tnl-inverse-foreground) 8%, transparent);
+}
+
+.announcement-portal .announcement-nrp-input:focus-visible {
+  outline: 2px solid var(--portal-accent);
+  outline-offset: 3px;
 }
 
 .announcement-portal .announcement-submit,

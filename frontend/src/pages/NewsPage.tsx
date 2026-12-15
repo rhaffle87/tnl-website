@@ -67,6 +67,13 @@ export function NewsArticleView({
         images.forEach((image) => {
             image.setAttribute("role", "button");
             image.tabIndex = 0;
+            if (!image.getAttribute("aria-label")) {
+                const desc = (image.alt || title || "").trim();
+                image.setAttribute(
+                    "aria-label",
+                    locale === "id" ? `Perbesar gambar: ${desc}` : `Enlarge image: ${desc}`,
+                );
+            }
             if (!image.hasAttribute("width") && !image.hasAttribute("height")) {
                 image.style.aspectRatio = "16 / 9";
             }
