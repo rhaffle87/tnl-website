@@ -711,37 +711,22 @@ function ActivityRow({ activity, index }: { activity: Activity; index: number })
 }
 
 // ---------------------------------------------------------------- R&D
-function ProjectCard({ project, index }: { project: Project; index?: number }) {
+function ProjectCard({ project }: { project: Project }) {
     const { locale, t } = useLocale();
-    const titleText = pick(locale, project.title, project.title_id).trim();
-    const clusterText = (project.cluster || "").trim();
-    const focusText = (project.focus || "").trim();
-    const clusterLower = clusterText.toLowerCase();
-    const titleLower = titleText.toLowerCase();
-    const showCluster = Boolean(clusterText) && clusterLower !== titleLower && !titleLower.includes(clusterLower) && !clusterLower.includes(titleLower);
-    const kindMeta = project.is_testbed
-        ? (locale === "id" ? "TESTBED LAB" : "LAB TESTBED")
-        : project.kind === "social"
-            ? (locale === "id" ? "PENGABDIAN" : "OUTREACH")
-            : (locale === "id" ? "KLASTER RISET" : "RESEARCH TRACK");
-    const showFocus = Boolean(focusText) &&
-        focusText.toLowerCase() !== clusterLower &&
-        focusText.toLowerCase() !== titleLower;
-    const indexLabel = typeof index === "number" ? String(index + 1).padStart(2, "0") : null;
     return (
         <article
             className="project-record tnl-scroll-reveal flex flex-col justify-between"
             data-testid={`project-card-${project.id}`}
         >
-            <div className="project-metadata flex flex-col gap-1">
-                {(indexLabel || project.year) ? (
-                    <span className="font-mono text-xs font-semibold tabular-nums" style={{ color: "var(--foreground)" }}>
-                        {indexLabel && project.year ? `${indexLabel} / ${project.year}` : (indexLabel ?? project.year)}
+            <div className="project-metadata flex flex-wrap items-center gap-2">
+                {project.cluster ? <span className="tnl-count-chip">{project.cluster}</span> : null}
+                {project.year ? (
+                    <span className="text-sm" style={{ color: "var(--tnl-body)" }}>
+                        {project.year}
                     </span>
                 ) : null}
-                <span className="tnl-count-chip">{showCluster ? clusterText : kindMeta}</span>
             </div>
-            <h3 className="mt-3 text-[19px] font-bold leading-snug">{titleText}</h3>
+            <h3 className="mt-3 text-[19px] font-bold leading-snug">{pick(locale, project.title, project.title_id)}</h3>
             <p className="mt-2 text-sm leading-relaxed text-[var(--tnl-body)]">
                 {pick(locale, project.description, project.description_id)}
             </p>
@@ -758,9 +743,9 @@ function ProjectCard({ project, index }: { project: Project; index?: number }) {
                     ))}
                 </div>
             ) : null}
-            {showFocus ? (
+            {project.focus ? (
                 <p className="mt-3 text-xs" style={{ color: "var(--tnl-tan-text)" }}>
-                    {t("focus_technology")}: {focusText}
+                    {t("focus_technology")}: {project.focus}
                 </p>
             ) : null}
         </article>
@@ -1507,8 +1492,8 @@ export function ActivityCollection() {
                                 />
                             ) : (
                                 <div className="research-collection signal-scroll-exit">
-                                    {clusters.map((p, idx) => (
-                                        <ProjectCard key={p.id} project={p} index={idx} />
+                                    {clusters.map((p) => (
+                                        <ProjectCard key={p.id} project={p} />
                                     ))}
                                 </div>
                             )}

@@ -30,10 +30,10 @@ interface ContactResponse {
 }
 
 const TOPIC_PILLS = [
-    { id: "research", short_id: "Riset", short_en: "Research", label_id: "Kolaborasi Riset", label_en: "Research Collaboration" },
-    { id: "training", short_id: "Pelatihan", short_en: "Training", label_id: "Pelatihan & Sertifikasi", label_en: "Training & Certification" },
-    { id: "academic", short_id: "Praktikum", short_en: "Practicum", label_id: "Praktikum / Akademik", label_en: "Practicum / Academics" },
-    { id: "visit", short_id: "Kunjungan", short_en: "Lab Visit", label_id: "Kunjungan Lab / Umum", label_en: "Lab Visit / General Inquiry" },
+    { id: "research", label_id: "Kolaborasi Riset", label_en: "Research Collaboration" },
+    { id: "training", label_id: "Pelatihan & Sertifikasi", label_en: "Training & Certification" },
+    { id: "academic", label_id: "Praktikum / Akademik", label_en: "Practicum / Academics" },
+    { id: "visit", label_id: "Kunjungan Lab / Umum", label_en: "Lab Visit / General Inquiry" },
 ] as const;
 
 export function ContactContent({ blocks }: { blocks?: Block[] }) {
@@ -232,14 +232,14 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
         const pageDescription = pickProp(locale, props, "description");
         return (
             <section className="signal-inner-hero" data-testid="block-inner-hero">
-                <div className="tnl-container signal-scroll-fade py-4 lg:py-5">
-                    <span className="mb-1 block font-mono text-xs uppercase tracking-[0.14em] text-[var(--tnl-tan-text)]">
-                        {(typeof pageEyebrow === "string" && pageEyebrow.trim()) || "ROOM B-301 · SURABAYA"}
-                    </span>
+                <div className="tnl-container signal-scroll-fade py-14 lg:py-20">
+                    <div className="tnl-eyebrow mb-3">
+                        <span>{(typeof pageEyebrow === "string" && pageEyebrow.trim()) || "ROOM B-301 · SURABAYA"}</span>
+                    </div>
                     <h1 className="tnl-hero-title font-bold" style={{ color: "var(--tnl-heading)" }} data-testid="inner-hero-title">
                         {(typeof pageTitle === "string" && pageTitle.trim()) || (isId ? "Hubungi Kami" : "Contact the Lab")}
                     </h1>
-                    <p className="mt-1.5 max-w-2xl text-sm" style={{ color: "var(--tnl-body)" }} data-testid="inner-hero-description">
+                    <p className="mt-4 max-w-2xl text-base sm:text-lg" style={{ color: "var(--tnl-body)" }} data-testid="inner-hero-description">
                         {(typeof pageDescription === "string" && pageDescription.trim()) || (isId
                             ? "Kolaborasi riset, pelatihan, praktikum, dan kunjungan Laboratorium TNL ITS."
                             : "Research collaboration, training, practicums, and laboratory visits at ITS.")}
@@ -265,7 +265,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                 )}
                             </div>
 
-                            <div className="p-4 flex flex-col gap-2.5">
+                            <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                                 <div>
                                     <h2 className="tnl-h3 font-bold tracking-tight text-[var(--foreground)]">
                                         {isId ? "Gedung B, Ruang B-301" : "Building B, Room B-301"}
@@ -310,7 +310,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                 </span>
                             </div>
 
-                            <div className="p-4 space-y-2.5">
+                            <div className="p-5 space-y-3">
                                 <div className="tnl-inset-tile flex flex-wrap items-center justify-between gap-3">
                                     <div className="min-w-0 flex-1">
                                         <span className="block text-xs font-mono uppercase tracking-wider text-[var(--tnl-tan-text)]">
@@ -380,9 +380,9 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                     </span>
                                 </div>
 
-                                <div className="p-4">
-                                    <div className="space-y-2 text-sm">
-                                        <div className="flex items-center justify-between gap-2">
+                                <div className="p-5">
+                                    <div className="divide-y divide-[var(--tnl-border)] text-sm">
+                                        <div className="py-2.5 first:pt-0 flex items-center justify-between gap-2">
                                             <span className="text-xs sm:text-sm font-medium text-[var(--tnl-body)]">
                                                 {isId ? "Layanan B-301" : "Office"}
                                             </span>
@@ -390,7 +390,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                 {isId ? "Senin – Jumat" : "Mon – Fri"} · 08:00 – 16:00 WIB
                                             </span>
                                         </div>
-                                        <div className="flex items-center justify-between gap-2">
+                                        <div className="py-2.5 last:pb-0 flex items-center justify-between gap-2">
                                             <span className="text-xs sm:text-sm font-medium text-[var(--tnl-body)]">
                                                 {isId ? "Praktikum" : "Practicum"}
                                             </span>
@@ -439,22 +439,25 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                         <div className="tnl-card tnl-scroll-reveal overflow-hidden flex flex-col h-full" data-testid="contact-form-container">
                             {/* Header Strip */}
                             <div className="tnl-card-header">
-                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--foreground)]">
+                                <div className="inline-flex items-center gap-2 text-xs font-mono font-bold tracking-wider text-[var(--tnl-emerald-text)] uppercase">
+                                    <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                                    <span>{isId ? "PESAN LANGSUNG" : "DIRECT INQUIRY"}</span>
+                                </div>
+                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--foreground)] mt-1">
                                     {isId ? "Kirim Pesan" : "Send a Message"}
                                 </h2>
                             </div>
 
-                            <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+                            <div className="p-5 sm:p-7 flex-1 flex flex-col justify-between">
                                 <div>
                                     {/* Quick Topic Pills */}
-                                    <div className="pb-2.5 border-b border-[var(--tnl-border)] mb-2.5">
-                                        <span id="contact-topic-label" className="block text-xs font-mono font-semibold text-[var(--tnl-tan-text)] uppercase tracking-wider mb-1.5">
+                                    <div className="pb-5 border-b border-[var(--tnl-border)] mb-5">
+                                        <span id="contact-topic-label" className="block text-xs font-mono font-semibold text-[var(--tnl-tan-text)] uppercase tracking-wider mb-2.5">
                                             {isId ? "Topik" : "Topic"}
                                         </span>
-                                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 rounded-lg border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-1" role="group" aria-labelledby="contact-topic-label">
+                                        <div className="flex flex-wrap gap-2" role="group" aria-labelledby="contact-topic-label">
                                             {TOPIC_PILLS.map((pill) => {
-                                                const displayLabel = isId ? pill.short_id : pill.short_en;
-                                                const fullLabel = isId ? pill.label_id : pill.label_en;
+                                                const label = isId ? pill.label_id : pill.label_en;
                                                 const isSelected = activePill === pill.id;
                                                 return (
                                                     <button
@@ -462,12 +465,11 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                         type="button"
                                                         onClick={() => handleSelectPill(pill)}
                                                         aria-pressed={isSelected}
-                                                        aria-label={fullLabel}
                                                         data-motion-pill={!reducedMotion ? "true" : undefined}
-                                                        className={`relative overflow-hidden inline-flex min-h-[44px] w-full items-center justify-center rounded-md px-2.5 py-1 text-center text-xs whitespace-nowrap transition-all ${
+                                                        className={`relative overflow-hidden inline-flex min-h-[44px] items-center rounded-full px-3.5 py-1.5 text-xs transition-all ${
                                                             isSelected
-                                                                ? "bg-[var(--gsm-primary)] text-white dark:bg-[var(--gsm-accent)] dark:text-[var(--gsm-accent-ink)] font-semibold"
-                                                                : "text-[var(--foreground)] hover:text-[var(--gsm-primary)] dark:hover:text-[var(--gsm-accent)] font-medium"
+                                                                ? "bg-[var(--gsm-primary)] text-white border border-[var(--gsm-primary)] dark:bg-[var(--gsm-accent)] dark:text-[var(--gsm-accent-ink)] dark:border-[var(--gsm-accent)] font-semibold"
+                                                                : "border border-[var(--gsm-border-input)] bg-[var(--gsm-bg-surface)] dark:bg-[var(--gsm-bg-recessed)] text-[var(--foreground)] hover:border-[var(--gsm-primary)] dark:hover:border-[var(--gsm-accent)] font-medium"
                                                         }`}
                                                         data-testid={`topic-pill-${pill.id}`}
                                                     >
@@ -479,7 +481,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                                 transition={SPRING_MICRO}
                                                             />
                                                         ) : null}
-                                                        <span className="relative z-10 min-w-0">{displayLabel}</span>
+                                                        <span className="relative z-10 min-w-0 [overflow-wrap:anywhere]">{label}</span>
                                                     </button>
                                                 );
                                             })}
@@ -530,7 +532,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                             exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
                                             transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
                                             onSubmit={onSubmit}
-                                            className="space-y-2.5"
+                                            className="space-y-4"
                                             noValidate
                                             data-testid="contact-form"
                                         >
@@ -555,8 +557,9 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                             {/* Keep identity fields readable within the available form width. */}
                                             <div className="editorial-contact-identity-fields">
                                                 <div>
-                                                    <label htmlFor="contact-name" className="mb-1 block text-xs font-semibold tracking-wide text-[var(--foreground)]">
-                                                        {isId ? "Nama" : "Name"}
+                                                    <label htmlFor="contact-name" className="mb-1.5 block text-xs font-semibold tracking-wide text-[var(--foreground)]">
+                                                        {isId ? "Nama" : "Name"}{" "}
+                                                        <span className="text-[var(--gsm-accent)]" aria-hidden="true">*</span>
                                                     </label>
                                                     <input
                                                         ref={(el) => {
@@ -590,8 +593,9 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                 </div>
 
                                                 <div>
-                                                    <label htmlFor="contact-email" className="mb-1 block text-xs font-semibold tracking-wide text-[var(--foreground)]">
-                                                        Email
+                                                    <label htmlFor="contact-email" className="mb-1.5 block text-xs font-semibold tracking-wide text-[var(--foreground)]">
+                                                        Email{" "}
+                                                        <span className="text-[var(--gsm-accent)]" aria-hidden="true">*</span>
                                                     </label>
                                                     <input
                                                         id="contact-email"
@@ -621,8 +625,9 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
 
                                             {/* Subject */}
                                             <div>
-                                                <label htmlFor="contact-subject" className="mb-1 block text-xs font-semibold tracking-wide text-[var(--foreground)]">
-                                                    {isId ? "Subjek" : "Subject"}
+                                                <label htmlFor="contact-subject" className="mb-1.5 block text-xs font-semibold tracking-wide text-[var(--foreground)]">
+                                                    {isId ? "Subjek" : "Subject"}{" "}
+                                                    <span className="text-[var(--gsm-accent)]" aria-hidden="true">*</span>
                                                 </label>
                                                 <input
                                                     id="contact-subject"
@@ -655,9 +660,10 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
 
                                             {/* Message */}
                                             <div>
-                                                <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                                                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                                                     <label htmlFor="contact-message" className="block text-xs font-semibold tracking-wide text-[var(--foreground)]">
-                                                        {isId ? "Pesan" : "Message"}
+                                                        {isId ? "Pesan" : "Message"}{" "}
+                                                        <span className="text-[var(--gsm-accent)]" aria-hidden="true">*</span>
                                                     </label>
                                                     {message.length > 0 ? (
                                                         <span className="text-xs font-mono text-[var(--tnl-tan-text)]">
@@ -668,7 +674,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                 <textarea
                                                     id="contact-message"
                                                     name="message"
-                                                    rows={2}
+                                                    rows={5}
                                                     maxLength={5000}
                                                     value={message}
                                                     onChange={(e) => {
@@ -680,7 +686,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                             ? "Tulis pesan Anda..."
                                                             : "Write your message..."
                                                     }
-                                                    className="tnl-input resize-none"
+                                                    className="tnl-input"
                                                     required
                                                     data-testid="contact-message-input"
                                                     aria-invalid={!!errors.message}
@@ -694,7 +700,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                             </div>
 
                                             {/* UU PDP Consent Checkbox */}
-                                            <div className="pt-2.5 border-t border-[var(--tnl-border)]">
+                                            <div className="rounded-[var(--tnl-radius-card)] border border-[var(--gsm-border-input)] bg-[var(--gsm-bg-surface)] dark:bg-[var(--gsm-bg-recessed)] p-4">
                                                 <div className="flex items-start gap-3">
                                                     <input
                                                         id="contact-pdp-consent"
@@ -744,7 +750,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                             <button
                                                 type="submit"
                                                 disabled={sending}
-                                                className="tnl-btn tnl-btn-primary w-full sm:w-auto px-6 text-sm font-semibold"
+                                                className="tnl-btn tnl-btn-primary w-full text-sm font-semibold"
                                                 data-testid="contact-submit-button"
                                             >
                                                 {sending ? (
@@ -860,7 +866,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
         else if (block.type === "contact_panel" || block.type === "contact_form") {
             const next = visible[i + 1];
             const paired = next && ["contact_panel", "contact_form"].includes(next.type) && next.type !== block.type;
-            rendered.push(<section key={block.id} className="tnl-container pt-3 pb-12 lg:pt-4 lg:pb-16">
+            rendered.push(<section key={block.id} className="tnl-container tnl-section">
                 <div className={paired ? "editorial-contact-layout" : ""}>
                     {block.type === "contact_panel" ? directory : compose}
                     {paired ? next.type === "contact_panel" ? directory : compose : null}

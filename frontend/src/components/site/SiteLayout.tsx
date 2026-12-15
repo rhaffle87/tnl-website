@@ -359,13 +359,13 @@ export default function SiteLayout() {
             <div className="site-surface flex min-h-svh flex-col" style={{ background: "var(--background)" }}>
                 <a href="#main-content" className="tnl-skip-link">{t("skip_to_content")}</a>
                 <MaintenanceNotice />
-                <AnnouncementPopup onOpenChange={setAnnouncementOpen} />
                 <SiteHeader />
                 {/^\/news\/[^/]+\/?$/.test(location.pathname) ? <ReadingProgressBar /> : null}
                 <main id="main-content" tabIndex={-1} className="min-h-[calc(100dvh-73px)] flex-1 focus:outline-none">
                     <Outlet />
                 </main>
                 <SiteFooter />
+                <AnnouncementPopup onOpenChange={setAnnouncementOpen} />
                 <MobileRegistrationBar announcementOpen={announcementOpen} />
             </div>
         </SmoothScrollProvider>
