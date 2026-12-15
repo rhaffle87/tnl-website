@@ -24,18 +24,30 @@ export function ActivityContent({ blocks }: { blocks?: Block[] }) {
                             <p data-testid="inner-hero-description">{pickProp(locale, props, "description") || t("events_subtitle")}</p>
                         </div>
                         <div className="activity-telemetry-panel" aria-hidden="true">
-                            <div className="activity-telemetry-row">
-                                <span>5G · RF &amp; SDR</span>
-                                <strong>USRP B210 / X300</strong>
+                            <div className="flex items-center justify-between border-b border-white/10 pb-2.5 text-xs">
+                                <span className="inline-flex items-center gap-2 font-mono font-semibold uppercase tracking-[0.12em] text-[var(--tnl-tan)]">
+                                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                                    {locale === "id" ? "RUANG B-301 AKTIF" : "ROOM B-301 ACTIVE"}
+                                </span>
+                                <span className="font-mono text-white/60">ITS SURABAYA</span>
                             </div>
-                            <div className="activity-telemetry-row">
-                                <span>OPTICAL &amp; SDN</span>
-                                <strong>OMNeT++ · P4 · Cisco</strong>
+                            <div className="mt-3 grid grid-cols-3 gap-3 text-left">
+                                <div>
+                                    <p className="font-mono text-[11px] uppercase tracking-wider text-white/55">{locale === "id" ? "Perangkat" : "Instruments"}</p>
+                                    <p className="mt-0.5 text-lg font-medium tabular-nums text-[var(--tnl-inverse-foreground)]">67</p>
+                                </div>
+                                <div>
+                                    <p className="font-mono text-[11px] uppercase tracking-wider text-white/55">{locale === "id" ? "Klaster" : "Clusters"}</p>
+                                    <p className="mt-0.5 text-lg font-medium tabular-nums text-[var(--tnl-inverse-foreground)]">3</p>
+                                </div>
+                                <div>
+                                    <p className="font-mono text-[11px] uppercase tracking-wider text-white/55">{locale === "id" ? "Praktikum" : "Modules"}</p>
+                                    <p className="mt-0.5 text-lg font-medium tabular-nums text-[var(--tnl-inverse-foreground)]">5</p>
+                                </div>
                             </div>
-                            <div className="activity-telemetry-row">
-                                <span>{locale === "id" ? "FASILITAS B-301" : "B-301 INVENTORY"}</span>
-                                <strong>67 {locale === "id" ? "Unit Aktif" : "Active Instruments"}</strong>
-                            </div>
+                            <p className="mt-3 border-t border-white/10 pt-2.5 font-mono text-[11px] tracking-[0.08em] text-white/65">
+                                5G &amp; SDR · USRP B210 / X300 · OPTICAL DWDM · SDN &amp; P4
+                            </p>
                         </div>
                     </div>
                 </section>

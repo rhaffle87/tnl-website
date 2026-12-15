@@ -167,9 +167,6 @@ export function PublicationsCatalogue() {
                                         ) : null}
                                         {pub.linked_members && pub.linked_members.length > 0 ? (
                                             <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0" data-testid={`publication-linked-members-${pub.id}`}>
-                                                <span className="text-[12px] font-medium" style={{ color: "var(--tnl-tan-text)" }}>
-                                                    {locale === "id" ? "Tim TNL:" : "TNL Team:"}
-                                                </span>
                                                 {pub.linked_members.map((m) => (
                                                     <Link
                                                         key={m.id}
@@ -189,20 +186,7 @@ export function PublicationsCatalogue() {
                                             </details>
                                         ) : null}
                                     </div>
-                                    <div className="editorial-pub-actions flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1">
-                                        {pub.url || pub.doi ? (
-                                            <a
-                                                href={pub.url || `https://doi.org/${pub.doi}`}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="inline-flex min-h-[44px] min-w-0 max-w-full items-center gap-1 text-xs font-semibold hover:underline"
-                                                style={{ color: "var(--tnl-link)" }}
-                                                data-testid={`publication-link-${pub.id}`}
-                                            >
-                                                <span className="min-w-0 [overflow-wrap:anywhere]">{pub.doi ? `DOI ${pub.doi}` : t("read_more")}</span>
-                                                <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
-                                            </a>
-                                        ) : null}
+                                    <div className="editorial-pub-actions flex shrink-0 flex-wrap items-center gap-3 md:min-w-[8.5rem]">
                                         <button
                                             type="button"
                                             onClick={() => copyCitation(pub)}
@@ -213,6 +197,21 @@ export function PublicationsCatalogue() {
                                             <Copy className="h-3 w-3" aria-hidden="true" />
                                             {locale === "id" ? "Sitasi" : "Cite"}
                                         </button>
+                                        {pub.url || pub.doi ? (
+                                            <a
+                                                href={pub.url || `https://doi.org/${pub.doi}`}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                title={pub.doi ? `DOI ${pub.doi}` : t("read_more")}
+                                                aria-label={pub.doi ? `DOI ${pub.doi}` : t("read_more")}
+                                                className="inline-flex min-h-[44px] min-w-0 items-center gap-1 text-xs font-semibold hover:underline"
+                                                style={{ color: "var(--tnl-link)" }}
+                                                data-testid={`publication-link-${pub.id}`}
+                                            >
+                                                <span>{pub.doi ? "DOI" : t("read_more")}</span>
+                                                <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                            </a>
+                                        ) : null}
                                     </div>
                                 </article>
                                 </li>

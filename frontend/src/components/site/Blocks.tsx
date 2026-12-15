@@ -1310,7 +1310,7 @@ function BlockView({ block, renderers }: { block: Block; renderers?: Partial<Rec
         case "contact_panel":
             return <ContactPanelBlock />;
         case "contact_form":
-            return <Suspense fallback={<div className="tnl-container tnl-section"><Spinner label={t("loading")} /></div>}><ContactForm /></Suspense>;
+            return <Suspense fallback={<div className="tnl-container py-4 min-h-[520px]"><Spinner label={t("loading")} /></div>}><ContactForm /></Suspense>;
         case "map":
             return <MapBlock props={props} />;
         case "rich_text":
@@ -1329,13 +1329,13 @@ function BlockView({ block, renderers }: { block: Block; renderers?: Partial<Rec
         case "download_list":
             return <DownloadListBlock props={props} />;
         case "member_sections":
-            return <Suspense fallback={<div className="tnl-container tnl-section"><Spinner label={t("loading")} /></div>}><MemberSections /></Suspense>;
+            return <Suspense fallback={<div className="tnl-container tnl-section min-h-[720px]"><Spinner label={t("loading")} /></div>}><MemberSections /></Suspense>;
         case "collection_list":
             return <CustomCollectionBlock props={props} />;
         case "activity_tabs":
-            return <Suspense fallback={<div className="tnl-container tnl-section"><Spinner label={t("loading")} /></div>}><ActivityCollection /></Suspense>;
+            return <Suspense fallback={<div className="tnl-container tnl-section min-h-[720px]"><Spinner label={t("loading")} /></div>}><ActivityCollection /></Suspense>;
         case "publication_list":
-            return <Suspense fallback={<div className="tnl-container tnl-section"><Spinner label={t("loading")} /></div>}><PublicationsCatalogue /></Suspense>;
+            return <Suspense fallback={<div className="tnl-container tnl-section min-h-[720px]"><Spinner label={t("loading")} /></div>}><PublicationsCatalogue /></Suspense>;
         default:
             return null;
     }
