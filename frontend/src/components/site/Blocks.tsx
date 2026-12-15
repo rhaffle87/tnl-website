@@ -1268,7 +1268,7 @@ function CustomCollectionBlock({ props }: { props: Record<string, unknown> }) {
 }
 
 // ---------------------------------------------------------------- dispatcher
-export function BlockRenderer({ blocks, renderers }: { blocks: Block[]; renderers?: Partial<Record<string, () => ReactNode>> }) {
+export function BlockRenderer({ blocks, renderers }: { blocks: Block[]; renderers?: Partial<Record<string, (props: Record<string, unknown>) => ReactNode>> }) {
     return (
         <>
             {visibleCmsBlocks(blocks)
@@ -1279,11 +1279,11 @@ export function BlockRenderer({ blocks, renderers }: { blocks: Block[]; renderer
     );
 }
 
-function BlockView({ block, renderers }: { block: Block; renderers?: Partial<Record<string, () => ReactNode>> }) {
+function BlockView({ block, renderers }: { block: Block; renderers?: Partial<Record<string, (props: Record<string, unknown>) => ReactNode>> }) {
     const props = isRecord(block.props) ? block.props : {};
     const { t } = useLocale();
     const override = renderers?.[block.type];
-    if (override) return override();
+    if (override) return override(props);
     switch (block.type) {
         case "hero":
             return <HeroBlock props={props} />;
