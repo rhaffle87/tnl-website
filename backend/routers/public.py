@@ -686,14 +686,14 @@ async def submit_registration(event_id: str, request: Request):
 import unicodedata
 
 # ---------------------------------------------------------------- certificates
-def _pdf_safe(text: str) -> str:
+def _pdf_safe(text: str, fallback: str = "Participant") -> str:
     """The built-in PDF fonts are Latin-1 only; anything else (an em dash in an event title, a
     non-Latin name) would make fpdf2 raise and the download return a 500."""
     text = (text or "").replace("\u2014", "-").replace("\u2013", "-")
     text = text.replace("\u2018", "'").replace("\u2019", "'").replace("\u201c", '"').replace("\u201d", '"')
     normalized = unicodedata.normalize("NFKD", text)
     latin1 = normalized.encode("latin-1", "ignore").decode("latin-1").strip()
-    return latin1 or "Participant"
+    return latin1 or fallback
 
 
 def _participant_name(reg: dict) -> str:
@@ -752,7 +752,7 @@ async def certificate_pdf(code: str, request: Request):
     s = await get_settings()
 
     name = _pdf_safe(_participant_name(reg))
-    event_title = _pdf_safe(reg.get("event_title") or ev.get("title", "Laboratory Training & Workshop"))
+    event_title = _pdf_safe(reg.get("event_title") or ev.get("title", "Laboratory Training & Workshop"), fallback="Event")
     cert_code = reg.get("certificate_code", code.upper())
     base = os.environ.get("PUBLIC_SITE_URL") or os.environ.get("APP_URL") or "http://localhost:3000"
     base = base.rstrip("/")
@@ -800,7 +800,7 @@ async def certificate_pdf(code: str, request: Request):
         pdf.cell(0, 5, "DEPARTEMEN TEKNIK ELEKTRO  ·  LABORATORIUM JARINGAN TELEKOMUNIKASI", align="C", new_x="LMARGIN", new_y="NEXT")
 
         pdf.set_font("helvetica", "", 8)
-        pdf.cell(0, 4, _pdf_safe(_certificate_location(s)), align="C", new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(0, 4, _pdf_safe(_certificate_location(s), fallback="ITS Surabaya"), align="C", new_x="LMARGIN", new_y="NEXT")
 
         # Decorative line
         pdf.set_y(53)
@@ -834,10 +834,14 @@ async def certificate_pdf(code: str, request: Request):
         pdf.set_text_color(17, 21, 24)
         pdf.cell(0, 10, f'"{event_title}"', align="C", new_x="LMARGIN", new_y="NEXT")
 
-        event_date = ev.get("start_date") or today_iso()
+        event_date = _pdf_safe(str(ev.get("start_date") or today_iso()), fallback="")
         pdf.set_font("helvetica", "", 10)
         pdf.set_text_color(115, 120, 125)
-        pdf.cell(0, 6, f"Organized by Telecommunication Network Laboratory on {event_date}", align="C", new_x="LMARGIN", new_y="NEXT")
+        date_line = (
+            f"Organized by Telecommunication Network Laboratory on {event_date}"
+            if event_date else "Organized by Telecommunication Network Laboratory"
+        )
+        pdf.cell(0, 6, date_line, align="C", new_x="LMARGIN", new_y="NEXT")
 
         # Bottom section: QR Code (Left) & Signature Block (Right)
         qr_size = 28
