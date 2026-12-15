@@ -979,7 +979,6 @@
         animation: tnlParallaxMediaShift linear both;
         animation-timeline: view();
         animation-range: cover 0% cover 100%;
-        will-change: transform;
       }
     }
   }

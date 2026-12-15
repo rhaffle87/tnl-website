@@ -33,9 +33,9 @@ function makeEvent(form_fields: LabEvent["form_fields"]): LabEvent {
 describe("RegistrationForm conditional field visibility", () => {
   it("hides chained descendants when a parent controller becomes inactive and normalizes checkbox truthy values", () => {
     const event = makeEvent([
-      { id: "c1", label: "Need hardware", type: "checkbox", required: false, options: [] },
-      { id: "c2", label: "Hardware track", type: "select", required: false, options: ["RF", "Optical"], show_if_field: "Need hardware", show_if_value: "true" },
-      { id: "c3", label: "Antenna detail", type: "text", required: false, options: [], show_if_field: "Hardware track", show_if_value: "RF" },
+      { label: "Need hardware", type: "checkbox", required: false, options: [] },
+      { label: "Hardware track", type: "select", required: false, options: ["RF", "Optical"], show_if_field: "Need hardware", show_if_value: "true" },
+      { label: "Antenna detail", type: "text", required: false, options: [], show_if_field: "Hardware track", show_if_value: "RF" },
     ]);
 
     renderWithProviders(<RegistrationForm event={event} />);
@@ -58,8 +58,8 @@ describe("RegistrationForm conditional field visibility", () => {
 
   it("guards against conditional cycles without throwing", () => {
     const event = makeEvent([
-      { id: "a", label: "Field A", type: "text", required: false, options: [], show_if_field: "Field B", show_if_value: "go" },
-      { id: "b", label: "Field B", type: "text", required: false, options: [], show_if_field: "Field A", show_if_value: "go" },
+      { label: "Field A", type: "text", required: false, options: [], show_if_field: "Field B", show_if_value: "go" },
+      { label: "Field B", type: "text", required: false, options: [], show_if_field: "Field A", show_if_value: "go" },
     ]);
 
     renderWithProviders(<RegistrationForm event={event} />);

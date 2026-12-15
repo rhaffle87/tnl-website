@@ -7,6 +7,8 @@ export interface TnlLogoProps {
     imgClassName?: string;
     alt?: string;
     priority?: boolean;
+    width?: number;
+    height?: number;
 }
 
 const SIZE_MAP = {
@@ -17,6 +19,14 @@ const SIZE_MAP = {
     xl: "h-16 w-16",
 };
 
+const SIZE_PX: Record<keyof typeof SIZE_MAP, number> = {
+    xs: 24,
+    sm: 32,
+    md: 40,
+    lg: 48,
+    xl: 64,
+};
+
 export function TnlLogo({
     variant = "auto",
     size = "md",
@@ -24,7 +34,11 @@ export function TnlLogo({
     imgClassName,
     alt = "Logo Laboratorium Jaringan Telekomunikasi ITS",
     priority = false,
+    width,
+    height,
 }: TnlLogoProps) {
+    const pxWidth = width ?? SIZE_PX[size];
+    const pxHeight = height ?? SIZE_PX[size];
     if (variant === "auto") {
         return (
             <span
@@ -38,6 +52,8 @@ export function TnlLogo({
                 <img
                     src="/assets/brand/tnl-logo-dark.svg"
                     alt={alt}
+                    width={pxWidth}
+                    height={pxHeight}
                     className={cn("block dark:hidden h-full w-full object-contain", imgClassName)}
                     fetchPriority={priority ? "high" : "auto"}
                     loading={priority ? "eager" : "lazy"}
@@ -46,6 +62,8 @@ export function TnlLogo({
                 <img
                     src="/assets/brand/tnl-logo-white.svg"
                     alt={alt}
+                    width={pxWidth}
+                    height={pxHeight}
                     className={cn("hidden dark:block h-full w-full object-contain", imgClassName)}
                     fetchPriority={priority ? "high" : "auto"}
                     loading={priority ? "eager" : "lazy"}
@@ -72,6 +90,8 @@ export function TnlLogo({
             <img
                 src={src}
                 alt={alt}
+                width={pxWidth}
+                height={pxHeight}
                 className={cn("h-full w-full object-contain", imgClassName)}
                 fetchPriority={priority ? "high" : "auto"}
                 loading={priority ? "eager" : "lazy"}

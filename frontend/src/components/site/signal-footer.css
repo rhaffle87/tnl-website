@@ -264,7 +264,6 @@
     letter-spacing: -.06em;
     /* Translucent fill lets the gold light show through without competing with foreground links. */
     color: color-mix(in srgb, var(--footer-ink) 7.5%, transparent);
-    will-change: transform, opacity;
 }
 
 @media (min-width: 480px) {
