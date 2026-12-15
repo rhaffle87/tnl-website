@@ -156,7 +156,6 @@ function CurrentPrivacyPage() {
                                         data-testid={`toc-link-${sec.id}`}
                                     >
                                         <span className="truncate">{isId ? sec.title_id : sec.title_en}</span>
-                                        {activeSection === sec.id && <span className="h-1.5 w-1.5 rounded-full bg-[var(--gsm-emerald)] shrink-0 ml-2" />}
                                     </button>
                                 ))}
                             </nav>
@@ -823,7 +822,6 @@ export function TermsPage() {
                                         data-testid={`toc-link-${sec.id}`}
                                     >
                                         <span className="truncate">{isId ? sec.title_id : sec.title_en}</span>
-                                        {activeSection === sec.id && <span className="h-1.5 w-1.5 rounded-full bg-[var(--gsm-emerald)] shrink-0 ml-2" />}
                                     </button>
                                 ))}
                             </nav>

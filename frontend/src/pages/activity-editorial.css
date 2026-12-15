@@ -129,7 +129,7 @@
   display: inline-flex;
   align-items: center;
   gap: .45rem;
-  min-height: 40px;
+  min-height: 44px;
   padding: .45rem .875rem;
   border: 1px solid var(--tnl-border);
   border-radius: 9999px;
@@ -169,8 +169,8 @@
 }
 .equipment-search-input {
   width: 100%;
-  min-height: 40px;
-  padding: .45rem 2.25rem .45rem 2.35rem;
+  min-height: 44px;
+  padding: .45rem 2.75rem .45rem 2.35rem;
   border: 1px solid var(--tnl-border);
   border-radius: 9999px;
   background: var(--background);
@@ -182,11 +182,11 @@
 .equipment-search-input:focus { outline: none; border-color: var(--primary); }
 .equipment-search-clear {
   position: absolute;
-  right: .4rem;
+  right: 0;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
   border-radius: 9999px;
   color: var(--tnl-tan-text);
   cursor: pointer;
@@ -680,8 +680,8 @@
 .assistant-media-btn {
   display: inline-grid;
   place-items: center;
-  min-inline-size: 36px;
-  min-block-size: 36px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
   border: 1px solid var(--gsm-border-input);
   border-radius: 9999px;
   background: transparent;

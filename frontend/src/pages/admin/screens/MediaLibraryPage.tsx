@@ -157,30 +157,6 @@ export function MediaLibrary() {
                         <option key={value} value={value}>{folderLabel(value)}</option>
                     ))}
                 </AdminSelect>
-                <div className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1">
-                    {["all", ...(folders.includes("registrations") ? ["registrations"] : [])].map((cat) => {
-                        const active = filterFolder === cat;
-                        return (
-                            <button
-                                key={cat}
-                                type="button"
-                                onClick={() => {
-                                    setFilterFolder(cat);
-                                    setOffset(0);
-                                }}
-                                aria-pressed={active}
-                                className={`inline-flex min-h-11 items-center rounded-md px-3 py-2 text-xs font-medium transition-colors ${
-                                    active
-                                        ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]"
-                                        : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
-                                }`}
-                                data-testid={`media-category-pill-${cat}`}
-                            >
-                                {cat === "all" ? t("adminMediaFolderAll") : "Registrants"}
-                            </button>
-                        );
-                    })}
-                </div>
             </div>
 
             {error ? (

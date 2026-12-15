@@ -279,7 +279,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                     <button
                                         type="button"
                                         onClick={handleCopyAddress}
-                                        className="tnl-btn tnl-btn-outline min-h-[40px] px-3.5 text-xs font-semibold"
+                                        className="tnl-btn tnl-btn-outline min-h-[44px] px-3.5 text-xs font-semibold"
                                         data-testid="copy-address-button"
                                     >
                                         {copiedAddress ? (
@@ -328,7 +328,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                         type="button"
                                         onClick={handleCopyEmail}
                                         aria-label={copiedEmail ? (isId ? "Email tersalin" : "Email copied") : (isId ? "Salin email" : "Copy email")}
-                                        className="tnl-btn tnl-btn-outline min-h-[40px] px-3 text-xs font-semibold shrink-0"
+                                        className="tnl-btn tnl-btn-outline min-h-[44px] px-3 text-xs font-semibold shrink-0"
                                         data-testid="copy-email-button"
                                     >
                                         {copiedEmail ? (
@@ -358,7 +358,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                         href={igUrl}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="tnl-btn tnl-btn-outline min-h-[40px] px-3 text-xs font-semibold shrink-0"
+                                        className="tnl-btn tnl-btn-outline min-h-[44px] px-3 text-xs font-semibold shrink-0"
                                         data-testid="official-instagram-link"
                                     >
                                         <span>{isId ? "Buka" : "Open"}</span>
@@ -409,21 +409,21 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                 <div className="flex flex-wrap gap-2 text-xs">
                                     <Link
                                         to="/open-house"
-                                        className="tnl-btn tnl-btn-outline min-h-[40px] px-3 text-xs font-semibold"
+                                        className="tnl-btn tnl-btn-outline min-h-[44px] px-3 text-xs font-semibold"
                                     >
                                         <span>Open House</span>
                                         <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                                     </Link>
                                     <Link
                                         to="/activity"
-                                        className="tnl-btn tnl-btn-outline min-h-[40px] px-3 text-xs font-semibold"
+                                        className="tnl-btn tnl-btn-outline min-h-[44px] px-3 text-xs font-semibold"
                                     >
                                         <span>{isId ? "Kegiatan & Riset" : "Activities & Research"}</span>
                                         <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                                     </Link>
                                     <Link
                                         to="/verify"
-                                        className="tnl-btn tnl-btn-outline min-h-[40px] px-3 text-xs font-semibold"
+                                        className="tnl-btn tnl-btn-outline min-h-[44px] px-3 text-xs font-semibold"
                                     >
                                         <span>{isId ? "Verifikasi Sertifikat" : "Verify Certificate"}</span>
                                         <ArrowUpRight className="h-3 w-3" aria-hidden="true" />

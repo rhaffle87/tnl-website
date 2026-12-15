@@ -209,7 +209,7 @@ function PagesListContent({
                             key={page.id}
                             type="button"
                             onClick={() => setSelected(page.id)}
-                            className="block w-full rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tnl-focus)]"
+                            className="block w-full rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gsm-border-focus)]"
                             data-testid={`page-card-${page.slug}`}
                         >
                             <AdminCard hoverable className="h-full">

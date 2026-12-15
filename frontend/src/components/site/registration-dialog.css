@@ -42,7 +42,7 @@
     max-height: 100%;
     min-height: 0;
     overflow: hidden;
-    box-shadow: 0 24px 80px #0003;
+    box-shadow: 0 24px 80px color-mix(in srgb, var(--gsm-obsidian) 20%, transparent);
 }
 .registration-dialog-header {
     display: flex;

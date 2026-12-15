@@ -112,11 +112,11 @@ function Shell({ title, subtitle, children }: { title: string; subtitle: string;
                     >
                         {t("adminAuthDescription")}
                     </p>
-                    <div className="mt-10 flex items-end gap-1.5 opacity-70" aria-hidden="true" data-testid="login-signal">
-                        <span className="tnl-amb-dot" data-testid="login-signal-dot" />
-                        <span className="tnl-amb-dot" data-testid="login-signal-dot" />
-                        <span className="tnl-amb-dot" data-testid="login-signal-dot" />
-                        <span className="tnl-amb-dot" data-testid="login-signal-dot" />
+                    <div className="mt-10 flex items-center gap-2 opacity-70" aria-hidden="true" data-testid="login-signal">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--gsm-accent)]" data-testid="login-signal-dot" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--gsm-accent)]" data-testid="login-signal-dot" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--gsm-accent)]" data-testid="login-signal-dot" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--gsm-accent)]" data-testid="login-signal-dot" />
                     </div>
                 </div>
                 <div

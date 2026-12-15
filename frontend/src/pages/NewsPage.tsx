@@ -168,7 +168,7 @@ export function NewsArticleView({
                             <div className="article-host">
                                 <TnlLogo variant="white" className="size-8 shrink-0" />
                                 <p>
-                                    Laboratorium Jaringan Telekomunikasi
+                                    {locale === "id" ? "Laboratorium Jaringan Telekomunikasi" : "Telecommunication Network Laboratory"}
                                     <span>Institut Teknologi Sepuluh Nopember</span>
                                 </p>
                             </div>
@@ -204,18 +204,6 @@ export function NewsArticleView({
                                 <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                                 {locale === "id" ? "Salin tautan" : "Copy link"}
                             </button>
-                            {safeSourceUrl ? (
-                                <a
-                                    href={safeSourceUrl}
-                                    target={safeSourceUrl.startsWith("http") ? "_blank" : undefined}
-                                    rel={safeSourceUrl.startsWith("http") ? "noopener noreferrer" : undefined}
-                                    className="article-hero-btn article-hero-btn-primary"
-                                    data-testid="article-source-link"
-                                >
-                                    {sourceLabel}
-                                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                                </a>
-                            ) : null}
                         </div>
                     </div>
                 </div>
@@ -277,6 +265,7 @@ export function NewsArticleView({
                                         target={safeSourceUrl.startsWith("http") ? "_blank" : undefined}
                                         rel={safeSourceUrl.startsWith("http") ? "noopener noreferrer" : undefined}
                                         className="article-rail-link"
+                                        data-testid="article-source-link"
                                     >
                                         {sourceLabel}
                                         <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

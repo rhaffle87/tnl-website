@@ -182,7 +182,7 @@ function ToolButton({ label, testId, onClick, disabled, active, children }: Tool
             disabled={disabled}
             onClick={onClick}
             data-testid={testId}
-            className="flex h-8 w-8 items-center justify-center rounded-md border text-[var(--tnl-body)] transition-colors disabled:opacity-40"
+            className="flex h-11 w-11 min-h-11 min-w-11 items-center justify-center rounded-md border text-[var(--tnl-body)] transition-colors disabled:opacity-40"
             style={{
                 borderColor: active ? "var(--tnl-link)" : "var(--tnl-border)",
                 color: active ? "var(--tnl-link)" : "var(--tnl-body)",
