@@ -232,14 +232,16 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
         const pageDescription = pickProp(locale, props, "description");
         return (
             <section className="signal-inner-hero" data-testid="block-inner-hero">
-                <div className="tnl-container signal-scroll-fade py-3.5 lg:py-4">
-                    <div className="tnl-eyebrow mb-1.5">
-                        <span>{(typeof pageEyebrow === "string" && pageEyebrow.trim()) || "ROOM B-301 · SURABAYA"}</span>
+                <div className="tnl-container signal-scroll-fade py-2.5 lg:py-3">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                        <h1 className="tnl-hero-title font-bold" style={{ color: "var(--tnl-heading)" }} data-testid="inner-hero-title">
+                            {(typeof pageTitle === "string" && pageTitle.trim()) || (isId ? "Hubungi Kami" : "Contact the Lab")}
+                        </h1>
+                        <span className="tnl-eyebrow">
+                            {(typeof pageEyebrow === "string" && pageEyebrow.trim()) || "ROOM B-301 · SURABAYA"}
+                        </span>
                     </div>
-                    <h1 className="tnl-hero-title font-bold" style={{ color: "var(--tnl-heading)" }} data-testid="inner-hero-title">
-                        {(typeof pageTitle === "string" && pageTitle.trim()) || (isId ? "Hubungi Kami" : "Contact the Lab")}
-                    </h1>
-                    <p className="mt-1.5 max-w-2xl text-sm sm:text-base" style={{ color: "var(--tnl-body)" }} data-testid="inner-hero-description">
+                    <p className="mt-1 max-w-2xl text-sm" style={{ color: "var(--tnl-body)" }} data-testid="inner-hero-description">
                         {(typeof pageDescription === "string" && pageDescription.trim()) || (isId
                             ? "Kolaborasi riset, pelatihan, praktikum, dan kunjungan Laboratorium TNL ITS."
                             : "Research collaboration, training, practicums, and laboratory visits at ITS.")}
@@ -559,9 +561,8 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                             {/* Keep identity fields readable within the available form width. */}
                                             <div className="editorial-contact-identity-fields">
                                                 <div>
-                                                    <label htmlFor="contact-name" className="mb-1.5 block text-xs font-semibold tracking-wide text-[var(--foreground)]">
-                                                        {isId ? "Nama" : "Name"}{" "}
-                                                        <span className="text-[var(--gsm-accent)]" aria-hidden="true">*</span>
+                                                    <label htmlFor="contact-name" className="mb-1 block text-xs font-semibold tracking-wide text-[var(--foreground)]">
+                                                        {isId ? "Nama" : "Name"}
                                                     </label>
                                                     <input
                                                         ref={(el) => {
@@ -595,9 +596,8 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                 </div>
 
                                                 <div>
-                                                    <label htmlFor="contact-email" className="mb-1.5 block text-xs font-semibold tracking-wide text-[var(--foreground)]">
-                                                        Email{" "}
-                                                        <span className="text-[var(--gsm-accent)]" aria-hidden="true">*</span>
+                                                    <label htmlFor="contact-email" className="mb-1 block text-xs font-semibold tracking-wide text-[var(--foreground)]">
+                                                        Email
                                                     </label>
                                                     <input
                                                         id="contact-email"
@@ -662,10 +662,9 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
 
                                             {/* Message */}
                                             <div>
-                                                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                                                <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                                                     <label htmlFor="contact-message" className="block text-xs font-semibold tracking-wide text-[var(--foreground)]">
-                                                        {isId ? "Pesan" : "Message"}{" "}
-                                                        <span className="text-[var(--gsm-accent)]" aria-hidden="true">*</span>
+                                                        {isId ? "Pesan" : "Message"}
                                                     </label>
                                                     {message.length > 0 ? (
                                                         <span className="text-xs font-mono text-[var(--tnl-tan-text)]">
@@ -688,7 +687,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                             ? "Tulis pesan Anda..."
                                                             : "Write your message..."
                                                     }
-                                                    className="tnl-input"
+                                                    className="tnl-input resize-none"
                                                     required
                                                     data-testid="contact-message-input"
                                                     aria-invalid={!!errors.message}
@@ -868,7 +867,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
         else if (block.type === "contact_panel" || block.type === "contact_form") {
             const next = visible[i + 1];
             const paired = next && ["contact_panel", "contact_form"].includes(next.type) && next.type !== block.type;
-            rendered.push(<section key={block.id} className="tnl-container py-4 lg:py-5">
+            rendered.push(<section key={block.id} className="tnl-container py-3 lg:py-4">
                 <div className={paired ? "editorial-contact-layout" : ""}>
                     {block.type === "contact_panel" ? directory : compose}
                     {paired ? next.type === "contact_panel" ? directory : compose : null}

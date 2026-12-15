@@ -21,7 +21,7 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
     position: sticky;
     top: 0;
     z-index: 50;
-    background: var(--gsm-bg-surface);
+    background: var(--background);
     border-bottom: 1px solid var(--chrome-rule);
     transition: background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
         border-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -39,10 +39,23 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
     transition: opacity 220ms ease;
 }
 .signal-header[data-scrolled="true"] {
-    background: color-mix(in srgb, var(--gsm-bg-surface) 96%, transparent);
+    background: color-mix(in srgb, var(--background) 96%, transparent);
     backdrop-filter: blur(18px) saturate(150%);
     -webkit-backdrop-filter: blur(18px) saturate(150%);
     box-shadow: 0 10px 28px -18px color-mix(in srgb, var(--gsm-obsidian) 28%, transparent);
+}
+.tnl-announcement-ribbon {
+    background: var(--background);
+    color: var(--foreground);
+    border-bottom: 1px solid var(--tnl-border);
+}
+.site-surface:has(:is(.signal-hero, .activity-obsidian-masthead)) > .tnl-announcement-ribbon {
+    background: var(--gsm-obsidian);
+    color: var(--tnl-inverse-foreground);
+    border-bottom: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 12%, transparent);
+}
+.tnl-announcement-ribbon :is(h2, p, button, a, .tnl-announcement-badge) {
+    color: inherit;
 }
 .signal-header[data-scrolled="true"]::before { opacity: 1; }
 
@@ -162,15 +175,18 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
     position: relative;
     overflow: hidden;
     border-radius: 9999px;
-    padding-inline: 1rem;
-    background: var(--foreground);
-    color: var(--background);
+    border: 1px solid color-mix(in srgb, var(--chrome-ink) 28%, transparent);
+    padding-inline: .95rem;
+    background: transparent;
+    color: var(--chrome-ink);
+    font-weight: 550;
 }
-.signal-join:hover { opacity: .88; }
+.signal-join:hover { background: color-mix(in srgb, var(--chrome-ink) 8%, transparent); }
 .site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-join,
 .site-surface:has(.signal-hero) > .signal-header:not([data-scrolled]) .signal-join {
-    background: var(--tnl-inverse-foreground);
-    color: var(--gsm-obsidian);
+    border-color: color-mix(in srgb, var(--tnl-inverse-foreground) 32%, transparent);
+    background: transparent;
+    color: var(--tnl-inverse-foreground);
 }
 .signal-join:is(:hover, :focus-visible) .signal-join-arrow { transform: translate(2px, -2px); }
 .signal-header-join { display: none; }
@@ -280,7 +296,6 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
 }
 @media (min-width: 400px) { .signal-menu-trigger span { display: inline; } }
 @media (min-width: 640px) {
-    .signal-brand-meta { display: block; }
     .signal-language svg { display: block; }
     .signal-header-join { display: inline-flex; }
 }
