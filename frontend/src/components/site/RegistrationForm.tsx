@@ -16,6 +16,12 @@ function fieldKey(label: string): string {
     return `f_${slug || "field"}`;
 }
 
+const TRUE_VALUES = new Set(["1", "true", "on", "yes"]);
+
+function normalizeCheckboxValue(raw: string | undefined): string {
+    return TRUE_VALUES.has((raw ?? "").trim().toLowerCase()) ? "true" : "false";
+}
+
 interface SubmitResult {
     ok: boolean;
     status: string;
@@ -111,10 +117,40 @@ export function RegistrationForm({
 
     const fields = useMemo(() => Array.isArray(event.form_fields) ? event.form_fields : [], [event.form_fields]);
 
-    const visible = fields.filter((f) => {
-        if (!f.show_if_field) return true;
-        return values[fieldKey(f.show_if_field)] === f.show_if_value;
-    });
+    const visible = useMemo(() => {
+        const definitions = new Map<string, FormField>();
+        for (const f of fields) definitions.set(fieldKey(f.label), f);
+        const resolved = new Map<string, boolean>();
+
+        const isVisible = (key: string, path: Set<string>): boolean => {
+            if (resolved.has(key)) return resolved.get(key) as boolean;
+            if (path.has(key)) return false;
+            const field = definitions.get(key);
+            if (!field) return false;
+            let show = true;
+            if (field.show_if_field) {
+                const controlKey = fieldKey(field.show_if_field);
+                const controller = definitions.get(controlKey);
+                if (!controller) {
+                    show = false;
+                } else {
+                    const actual = controller.type === "checkbox"
+                        ? normalizeCheckboxValue(values[controlKey])
+                        : (values[controlKey] ?? "").trim();
+                    const expected = controller.type === "checkbox"
+                        ? normalizeCheckboxValue(field.show_if_value)
+                        : (field.show_if_value ?? "").trim();
+                    const nextPath = new Set(path);
+                    nextPath.add(key);
+                    show = isVisible(controlKey, nextPath) && actual === expected;
+                }
+            }
+            resolved.set(key, show);
+            return show;
+        };
+
+        return fields.filter((f) => isVisible(fieldKey(f.label), new Set()));
+    }, [fields, values]);
 
     // Backend validation reports missing fields as "Label: This field is required".
     // Map those back onto the individual controls so screen readers get field-level
@@ -241,8 +277,10 @@ export function RegistrationForm({
                         id={id}
                         name={key}
                         type="checkbox"
+                        value="yes"
                         className="h-5 w-5"
                         required={f.required}
+                        checked={normalizeCheckboxValue(values[key]) === "true"}
                         onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.checked ? "yes" : "" }))}
                         {...invalidProps}
                         data-testid={testId}
