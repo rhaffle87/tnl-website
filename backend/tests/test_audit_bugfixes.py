@@ -613,4 +613,32 @@ def test_auth_app_link_prefers_public_site_url_and_flow_cookie_uses_shared_secur
     assert "secure" in header
 
 
+@pytest.mark.asyncio
+async def test_csv_export_audits_and_sets_no_store_and_redacts_webhook(async_client, admin_cookies, mock_db):
+    from routers.content import PRIVATE_FIELDS
+
+    assert "spreadsheet_webhook_url" in PRIVATE_FIELDS["events"]
+    res = await async_client.get("/admin/content/members/export/csv", cookies=admin_cookies)
+    assert res.status_code == 200
+    assert "no-store" in (res.headers.get("cache-control") or "")
+    entry = await mock_db.audit_log.find_one({"action": "export", "resource": "members"}, sort=[("created_at", -1)])
+    assert entry is not None and entry["detail"]["format"] == "csv"
+
+
+@pytest.mark.asyncio
+async def test_seed_fails_closed_when_public_site_url_unset_or_spoofed(monkeypatch):
+    import sys
+    import seed
+
+    monkeypatch.setattr(sys, "argv", ["seed.py"])
+    monkeypatch.delenv("PUBLIC_SITE_URL", raising=False)
+    with pytest.raises(SystemExit):
+        await seed.main()
+
+    monkeypatch.setenv("PUBLIC_SITE_URL", "https://localhost.attacker.example")
+    with pytest.raises(SystemExit):
+        await seed.main()
+
+
+
 

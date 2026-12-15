@@ -53,7 +53,7 @@ def needs_review_query() -> dict:
 # Secrets and personal data that only roles able to edit content may read back through the admin API.
 # Read-only roles (viewer, registrar) get the item without these fields.
 PRIVATE_FIELDS = {
-    "events": ("whatsapp_group_url", "announcement_whatsapp_url", "announcement_accepted_list"),
+    "events": ("whatsapp_group_url", "announcement_whatsapp_url", "announcement_accepted_list", "spreadsheet_webhook_url"),
     "members": ("phone", "email_personal", "nim"),
     # Practicum module files and shift schedules are laboratory-assistant material, so a
     # read-only CMS session never receives the download URLs.
@@ -694,7 +694,7 @@ async def restore_content_revision(resource: str, item_id: str, revision_id: str
 
 
 @router.get("/content/{resource}/export/csv")
-async def export_resource(resource: str, user: dict = Depends(require("content:read"))):
+async def export_resource(resource: str, request: Request, user: dict = Depends(require("content:read"))):
     model = _model(resource)
     docs = [working_document(d) for d in await db[resource].find({}).to_list(2000)]
     hidden = () if _can_see_private(resource, user) else PRIVATE_FIELDS.get(resource, ())
@@ -704,8 +704,12 @@ async def export_resource(resource: str, user: dict = Depends(require("content:r
     w.writerow(cols)
     for d in docs:
         w.writerow([formula_safe(d.get(c, "")) for c in cols])
+    await audit(request, "export", resource, None, {"format": "csv", "count": len(docs)})
     return Response(content=buf.getvalue(), media_type="text/csv",
-                    headers={"Content-Disposition": f'attachment; filename="tnl-{resource}.csv"'})
+                    headers={
+                        "Content-Disposition": f'attachment; filename="tnl-{resource}.csv"',
+                        "Cache-Control": "no-store",
+                    })
 
 
 # ---------------------------------------------------------------- admin-defined Collections
