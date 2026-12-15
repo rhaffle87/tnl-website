@@ -1,6 +1,11 @@
 /* Scoped collection and detail surfaces. Theme values remain CMS-controlled. */
 .member-editorial, .activity-editorial, .event-detail-editorial { color: var(--foreground); background: var(--background); }
-.member-editorial [data-testid="block-inner-hero"] > div { padding-block: 1.25rem 1rem; }
+.member-editorial [data-testid="block-inner-hero"] > div { padding-block: .95rem .75rem; }
+.member-editorial [data-testid="lecturers-heading"],
+.member-editorial [data-testid="assistants-heading"] { margin-bottom: 1rem; }
+.member-editorial .tnl-accent-bar { display: none; }
+.member-editorial [data-testid="lecturers-heading"] h2,
+.member-editorial [data-testid="assistants-heading"] h2 { font: 600 var(--tnl-type-label)/1.4 var(--font-mono, monospace); text-transform: uppercase; letter-spacing: .14em; color: var(--tnl-tan-text); }
 .member-head-feature { display: block; padding-block: 1rem 1.25rem; border-block: 1px solid var(--tnl-border); }
 .member-head-feature h2 { max-width: 24ch; }
 .member-head-quote { color: var(--foreground); font-family: var(--font-quote); font-size: 1rem; }
@@ -21,6 +26,36 @@
 .member-assistants { background: var(--tnl-surface); border-block: 1px solid var(--tnl-border); }
 .dark .member-assistants .tnl-count-chip { color: var(--tnl-tan-text); }
 .activity-editorial .activity-masthead { position: relative; overflow: clip; padding-block: 1.35rem 1.25rem; background: var(--tnl-surface); border-bottom: 1px solid var(--tnl-border); }
+.activity-editorial .activity-obsidian-masthead {
+  background: var(--gsm-obsidian);
+  color: var(--tnl-inverse-foreground);
+  border-bottom: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 12%, transparent);
+  background-image: linear-gradient(to right, color-mix(in srgb, var(--tnl-inverse-foreground) 4%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--tnl-inverse-foreground) 4%, transparent) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+.activity-editorial .activity-obsidian-masthead .activity-kicker { color: var(--tnl-tan); }
+.activity-editorial .activity-obsidian-masthead h1 { color: var(--tnl-inverse-foreground); margin-top: .5rem; }
+.activity-editorial .activity-obsidian-masthead p[data-testid="inner-hero-description"] { color: var(--tnl-inverse-muted); margin-top: .65rem; max-width: 44rem; line-height: 1.65; }
+.activity-telemetry-panel {
+  border: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 14%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--tnl-inverse-foreground) 3%, var(--gsm-obsidian));
+  padding: .85rem 1.1rem;
+}
+.activity-telemetry-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: .45rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 10%, transparent);
+  font-size: .8125rem;
+}
+.activity-telemetry-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.activity-telemetry-row:first-child { padding-top: 0; }
+.activity-telemetry-row span { font: 600 var(--tnl-type-label)/1.4 var(--font-mono); letter-spacing: .1em; color: var(--tnl-tan); }
+.activity-telemetry-row strong { font-weight: 500; color: var(--tnl-inverse-foreground); font-variant-numeric: tabular-nums; }
 .activity-editorial .activity-masthead::before { display: none; }
 .activity-editorial .activity-masthead > .tnl-container { position: relative; z-index: 1; }
 @media (prefers-reduced-motion: no-preference) {
@@ -63,7 +98,7 @@
 .research-testbeds .project-record > h3 { margin-top: .75rem; }
 .activity-editorial .project-record h3 { font: 500 clamp(1.35rem, 2vw, 1.8rem)/1.3 var(--font-heading); letter-spacing: -.025em; max-width: 32ch; }
 .activity-editorial .project-record p { font-size: .9375rem; line-height: 1.85; max-width: 56ch; }
-.project-tags > span { border-radius: 2px; background: var(--tnl-surface); }
+.project-tags > span { border-radius: 9999px; border-color: var(--tnl-border); background: var(--tnl-surface); color: var(--foreground) !important; font-family: var(--font-mono); font-size: .75rem; }
 .activity-equipment-section { margin-top: clamp(3rem, 7vw, 6rem); padding-top: 2.5rem; border-top: 1px solid var(--tnl-border); scroll-margin-top: 9rem; }
 
 /* Bento Telemetry & Cabinet Quick-Filter Strip */

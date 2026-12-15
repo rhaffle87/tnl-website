@@ -30,10 +30,10 @@ interface ContactResponse {
 }
 
 const TOPIC_PILLS = [
-    { id: "research", label_id: "Kolaborasi Riset", label_en: "Research Collaboration" },
-    { id: "training", label_id: "Pelatihan & Sertifikasi", label_en: "Training & Certification" },
-    { id: "academic", label_id: "Praktikum / Akademik", label_en: "Practicum / Academics" },
-    { id: "visit", label_id: "Kunjungan Lab / Umum", label_en: "Lab Visit / General Inquiry" },
+    { id: "research", short_id: "Riset", short_en: "Research", label_id: "Kolaborasi Riset", label_en: "Research Collaboration" },
+    { id: "training", short_id: "Pelatihan", short_en: "Training", label_id: "Pelatihan & Sertifikasi", label_en: "Training & Certification" },
+    { id: "academic", short_id: "Praktikum", short_en: "Practicum", label_id: "Praktikum / Akademik", label_en: "Practicum / Academics" },
+    { id: "visit", short_id: "Kunjungan", short_en: "Lab Visit", label_id: "Kunjungan Lab / Umum", label_en: "Lab Visit / General Inquiry" },
 ] as const;
 
 export function ContactContent({ blocks }: { blocks?: Block[] }) {
@@ -232,14 +232,14 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
         const pageDescription = pickProp(locale, props, "description");
         return (
             <section className="signal-inner-hero" data-testid="block-inner-hero">
-                <div className="tnl-container signal-scroll-fade py-5 lg:py-6">
-                    <div className="tnl-eyebrow mb-3">
+                <div className="tnl-container signal-scroll-fade py-3.5 lg:py-4">
+                    <div className="tnl-eyebrow mb-1.5">
                         <span>{(typeof pageEyebrow === "string" && pageEyebrow.trim()) || "ROOM B-301 · SURABAYA"}</span>
                     </div>
                     <h1 className="tnl-hero-title font-bold" style={{ color: "var(--tnl-heading)" }} data-testid="inner-hero-title">
                         {(typeof pageTitle === "string" && pageTitle.trim()) || (isId ? "Hubungi Kami" : "Contact the Lab")}
                     </h1>
-                    <p className="mt-4 max-w-2xl text-base sm:text-lg" style={{ color: "var(--tnl-body)" }} data-testid="inner-hero-description">
+                    <p className="mt-1.5 max-w-2xl text-sm sm:text-base" style={{ color: "var(--tnl-body)" }} data-testid="inner-hero-description">
                         {(typeof pageDescription === "string" && pageDescription.trim()) || (isId
                             ? "Kolaborasi riset, pelatihan, praktikum, dan kunjungan Laboratorium TNL ITS."
                             : "Research collaboration, training, practicums, and laboratory visits at ITS.")}
@@ -451,13 +451,14 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                             <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
                                 <div>
                                     {/* Quick Topic Pills */}
-                                    <div className="pb-3 border-b border-[var(--tnl-border)] mb-3.5">
-                                        <span id="contact-topic-label" className="block text-xs font-mono font-semibold text-[var(--tnl-tan-text)] uppercase tracking-wider mb-2">
+                                    <div className="pb-2.5 border-b border-[var(--tnl-border)] mb-2.5">
+                                        <span id="contact-topic-label" className="block text-xs font-mono font-semibold text-[var(--tnl-tan-text)] uppercase tracking-wider mb-1.5">
                                             {isId ? "Topik" : "Topic"}
                                         </span>
                                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5" role="group" aria-labelledby="contact-topic-label">
                                             {TOPIC_PILLS.map((pill) => {
-                                                const label = isId ? pill.label_id : pill.label_en;
+                                                const displayLabel = isId ? pill.short_id : pill.short_en;
+                                                const fullLabel = isId ? pill.label_id : pill.label_en;
                                                 const isSelected = activePill === pill.id;
                                                 return (
                                                     <button
@@ -465,8 +466,9 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                         type="button"
                                                         onClick={() => handleSelectPill(pill)}
                                                         aria-pressed={isSelected}
+                                                        aria-label={fullLabel}
                                                         data-motion-pill={!reducedMotion ? "true" : undefined}
-                                                        className={`relative overflow-hidden inline-flex min-h-[44px] w-full items-center justify-center rounded-full px-2.5 py-1.5 text-center text-xs leading-tight transition-all ${
+                                                        className={`relative overflow-hidden inline-flex min-h-[44px] w-full items-center justify-center rounded-full px-2.5 py-1 text-center text-xs whitespace-nowrap transition-all ${
                                                             isSelected
                                                                 ? "bg-[var(--gsm-primary)] text-white border border-[var(--gsm-primary)] dark:bg-[var(--gsm-accent)] dark:text-[var(--gsm-accent-ink)] dark:border-[var(--gsm-accent)] font-semibold"
                                                                 : "border border-[var(--gsm-border-input)] bg-[var(--gsm-bg-surface)] dark:bg-[var(--gsm-bg-recessed)] text-[var(--foreground)] hover:border-[var(--gsm-primary)] dark:hover:border-[var(--gsm-accent)] font-medium"
@@ -481,7 +483,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                                 transition={SPRING_MICRO}
                                                             />
                                                         ) : null}
-                                                        <span className="relative z-10 min-w-0 [overflow-wrap:anywhere]">{label}</span>
+                                                        <span className="relative z-10 min-w-0">{displayLabel}</span>
                                                     </button>
                                                 );
                                             })}
@@ -532,7 +534,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                             exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
                                             transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
                                             onSubmit={onSubmit}
-                                            className="space-y-3"
+                                            className="space-y-2.5"
                                             noValidate
                                             data-testid="contact-form"
                                         >
@@ -674,7 +676,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                 <textarea
                                                     id="contact-message"
                                                     name="message"
-                                                    rows={3}
+                                                    rows={2}
                                                     maxLength={5000}
                                                     value={message}
                                                     onChange={(e) => {
@@ -866,7 +868,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
         else if (block.type === "contact_panel" || block.type === "contact_form") {
             const next = visible[i + 1];
             const paired = next && ["contact_panel", "contact_form"].includes(next.type) && next.type !== block.type;
-            rendered.push(<section key={block.id} className="tnl-container tnl-section">
+            rendered.push(<section key={block.id} className="tnl-container py-4 lg:py-5">
                 <div className={paired ? "editorial-contact-layout" : ""}>
                     {block.type === "contact_panel" ? directory : compose}
                     {paired ? next.type === "contact_panel" ? directory : compose : null}

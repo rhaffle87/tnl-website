@@ -716,10 +716,17 @@ function ProjectCard({ project, index }: { project: Project; index?: number }) {
     const titleText = pick(locale, project.title, project.title_id).trim();
     const clusterText = (project.cluster || "").trim();
     const focusText = (project.focus || "").trim();
-    const showCluster = Boolean(clusterText) && clusterText.toLowerCase() !== titleText.toLowerCase();
+    const clusterLower = clusterText.toLowerCase();
+    const titleLower = titleText.toLowerCase();
+    const showCluster = Boolean(clusterText) && clusterLower !== titleLower && !titleLower.includes(clusterLower) && !clusterLower.includes(titleLower);
+    const kindMeta = project.is_testbed
+        ? (locale === "id" ? "TESTBED LAB" : "LAB TESTBED")
+        : project.kind === "social"
+            ? (locale === "id" ? "PENGABDIAN" : "OUTREACH")
+            : (locale === "id" ? "KLASTER RISET" : "RESEARCH TRACK");
     const showFocus = Boolean(focusText) &&
-        focusText.toLowerCase() !== clusterText.toLowerCase() &&
-        focusText.toLowerCase() !== titleText.toLowerCase();
+        focusText.toLowerCase() !== clusterLower &&
+        focusText.toLowerCase() !== titleLower;
     const indexLabel = typeof index === "number" ? String(index + 1).padStart(2, "0") : null;
     return (
         <article
@@ -732,7 +739,7 @@ function ProjectCard({ project, index }: { project: Project; index?: number }) {
                         {indexLabel && project.year ? `${indexLabel} / ${project.year}` : (indexLabel ?? project.year)}
                     </span>
                 ) : null}
-                {showCluster ? <span className="tnl-count-chip">{clusterText}</span> : null}
+                <span className="tnl-count-chip">{showCluster ? clusterText : kindMeta}</span>
             </div>
             <h3 className="mt-3 text-[19px] font-bold leading-snug">{titleText}</h3>
             <p className="mt-2 text-sm leading-relaxed text-[var(--tnl-body)]">
