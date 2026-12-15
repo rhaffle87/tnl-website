@@ -267,7 +267,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                 )}
                             </div>
 
-                            <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                            <div className="p-4 flex flex-col gap-2.5">
                                 <div>
                                     <h2 className="tnl-h3 font-bold tracking-tight text-[var(--foreground)]">
                                         {isId ? "Gedung B, Ruang B-301" : "Building B, Room B-301"}
@@ -627,9 +627,8 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
 
                                             {/* Subject */}
                                             <div>
-                                                <label htmlFor="contact-subject" className="mb-1.5 block text-xs font-semibold tracking-wide text-[var(--foreground)]">
-                                                    {isId ? "Subjek" : "Subject"}{" "}
-                                                    <span className="text-[var(--gsm-accent)]" aria-hidden="true">*</span>
+                                                <label htmlFor="contact-subject" className="mb-1 block text-xs font-semibold tracking-wide text-[var(--foreground)]">
+                                                    {isId ? "Subjek" : "Subject"}
                                                 </label>
                                                 <input
                                                     id="contact-subject"
@@ -701,7 +700,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                             </div>
 
                                             {/* UU PDP Consent Checkbox */}
-                                            <div className="rounded-[var(--tnl-radius-card)] border border-[var(--gsm-border-input)] bg-[var(--gsm-bg-surface)] dark:bg-[var(--gsm-bg-recessed)] p-4">
+                                            <div className="pt-2.5 border-t border-[var(--tnl-border)]">
                                                 <div className="flex items-start gap-3">
                                                     <input
                                                         id="contact-pdp-consent"

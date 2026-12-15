@@ -57,6 +57,12 @@ export function SignalHero({ props }: { props: Record<string, unknown> }) {
     const segments = before || accent || after
         ? [{ value: before }, { value: accent, accent: true }, { value: after }]
         : [{ value: pickProp(locale, props, "title") }];
+    const secondaryLabel = pickProp(locale, props, "secondary_label");
+    const secondaryUrl = text(props, "secondary_url", "/contact");
+    const showSecondary = Boolean(secondaryLabel) && !(
+        /^(?:join\s+us|gabung(?:\s+bersama\s+kami)?)$/i.test(secondaryLabel.trim()) &&
+        secondaryUrl === "/activity?tab=events"
+    );
     return (
         <section className="signal-hero" data-testid="block-hero">
             <div className="tnl-container signal-hero-layout">
@@ -67,7 +73,9 @@ export function SignalHero({ props }: { props: Record<string, unknown> }) {
                         <p className="signal-hero-intro" data-testid="hero-intro">{pickProp(locale, props, "intro")}</p>
                         <div className="signal-hero-actions items-center">
                             <Link to={text(props, "primary_url", "/activity")} viewTransition className="tnl-btn inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--tnl-inverse-foreground)] px-6 py-2.5 text-sm font-semibold text-[var(--gsm-obsidian)] transition-opacity hover:opacity-90" data-testid="hero-primary-cta-button">{pickProp(locale, props, "primary_label") || t("see_all")}<ArrowRight aria-hidden="true" className="signal-cta-arrow h-4 w-4" /></Link>
-                            <Link to={text(props, "secondary_url", "/contact")} viewTransition className="inline-flex min-h-[44px] items-center px-2 py-2 text-xs font-medium tracking-wide text-[var(--tnl-inverse-muted)] opacity-75 transition-opacity hover:opacity-100 hover:underline underline-offset-4" data-testid="hero-secondary-cta-button">{pickProp(locale, props, "secondary_label") || t("join_us")}</Link>
+                            {showSecondary ? (
+                                <Link to={secondaryUrl} viewTransition className="inline-flex min-h-[44px] items-center px-2 py-2 text-xs font-medium tracking-wide text-[var(--tnl-inverse-muted)] opacity-75 transition-opacity hover:opacity-100 hover:underline underline-offset-4" data-testid="hero-secondary-cta-button">{secondaryLabel}</Link>
+                            ) : null}
                         </div>
                     </div>
                 </div>
