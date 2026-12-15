@@ -67,8 +67,8 @@ export function NewsArticleView({
         images.forEach((image) => {
             image.setAttribute("role", "button");
             image.tabIndex = 0;
-            if (!image.getAttribute("aria-label")) {
-                const desc = (image.alt || title || "").trim();
+            if (!(image.alt || "").trim() && !image.getAttribute("aria-label")) {
+                const desc = (title || "").trim();
                 image.setAttribute(
                     "aria-label",
                     locale === "id" ? `Perbesar gambar: ${desc}` : `Enlarge image: ${desc}`,

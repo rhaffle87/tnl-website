@@ -58,17 +58,17 @@ describe("CMS block contract resilience", () => {
     expect(screen.getByRole("presentation")).toHaveAttribute("alt", "");
   });
 
-  it("localizes gallery alternatives consistently in thumbnails and lightboxes", () => {
+  it("localizes gallery alternatives consistently in thumbnails and lightboxes", async () => {
     localStorage.setItem("tnl-locale", "id");
     renderBlock("gallery", { images: [null, { url: "/router.webp", alt: "Core router", alt_id: "Router inti", caption: "Network equipment", caption_id: "Perangkat jaringan" }] });
-    expect(screen.getByRole("img")).toHaveAttribute("alt", "Router inti");
+    expect(await screen.findByRole("img")).toHaveAttribute("alt", "Router inti");
     fireEvent.click(screen.getByTestId("gallery-item-0"));
     expect(screen.getByTestId("gallery-lightbox-img")).toHaveAttribute("alt", "Router inti");
   });
 
-  it("ignores invalid gallery text fields without crashing adjacent photos", () => {
+  it("ignores invalid gallery text fields without crashing adjacent photos", async () => {
     renderBlock("gallery", { images: [{ url: "/router.webp", alt: {}, caption: {} }, { url: "/team.webp", alt: "Laboratory team" }] });
-    expect(screen.getByRole("img", { name: "Laboratory team" })).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: "Laboratory team" })).toBeInTheDocument();
   });
 
   it("falls back to meaningful English hero alt when the Indonesian alt is blank", () => {
@@ -82,9 +82,9 @@ describe("CMS block contract resilience", () => {
     expect(screen.getByRole("presentation")).toHaveAttribute("alt", "");
   });
 
-  it("keeps decorative gallery images decorative in the lightbox", () => {
+  it("keeps decorative gallery images decorative in the lightbox", async () => {
     renderBlock("gallery", { images: [{ url: "/texture.webp", alt: "Legacy label", decorative: true }] });
-    fireEvent.click(screen.getByTestId("gallery-item-0"));
+    fireEvent.click(await screen.findByTestId("gallery-item-0"));
     expect(screen.getByTestId("gallery-lightbox-img")).toHaveAttribute("alt", "");
   });
 });
