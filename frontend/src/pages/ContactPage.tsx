@@ -233,14 +233,12 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
         return (
             <section className="signal-inner-hero" data-testid="block-inner-hero">
                 <div className="tnl-container signal-scroll-fade py-4 lg:py-5">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                        <h1 className="tnl-hero-title font-bold" style={{ color: "var(--tnl-heading)" }} data-testid="inner-hero-title">
-                            {(typeof pageTitle === "string" && pageTitle.trim()) || (isId ? "Hubungi Kami" : "Contact the Lab")}
-                        </h1>
-                        <span className="font-mono text-xs tracking-[0.12em] text-[var(--tnl-muted)]">
-                            {(typeof pageEyebrow === "string" && pageEyebrow.trim()) || "ROOM B-301 · SURABAYA"}
-                        </span>
-                    </div>
+                    <span className="mb-1 block font-mono text-xs uppercase tracking-[0.14em] text-[var(--tnl-tan-text)]">
+                        {(typeof pageEyebrow === "string" && pageEyebrow.trim()) || "ROOM B-301 · SURABAYA"}
+                    </span>
+                    <h1 className="tnl-hero-title font-bold" style={{ color: "var(--tnl-heading)" }} data-testid="inner-hero-title">
+                        {(typeof pageTitle === "string" && pageTitle.trim()) || (isId ? "Hubungi Kami" : "Contact the Lab")}
+                    </h1>
                     <p className="mt-1.5 max-w-2xl text-sm" style={{ color: "var(--tnl-body)" }} data-testid="inner-hero-description">
                         {(typeof pageDescription === "string" && pageDescription.trim()) || (isId
                             ? "Kolaborasi riset, pelatihan, praktikum, dan kunjungan Laboratorium TNL ITS."
@@ -383,8 +381,8 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                 </div>
 
                                 <div className="p-4">
-                                    <div className="divide-y divide-[var(--tnl-border)] text-sm">
-                                        <div className="py-2.5 first:pt-0 flex items-center justify-between gap-2">
+                                    <div className="space-y-2 text-sm">
+                                        <div className="flex items-center justify-between gap-2">
                                             <span className="text-xs sm:text-sm font-medium text-[var(--tnl-body)]">
                                                 {isId ? "Layanan B-301" : "Office"}
                                             </span>
@@ -392,7 +390,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                 {isId ? "Senin – Jumat" : "Mon – Fri"} · 08:00 – 16:00 WIB
                                             </span>
                                         </div>
-                                        <div className="py-2.5 last:pb-0 flex items-center justify-between gap-2">
+                                        <div className="flex items-center justify-between gap-2">
                                             <span className="text-xs sm:text-sm font-medium text-[var(--tnl-body)]">
                                                 {isId ? "Praktikum" : "Practicum"}
                                             </span>
@@ -453,7 +451,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                         <span id="contact-topic-label" className="block text-xs font-mono font-semibold text-[var(--tnl-tan-text)] uppercase tracking-wider mb-1.5">
                                             {isId ? "Topik" : "Topic"}
                                         </span>
-                                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5" role="group" aria-labelledby="contact-topic-label">
+                                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 rounded-lg border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-1" role="group" aria-labelledby="contact-topic-label">
                                             {TOPIC_PILLS.map((pill) => {
                                                 const displayLabel = isId ? pill.short_id : pill.short_en;
                                                 const fullLabel = isId ? pill.label_id : pill.label_en;
@@ -466,10 +464,10 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                         aria-pressed={isSelected}
                                                         aria-label={fullLabel}
                                                         data-motion-pill={!reducedMotion ? "true" : undefined}
-                                                        className={`relative overflow-hidden inline-flex min-h-[44px] w-full items-center justify-center rounded-full px-2.5 py-1 text-center text-xs whitespace-nowrap transition-all ${
+                                                        className={`relative overflow-hidden inline-flex min-h-[44px] w-full items-center justify-center rounded-md px-2.5 py-1 text-center text-xs whitespace-nowrap transition-all ${
                                                             isSelected
-                                                                ? "bg-[var(--gsm-primary)] text-white border border-[var(--gsm-primary)] dark:bg-[var(--gsm-accent)] dark:text-[var(--gsm-accent-ink)] dark:border-[var(--gsm-accent)] font-semibold"
-                                                                : "border border-[var(--gsm-border-input)] bg-[var(--gsm-bg-surface)] dark:bg-[var(--gsm-bg-recessed)] text-[var(--foreground)] hover:border-[var(--gsm-primary)] dark:hover:border-[var(--gsm-accent)] font-medium"
+                                                                ? "bg-[var(--gsm-primary)] text-white dark:bg-[var(--gsm-accent)] dark:text-[var(--gsm-accent-ink)] font-semibold"
+                                                                : "text-[var(--foreground)] hover:text-[var(--gsm-primary)] dark:hover:text-[var(--gsm-accent)] font-medium"
                                                         }`}
                                                         data-testid={`topic-pill-${pill.id}`}
                                                     >
@@ -746,7 +744,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                             <button
                                                 type="submit"
                                                 disabled={sending}
-                                                className="tnl-btn tnl-btn-primary w-full text-sm font-semibold"
+                                                className="tnl-btn tnl-btn-primary w-full sm:w-auto px-6 text-sm font-semibold"
                                                 data-testid="contact-submit-button"
                                             >
                                                 {sending ? (

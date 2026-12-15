@@ -32,17 +32,17 @@
   border-bottom: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 12%, transparent);
 }
 .activity-editorial .activity-obsidian-masthead .activity-kicker { color: var(--tnl-tan); }
-.activity-editorial .activity-obsidian-masthead h1 { color: var(--tnl-inverse-foreground); margin-top: .35rem; }
+.activity-editorial .activity-obsidian-masthead h1 { color: var(--tnl-inverse-foreground); font-family: var(--font-quote, Georgia, serif); font-size: var(--tnl-type-h1); font-weight: 400; letter-spacing: -.025em; margin-top: .35rem; }
 .activity-editorial .activity-obsidian-masthead p[data-testid="inner-hero-description"] { color: var(--tnl-inverse-muted); margin-top: .5rem; max-width: 44rem; line-height: 1.65; }
 .activity-telemetry-panel {
-  border: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 14%, transparent);
-  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 12%, transparent);
+  border-radius: 6px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--tnl-inverse-foreground) 5%, var(--gsm-obsidian)), color-mix(in srgb, var(--tnl-inverse-foreground) 1.5%, var(--gsm-obsidian)));
   padding: .9rem 1.15rem;
 }
 .activity-telemetry-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 12%, transparent); padding-bottom: .55rem; font: 600 var(--tnl-type-label)/1.4 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
 .activity-telemetry-label { margin: 0; font: 500 var(--tnl-type-label)/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: .1em; color: color-mix(in srgb, var(--tnl-inverse-foreground) 62%, transparent); }
-.activity-telemetry-value { margin: .2rem 0 0; font-family: var(--font-heading); font-size: clamp(1.5rem, 2.2vw, 1.9rem); font-weight: 500; line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--tnl-inverse-foreground); }
+.activity-telemetry-value { margin: .2rem 0 0; font-family: var(--font-quote, Georgia, serif); font-size: clamp(1.5rem, 2.2vw, 1.9rem); font-weight: 400; line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--tnl-inverse-foreground); }
 .activity-telemetry-foot { margin: .75rem 0 0; border-top: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 12%, transparent); padding-top: .55rem; font: 500 var(--tnl-type-label)/1.5 var(--font-mono); letter-spacing: .08em; color: color-mix(in srgb, var(--tnl-inverse-foreground) 76%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .activity-editorial .activity-masthead::before { display: none; }
 .activity-editorial .activity-masthead > .tnl-container { position: relative; z-index: 1; }
@@ -64,12 +64,12 @@
 .activity-collection { background: var(--background); }
 .activity-editorial [role="region"] { min-width: 0; }
 .activity-collection .tnl-accent-bar { display: none; }
-.activity-collection .tnl-h2 { min-inline-size: 0; max-inline-size: 100%; overflow-wrap: anywhere; font-weight: 500; letter-spacing: -.04em; font-size: var(--tnl-type-h2); }
+.activity-collection .tnl-h2 { min-inline-size: 0; max-inline-size: 100%; overflow-wrap: anywhere; font-family: var(--font-quote, Georgia, serif); font-weight: 400; letter-spacing: -.02em; font-size: var(--tnl-type-h2); }
 .activity-collection :has(> .tnl-h2) { min-inline-size: 0; }
 .activity-collection .tnl-count-chip, .project-metadata { font: var(--tnl-type-label)/1.6 var(--font-mono); }
 .activity-collection [data-testid$="-heading"] .tnl-count-chip { border: 0; border-radius: 0; background: transparent; padding: 0; color: var(--tnl-muted); }
 .research-collection { display: block; }
-.activity-editorial .project-record { position: relative; display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); column-gap: clamp(1.5rem, 4vw, 3.5rem); row-gap: .4rem; padding: .95rem 0 1.05rem; min-width: 0; border: 0; border-top: 1px solid var(--tnl-border); background: transparent; border-radius: 0; box-shadow: none; align-items: start; }
+.activity-editorial .project-record { position: relative; display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); column-gap: clamp(1.5rem, 4vw, 3.5rem); row-gap: .4rem; padding: .85rem 0 .95rem; min-width: 0; border: 0; border-top: 1px solid var(--tnl-border); background: transparent; border-radius: 0; box-shadow: none; align-items: start; }
 .activity-editorial .project-record::before,
 .activity-editorial .equipment-record::before,
 .activity-editorial .practicum-record::before { content: ""; position: absolute; inset: -1px 0 auto; height: 2px; background: var(--tnl-link); transform: scaleX(0); transform-origin: left; transition: transform .28s cubic-bezier(0.16, 1, 0.3, 1); pointer-events: none; }
@@ -87,7 +87,7 @@
 .research-testbeds .project-record > h3 { margin-top: .75rem; }
 .activity-editorial .project-record h3 { font: 500 clamp(1.35rem, 2vw, 1.75rem)/1.2 var(--font-heading); letter-spacing: -.025em; max-width: 48ch; }
 .activity-editorial .project-record p { font-size: .9375rem; line-height: 1.75; max-width: 64ch; }
-.project-tags > span { border-radius: 3px; border: 1px solid color-mix(in srgb, var(--foreground) 16%, var(--tnl-border)); background: transparent; padding-inline: .55rem; color: var(--foreground) !important; font-family: var(--font-mono); font-size: .75rem; }
+.project-tags > span { border-radius: 3px; border: 1px solid var(--tnl-border); background: transparent; padding-inline: .55rem; color: var(--tnl-body) !important; font-family: var(--font-mono); font-size: .75rem; }
 .activity-equipment-section { margin-top: clamp(3rem, 7vw, 6rem); padding-top: 2.5rem; border-top: 1px solid var(--tnl-border); scroll-margin-top: 9rem; }
 
 /* Bento Telemetry & Cabinet Quick-Filter Strip */
