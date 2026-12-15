@@ -251,7 +251,7 @@ async def change_registration(event_id: str, reg_id: str | None = None, *, statu
         elif target is not None:
             if eligible is not None:
                 target["eligible"] = eligible
-                if eligible is False:
+                if eligible is False and target.get("status") != "attended":
                     target["status"] = "rejected"
             if status:
                 if not target.get("eligible", True) and status in OCCUPIED:
