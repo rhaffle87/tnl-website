@@ -31,7 +31,7 @@ export function ActivityContent({ blocks }: { blocks?: Block[] }) {
                                 </span>
                                 <span className="text-[color-mix(in_srgb,var(--tnl-inverse-foreground)_62%,transparent)]">ITS SURABAYA</span>
                             </div>
-                            <div className="mt-3 grid grid-cols-3 gap-3 text-left">
+                            <div className="mt-3 grid grid-cols-3 gap-4 text-left">
                                 <div>
                                     <p className="activity-telemetry-label">{locale === "id" ? "Perangkat" : "Instruments"}</p>
                                     <p className="activity-telemetry-value">67</p>
@@ -46,7 +46,7 @@ export function ActivityContent({ blocks }: { blocks?: Block[] }) {
                                 </div>
                             </div>
                             <p className="activity-telemetry-foot">
-                                5G &amp; SDR · USRP B210 / X300 · OPTICAL DWDM · SDN &amp; P4
+                                5G SDR · USRP B210/X300 · DWDM · SDN/P4
                             </p>
                         </div>
                     </div>

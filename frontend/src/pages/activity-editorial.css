@@ -43,7 +43,7 @@
 .activity-telemetry-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 12%, transparent); padding-bottom: .55rem; font: 600 var(--tnl-type-label)/1.4 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
 .activity-telemetry-label { margin: 0; font: 500 var(--tnl-type-label)/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: .1em; color: color-mix(in srgb, var(--tnl-inverse-foreground) 62%, transparent); }
 .activity-telemetry-value { margin: .2rem 0 0; font-family: var(--font-heading); font-size: clamp(1.5rem, 2.2vw, 1.9rem); font-weight: 500; line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--tnl-inverse-foreground); }
-.activity-telemetry-foot { margin: .75rem 0 0; border-top: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 12%, transparent); padding-top: .55rem; font: 500 var(--tnl-type-label)/1.5 var(--font-mono); letter-spacing: .08em; color: color-mix(in srgb, var(--tnl-inverse-foreground) 76%, transparent); }
+.activity-telemetry-foot { margin: .75rem 0 0; border-top: 1px solid color-mix(in srgb, var(--tnl-inverse-foreground) 12%, transparent); padding-top: .55rem; font: 500 var(--tnl-type-label)/1.5 var(--font-mono); letter-spacing: .08em; color: color-mix(in srgb, var(--tnl-inverse-foreground) 76%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .activity-editorial .activity-masthead::before { display: none; }
 .activity-editorial .activity-masthead > .tnl-container { position: relative; z-index: 1; }
 @media (prefers-reduced-motion: no-preference) {
@@ -85,9 +85,9 @@
 .activity-editorial .research-testbeds .project-record { display: block; }
 .activity-editorial .research-testbeds .project-record > .project-tags { justify-content: flex-start; margin-top: .75rem; }
 .research-testbeds .project-record > h3 { margin-top: .75rem; }
-.activity-editorial .project-record h3 { font: 500 clamp(1.35rem, 2vw, 1.75rem)/1.25 var(--font-heading); letter-spacing: -.025em; max-width: 48ch; }
+.activity-editorial .project-record h3 { font: 500 clamp(1.35rem, 2vw, 1.75rem)/1.2 var(--font-heading); letter-spacing: -.025em; max-width: 48ch; }
 .activity-editorial .project-record p { font-size: .9375rem; line-height: 1.75; max-width: 64ch; }
-.project-tags > span { border-radius: 9999px; border-color: color-mix(in srgb, var(--foreground) 14%, var(--tnl-border)); background: var(--tnl-surface); color: var(--foreground) !important; font-family: var(--font-mono); font-size: .75rem; }
+.project-tags > span { border-radius: 3px; border: 1px solid color-mix(in srgb, var(--foreground) 16%, var(--tnl-border)); background: transparent; padding-inline: .55rem; color: var(--foreground) !important; font-family: var(--font-mono); font-size: .75rem; }
 .activity-equipment-section { margin-top: clamp(3rem, 7vw, 6rem); padding-top: 2.5rem; border-top: 1px solid var(--tnl-border); scroll-margin-top: 9rem; }
 
 /* Bento Telemetry & Cabinet Quick-Filter Strip */

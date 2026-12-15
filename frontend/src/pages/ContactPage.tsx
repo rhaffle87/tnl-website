@@ -232,16 +232,16 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
         const pageDescription = pickProp(locale, props, "description");
         return (
             <section className="signal-inner-hero" data-testid="block-inner-hero">
-                <div className="tnl-container signal-scroll-fade py-2.5 lg:py-3">
+                <div className="tnl-container signal-scroll-fade py-4 lg:py-5">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
                         <h1 className="tnl-hero-title font-bold" style={{ color: "var(--tnl-heading)" }} data-testid="inner-hero-title">
                             {(typeof pageTitle === "string" && pageTitle.trim()) || (isId ? "Hubungi Kami" : "Contact the Lab")}
                         </h1>
-                        <span className="tnl-eyebrow">
+                        <span className="font-mono text-xs tracking-[0.12em] text-[var(--tnl-muted)]">
                             {(typeof pageEyebrow === "string" && pageEyebrow.trim()) || "ROOM B-301 · SURABAYA"}
                         </span>
                     </div>
-                    <p className="mt-1 max-w-2xl text-sm" style={{ color: "var(--tnl-body)" }} data-testid="inner-hero-description">
+                    <p className="mt-1.5 max-w-2xl text-sm" style={{ color: "var(--tnl-body)" }} data-testid="inner-hero-description">
                         {(typeof pageDescription === "string" && pageDescription.trim()) || (isId
                             ? "Kolaborasi riset, pelatihan, praktikum, dan kunjungan Laboratorium TNL ITS."
                             : "Research collaboration, training, practicums, and laboratory visits at ITS.")}
@@ -441,11 +441,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                         <div className="tnl-card tnl-scroll-reveal overflow-hidden flex flex-col h-full" data-testid="contact-form-container">
                             {/* Header Strip */}
                             <div className="tnl-card-header">
-                                <div className="inline-flex items-center gap-2 text-xs font-mono font-bold tracking-wider text-[var(--tnl-emerald-text)] uppercase">
-                                    <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                                    <span>{isId ? "PESAN LANGSUNG" : "DIRECT INQUIRY"}</span>
-                                </div>
-                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--foreground)] mt-1">
+                                <h2 className="tnl-h3 font-bold tracking-tight text-[var(--foreground)]">
                                     {isId ? "Kirim Pesan" : "Send a Message"}
                                 </h2>
                             </div>
@@ -866,7 +862,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
         else if (block.type === "contact_panel" || block.type === "contact_form") {
             const next = visible[i + 1];
             const paired = next && ["contact_panel", "contact_form"].includes(next.type) && next.type !== block.type;
-            rendered.push(<section key={block.id} className="tnl-container py-3 lg:py-4">
+            rendered.push(<section key={block.id} className="tnl-container pt-3 pb-12 lg:pt-4 lg:pb-16">
                 <div className={paired ? "editorial-contact-layout" : ""}>
                     {block.type === "contact_panel" ? directory : compose}
                     {paired ? next.type === "contact_panel" ? directory : compose : null}
