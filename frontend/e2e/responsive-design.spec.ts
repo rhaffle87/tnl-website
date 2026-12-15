@@ -60,6 +60,7 @@ for (const locale of ["en", "id"] as const) {
                 await page.addStyleTag({ content: `html { font-size: ${scale}% !important; }` });
                 await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(16 * scale / 100);
                 await page.evaluate(() => document.fonts.ready);
+                await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
                 const geometry = await hero.evaluate(node => {
                     const heroBox = node.getBoundingClientRect();
                     const title = node.querySelector<HTMLElement>("h1")!;
@@ -116,6 +117,7 @@ for (const locale of ["en", "id"] as const) {
                 await page.addStyleTag({ content: `html { font-size: ${scale}% !important; }` });
                 await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(16 * scale / 100);
                 await page.evaluate(() => document.fonts.ready);
+                await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
                 const geometry = await collaboration.evaluate(node => {
                     const copy = node.querySelector(".signal-cta-copy")!;
                     const action = node.querySelector<HTMLAnchorElement>(".signal-cta-action")!;
@@ -170,6 +172,7 @@ for (const locale of ["en", "id"] as const) {
                 await page.addStyleTag({ content: `html { font-size: ${scale}% !important; }` });
                 await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(16 * scale / 100);
                 await page.evaluate(() => document.fonts.ready);
+                await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
                 const geometry = await header.evaluate(node => {
                     const brand = node.querySelector<HTMLElement>(".signal-brand")!;
                     const brandBox = brand.getBoundingClientRect();
@@ -232,6 +235,7 @@ for (const locale of ["en", "id"] as const) {
                 // has reached the computed layout used by the geometry sample.
                 await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(16 * scale / 100);
                 await page.evaluate(() => document.fonts.ready);
+                await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
                 const geometry = await form.evaluate(node => {
                     const formBox = node.getBoundingClientRect();
                     const fields = [...node.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("#contact-name, #contact-email, #contact-subject, #contact-message")];
