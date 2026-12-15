@@ -83,12 +83,25 @@ async def servable_upload_keys() -> set[str]:
     found: set[str] = set()
     blocked: set[str] = set()
     blocked_hashes: set[str] = set()
-    async for row in database.db.registrations.find({}, {
-        "data": 1, "created_at": 1, "privacy_pending": 1, "anonymized": 1,
-    }):
+    from lib.settings import get_settings
+    settings = await get_settings()
+    cutoff = datetime.now(timezone.utc) - timedelta(days=max(1, int(settings.get("retention_days") or 90)))
+    async for row in database.db.registrations.find(
+        {"$or": [{"attachment_keys": {"$exists": True, "$ne": []}}, {"attachment_keys": {"$exists": False}}]},
+        {"data": 1, "attachment_keys": 1, "created_at": 1, "privacy_pending": 1, "anonymized": 1},
+    ):
         keys = upload_keys(row)
         found.update(keys)
-        if keys and not await registration_data_is_servable(row):
+        if not keys:
+            continue
+        created = row.get("created_at")
+        if isinstance(created, datetime):
+            if created.tzinfo is None:
+                created = created.replace(tzinfo=timezone.utc)
+            expired = created < cutoff
+        else:
+            expired = False
+        if row.get("privacy_pending") or row.get("anonymized") or expired:
             blocked.update(keys)
     async for job in database.db.privacy_jobs.find({}, {"keys": 1, "key_hashes": 1}):
         for field, target in (("keys", blocked), ("key_hashes", blocked_hashes)):

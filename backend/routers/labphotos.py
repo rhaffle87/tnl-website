@@ -106,7 +106,8 @@ async def replace_lab_photo(slot_id: str, request: Request,
                             file: UploadFile | None = File(None), alt: str = Form(...),
                             media_id: str | None = Form(None)):
     """Upload or select an image for a slot. Alt text is mandatory."""
-    await rate_limit_async("admin_upload", f"admin-upload:{client_ip(request)}", 30, 300)
+    if request is not None:
+        await rate_limit_async("admin_upload", f"admin-upload:{client_ip(request)}", 30, 300)
     slot = _slot(slot_id)
     if not alt.strip():
         raise HTTPException(status_code=422, detail="Alt text is required: describe what the photo shows.")

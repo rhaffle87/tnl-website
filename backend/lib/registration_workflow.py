@@ -198,12 +198,15 @@ async def event_ledger(event_id: str) -> dict:
 
 async def sync_ledger(ledger: dict) -> None:
     db = database.db
+    by_status: dict[str, list[str]] = {}
     for entry in ledger["entries"]:
-        await db.registrations.update_one({
-            "id": entry["id"], "event_id": ledger["_id"],
+        by_status.setdefault(entry["status"], []).append(entry["id"])
+    for reg_status, ids in by_status.items():
+        await db.registrations.update_many({
+            "id": {"$in": ids}, "event_id": ledger["_id"],
             "privacy_pending": {"$ne": True}, "anonymized": {"$ne": True}, "privacy_delete": {"$ne": True},
             "$or": [{"workflow_version": {"$exists": False}}, {"workflow_version": {"$lt": ledger["version"]}}],
-        }, {"$set": {"status": entry["status"], "workflow_version": ledger["version"]}})
+        }, {"$set": {"status": reg_status, "workflow_version": ledger["version"]}})
 
 
 async def change_registration(event_id: str, reg_id: str | None = None, *, status: str | None = None,
@@ -334,25 +337,41 @@ async def queue_registration_notifications(ledger: dict) -> None:
     from lib.mailer import send_email
     from lib.privacy import registration_data_is_servable
     db = database.db
+    candidates = [
+        entry for entry in ledger["entries"]
+        if entry.get("status") in ("accepted", "waitlisted") and entry.get("eligible", True)
+    ]
+    if not candidates:
+        return
     event = await db.events.find_one({"id": ledger["_id"]}) or {}
-    for entry in ledger["entries"]:
-        row = await db.registrations.find_one({"id": entry["id"], "privacy_pending": {"$ne": True},
-                                               "anonymized": {"$ne": True}})
-        if (not row or not row.get("email") or entry["status"] not in ("accepted", "waitlisted")
-                or row.get("status") != entry["status"] or not entry.get("eligible", True)
-                or row.get("privacy_delete") or not await registration_data_is_servable(row)):
+    candidate_ids = [entry["id"] for entry in candidates]
+    reg_docs = await db.registrations.find({
+        "id": {"$in": candidate_ids},
+        "privacy_pending": {"$ne": True},
+        "anonymized": {"$ne": True},
+        "privacy_delete": {"$ne": True},
+    }).to_list(None)
+    regs_by_id = {r["id"]: r for r in reg_docs}
+    job_ids = [f"registration:{entry['id']}:{entry['status']}" for entry in candidates]
+    outbox_docs = await db.outbox.find({"id": {"$in": job_ids}}).to_list(None)
+    existing_jobs = {j["id"]: j for j in outbox_docs}
+    now = datetime.now(timezone.utc)
+    for entry in candidates:
+        row = regs_by_id.get(entry["id"])
+        if (not row or not row.get("email") or row.get("status") != entry["status"]
+                or not await registration_data_is_servable(row)):
             continue
         state = entry["status"]
         # Unique deterministic job ID makes projection/worker retries idempotent.
         job_id = f"registration:{entry['id']}:{state}"
-        existing = await db.outbox.find_one({"id": job_id})
+        existing = existing_jobs.get(job_id)
         if existing and existing.get("status") != "cancelled":
             continue
         if existing and isinstance(existing.get("expires_at"), datetime):
             expiry = existing["expires_at"]
             if expiry.tzinfo is None:
                 expiry = expiry.replace(tzinfo=timezone.utc)
-            if expiry <= datetime.now(timezone.utc):
+            if expiry <= now:
                 continue
         body = f"<p>Your registration for <b>{escape(str(event.get('title', row.get('event_title', ''))))}</b> is {state}.</p>"
         wa = (event.get("whatsapp_group_url") or "").strip()

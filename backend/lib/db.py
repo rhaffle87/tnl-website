@@ -66,6 +66,7 @@ INDEXES: dict[str, list[IndexModel]] = {
         IndexModel([("id", ASCENDING)], name="id", unique=True),
         IndexModel([("slug", ASCENDING)], name="slug", unique=True),
         IndexModel([("status", ASCENDING), ("start_date", ASCENDING)], name="status_start"),
+        IndexModel([("status", ASCENDING), ("type", ASCENDING), ("start_date", ASCENDING)], name="status_type_start"),
         IndexModel([("type", ASCENDING)], name="type"),
         IndexModel([("location", ASCENDING)], name="location"),
         IndexModel([("draft.location", ASCENDING)], name="draft_location"),
@@ -106,6 +107,7 @@ INDEXES: dict[str, list[IndexModel]] = {
     "publications": [
         IndexModel([("id", ASCENDING)], name="id", unique=True),
         IndexModel([("status", ASCENDING), ("year", DESCENDING)], name="status_year"),
+        IndexModel([("status", ASCENDING), ("year", DESCENDING), ("created_at", DESCENDING)], name="status_year_created"),
         IndexModel([("status", ASCENDING), ("linked_member_ids", ASCENDING), ("year", DESCENDING)], name="status_member_year"),
         IndexModel([("needs_review", ASCENDING)], name="needs_review"),
         IndexModel([("draft.needs_review", ASCENDING)], name="draft_needs_review"),
@@ -128,6 +130,8 @@ INDEXES: dict[str, list[IndexModel]] = {
     "registrations": [
         IndexModel([("id", ASCENDING)], name="id", unique=True),
         IndexModel([("event_id", ASCENDING), ("status", ASCENDING)], name="event_status"),
+        IndexModel([("event_id", ASCENDING), ("status", ASCENDING), ("created_at", DESCENDING)], name="event_status_created"),
+        IndexModel([("event_id", ASCENDING), ("created_at", ASCENDING), ("id", ASCENDING)], name="event_created_id"),
         IndexModel([("event_id", ASCENDING), ("email", ASCENDING)], name="event_email"),
         IndexModel([("event_id", ASCENDING), ("nim", ASCENDING)], name="event_nim"),
         IndexModel([("event_id", ASCENDING), ("email_normalized", ASCENDING)], name="event_email_unique",
@@ -161,6 +165,8 @@ INDEXES: dict[str, list[IndexModel]] = {
     "audit_log": [
         IndexModel([("created_at", DESCENDING)], name="created_desc"),
         IndexModel([("created_at", DESCENDING), ("action", ASCENDING)], name="audit_created_action"),
+        IndexModel([("action", ASCENDING), ("created_at", DESCENDING)], name="audit_action_created"),
+        IndexModel([("archived_at", ASCENDING), ("created_at", DESCENDING)], name="audit_archived_created"),
         IndexModel([("resource", ASCENDING), ("target_id", ASCENDING), ("action", ASCENDING)], name="resource_target"),
         # Unique seq fences stale writers at insert, including after lease expiry.
         AUDIT_SEQUENCE_INDEX,

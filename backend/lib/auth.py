@@ -15,6 +15,7 @@ import os
 import secrets
 import struct
 import time
+import weakref
 import asyncio
 from datetime import datetime, timedelta, timezone
 
@@ -276,6 +277,7 @@ AUDIT_LOCK_TIMEOUT = 10.0  # how long a writer waits for the head of the chain
 AUDIT_APPEND_ATTEMPTS = 8
 
 _local_audit_lock: asyncio.Lock | None = None
+_audit_index_verified: weakref.WeakSet = weakref.WeakSet()
 
 
 def _get_audit_lock() -> asyncio.Lock:
@@ -395,13 +397,18 @@ async def _audit_head() -> dict:
         return last[0]
     # v1 has no sequence, and timestamps may tie after Mongo truncates them.
     # Follow the existing hashes instead of selecting an arbitrary legacy row.
-    legacy = await db.audit_log.find(
+    hashes: set[str] = set()
+    prev_hashes: set[str] = set()
+    async for row in db.audit_log.find(
         {"hash": {"$exists": True, "$nin": [None, ""]}},
         {"hash": 1, "prev_hash": 1},
-    ).to_list(None)
-    if not legacy:
+    ):
+        hashes.add(row["hash"])
+        if row.get("prev_hash") is not None:
+            prev_hashes.add(row["prev_hash"])
+    if not hashes:
         return {}
-    tails = {row["hash"] for row in legacy} - {row.get("prev_hash") for row in legacy}
+    tails = hashes - prev_hashes
     if len(tails) != 1:
         raise RuntimeError("Cannot append audit entry: legacy chain has no unique tail")
     return {"hash": tails.pop()}
@@ -421,9 +428,14 @@ async def audit(request: Request | None, action: str, resource: str, target_id: 
     # Local and database leases are contention optimisations, not the fence.
     token = secrets.token_hex(16)
     async with _get_audit_lock():
-        # Startup index creation is best-effort. Require the actual safety index
-        # here too, before any insert; an unavailable/invalid index must fail closed.
-        await db.audit_log.create_indexes([AUDIT_SEQUENCE_INDEX])
+        # Startup index creation is best-effort. Verify the safety index once per
+        # DB instance before any insert; an unavailable/invalid index must fail closed.
+        if db not in _audit_index_verified:
+            await db.audit_log.create_indexes([AUDIT_SEQUENCE_INDEX])
+            try:
+                _audit_index_verified.add(db)
+            except TypeError:
+                pass
         claimed = await _acquire_chain_lock(token)
         try:
             for attempt in range(AUDIT_APPEND_ATTEMPTS):

@@ -185,7 +185,7 @@ async def _media_usage_counts(assets: list[dict]) -> list[int]:
         return hits
 
     for name in ("pages", "posts", "members", "events", "activities", "projects", "publications", "partners", "practicum", "equipment", "settings", "saved_blocks", "collection_items"):
-        async for document in db[name].find({}):
+        async for document in db[name].find({}, {"_id": 0, "ai_review": 0, "issues": 0}):
             for index in referenced(document):
                 counts[index] += 1
     return counts
@@ -422,7 +422,8 @@ async def upload_media(
     optimize: bool = Form(True),
     auto_alt: bool = Form(False),
 ):
-    await rate_limit_async("admin_upload", f"admin-upload:{client_ip(request)}", 30, 300)
+    if request is not None:
+        await rate_limit_async("admin_upload", f"admin-upload:{client_ip(request)}", 30, 300)
     # Read one extra byte to detect oversize files without loading their full body.
     data = await file.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:

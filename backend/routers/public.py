@@ -179,7 +179,7 @@ async def public_members(response: Response, status: str | None = None, batch: s
             q["status"] = status
         if batch:
             q["batch"] = batch
-        docs = await db.members.find(q, {"email_personal": 0, "phone": 0}).sort(
+        docs = await db.members.find(q, {**PUBLIC_DOC_PROJECTION, "email_personal": 0, "phone": 0}).sort(
             [("order", 1), ("created_at", 1)]).to_list(1000)
         # Per-person privacy opt-ins: private fields render only when explicitly opted-in.
         out = []
@@ -255,7 +255,7 @@ async def public_events(response: Response, type: str | None = None, include_pas
         q: dict = {"status": "published"}
         if type:
             q["type"] = type
-        docs = await db.events.find(q, EVENT_PRIVATE_PROJECTION).sort([("start_date", 1)]).to_list(200)
+        docs = await db.events.find(q, {**EVENT_PRIVATE_PROJECTION, **PUBLIC_DOC_PROJECTION}).sort([("start_date", 1)]).to_list(200)
         if not include_past:
             docs = [d for d in docs if event_reg_status(d, today)["event_status"] != "past"]
         return jsonable([public_content_projection(d) for d in await with_seats(docs, today)])
@@ -271,7 +271,7 @@ async def public_event(slug: str, response: Response):
 
     async def _load():
         ev = await db.events.find_one({"$or": [{"slug": slug}, {"id": slug}], "status": "published"},
-                                      EVENT_PRIVATE_PROJECTION)
+                                      {**EVENT_PRIVATE_PROJECTION, **PUBLIC_DOC_PROJECTION})
         if not ev:
             raise HTTPException(status_code=404, detail="Event not found.")
         return jsonable(public_content_projection((await with_seats([ev], today))[0]))
@@ -444,7 +444,7 @@ async def public_equipment(response: Response, category: str | None = None, stat
             q["status"] = status
         docs = await db.equipment.find(
             q,
-            {"serial_number": 0, "asset_code": 0, "internal_notes": 0, "needs_review": 0, "issues": 0}
+            {**PUBLIC_DOC_PROJECTION, "serial_number": 0, "asset_code": 0, "internal_notes": 0}
         ).sort([("order", 1), ("created_at", -1)]).to_list(200)
         return jsonable([public_content_projection(d) for d in docs])
     data, hit = await cached_public_json("equipment", {"category": category, "status": status}, _load)
