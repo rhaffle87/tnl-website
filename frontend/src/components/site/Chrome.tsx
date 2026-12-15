@@ -194,7 +194,7 @@ function MobileNav({ open, id, title, onClose, triggerRef, desktopFocusRef }: {
 function LogoMark() {
     return (
         <span className="signal-brand-mark flex shrink-0 items-center justify-center" aria-hidden="true">
-            <TnlLogo variant="auto" alt="" className="h-9 w-9" priority />
+            <TnlLogo variant="auto" alt="" className="h-9 w-9" />
         </span>
     );
 }
@@ -848,112 +848,79 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
         (!registrationTarget || closedRegistration ? t("read_more") : registration?.waitlist
             ? (locale === "id" ? "Daftar Tunggu" : "Join Waitlist")
             : t("register_now"));
-    const cleanCopy = (raw: string) => raw
-        .replace(/^(?:hello|halo|hi|hai),?\s*tnlertz!?\s*/i, "")
-        .replace(/#[\w-]+/g, "")
-        .replace(/\p{Extended_Pictographic}/gu, "")
-        .replace(/\s{2,}/g, " ")
-        .trim();
-    const rawBody = latestEvent
-        ? pick(locale, latestEvent.description, latestEvent.description_id)
-        : (announcement ? pick(locale, announcement.body, announcement.body_id) : "");
-    const cleanedBody = cleanCopy(rawBody);
-    const body = asCard && automatic && latestEvent
-        ? ""
-        : automatic && latestEvent && cleanedBody.length > 115
-            ? cleanedBody.split(/(?<=[.!?])\s+/)[0] || cleanedBody.slice(0, 115).trim()
-            : cleanedBody;
-    const title = cleanCopy(latestEvent ? pick(locale, latestEvent.title, latestEvent.title_id) : (announcement ? pick(locale, announcement.title, announcement.title_id) : ""));
+    const title = latestEvent ? pick(locale, latestEvent.title, latestEvent.title_id) : (announcement ? pick(locale, announcement.title, announcement.title_id) : "");
+    const body = latestEvent ? pick(locale, latestEvent.description, latestEvent.description_id) : (announcement ? pick(locale, announcement.body, announcement.body_id) : "");
 
     const enterTransition = reducedMotion ? { duration: 0 } : { duration: 0.28, ease: SIGNAL_EASE };
     const exitTransition = reducedMotion ? { duration: 0 } : { duration: SIGNAL_DUR_LEAVE, ease: SIGNAL_EASE_LEAVE };
     const backdropTransition = reducedMotion ? { duration: 0 } : { duration: 0.22, ease: SIGNAL_EASE };
 
-    // One continuous editorial surface — whisper-thin top hairline strip when asCard, modal dialog otherwise.
+    // One continuous editorial surface — no hard two-tone split, one accent rule.
     const panel = (
         <m.div
-            initial={reducedMotion ? false : asCard ? { opacity: 0, y: -4 } : { opacity: 0, y: SIGNAL_RISE, scale: 0.985 }}
+            initial={reducedMotion ? false : { opacity: 0, y: SIGNAL_RISE, scale: 0.985 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ ...(reducedMotion ? { opacity: 0 } : { opacity: 0, y: asCard ? -4 : 8, scale: asCard ? 1 : 0.985 }), transition: exitTransition }}
+            exit={{ ...(reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.985 }), transition: exitTransition }}
             transition={enterTransition}
-            className={`tnl-announcement-panel relative z-10 w-full min-w-0 overflow-x-hidden overflow-y-auto rounded-2xl ${asCard ? "max-w-full bg-transparent text-inherit px-1 py-0" : "max-w-[460px] border border-[var(--tnl-border)] bg-[var(--tnl-surface)] text-[var(--foreground)] shadow-xl"} ${asCard ? "tnl-announcement-card-panel" : "tnl-announcement-modal-panel"}`}
+            className={`tnl-announcement-panel relative z-10 w-full max-w-[460px] rounded-2xl border border-[var(--tnl-border)] bg-[var(--tnl-surface)] shadow-2xl ${asCard ? "tnl-announcement-card-panel" : "tnl-announcement-modal-panel"}`}
             data-lenis-prevent
             // The shared focus trap suppresses native focus scrolling.
             onFocusCapture={(event) => event.target.scrollIntoView?.({ block: "nearest", inline: "nearest" })}
         >
-            {!asCard ? (
-                <span
-                    aria-hidden="true"
-                    className="absolute inset-x-0 top-0 h-[3px]"
-                    style={{ background: "linear-gradient(90deg, var(--gsm-primary, var(--tnl-green)), var(--gsm-accent))" }}
-                />
-            ) : null}
+            <span
+                aria-hidden="true"
+                className="absolute inset-x-0 top-0 h-[3px]"
+                style={{ background: "linear-gradient(90deg, var(--gsm-primary, var(--tnl-green)), var(--gsm-accent))" }}
+            />
 
-            <div className={asCard ? "flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1" : ""}>
-                <div className={`tnl-announcement-header flex min-w-0 flex-wrap items-center justify-between gap-2 ${asCard ? "w-full md:w-auto" : "px-5 pt-5 sm:px-7 sm:pt-6"}`}>
-                    <span className={`tnl-announcement-badge tnl-mono-label inline-flex min-w-0 max-w-full items-center gap-2 font-bold uppercase ${asCard ? "px-0 py-0.5 text-[11px] text-[var(--tnl-tan-text)]" : "rounded-full border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] px-2.5 py-1 text-[var(--tnl-body)]"}`}>
-                        <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--tnl-green)]" />
-                        <span className="tnl-announcement-badge-text min-w-0 [overflow-wrap:anywhere]">{t("announcement")}</span>
-                    </span>
-                    {!asCard ? (
-                        <button
-                            type="button"
-                            onClick={dismiss}
-                            aria-label={pick(locale, "Close announcement", "Tutup pengumuman")}
-                            className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--tnl-body)] transition-colors hover:bg-[var(--tnl-surface-2)] hover:text-[var(--tnl-heading)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-link)]"
-                            data-testid="announcement-close-button"
-                        >
-                            <X className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                    ) : null}
-                </div>
+            <div className="tnl-announcement-header flex items-start justify-between gap-4 px-5 pt-5 sm:px-7 sm:pt-6">
+                <span className="tnl-announcement-badge tnl-mono-label inline-flex items-center gap-2 rounded-full border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] px-2.5 py-1 font-bold uppercase text-[var(--tnl-body)]">
+                    <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--tnl-green)]" />
+                    <span className="tnl-announcement-badge-text">{t("announcement")}</span>
+                </span>
+                <button
+                    type="button"
+                    onClick={dismiss}
+                    aria-label={pick(locale, "Close announcement", "Tutup pengumuman")}
+                    className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--tnl-body)] transition-colors hover:bg-[var(--tnl-surface-2)] hover:text-[var(--tnl-heading)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-link)]"
+                    data-testid="announcement-close-button"
+                >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+            </div>
 
-                <div className={`tnl-announcement-content min-w-0 max-w-full ${asCard ? "flex w-full md:w-auto md:flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1" : "px-5 pb-5 pt-4 sm:px-7 sm:pb-7"}`}>
-                    <div className={asCard ? "min-w-0 max-w-full flex-1 basis-[16rem] md:flex md:items-baseline md:gap-2.5" : "min-w-0 max-w-full"}>
-                        <h2
-                            id="announcement-title"
-                            className={`min-w-0 max-w-full leading-snug tracking-tight text-[var(--tnl-heading)] [overflow-wrap:anywhere] ${asCard ? "text-xs font-medium" : "text-xl font-semibold"}`}
-                        >
-                            {title}
-                        </h2>
-                        {body && (
-                            <p className={`min-w-0 max-w-full text-[var(--tnl-body)] [overflow-wrap:anywhere] ${asCard ? "text-xs leading-snug" : "mt-3 text-sm leading-relaxed"}`}>
-                                {body}
-                            </p>
-                        )}
-                    </div>
+            <div className="tnl-announcement-content px-5 pb-5 pt-4 sm:px-7 sm:pb-7">
+                <h2
+                    id="announcement-title"
+                    className="text-xl font-semibold leading-snug tracking-tight text-[var(--tnl-heading)]"
+                >
+                    {title}
+                </h2>
+                {body && (
+                    <p className="mt-3 text-sm leading-relaxed text-[var(--tnl-body)]">
+                        {body}
+                    </p>
+                )}
 
-                    <div className={`tnl-announcement-actions flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1 ${asCard ? "" : "mt-6 w-full flex-col-reverse gap-2.5 sm:flex-row"}`}>
-                        <button
-                            type="button"
-                            onClick={dismiss}
-                            className={asCard ? "inline-flex min-h-[44px] max-w-full items-center justify-center rounded-md px-2 py-0.5 text-[11px] font-medium text-[var(--tnl-body)] opacity-75 transition-opacity hover:opacity-100 [overflow-wrap:anywhere]" : "tnl-btn tnl-btn-outline w-full sm:w-auto max-w-full [overflow-wrap:anywhere]"}
-                            data-testid="announcement-dismiss-button"
-                        >
-                            {t("dismiss")}
-                        </button>
-                        <Link
-                            to={ctaTarget}
-                            onClick={dismiss}
-                            viewTransition
-                            className={`inline-flex min-w-0 max-w-full items-center justify-center gap-1 font-semibold transition-opacity [overflow-wrap:anywhere] whitespace-normal ${asCard ? "min-h-[44px] px-2 py-0.5 text-xs text-[var(--tnl-link)] underline underline-offset-4 hover:opacity-80" : "tnl-btn tnl-btn-primary w-full sm:w-auto"}`}
-                            data-testid="announcement-cta-button"
-                        >
-                            <span className="min-w-0 [overflow-wrap:anywhere]">{ctaLabel}</span>
-                            <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        </Link>
-                        {asCard ? (
-                            <button
-                                type="button"
-                                onClick={dismiss}
-                                aria-label={pick(locale, "Close announcement", "Tutup pengumuman")}
-                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--tnl-body)] opacity-75 transition-opacity hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-link)]"
-                                data-testid="announcement-close-button"
-                            >
-                                <X className="h-4 w-4" aria-hidden="true" />
-                            </button>
-                        ) : null}
-                    </div>
+                <div className="tnl-announcement-actions mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-end">
+                    <button
+                        type="button"
+                        onClick={dismiss}
+                        className="tnl-btn tnl-btn-outline w-full sm:w-auto"
+                        data-testid="announcement-dismiss-button"
+                    >
+                        {t("dismiss")}
+                    </button>
+                    <Link
+                        to={ctaTarget}
+                        onClick={dismiss}
+                        viewTransition
+                        className="tnl-btn tnl-btn-primary inline-flex w-full items-center justify-center gap-1.5 sm:w-auto"
+                        data-testid="announcement-cta-button"
+                    >
+                        <span>{ctaLabel}</span>
+                        <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    </Link>
                 </div>
             </div>
         </m.div>
@@ -967,12 +934,12 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
                 asCard ? (
                     <aside
                         key="announcement-card"
-                        className="tnl-announcement-ribbon pointer-events-none relative z-[55] flex w-full justify-center px-3 py-0 sm:px-4"
+                        className="pointer-events-none fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[95] flex justify-end sm:inset-x-auto sm:right-6 sm:bottom-6"
                         aria-live="polite"
                         data-testid="announcement-popup"
                         data-announcement-style="card"
                     >
-                        <div className="tnl-announcement-card-wrapper pointer-events-auto w-full max-w-[1280px]">
+                        <div className="tnl-announcement-card-wrapper pointer-events-auto w-full max-w-[360px] sm:max-w-[400px]">
                             {panel}
                         </div>
                     </aside>

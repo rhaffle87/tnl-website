@@ -21,7 +21,7 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
     position: sticky;
     top: 0;
     z-index: 50;
-    background: var(--background);
+    background: var(--gsm-bg-surface);
     border-bottom: 1px solid var(--chrome-rule);
     transition: background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
         border-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -39,32 +39,17 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
     transition: opacity 220ms ease;
 }
 .signal-header[data-scrolled="true"] {
-    background: color-mix(in srgb, var(--background) 96%, transparent);
+    background: color-mix(in srgb, var(--gsm-bg-surface) 96%, transparent);
     backdrop-filter: blur(18px) saturate(150%);
     -webkit-backdrop-filter: blur(18px) saturate(150%);
     box-shadow: 0 10px 28px -18px color-mix(in srgb, var(--gsm-obsidian) 28%, transparent);
-}
-.tnl-announcement-ribbon {
-    background: var(--tnl-surface);
-    color: var(--foreground);
-    border-bottom: 1px solid var(--tnl-border);
-}
-.site-surface:has(:is(.signal-hero, .activity-obsidian-masthead)) > .tnl-announcement-ribbon {
-    background: var(--gsm-obsidian);
-    color: var(--tnl-inverse-foreground);
-    border-bottom-color: color-mix(in srgb, var(--tnl-inverse-foreground) 12%, transparent);
-}
-.tnl-announcement-ribbon :is(h2, p, button, a, .tnl-announcement-badge) {
-    color: inherit;
 }
 .signal-header[data-scrolled="true"]::before { opacity: 1; }
 
 /* The existing navigation overlays loaded event & article portals. Other routes and
    unavailable/loading states retain the normal opaque header. 73px = row + rule. */
-.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal],
-.site-surface:has(.signal-hero) > .signal-header { margin-block-end: -73px; }
-.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]),
-.site-surface:has(.signal-hero) > .signal-header:not([data-scrolled]) {
+.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal] { margin-block-end: -73px; }
+.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) {
     --chrome-ink: var(--tnl-inverse-foreground);
     --chrome-muted: var(--tnl-inverse-foreground);
     --chrome-label: var(--tnl-inverse-foreground);
@@ -74,33 +59,13 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
     backdrop-filter: none;
     box-shadow: none;
 }
-.site-surface:has(.activity-obsidian-masthead) > .signal-header:not([data-scrolled]) {
-    --chrome-ink: var(--tnl-inverse-foreground);
-    --chrome-muted: color-mix(in srgb, var(--tnl-inverse-foreground) 72%, transparent);
-    --chrome-label: var(--tnl-tan);
-    --chrome-rule: var(--tnl-inverse-border);
-    --chrome-focus: var(--gsm-accent-hover);
-    background: var(--gsm-obsidian);
-    border-bottom-color: var(--tnl-inverse-border);
-}
 .site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal] .signal-brand-title-full,
-.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal] .signal-brand-meta,
-.site-surface:has(.signal-hero) > .signal-header .signal-brand-title-full,
-.site-surface:has(.signal-hero) > .signal-header .signal-brand-meta { display: none; }
-.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal] .signal-brand-title-compact,
-.site-surface:has(.signal-hero) > .signal-header .signal-brand-title-compact { display: block; }
-.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-brand-mark img[src$="tnl-logo-dark.svg"],
-.site-surface:has(.signal-hero) > .signal-header:not([data-scrolled]) .signal-brand-mark img[src$="tnl-logo-dark.svg"],
-.site-surface:has(.activity-obsidian-masthead) > .signal-header:not([data-scrolled]) .signal-brand-mark img[src$="tnl-logo-dark.svg"] { display: none; }
-.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-brand-mark img[src$="tnl-logo-white.svg"],
-.site-surface:has(.signal-hero) > .signal-header:not([data-scrolled]) .signal-brand-mark img[src$="tnl-logo-white.svg"],
-.site-surface:has(.activity-obsidian-masthead) > .signal-header:not([data-scrolled]) .signal-brand-mark img[src$="tnl-logo-white.svg"] { display: block; }
-.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-control:hover,
-.site-surface:has(.signal-hero) > .signal-header:not([data-scrolled]) .signal-control:hover,
-.site-surface:has(.activity-obsidian-masthead) > .signal-header:not([data-scrolled]) .signal-control:hover { background: color-mix(in oklab,var(--tnl-inverse-foreground) 12%,transparent); }
-.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-nav-pill,
-.site-surface:has(.signal-hero) > .signal-header:not([data-scrolled]) .signal-nav-pill,
-.site-surface:has(.activity-obsidian-masthead) > .signal-header:not([data-scrolled]) .signal-nav-pill { background: color-mix(in oklab,var(--tnl-inverse-foreground) 12%,transparent); }
+.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal] .signal-brand-meta { display: none; }
+.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal] .signal-brand-title-compact { display: block; }
+.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-brand-mark img[src$="tnl-logo-dark.svg"] { display: none; }
+.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-brand-mark img[src$="tnl-logo-white.svg"] { display: block; }
+.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-control:hover { background: color-mix(in oklab,var(--tnl-inverse-foreground) 12%,transparent); }
+.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-nav-pill { background: color-mix(in oklab,var(--tnl-inverse-foreground) 12%,transparent); }
 
 .signal-header-row,
 .signal-brand,
@@ -187,24 +152,8 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
 .signal-icon-swap { animation: signalIconSwap 220ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 .signal-language svg,
 .signal-menu-trigger span { display: none; }
-.signal-join {
-    position: relative;
-    overflow: hidden;
-    border-radius: 9999px;
-    border: 1px solid color-mix(in srgb, var(--chrome-ink) 28%, transparent);
-    padding-inline: .95rem;
-    background: transparent;
-    color: var(--chrome-ink);
-    font-weight: 550;
-}
-.signal-join:hover { background: color-mix(in srgb, var(--chrome-ink) 8%, transparent); }
-.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-join,
-.site-surface:has(.signal-hero) > .signal-header:not([data-scrolled]) .signal-join,
-.site-surface:has(.activity-obsidian-masthead) > .signal-header:not([data-scrolled]) .signal-join {
-    border-color: color-mix(in srgb, var(--tnl-inverse-foreground) 26%, transparent);
-    background: transparent;
-    color: var(--tnl-inverse-foreground);
-}
+.signal-join { position: relative; overflow: hidden; background: var(--chrome-action); color: var(--chrome-on-action); }
+.signal-join:hover { background: color-mix(in srgb, var(--chrome-action) 89%, var(--chrome-on-action)); }
 .signal-join:is(:hover, :focus-visible) .signal-join-arrow { transform: translate(2px, -2px); }
 .signal-header-join { display: none; }
 
@@ -313,6 +262,7 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
 }
 @media (min-width: 400px) { .signal-menu-trigger span { display: inline; } }
 @media (min-width: 640px) {
+    .signal-brand-meta { display: block; }
     .signal-language svg { display: block; }
     .signal-header-join { display: inline-flex; }
 }
@@ -343,7 +293,7 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
         inset-block-start: 50%;
         width: 1px;
         height: 24px;
-        background: transparent;
+        background: var(--chrome-rule);
         transform: translateY(-50%);
         pointer-events: none;
     }
@@ -375,7 +325,7 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
     .signal-nav-active-bar {
         position: absolute;
         inset: auto .65rem .125rem;
-        height: 1.5px;
+        height: 2px;
         border-radius: 999px;
         background: var(--chrome-label);
         z-index: 1;
@@ -386,20 +336,13 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
         position: absolute;
         content: "";
         inset: auto .65rem .125rem;
-        height: 1.5px;
+        height: 2px;
         background: var(--chrome-label);
     }
-    .signal-desktop-subnav { border-top: 1px solid var(--chrome-rule); justify-content: flex-start; }
-    .site-surface:has(.activity-obsidian-masthead) > .signal-header:not([data-scrolled]) .signal-desktop-subnav {
-        border-top-color: color-mix(in srgb, var(--tnl-inverse-foreground) 10%, transparent);
-    }
+    .signal-desktop-subnav { border-top: 1px solid var(--chrome-rule); justify-content: center; }
     .signal-desktop-subnav a[aria-current] {
         color: var(--chrome-ink);
-        background: transparent;
-    }
-    .site-surface:has(.activity-obsidian-masthead) > .signal-header:not([data-scrolled]) .signal-desktop-subnav .signal-nav-active-bar {
-        bottom: 0;
-        background: var(--tnl-inverse-foreground);
+        background: color-mix(in srgb, var(--chrome-ink) 7%, transparent);
     }
 }
 
@@ -456,9 +399,7 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
 }
 .tnl-announcement-badge-text,
 .tnl-announcement-actions > *,
-.tnl-announcement-actions > a > span { min-inline-size: 0; max-inline-size: 100%; overflow-wrap: anywhere; }
-.tnl-announcement-card-panel .tnl-announcement-header,
-.tnl-announcement-card-panel .tnl-announcement-content { padding-inline: min(.75rem, 12px); }
+.tnl-announcement-actions > a > span { min-inline-size: 0; }
 .tnl-announcement-header > button {
     inline-size: 44px;
     block-size: 44px;

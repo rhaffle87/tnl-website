@@ -174,35 +174,15 @@ function SocialLinks({ member }: { member: Member }) {
     );
 }
 
-function HeadBannerSkeleton() {
-    return (
-        <section className="tnl-section py-3" aria-hidden="true">
-            <div className="tnl-container">
-                <div className="member-head-feature min-h-[268px]">
-                    <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-6 items-center">
-                        <div className="tnl-skeleton w-full max-w-[200px] mx-auto md:mx-0 aspect-[3/4]" />
-                        <div className="space-y-3">
-                            <span className="tnl-skeleton block h-3 w-28" />
-                            <span className="tnl-skeleton block h-9 w-72" />
-                            <span className="tnl-skeleton block h-4 w-full max-w-[52ch]" />
-                            <span className="tnl-skeleton block h-4 w-4/5 max-w-[44ch]" />
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-    );
-}
-
 function HeadBanner({ member, onOpen }: { member: Member; onOpen: (portrait: HTMLDivElement | null) => void }) {
     const { locale, t } = useLocale();
     const portraitRef = useRef<HTMLDivElement>(null);
     return (
-        <section className="tnl-section py-3" data-testid="head-of-lab-banner">
+        <section className="tnl-section signal-scroll-fade" data-testid="head-of-lab-banner">
             <div className="tnl-container">
-                <div className="member-head-feature overflow-hidden">
-                    <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-6 items-center">
-                        <div ref={portraitRef} className="signal-media-hover w-full max-w-[200px] mx-auto md:mx-0 aspect-[3/4] overflow-hidden rounded-[4px] border border-[var(--tnl-border)] bg-[var(--muted)]">
+                <div className="member-head-feature tnl-scroll-reveal overflow-hidden">
+                    <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-8 items-center">
+                        <div ref={portraitRef} className="signal-reveal-clip signal-media-hover w-full max-w-[260px] mx-auto md:mx-0 aspect-[3/4] bg-[var(--muted)]">
                             {member.photo_url ? (
                                 <img
                                     src={member.photo_url}
@@ -210,35 +190,32 @@ function HeadBanner({ member, onOpen }: { member: Member; onOpen: (portrait: HTM
                                     width="600"
                                     height="800"
                                     className="h-full w-full object-cover object-top"
-                                    style={{ filter: "contrast(1.04) saturate(0.84)" }}
-                                    loading="eager"
-                                    fetchPriority="high"
-                                    decoding="sync"
+                                    loading="lazy"
                                 />
                             ) : (
                                 <LightPlaceholder member={member} isModal />
                             )}
                         </div>
                         <div className="flex min-w-0 flex-col justify-center text-[var(--foreground)]">
-                            <p className="font-mono text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--tnl-tan-text)" }}>
+                            <p className="text-xs font-bold uppercase tracking-[0.2em]" style={{ color: "var(--tnl-tan-text)" }}>
                                 {t("head_of_lab")}
                             </p>
-                            <h2 className="mt-1.5" style={{ fontFamily: "var(--font-quote, Georgia, serif)", fontSize: "clamp(1.75rem, 2.3vw, 2.25rem)", lineHeight: 1.15, fontWeight: 500, letterSpacing: "-0.025em", color: "var(--foreground)" }} data-testid="head-of-lab-name">
+                            <h2 className="tnl-h3 mt-1.5 text-[24px] sm:text-[30px]" style={{ color: "var(--foreground)" }} data-testid="head-of-lab-name">
                                 {member.name}
                             </h2>
-                            <p className="mt-2 max-w-[60ch] text-sm leading-relaxed" style={{ color: "var(--tnl-body)" }}>
+                            <p className="mt-3 text-sm leading-relaxed" style={{ color: "var(--tnl-body)" }}>
                                 {pick(locale, member.bio, member.bio_id)}
                             </p>
                             {member.quote || member.quote_id ? (
                                 <blockquote
-                                    className="member-head-quote mt-2.5 max-w-[58ch] text-[14px] sm:text-[15px] leading-snug italic"
+                                    className="member-head-quote mt-4 text-[15px] sm:text-[16px] leading-relaxed italic"
                                     style={{ borderColor: "var(--tnl-border)", color: "var(--foreground)" }}
                                     data-testid="head-of-lab-quote"
                                 >
                                     “{pick(locale, member.quote, member.quote_id)}”
                                 </blockquote>
                             ) : null}
-                            <div className="mt-3 flex flex-wrap items-center gap-4 pt-2 border-t border-[var(--tnl-border)]">
+                            <div className="mt-5 flex flex-wrap items-center gap-4 pt-3 border-t border-[var(--tnl-border)]">
                                 {member.email_public ? (
                                     <a
                                         href={`mailto:${member.email_public}`}
@@ -267,7 +244,7 @@ function HeadBanner({ member, onOpen }: { member: Member; onOpen: (portrait: HTM
     );
 }
 
-function MemberCard({ member, onOpen, testId, eager = false }: { member: Member; onOpen: (portrait: HTMLDivElement | null) => void; testId: string; eager?: boolean }) {
+function MemberCard({ member, onOpen, testId }: { member: Member; onOpen: (portrait: HTMLDivElement | null) => void; testId: string }) {
     const { locale, t } = useLocale();
     const portraitRef = useRef<HTMLDivElement>(null);
     const chip = roleChip(member);
@@ -277,7 +254,7 @@ function MemberCard({ member, onOpen, testId, eager = false }: { member: Member;
     return (
         <article
             onClick={() => onOpen(portraitRef.current)}
-            className={`member-directory-card flex h-full flex-col overflow-hidden text-left${eager ? "" : " tnl-scroll-reveal"}`}
+            className="member-directory-card tnl-scroll-reveal flex h-full flex-col overflow-hidden text-left"
             data-testid={testId}
         >
             <div ref={portraitRef} className="tnl-parallax-media signal-media-hover relative aspect-[3/4] w-full shrink-0 bg-[var(--muted)]">
@@ -289,8 +266,7 @@ function MemberCard({ member, onOpen, testId, eager = false }: { member: Member;
                         width="600"
                         height="800"
                         className="h-full w-full object-cover object-top"
-                        loading={eager ? "eager" : "lazy"}
-                        decoding={eager ? "sync" : "async"}
+                        loading="lazy"
                     />
                 ) : (
                     <LightPlaceholder member={member} />
@@ -393,7 +369,7 @@ function MemberModal({ member, onClose, portraitTransition, isMobileSheet }: { m
         const handleKey = (event: KeyboardEvent) => {
             if (event.key === "Escape") closeRef.current();
             if (event.key === "Tab") {
-                const items = dialogRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])');
+                const items = dialogRef.current?.querySelectorAll<HTMLElement>('button, a[href], [tabindex="0"]');
                 if (!items?.length) return;
                 const first = items[0], last = items[items.length - 1];
                 if (!dialogRef.current?.contains(document.activeElement)) { event.preventDefault(); (event.shiftKey ? last : first).focus(); }
@@ -404,7 +380,7 @@ function MemberModal({ member, onClose, portraitTransition, isMobileSheet }: { m
         window.addEventListener("keydown", handleKey);
         const overflow = document.body.style.overflow;
         document.body.style.overflow = "hidden";
-        return () => { window.removeEventListener("keydown", handleKey); document.body.style.overflow = overflow; if (previous?.isConnected) previous.focus(); };
+        return () => { window.removeEventListener("keydown", handleKey); document.body.style.overflow = overflow; previous?.focus(); };
     }, []);
 
     return (
@@ -634,7 +610,7 @@ function MemberModal({ member, onClose, portraitTransition, isMobileSheet }: { m
 }
 
 export function MemberSections() {
-    const { locale, t } = useLocale();
+    const { t } = useLocale();
     const [statusFilter, setStatusFilter] = useState<"active" | "alumni">("active");
     // Fetch all members so switching to alumni never removes lecturers or Head of Lab
     const { data: members, isLoading } = useMembers();
@@ -749,39 +725,11 @@ export function MemberSections() {
         return out;
     }, [currentAssistants, statusFilter]);
 
-    const [activeSection, setActiveSection] = useState<"head" | "lecturers" | "assistants">("head");
-
     return (
         <div className="member-editorial">
-            <nav aria-label={locale === "id" ? "Navigasi direktori anggota" : "Member directory sections"} className="tnl-container flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-[var(--tnl-border)] py-0.5 text-sm">
-                <a
-                    href="#head-of-lab"
-                    onClick={() => setActiveSection("head")}
-                    aria-current={activeSection === "head" ? "location" : undefined}
-                    className={`inline-flex min-h-[44px] items-center border-b-2 transition-colors ${activeSection === "head" ? "border-[var(--foreground)] font-semibold text-[var(--foreground)]" : "border-transparent font-medium text-[var(--tnl-body)] hover:text-[var(--tnl-link)]"}`}
-                >
-                    {t("head_of_lab")}
-                </a>
-                <a
-                    href="#lecturers"
-                    onClick={() => setActiveSection("lecturers")}
-                    aria-current={activeSection === "lecturers" ? "location" : undefined}
-                    className={`inline-flex min-h-[44px] items-center border-b-2 transition-colors ${activeSection === "lecturers" ? "border-[var(--foreground)] font-semibold text-[var(--foreground)]" : "border-transparent font-medium text-[var(--tnl-body)] hover:text-[var(--tnl-link)]"}`}
-                >
-                    {t("lecturers")}
-                </a>
-                <a
-                    href="#assistants"
-                    onClick={() => setActiveSection("assistants")}
-                    aria-current={activeSection === "assistants" ? "location" : undefined}
-                    className={`inline-flex min-h-[44px] items-center border-b-2 transition-colors ${activeSection === "assistants" ? "border-[var(--foreground)] font-semibold text-[var(--foreground)]" : "border-transparent font-medium text-[var(--tnl-body)] hover:text-[var(--tnl-link)]"}`}
-                >
-                    {t("assistants")}
-                </a>
-            </nav>
-            {isLoading && !members ? <HeadBannerSkeleton /> : head ? <div id="head-of-lab"><HeadBanner member={head} onOpen={(portrait) => openMember(head, portrait)} /></div> : null}
+            {head ? <HeadBanner member={head} onOpen={(portrait) => openMember(head, portrait)} /> : null}
 
-            <section id="lecturers" className="tnl-section pt-3" data-testid="lecturers-section">
+            <section className="tnl-section pt-0" data-testid="lecturers-section">
                 <div className="tnl-container">
                     <SectionHeading
                         title={t("lecturers")}
@@ -790,30 +738,20 @@ export function MemberSections() {
                         testId="lecturers-heading"
                     />
                     {isLoading ? (
-                        <div className="member-directory-grid" aria-hidden="true">
-                            {[1, 2, 3].map((idx) => (
-                                <div key={idx} className="member-directory-card flex flex-col">
-                                    <div className="tnl-skeleton aspect-[3/4] w-full" />
-                                    <div className="space-y-2 pt-3">
-                                        <span className="tnl-skeleton block h-4 w-20" />
-                                        <span className="tnl-skeleton block h-5 w-44" />
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
+                        <Spinner variant="cards" label={t("loading")} />
                     ) : lecturers.length === 0 ? (
                         <EmptyState title={t("coming_soon")} body={t("empty_members")} testId="lecturers-empty-state" />
                     ) : (
                         <div className="member-directory-grid signal-scroll-fade">
-                            {lecturers.map((m, idx) => (
-                                <MemberCard key={m.id} member={m} eager={idx < 3} onOpen={(portrait) => openMember(m, portrait)} testId={`lecturer-card-${m.id}`} />
+                            {lecturers.map((m) => (
+                                <MemberCard key={m.id} member={m} onOpen={(portrait) => openMember(m, portrait)} testId={`lecturer-card-${m.id}`} />
                             ))}
                         </div>
                     )}
                 </div>
             </section>
 
-            <section id="assistants" className="tnl-section member-assistants" data-testid="assistants-section">
+            <section className="tnl-section member-assistants" data-testid="assistants-section">
                 <div className="tnl-container">
                     <SectionHeading
                         title={t("assistants")}
