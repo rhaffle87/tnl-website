@@ -17,7 +17,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 from pymongo import ReturnDocument
 
-from lib.auth import audit, aware, client_ip, create_session, set_session_cookie
+from lib.auth import _cookie_secure, audit, aware, client_ip, create_session, set_session_cookie
 from lib.db import db
 from lib.rate_limit import rate_limit_async
 from routers.auth import public_user, verify_second_factor
@@ -64,7 +64,7 @@ def _hash(value: str) -> str:
 
 def _flow_cookie(response: Response, name: str, value: str, max_age: int) -> None:
     response.set_cookie(name, value, max_age=max_age, httponly=True, samesite="lax", path="/",
-                        secure=os.environ.get("COOKIE_SECURE", "false").lower() == "true")
+                        secure=_cookie_secure())
     response.headers["Cache-Control"] = "no-store"
     response.headers["Referrer-Policy"] = "no-referrer"
 

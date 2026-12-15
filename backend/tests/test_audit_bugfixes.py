@@ -593,3 +593,24 @@ async def test_v1_posts_sanitize_urls_and_preserve_publish_time(async_client, ad
         await mock_db.posts.delete_one({"id": post_id})
 
 
+def test_auth_app_link_prefers_public_site_url_and_flow_cookie_uses_shared_secure(monkeypatch):
+    from fastapi import Response
+    from routers.auth import _app_link
+    from routers.google_auth import _flow_cookie
+
+    monkeypatch.setenv("PUBLIC_SITE_URL", "https://labtnl.site/")
+    monkeypatch.setenv("APP_URL", "http://internal.local")
+    assert _app_link("/admin/accept-invite") == "https://labtnl.site/admin/accept-invite"
+
+    monkeypatch.delenv("PUBLIC_SITE_URL", raising=False)
+    assert _app_link("/admin/accept-invite") == "http://internal.local/admin/accept-invite"
+
+    monkeypatch.delenv("COOKIE_SECURE", raising=False)
+    monkeypatch.setenv("PUBLIC_SITE_URL", "https://labtnl.site")
+    resp = Response()
+    _flow_cookie(resp, "tnl_google_state", "val", 60)
+    header = resp.headers.get("set-cookie", "").lower()
+    assert "secure" in header
+
+
+
