@@ -17,35 +17,35 @@ export function ActivityContent({ blocks }: { blocks?: Block[] }) {
         {blocks ? <BlockRenderer blocks={blocks} renderers={{
             inner_hero: (props) => (
                 <section className="activity-masthead activity-obsidian-masthead" data-testid="block-inner-hero">
-                    <div className="tnl-container signal-scroll-fade grid items-end gap-6 py-5 lg:grid-cols-[1.35fr_0.85fr] lg:py-6">
+                    <div className="tnl-container signal-scroll-fade grid items-end gap-6 py-3 lg:grid-cols-[1.35fr_0.85fr] lg:py-4">
                         <div className="min-w-0">
                             <p className="activity-kicker">ROOM B-301 · {t("nav_activity")}</p>
                             <h1 data-testid="inner-hero-title">{pickProp(locale, props, "title") || t("nav_activity")}</h1>
                             <p data-testid="inner-hero-description">{pickProp(locale, props, "description") || t("events_subtitle")}</p>
                         </div>
                         <div className="activity-telemetry-panel" aria-hidden="true">
-                            <div className="flex items-center justify-between border-b border-white/10 pb-2.5 text-xs">
-                                <span className="inline-flex items-center gap-2 font-mono font-semibold uppercase tracking-[0.12em] text-[var(--tnl-tan)]">
+                            <div className="activity-telemetry-head">
+                                <span className="inline-flex items-center gap-2 text-[var(--tnl-tan)]">
                                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                                     {locale === "id" ? "RUANG B-301 AKTIF" : "ROOM B-301 ACTIVE"}
                                 </span>
-                                <span className="font-mono text-white/60">ITS SURABAYA</span>
+                                <span className="text-[color-mix(in_srgb,var(--tnl-inverse-foreground)_62%,transparent)]">ITS SURABAYA</span>
                             </div>
                             <div className="mt-3 grid grid-cols-3 gap-3 text-left">
                                 <div>
-                                    <p className="font-mono text-[11px] uppercase tracking-wider text-white/55">{locale === "id" ? "Perangkat" : "Instruments"}</p>
-                                    <p className="mt-0.5 text-lg font-medium tabular-nums text-[var(--tnl-inverse-foreground)]">67</p>
+                                    <p className="activity-telemetry-label">{locale === "id" ? "Perangkat" : "Instruments"}</p>
+                                    <p className="activity-telemetry-value">67</p>
                                 </div>
                                 <div>
-                                    <p className="font-mono text-[11px] uppercase tracking-wider text-white/55">{locale === "id" ? "Klaster" : "Clusters"}</p>
-                                    <p className="mt-0.5 text-lg font-medium tabular-nums text-[var(--tnl-inverse-foreground)]">3</p>
+                                    <p className="activity-telemetry-label">{locale === "id" ? "Klaster" : "Clusters"}</p>
+                                    <p className="activity-telemetry-value">3</p>
                                 </div>
                                 <div>
-                                    <p className="font-mono text-[11px] uppercase tracking-wider text-white/55">{locale === "id" ? "Praktikum" : "Modules"}</p>
-                                    <p className="mt-0.5 text-lg font-medium tabular-nums text-[var(--tnl-inverse-foreground)]">5</p>
+                                    <p className="activity-telemetry-label">{locale === "id" ? "Praktikum" : "Modules"}</p>
+                                    <p className="activity-telemetry-value">5</p>
                                 </div>
                             </div>
-                            <p className="mt-3 border-t border-white/10 pt-2.5 font-mono text-[11px] tracking-[0.08em] text-white/65">
+                            <p className="activity-telemetry-foot">
                                 5G &amp; SDR · USRP B210 / X300 · OPTICAL DWDM · SDN &amp; P4
                             </p>
                         </div>
