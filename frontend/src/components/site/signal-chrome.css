@@ -44,6 +44,14 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
     -webkit-backdrop-filter: blur(18px) saturate(150%);
     box-shadow: 0 10px 28px -18px color-mix(in srgb, var(--gsm-obsidian) 28%, transparent);
 }
+.tnl-announcement-ribbon {
+    background: var(--tnl-surface);
+    color: var(--foreground);
+    border-bottom: 1px solid var(--tnl-border);
+}
+.tnl-announcement-ribbon :is(h2, p, button, a, .tnl-announcement-badge) {
+    color: inherit;
+}
 .signal-header[data-scrolled="true"]::before { opacity: 1; }
 
 /* The existing navigation overlays loaded event & article portals. Other routes and
@@ -381,6 +389,10 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
         color: var(--chrome-ink);
         background: transparent;
     }
+    .site-surface:has(.activity-obsidian-masthead) > .signal-header:not([data-scrolled]) .signal-desktop-subnav .signal-nav-active-bar {
+        bottom: 0;
+        background: var(--tnl-inverse-foreground);
+    }
 }
 
 /* Match the brand's detail to the available space at the visitor's text size. */
@@ -425,7 +437,7 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
 }
 .tnl-announcement-modal { padding: min(1rem, 16px); }
 .tnl-announcement-modal-panel { max-block-size: calc(100dvh - 32px); }
-.tnl-announcement-card-panel { max-block-size: min(62dvh, 460px); backdrop-filter: blur(12px); }
+.tnl-announcement-card-panel { max-block-size: min(62dvh, 460px); }
 .tnl-announcement-card-wrapper { min-inline-size: 0; }
 .tnl-announcement-header,
 .tnl-announcement-content { padding-inline: min(1.25rem, 20px); }
