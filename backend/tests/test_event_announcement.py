@@ -55,8 +55,11 @@ async def test_event_announcement_privacy_and_nrp_verification(async_client, moc
     assert wa_url not in pub_list.text
     assert "5028241051" not in pub_list.text
 
-    # Accepted NRP (with spaces/dashes) reveals name, WhatsApp link, and next steps
-    acc = await async_client.post(f"/public/events/{slug}/announcement/check", json={"nrp": " 5028-241051 "})
+    # Accepted NRP + matching name (case/spacing tolerant) reveals name, WhatsApp link, and next steps
+    acc = await async_client.post(
+        f"/public/events/{slug}/announcement/check",
+        json={"nrp": " 5028-241051 ", "name": "maesiela p"},
+    )
     assert acc.status_code == 200, acc.text
     acc_data = acc.json()
     assert acc_data["status"] == "accepted"
@@ -66,8 +69,23 @@ async def test_event_announcement_privacy_and_nrp_verification(async_client, moc
     assert acc_data["whatsapp_group_url"] == wa_url
     assert len(acc_data["next_steps"]) == 1
 
+    # Accepted NRP with non-matching name must NOT leak WhatsApp link or accepted name
+    wrong_name = await async_client.post(
+        f"/public/events/{slug}/announcement/check",
+        json={"nrp": "5028241051", "name": "Impostor Name"},
+    )
+    assert wrong_name.status_code == 200, wrong_name.text
+    wrong_data = wrong_name.json()
+    assert wrong_data["status"] == "not_selected"
+    assert wrong_data["name"] is None
+    assert wrong_data["whatsapp_group_url"] == ""
+    assert wrong_data["next_steps"] == []
+
     # Non-selected NRP returns dignified not_selected response without WhatsApp link
-    rej = await async_client.post(f"/public/events/{slug}/announcement/check", json={"nrp": "5099999999"})
+    rej = await async_client.post(
+        f"/public/events/{slug}/announcement/check",
+        json={"nrp": "5099999999", "name": "Some Applicant"},
+    )
     assert rej.status_code == 200, rej.text
     rej_data = rej.json()
     assert rej_data["status"] == "not_selected"
@@ -76,9 +94,11 @@ async def test_event_announcement_privacy_and_nrp_verification(async_client, moc
     assert rej_data["headline_id"] == "Terima kasih sudah mendaftar"
     assert rej_data["subtitle_id"] == "Mohon Maaf, Kamu Belum Lolos Seleksi"
 
-    # Invalid short NRP returns 422
-    bad = await async_client.post(f"/public/events/{slug}/announcement/check", json={"nrp": "123"})
+    # Invalid short NRP or missing/short name returns 422
+    bad = await async_client.post(f"/public/events/{slug}/announcement/check", json={"nrp": "123", "name": "Alice"})
     assert bad.status_code == 422
+    bad_name = await async_client.post(f"/public/events/{slug}/announcement/check", json={"nrp": "5028241051", "name": "A"})
+    assert bad_name.status_code == 422
 
     # SSR shell returns HTTP 200 for both announcement routes
     for route in (f"/activity/events/{slug}/announcement", f"/announcement/{slug}"):
@@ -99,7 +119,10 @@ async def test_event_announcement_returns_404_when_disabled(async_client, mock_d
         "announcement_title": "Secret Draft Announcement",
         "announcement_accepted_list": [{"name": "Test", "nrp": "5028241051"}],
     })
-    res = await async_client.post(f"/public/events/{ev_id}/announcement/check", json={"nrp": "5028241051"})
+    res = await async_client.post(
+        f"/public/events/{ev_id}/announcement/check",
+        json={"nrp": "5028241051", "name": "Test"},
+    )
     assert res.status_code == 404
 
     ssr = await async_client.get("/seo/render", params={"path": f"/announcement/{ev_id}"})

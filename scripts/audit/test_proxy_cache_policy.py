@@ -56,3 +56,11 @@ def cache_control(source: str, uri: str) -> str:
 def test_hashed_assets_are_immutable_but_editable_artwork_and_private_data_are_not(name, uri, expected):
     source = (DEPLOY / name).read_text(encoding="utf-8")
     assert cache_control(source.split("server {", 1)[0], uri) == expected
+
+
+def test_cloudflared_tunnel_does_not_expose_grafana_publicly():
+    tunnel_cfg = (Path(__file__).resolve().parents[1] / "tunnel" / "cloudflared-config.yml").read_text(encoding="utf-8")
+    active_lines = [line for line in tunnel_cfg.splitlines() if not line.lstrip().startswith("#")]
+    active_text = "\n".join(active_lines)
+    assert "grafana.labtnl.site" not in active_text
+    assert ":3000" not in active_text

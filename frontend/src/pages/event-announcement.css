@@ -178,11 +178,29 @@
   color: color-mix(in srgb, var(--tnl-inverse-foreground) 64%, transparent);
 }
 
-.announcement-portal .announcement-input-row {
+.announcement-portal .announcement-fields-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  gap: .75rem;
+}
+
+.announcement-portal .announcement-field-group {
+  display: grid;
+  gap: .45rem;
+}
+
+.announcement-portal .announcement-input-row {
+  display: flex;
+  flex-wrap: wrap;
   gap: .75rem;
   align-items: stretch;
+}
+
+.announcement-portal .announcement-name-input {
+  font-family: inherit;
+  font-size: 1rem;
+  letter-spacing: 0;
+  font-variant-numeric: normal;
 }
 
 .announcement-portal .announcement-nrp-input {
@@ -383,8 +401,11 @@
 }
 
 @media (max-width: 40rem) {
-  .announcement-portal .announcement-input-row {
+  .announcement-portal .announcement-fields-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .announcement-portal .announcement-submit {
+    inline-size: 100%;
   }
   .announcement-portal .announcement-display {
     font-size: clamp(1.9rem, 1.2rem + 4vw, 2.75rem);
