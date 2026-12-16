@@ -29,7 +29,7 @@ export function DivisionSelector({ value, onChange, label, children }: { value: 
                     return (
                         <label
                             key={choice.value}
-                            className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition-colors ${
+                            className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition-colors focus-within:ring-2 focus-within:ring-[var(--gsm-border-focus)] focus-within:ring-offset-1 ${
                                 checked
                                     ? "border-[var(--tnl-green)] bg-[var(--tnl-green)] text-[var(--primary-foreground)]"
                                     : "border-[var(--tnl-border)] bg-[var(--tnl-surface)] text-[var(--tnl-body)] hover:bg-[var(--tnl-surface-2)]"

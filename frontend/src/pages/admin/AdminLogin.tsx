@@ -105,7 +105,7 @@ function Shell({ title, subtitle, children }: { title: string; subtitle: string;
                         style={{ color: "var(--tnl-inverse-foreground)" }}
                         data-testid="login-brand-title"
                     >
-                        Telecommunication Network Laboratory
+                        {t("adminAuthLabName")}
                     </p>
                     <p
                         className="mt-4 max-w-md text-sm leading-relaxed"

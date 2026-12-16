@@ -381,6 +381,12 @@ function CurrentPrivacyPage() {
                                             <td className="py-3 px-4">{isId ? "Permanen lokal" : "Persistent local"}</td>
                                         </tr>
                                         <tr>
+                                            <td className="py-3 px-4 font-mono font-semibold text-[var(--tnl-heading)]">tnl-theme-tokens</td>
+                                            <td className="py-3 px-4 font-mono">localStorage</td>
+                                            <td className="py-3 px-4">{isId ? "Menyimpan sementara token palet warna publik dari server untuk mencegah kedipan warna bawaan saat halaman dimuat." : "Caches public theme palette tokens from the server to prevent flash of default colours on load."}</td>
+                                            <td className="py-3 px-4">{isId ? "Permanen lokal" : "Persistent local"}</td>
+                                        </tr>
+                                        <tr>
                                             <td className="py-3 px-4 font-mono font-semibold text-[var(--tnl-heading)]">tnl-announcement-{"{version}"}</td>
                                             <td className="py-3 px-4 font-mono">localStorage</td>
                                             <td className="py-3 px-4">{isId ? "Mengingat bahwa popup pengumuman berversi tertentu telah ditutup pengunjung agar tidak muncul ulang pada kunjungan berikutnya." : "Remembers that a versioned announcement popup was dismissed so it does not reappear on later visits."}</td>
@@ -412,14 +418,14 @@ function CurrentPrivacyPage() {
                                         </tr>
                                         <tr>
                                             <td className="py-3 px-4 font-mono font-semibold text-[var(--tnl-heading)]">{isId ? "Kunci khusus admin:" : "Admin-only keys:"}</td>
-                                            <td className="py-3 px-4 font-mono">localStorage</td>
+                                            <td className="py-3 px-4 font-mono">localStorage / sessionStorage</td>
                                             <td className="py-3 px-4">
-                                                <code>tnl-admin-nav-collapsed</code>, <code>tnl-draft:{`{resource}:{id}`}</code>, <code>tnl-theme-tokens</code>.{" "}
+                                                <code>tnl-admin-nav-collapsed</code>, <code>tnl-draft:{`{resource}:{id}`}</code>, <code>tnl-page-recovery:{`{userId}:{pageId}`}</code>.{" "}
                                                 {isId
-                                                    ? "Hanya tercipta di peramban operator CMS yang sudah terautentikasi (status sidebar, draf editor autosave, cache token tema). Tidak pernah disentuh oleh pengunjung publik."
-                                                    : "Created only in the browser of an authenticated CMS operator (sidebar state, editor autosave draft, cached theme tokens). Never touched by public visitors."}
+                                                    ? "Hanya tercipta di peramban operator CMS yang sudah terautentikasi (status sidebar, draf editor autosave, dan pemulihan blok halaman sementara di sessionStorage). Tidak pernah disentuh oleh pengunjung publik."
+                                                    : "Created only in the browser of an authenticated CMS operator (sidebar state, editor autosave draft, and temporary sessionStorage page block recovery). Never touched by public visitors."}
                                             </td>
-                                            <td className="py-3 px-4">{isId ? "Permanen lokal (admin)" : "Persistent local (admin)"}</td>
+                                            <td className="py-3 px-4">{isId ? "Lokal / sesi (admin)" : "Local / session (admin)"}</td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -483,8 +489,8 @@ function CurrentPrivacyPage() {
                                     </div>
                                     <p className="text-xs leading-relaxed">
                                         {isId
-                                            ? "Seluruh basis data utama MongoDB (CT 116) dan backend aplikasi (CT 103) di-hosting pada klaster server mandiri dalam jaringan privat terlindungi di Departemen Teknik Elektro ITS. Pengukuran performa Web Vitals pihak pertama (/api/public/performance) dikumpulkan secara agregat harian tanpa cookie dan tanpa PII dengan masa simpan 90 hari."
-                                            : "Primary MongoDB database (CT 116) and backend application (CT 103) reside on our isolated on-premises cluster at the Electrical Engineering Dept. First-party Web Vitals telemetry (/api/public/performance) records daily cookieless aggregates without PII and expires automatically after 90 days."}
+                                            ? "Seluruh basis data utama MongoDB (CT 116) dan backend aplikasi (CT 103) di-hosting pada klaster server mandiri dalam jaringan privat terlindungi di Departemen Teknik Elektro ITS. Pengukuran performa Web Vitals pihak pertama (/api/public/performance) dikumpulkan secara agregat harian tanpa cookie dan tanpa PII dengan masa simpan 31 hari."
+                                            : "Primary MongoDB database (CT 116) and backend application (CT 103) reside on our isolated on-premises cluster at the Electrical Engineering Dept. First-party Web Vitals telemetry (/api/public/performance) records daily cookieless aggregates without PII and expires automatically after 31 days."}
                                     </p>
                                 </div>
                             </div>

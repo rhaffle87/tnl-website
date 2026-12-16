@@ -138,7 +138,7 @@ describe("admin core audit fixes (RED first)", () => {
     );
 
     await screen.findByTestId("content-row-p1");
-    expect(screen.getByPlaceholderText("Cari posts...")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Cari berita...")).toBeInTheDocument();
     window.localStorage.removeItem("tnl-locale");
   });
 

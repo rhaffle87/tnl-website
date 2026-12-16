@@ -58,7 +58,9 @@ export interface FieldSpec {
 
 export interface ResourceSpec {
     label: string;
+    labelId?: string;
     help: string;
+    helpId?: string;
     titleField: string;
     publishField: "status" | "published";
     fields: FieldSpec[];
@@ -121,7 +123,9 @@ const PRACTICUM_SHIFT_FIELDS: RepeaterFieldSpec[] = [
 export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
     posts: {
         label: "News",
+        labelId: "Berita",
         help: "News dispatches, publications, and blog articles. Cover images automatically drive the grandeur hero; fill both languages for the site switcher.",
+        helpId: "Kabar berita, publikasi, dan artikel blog. Gambar sampul otomatis mengisi bagian utama; lengkapi kedua bahasa untuk pengalih bahasa.",
         titleField: "title",
         publishField: "status",
         fields: [
@@ -156,7 +160,9 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
     },
     members: {
         label: "Members",
+        labelId: "Anggota",
         help: "Lecturers, researchers and the assistant team. Personal details stay private unless you allow them.",
+        helpId: "Dosen pembina, peneliti, dan tim asisten. Data pribadi tetap terjaga kerahasiaannya kecuali Anda mengizinkannya tampil.",
         titleField: "name",
         publishField: "published",
         fields: [
@@ -186,7 +192,9 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
     },
     events: {
         label: "Events & Programs",
+        labelId: "Acara & Program",
         help: "Training, recruitment and workshops. Set the dates, media carousel, and the registration form here.",
+        helpId: "Pelatihan, rekrutmen, dan lokakarya. Atur jadwal, galeri media, serta formulir pendaftaran di sini.",
         titleField: "title",
         publishField: "status",
         fields: [
@@ -229,7 +237,9 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
     },
     activities: {
         label: "Activities",
+        labelId: "Kegiatan",
         help: "The assistant team's recurring activities, shown as alternating rows.",
+        helpId: "Kegiatan rutin tim asisten laboratorium yang ditampilkan secara bergantian.",
         titleField: "title",
         publishField: "published",
         fields: [
@@ -245,7 +255,9 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
     },
     projects: {
         label: "Projects",
+        labelId: "Proyek & Riset",
         help: "Research and community projects. Statistics and funding claims must be verified before publishing.",
+        helpId: "Proyek riset dan pengabdian masyarakat. Statistik dan klaim pendanaan wajib diverifikasi sebelum diterbitkan.",
         titleField: "title",
         publishField: "status",
         fields: [
@@ -271,7 +283,9 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
     },
     publications: {
         label: "Publications",
+        labelId: "Publikasi",
         help: "Journal articles and conference papers from the laboratory.",
+        helpId: "Artikel jurnal dan makalah konferensi ilmiah dari laboratorium.",
         titleField: "title",
         publishField: "status",
         fields: [
@@ -290,7 +304,9 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
     },
     partners: {
         label: "Partners",
+        labelId: "Mitra",
         help: "Organisations shown in the partner strip.",
+        helpId: "Institusi dan organisasi yang ditampilkan pada deretan mitra laboratorium.",
         titleField: "name",
         publishField: "published",
         fields: [
@@ -304,7 +320,9 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
     },
     practicum: {
         label: "Training",
+        labelId: "Pelatihan & Praktikum",
         help: "The laboratory training modules students follow, with downloadable resources and shift schedules.",
+        helpId: "Modul praktikum dan pelatihan laboratorium lengkap dengan berkas unduhan serta jadwal shift.",
         titleField: "name",
         publishField: "published",
         fields: [
@@ -347,7 +365,9 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
     },
     equipment: {
         label: "Lab Equipment",
+        labelId: "Peralatan Lab",
         help: "Hardware, server clusters, SDRs and testing equipment in Room B-301.",
+        helpId: "Perangkat keras, klaster server, SDR, dan alat ukur di Ruang B-301.",
         titleField: "name",
         publishField: "published",
         fields: [
@@ -468,7 +488,11 @@ export function toForm(row: Row, spec: ResourceSpec): Record<string, unknown> {
     return out;
 }
 
-export function toPayload(form: Record<string, unknown>, spec: ResourceSpec): Record<string, unknown> {
+export function toPayload(
+    form: Record<string, unknown>,
+    spec: ResourceSpec,
+    invalidJsonMessage?: (fieldLabel: string) => string,
+): Record<string, unknown> {
     const out: Record<string, unknown> = {};
     for (const field of spec.fields) {
         if (!Object.hasOwn(form, field.key)) continue;
@@ -514,7 +538,7 @@ export function toPayload(form: Record<string, unknown>, spec: ResourceSpec): Re
             try {
                 out[field.key] = JSON.parse(text);
             } catch {
-                throw new Error(`“${field.label}” is not valid. Check the brackets and commas.`);
+                throw new Error(invalidJsonMessage ? invalidJsonMessage(field.label) : `“${field.label}” is not valid. Check the brackets and commas.`);
             }
         } else if (field.type === "checkbox") {
             out[field.key] = Boolean(value);
@@ -656,10 +680,10 @@ function ContentList({ resource }: { resource: string }) {
             .map((v) => String(v))
             .slice(0, 3);
         if (resource === "equipment" && typeof row.quantity === "number" && row.quantity > 0) {
-            parts.push(`${row.quantity} ${row.quantity === 1 ? "unit" : "units"}`);
+            parts.push(`${row.quantity} ${t(row.quantity === 1 ? "adminContentUnitSingular" : "adminContentUnitPlural")}`);
         }
         return parts.join(" · ");
-    }, [resource]);
+    }, [resource, t]);
 
     const statusPatch = (willPublish: boolean): Partial<Row> =>
         spec?.publishField === "published"
@@ -696,22 +720,22 @@ function ContentList({ resource }: { resource: string }) {
             resetContentPages();
             setSelected((prev) => prev.filter((selectedId) => selectedId !== id));
             invalidate();
-            toast.success("Deleted.", {
+            toast.success(t("adminContentDeletedToast"), {
                 action: {
-                    label: "Undo",
+                    label: t("adminContentUndo"),
                     onClick: () => {
                         void apiPost(`/admin/content/${resource}/${id}/undo-delete`)
                             .then(() => {
                                 resetContentPages();
                                 invalidate();
-                                toast.success("Restored.");
+                                toast.success(t("adminContentRestoredToast"));
                             })
-                            .catch((e) => toast.error(adminError(e, "Could not restore the item.")));
+                            .catch((e) => toast.error(adminError(e, t("adminContentRestoreError"))));
                     },
                 },
             });
         },
-        onError: (err) => toast.error(adminError(err, "Could not delete this item.")),
+        onError: (err) => toast.error(adminError(err, t("adminContentDeleteError"))),
     });
 
     const togglePublishMutation = useMutation({
@@ -729,13 +753,13 @@ function ContentList({ resource }: { resource: string }) {
         onSuccess: (saved, variables) => {
             updateCachedRow(variables.id, (row) => ({ ...row, ...saved }));
             invalidateMeta();
-            toast.success(variables.willPublish ? "Published." : "Moved to draft / Hidden.");
+            toast.success(t(variables.willPublish ? "adminContentPublishedToast" : "adminContentDraftToast"));
         },
         onError: (err, variables, context) => {
             for (const [queryKey, previous] of context?.previous ?? []) {
                 if (previous) updateCachedRow(variables.id, () => previous, queryKey);
             }
-            toast.error(adminError(err, "Could not update status."));
+            toast.error(adminError(err, t("adminContentStatusError")));
         },
         onSettled: async (_res, _err, variables) => {
             pendingToggles.current.delete(variables.id);
@@ -753,10 +777,10 @@ function ContentList({ resource }: { resource: string }) {
             resetContentPages();
             invalidate();
             setSelected([]);
-            toast.success(`${res.updated} item(s) updated.`);
+            toast.success(t("adminContentBulkUpdated").replace("{count}", String(res.updated)));
             for (const skip of res.skipped ?? []) toast.error(`${skip.title}: ${skip.reason}`);
         },
-        onError: (err) => toast.error(adminError(err, "Could not complete that action.")),
+        onError: (err) => toast.error(adminError(err, t("adminContentBulkError"))),
     });
 
     const duplicateMutation = useMutation({
@@ -828,11 +852,16 @@ function ContentList({ resource }: { resource: string }) {
         { id: "needs_review", label: t("adminContentNeedsReview") },
     ];
 
+    const resourceLabel = locale === "id" && spec.labelId ? spec.labelId : spec.label;
+    const resourceHelp = resource === "events"
+        ? t("adminEventPortalAutomatic")
+        : (locale === "id" && spec.helpId ? spec.helpId : spec.help);
+
     return (
         <div className="space-y-4" data-testid={`content-manager-${resource}`}>
             <AdminPageHeader
-                title={spec.label}
-                description={resource === "events" ? t("adminEventPortalAutomatic") : spec.help}
+                title={resourceLabel}
+                description={resourceHelp}
                 actions={
                     <>
                         {resource === "publications" ? (
@@ -922,7 +951,7 @@ function ContentList({ resource }: { resource: string }) {
                                 setSearchInput(e.target.value);
                                 setSelected([]);
                             }}
-                            placeholder={`${t("adminSearch")} ${resource.toLowerCase()}...`}
+                            placeholder={`${t("adminSearch")} ${resourceLabel.toLowerCase()}...`}
                             className="tnl-field w-full pl-9 sm:w-72"
                             aria-label={t("adminSearch")}
                             data-testid="content-search-input"

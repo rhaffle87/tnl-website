@@ -13,13 +13,29 @@ import type { AuthUser, ListResponse } from "@/lib/types/types";
 
 const ROLES = ["super_admin", "editor", "contributor", "registrar", "viewer"] as const;
 
-const ROLE_SUMMARIES: Record<string, string> = {
-    super_admin: "Full system, user management, API keys, and audit deletion",
-    editor: "Publish pages, content, theme colours, and site settings",
-    contributor: "Create and submit draft content without live publishing",
-    registrar: "Manage registrations, participant answers, emails, and inbox",
-    viewer: "Read-only CMS inspection and activity log viewing",
-};
+type AdminT = ReturnType<typeof useAdminT>;
+
+function roleLabel(r: string, t: AdminT): string {
+    switch (r) {
+        case "super_admin": return t("adminRoleSuperAdmin");
+        case "editor": return t("adminRoleEditor");
+        case "contributor": return t("adminRoleContributor");
+        case "registrar": return t("adminRoleRegistrar");
+        case "viewer": return t("adminRoleViewer");
+        default: return r.replace("_", " ");
+    }
+}
+
+function roleSummary(r: string, t: AdminT): string {
+    switch (r) {
+        case "super_admin": return t("adminUsersRoleDescSuperAdmin");
+        case "editor": return t("adminUsersRoleDescEditor");
+        case "contributor": return t("adminUsersRoleDescContributor");
+        case "registrar": return t("adminUsersRoleDescRegistrar");
+        case "viewer": return t("adminUsersRoleDescViewer");
+        default: return "";
+    }
+}
 
 function UsersConfirmDialog({
     title,
@@ -166,7 +182,7 @@ export function UsersPage() {
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <AdminCard>
-                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--tnl-tan-text)]">Accounts</p>
+                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--tnl-tan-text)]">{t("adminUsersTotalAccounts")}</p>
                     <p className="mt-1 text-2xl font-bold tabular-nums">{users.length}</p>
                 </AdminCard>
                 <AdminCard>
@@ -189,7 +205,7 @@ export function UsersPage() {
             <AdminCard>
                 <div className="flex items-center gap-2">
                     <UserPlus className="h-4 w-4 text-[var(--tnl-tan-text)]" aria-hidden="true" />
-                    <AdminSectionHeader title={t("adminUsersInviteHeading")} description={ROLE_SUMMARIES[role]} />
+                    <AdminSectionHeader title={t("adminUsersInviteHeading")} description={roleSummary(role, t)} />
                 </div>
                 <div className="mt-4 grid gap-3 lg:grid-cols-4">
                     <input className="tnl-field" placeholder={t("adminUsersNamePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} aria-label={t("adminUsersColName")} data-testid="invite-name-input" />
@@ -197,7 +213,7 @@ export function UsersPage() {
                     <AdminSelect className="h-11 min-h-11" value={role} onChange={(e) => setRole(e.target.value)} aria-label={t("adminUsersColRole")} data-testid="invite-role-select">
                         {ROLES.map((r) => (
                             <option key={r} value={r}>
-                                {r.replace("_", " ")}
+                                {roleLabel(r, t)}
                             </option>
                         ))}
                     </AdminSelect>
@@ -251,7 +267,7 @@ export function UsersPage() {
                                                 : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
                                         }`}
                                     >
-                                        {r.replace("_", " ")}
+                                        {r === "all" ? t("adminAll") : roleLabel(r, t)}
                                     </button>
                                 );
                             })}
@@ -296,9 +312,9 @@ export function UsersPage() {
                                                 </div>
                                             </div>
                                         </td>
-                                        <td className="pr-4 capitalize whitespace-nowrap">
+                                        <td className="pr-4 whitespace-nowrap">
                                             <AdminStatusBadge variant={user.role === "super_admin" ? "published" : "neutral"}>
-                                                {user.role.replace("_", " ")}
+                                                {roleLabel(user.role, t)}
                                             </AdminStatusBadge>
                                         </td>
                                         <td className="pr-4">
@@ -318,7 +334,7 @@ export function UsersPage() {
                                                             name: user.name,
                                                             label: t("adminUsersConfirmRole")
                                                                 .replace("{name}", user.name)
-                                                                .replace("{role}", e.target.value.replace("_", " ")),
+                                                                .replace("{role}", roleLabel(e.target.value, t)),
                                                             patch: { role: e.target.value },
                                                         });
                                                     }}
@@ -327,7 +343,7 @@ export function UsersPage() {
                                                 >
                                                     {ROLES.map((r) => (
                                                         <option key={r} value={r}>
-                                                            {r.replace("_", " ")}
+                                                            {roleLabel(r, t)}
                                                         </option>
                                                     ))}
                                                 </AdminSelect>

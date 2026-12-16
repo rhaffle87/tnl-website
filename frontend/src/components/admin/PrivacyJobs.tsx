@@ -53,7 +53,7 @@ export function PrivacyJobs() {
     };
     const formatDate = (value: string) => {
         const date = new Date(value);
-        return Number.isNaN(date.getTime()) ? null : date.toLocaleString(locale === "id" ? "id-ID" : "en-US", { dateStyle: "medium", timeStyle: "short" });
+        return Number.isNaN(date.getTime()) ? null : date.toLocaleString(locale === "id" ? "id-ID" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
     };
     if (!canManage) return null;
     return <AdminCard>

@@ -189,7 +189,7 @@ describe("cleanup, reorganization, and missing CMS UI features", () => {
         // Answers modal
         fireEvent.click(screen.getByTestId("registration-answers-reg-1"));
         expect(await screen.findByTestId("registration-answers-dialog")).toBeInTheDocument();
-        fireEvent.click(screen.getByLabelText("Cancel"));
+        fireEvent.click(screen.getByLabelText("Close dialog"));
         await waitFor(() => expect(screen.queryByTestId("registration-answers-dialog")).not.toBeInTheDocument());
 
         // Retention sweep

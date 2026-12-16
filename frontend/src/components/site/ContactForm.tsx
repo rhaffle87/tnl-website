@@ -164,7 +164,7 @@ export function ContactForm() {
                             id="contact-subject"
                             name="subject"
                             type="text"
-                            autoComplete="name"
+                            autoComplete="off"
                             className="tnl-input min-h-[44px]"
                             required
                             aria-invalid={Boolean(errors.subject)}

@@ -98,5 +98,10 @@ describe("Admin CMS EN/ID locale switcher", () => {
     expect(screen.getByTestId("admin-nav-dashboard")).toHaveTextContent("Dasbor");
     expect(screen.getByTestId("admin-nav-registrations")).toHaveTextContent("Pendaftaran");
     expect(screen.getByTestId("dashboard-card-posts")).toHaveTextContent("Berita terbit");
+
+    // Sidebar search matches Indonesian navigation labels
+    const menuSearch = screen.getByTestId("admin-nav-search");
+    fireEvent.change(menuSearch, { target: { value: "Pendaftaran" } });
+    expect(screen.getByTestId("admin-nav-registrations")).toBeInTheDocument();
   });
 });

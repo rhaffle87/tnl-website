@@ -240,7 +240,7 @@ export function SettingsPage() {
                         <Field label={t("adminSettingsRoom")} value={current.contact?.room ?? ""} onChange={(v) => set({ contact: { ...current.contact, room: v } })} testId="settings-contact-room" />
                         <Field label={t("adminSettingsAddressEn")} value={current.contact?.address ?? ""} onChange={(v) => set({ contact: { ...current.contact, address: v } })} testId="settings-contact-address" />
                         <Field label={t("adminSettingsAddressId")} value={current.contact?.address_id ?? ""} onChange={(v) => set({ contact: { ...current.contact, address_id: v } })} testId="settings-contact-address-id" />
-                        <Field label="Maps URL" value={current.contact?.maps_url ?? ""} onChange={(v) => set({ contact: { ...current.contact, maps_url: v } })} testId="settings-contact-maps-url" />
+                        <Field label={t("adminSettingsMapsUrl")} value={current.contact?.maps_url ?? ""} onChange={(v) => set({ contact: { ...current.contact, maps_url: v } })} testId="settings-contact-maps-url" />
                         <Field label="Instagram" value={current.social?.instagram ?? ""} onChange={(v) => set({ social: { ...current.social, instagram: v } })} testId="settings-instagram" />
                         <Field label="YouTube" value={current.social?.youtube ?? ""} onChange={(v) => set({ social: { ...current.social, youtube: v } })} testId="settings-youtube" />
                         <Field label="LinkedIn" value={current.social?.linkedin ?? ""} onChange={(v) => set({ social: { ...current.social, linkedin: v } })} testId="settings-linkedin" />
@@ -296,9 +296,9 @@ export function SettingsPage() {
                                 <Field label={t("adminSettingsTitleId")} value={current.announcement?.title_id ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, title_id: v } })} testId="settings-announcement-title-id" />
                                 <Field label={t("adminSettingsMsgEn")} value={current.announcement?.body ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, body: v } })} testId="settings-announcement-body" />
                                 <Field label={t("adminSettingsMsgId")} value={current.announcement?.body_id ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, body_id: v } })} testId="settings-announcement-body-id" />
-                                <Field label="CTA label" value={current.announcement?.cta_label ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, cta_label: v } })} testId="settings-announcement-cta-label" />
-                                <Field label="CTA label (ID)" value={current.announcement?.cta_label_id ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, cta_label_id: v } })} testId="settings-announcement-cta-label-id" />
-                                <Field label="CTA URL" value={current.announcement?.url ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, url: v } })} testId="settings-announcement-cta-url" />
+                                <Field label={t("adminSettingsCtaLabel")} value={current.announcement?.cta_label ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, cta_label: v } })} testId="settings-announcement-cta-label" />
+                                <Field label={t("adminSettingsCtaLabelId")} value={current.announcement?.cta_label_id ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, cta_label_id: v } })} testId="settings-announcement-cta-label-id" />
+                                <Field label={t("adminSettingsCtaUrl")} value={current.announcement?.url ?? ""} onChange={(v) => set({ announcement: { ...current.announcement, url: v } })} testId="settings-announcement-cta-url" />
                             </>
                         )}
                     </div>
@@ -308,6 +308,7 @@ export function SettingsPage() {
                     <AdminSectionHeader title={t("adminSettingsPrivacySection")} />
                     <div className="mt-3 space-y-3">
                         <Field label={t("adminSettingsSearchDesc")} value={current.seo?.default_description ?? ""} onChange={(v) => set({ seo: { ...current.seo, default_description: v } })} testId="settings-seo-description" />
+                        <Field label={t("adminSettingsSearchDescId")} value={current.seo?.default_description_id ?? ""} onChange={(v) => set({ seo: { ...current.seo, default_description_id: v } })} testId="settings-seo-description-id" />
                         <Field label={t("adminSettingsSeoTitleTemplate")} value={current.seo?.title_template ?? ""} onChange={(v) => set({ seo: { ...current.seo, title_template: v } })} testId="settings-seo-title-template" />
                         <Field
                             label={t("adminSettingsRetention")}

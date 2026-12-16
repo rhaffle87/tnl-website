@@ -204,4 +204,44 @@ describe("OpenHouse & Certificate Verification", () => {
     expect(screen.getByText("Current owner")).toBeInTheDocument();
   });
 
+  it("localizes submitRegistrationRequest errors according to consent_locale", async () => {
+    const missingMock = vi.fn(async () => ({
+      ok: false,
+      status: 422,
+      json: async () => ({ detail: { missing: ["Nama Lengkap"] } }),
+    }));
+    vi.stubGlobal("fetch", missingMock);
+
+    const fdId = new FormData();
+    fdId.set("consent_locale", "id");
+    await expect(api.submitRegistrationRequest("open-house-tnl", fdId)).rejects.toThrow("Nama Lengkap: Wajib diisi");
+
+    const fdEn = new FormData();
+    fdEn.set("consent_locale", "en");
+    await expect(api.submitRegistrationRequest("open-house-tnl", fdEn)).rejects.toThrow("Nama Lengkap: This field is required");
+
+    const failMock = vi.fn(async () => ({ ok: false, status: 500, json: async () => ({}) }));
+    vi.stubGlobal("fetch", failMock);
+    await expect(api.submitRegistrationRequest("open-house-tnl", fdEn)).rejects.toThrow("Registration failed.");
+    await expect(api.submitRegistrationRequest("open-house-tnl", fdId)).rejects.toThrow("Pendaftaran gagal.");
+  });
+
+  it("retains typed unsubmitted code on /verify when toggling locale", async () => {
+    const { useLocale } = await import("@/lib/i18n/i18n");
+    function LocaleVerify() {
+      const { locale, setLocale } = useLocale();
+      return (
+        <>
+          <button type="button" onClick={() => setLocale(locale === "id" ? "en" : "id")}>Toggle locale</button>
+          <VerifyPage />
+        </>
+      );
+    }
+    renderWithProviders(<Routes><Route path="/verify" element={<LocaleVerify />} /></Routes>, { route: "/verify" });
+    const input = screen.getByTestId("verify-input-code") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "TNL-UNSUBMITTED-99" } });
+    fireEvent.click(screen.getByRole("button", { name: "Toggle locale" }));
+    expect((screen.getByTestId("verify-input-code") as HTMLInputElement).value).toBe("TNL-UNSUBMITTED-99");
+  });
+
 });

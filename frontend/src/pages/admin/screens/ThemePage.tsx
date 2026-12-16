@@ -260,14 +260,14 @@ export function ThemePage() {
                                         className="px-2 py-0.5 rounded-full text-xs font-bold"
                                         style={{ backgroundColor: activeEmerald, color: "var(--primary-foreground)" }}
                                     >
-                                        Live Pulse
+                                        {t("adminThemeLivePulse")}
                                     </span>
                                 </div>
                                 <h3 className="text-sm font-extrabold mt-2.5" style={{ color: activePrimary }}>
-                                    Laboratorium TNL ITS
+                                    {t("adminThemeSampleTitle")}
                                 </h3>
                                 <p className="text-xs mt-1 opacity-80 line-clamp-2">
-                                    Pusat keunggulan riset jaringan telekomunikasi & transmisi data generasi masa depan.
+                                    {t("adminThemeSampleDesc")}
                                 </p>
                                 <div className="mt-3.5 flex items-center gap-2">
                                     <button
@@ -302,14 +302,14 @@ export function ThemePage() {
                                         className="px-2 py-0.5 rounded-full text-xs font-bold"
                                         style={{ backgroundColor: "color-mix(in srgb, var(--gsm-emerald) 20%, transparent)", color: activeEmerald, border: `1px solid ${activeEmerald}40` }}
                                     >
-                                        Active Node
+                                        {t("adminThemeActiveNode")}
                                     </span>
                                 </div>
                                 <h3 className="text-sm font-extrabold mt-2.5" style={{ color: "var(--tnl-inverse-foreground)" }}>
-                                    Laboratorium TNL ITS
+                                    {t("adminThemeSampleTitle")}
                                 </h3>
                                 <p className="text-xs mt-1 line-clamp-2" style={{ color: "var(--tnl-inverse-muted)" }}>
-                                    Pusat keunggulan riset jaringan telekomunikasi & transmisi data generasi masa depan.
+                                    {t("adminThemeSampleDesc")}
                                 </p>
                                 <div className="mt-3.5 flex items-center gap-2">
                                     <button
