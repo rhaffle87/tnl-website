@@ -684,6 +684,171 @@ def test_pdf_safe_supports_contextual_fallbacks():
     assert _pdf_safe("2026\u201412\u201315", fallback="") == "2026-12-15"
 
 
+@pytest.mark.asyncio
+async def test_seed_has_no_assistant_pii_and_cleanup_moves_personal_emails(mock_db, tmp_path):
+    import seed
+    from lib.cleanup_member_personal_emails import cleanup_assistant_public_emails
+
+    for _name, nrp, _batch, _photo, _pos, _label, _div, email, _ig in seed.ACTIVE_ASSISTANTS_2026:
+        assert nrp == ""
+        assert email == ""
+
+    mid = "assistant-gmail-cleanup"
+    await mock_db.members.insert_one({
+        "id": mid,
+        "name": "Assistant Cleanup",
+        "role": "assistant",
+        "email_public": "assistant.personal@gmail.com",
+        "email_personal": "",
+        "draft": {"email_public": "assistant.draft@gmail.com", "email_personal": ""},
+    })
+
+    dry = await cleanup_assistant_public_emails(mock_db, apply=False, backup_dir=tmp_path)
+    assert dry == {"matched": 1, "updated": 0, "applied": False}
+    assert (await mock_db.members.find_one({"id": mid}))["email_public"] == "assistant.personal@gmail.com"
+
+    applied = await cleanup_assistant_public_emails(mock_db, apply=True, backup_dir=tmp_path)
+    assert applied["applied"] is True and applied["updated"] == 1
+    assert applied["backup"]
+    stored = await mock_db.members.find_one({"id": mid})
+    assert stored["email_public"] == ""
+    assert stored["email_personal"] == "assistant.personal@gmail.com"
+    assert stored["draft"]["email_public"] == ""
+    assert stored["draft"]["email_personal"] == "assistant.draft@gmail.com"
+
+
+@pytest.mark.asyncio
+async def test_retention_preserves_minimal_certificate_ledger_while_erasing_registration_pii(async_client, mock_db):
+    from datetime import datetime, timedelta, timezone
+    from uuid import uuid4
+    from lib.certificates import backfill_certificates
+    from lib.privacy import request_erasure, run_retention_sweep
+
+    ev_id = "cert-ret-" + uuid4().hex[:6]
+    await mock_db.events.insert_one({
+        "id": ev_id, "slug": ev_id, "title": "Retention Certificate Workshop",
+        "status": "published", "start_date": "2026-01-10",
+    })
+    code = "TNL-2026-TRA-" + uuid4().hex[:6].upper()
+    reg_id = str(uuid4())
+    await mock_db.registrations.insert_one({
+        "id": reg_id,
+        "event_id": ev_id,
+        "event_title": "Retention Certificate Workshop",
+        "status": "attended",
+        "email": "retain.cert@example.org",
+        "nim": "5024200123",
+        "notes": "Sensitive note",
+        "data": {"f_full-name": "Citra Lestari", "f_email": "retain.cert@example.org"},
+        "certificate_code": code,
+        "certificate_issued_at": datetime.now(timezone.utc) - timedelta(days=120),
+        "created_at": datetime.now(timezone.utc) - timedelta(days=120),
+    })
+
+    # Retention sweep automatically preserves minimal verification ledger while wiping PII
+    await run_retention_sweep()
+    stored = await mock_db.registrations.find_one({"id": reg_id})
+    assert stored["anonymized"] is True
+    assert stored["email"] == "" and stored["nim"] == "" and stored["notes"] == ""
+    assert stored["data"] == {"f_full-name": "[anonymized]"}
+    cert_row = await mock_db.certificates.find_one({"code": code})
+    assert cert_row is not None
+    assert "retain.cert@example.org" not in str(cert_row)
+    assert "5024200123" not in str(cert_row)
+
+    verify = await async_client.get(f"/verify/{code}")
+    assert verify.status_code == 200 and verify.json()["valid"] is True
+    assert verify.json()["name"] == "Citra Lestari"
+    pdf_res = await async_client.get(f"/certificates/{code}/pdf")
+    assert pdf_res.status_code == 200 and pdf_res.content.startswith(b"%PDF")
+
+    # Explicit UU PDP erasure revokes the minimal certificate ledger
+    await request_erasure(reg_id, delete=True)
+    assert await mock_db.certificates.find_one({"code": code}) is None
+    assert (await async_client.get(f"/verify/{code}")).json()["valid"] is False
+    assert (await async_client.get(f"/certificates/{code}/pdf")).status_code == 404
+
+    # Backfill dry-run & apply on another valid registration
+    code2 = "TNL-2026-TRA-" + uuid4().hex[:6].upper()
+    await mock_db.registrations.insert_one({
+        "id": str(uuid4()), "event_id": ev_id, "status": "attended",
+        "data": {"f_full-name": "Bima Pratama"}, "certificate_code": code2,
+        "certificate_issued_at": datetime.now(timezone.utc), "created_at": datetime.now(timezone.utc),
+    })
+    assert (await backfill_certificates(mock_db, apply=False))["eligible"] >= 1
+    assert (await backfill_certificates(mock_db, apply=True))["upserted"] >= 1
+    assert await mock_db.certificates.find_one({"code": code2}) is not None
+
+
+@pytest.mark.asyncio
+async def test_delete_uses_content_trash_without_pii_in_audit_log_and_contributor_cannot_read_member_pii(
+    async_client, admin_cookies, mock_db
+):
+    from datetime import datetime, timedelta, timezone
+    from uuid import uuid4
+    import lib.auth
+
+    member_id = "trash-sec-" + uuid4().hex[:6]
+    await mock_db.members.insert_one({
+        "id": member_id,
+        "name": "Trash Audit Member",
+        "role": "assistant",
+        "status": "active",
+        "published": True,
+        "phone": "+6281234567890",
+        "email_personal": "secret.member@example.org",
+        "nim": "5048231999",
+    })
+
+    # Contributor is denied private fields on read, CSV export, and cannot clobber them on patch
+    contrib_id = str(uuid4())
+    await mock_db.users.insert_one({
+        "id": contrib_id, "email": f"contrib-{contrib_id[:6]}@its.ac.id",
+        "role": "contributor", "divisions": [], "active": True,
+    })
+    contrib_cookies = {"tnl_session": await lib.auth.create_session(contrib_id)}
+
+    c_get = await async_client.get(f"/admin/content/members/{member_id}", cookies=contrib_cookies)
+    assert c_get.status_code == 200
+    for field in ("phone", "email_personal", "nim"):
+        assert field not in c_get.json()
+
+    c_csv = await async_client.get("/admin/content/members/export/csv", cookies=contrib_cookies)
+    assert c_csv.status_code == 200
+    assert "secret.member@example.org" not in c_csv.text
+    assert "5048231999" not in c_csv.text
+
+    c_patch = await async_client.patch(
+        f"/admin/content/members/{member_id}",
+        cookies=contrib_cookies,
+        json={"bio": "Updated public bio", "nim": "9999999999", "phone": ""},
+    )
+    assert c_patch.status_code == 200
+    raw_member = await mock_db.members.find_one({"id": member_id})
+    assert raw_member["nim"] == "5048231999"
+    assert raw_member["phone"] == "+6281234567890"
+
+    # Delete stores snapshot in content_trash (7-day TTL) and keeps raw PII out of audit_log
+    del_res = await async_client.delete(f"/admin/content/members/{member_id}", cookies=admin_cookies)
+    assert del_res.status_code == 200
+    audit_entry = await mock_db.audit_log.find_one(
+        {"action": "delete", "resource": "members", "target_id": member_id},
+        sort=[("created_at", -1)],
+    )
+    assert audit_entry is not None
+    assert "restore" not in (audit_entry.get("detail") or {})
+    assert "secret.member@example.org" not in str(audit_entry)
+    assert "5048231999" not in str(audit_entry)
+    trash_row = await mock_db.content_trash.find_one({"resource": "members", "item_id": member_id})
+    assert trash_row is not None
+    assert lib.auth.aware(trash_row["expires_at"]) > datetime.now(timezone.utc) + timedelta(days=6)
+
+    undo_res = await async_client.post(f"/admin/content/members/{member_id}/undo-delete", cookies=admin_cookies)
+    assert undo_res.status_code == 200
+    assert (await mock_db.members.find_one({"id": member_id}))["email_personal"] == "secret.member@example.org"
+    assert await mock_db.content_trash.find_one({"id": trash_row["id"]}) is None
+
+
 
 
 
