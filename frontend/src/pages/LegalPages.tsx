@@ -381,7 +381,7 @@ function CurrentPrivacyPage() {
                                             <td className="py-3 px-4">{isId ? "Permanen lokal" : "Persistent local"}</td>
                                         </tr>
                                         <tr>
-                                            <td className="py-3 px-4 font-mono font-semibold text-[var(--tnl-heading)]">{isId ? "tnl-announcement-{versi}" : "tnl-announcement-{version}"}</td>
+                                            <td className="py-3 px-4 font-mono font-semibold text-[var(--tnl-heading)]">tnl-announcement-{"{version}"}</td>
                                             <td className="py-3 px-4 font-mono">localStorage</td>
                                             <td className="py-3 px-4">{isId ? "Mengingat bahwa popup pengumuman berversi tertentu telah ditutup pengunjung agar tidak muncul ulang pada kunjungan berikutnya." : "Remembers that a versioned announcement popup was dismissed so it does not reappear on later visits."}</td>
                                             <td className="py-3 px-4">{isId ? "Permanen lokal" : "Persistent local"}</td>

@@ -94,7 +94,7 @@ export function TnlLogo({
         >
             <img
                 src={src}
-                alt={alt}
+                alt={resolvedAlt}
                 width={pxWidth}
                 height={pxHeight}
                 className={cn("h-full w-full object-contain", imgClassName)}
