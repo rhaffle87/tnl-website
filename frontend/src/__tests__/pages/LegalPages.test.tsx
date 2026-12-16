@@ -10,13 +10,13 @@ describe('LegalPages — PrivacyPage & TermsPage', () => {
   });
 
   describe('PrivacyPage', () => {
-    it('renders official document title, version 2026.1, and effective date', () => {
+    it('renders official document title, version 2026.2, and effective date', () => {
       renderWithProviders(<PrivacyPage />, { route: '/privacy' });
 
       // Check document headers and metadata badge
       expect(screen.getByRole('heading', { level: 1, name: /Kebijakan Privasi/i })).toBeInTheDocument();
-      expect(screen.getAllByText(/2026\.1/i).length).toBeGreaterThan(0);
-      expect(screen.getAllByText(/20 November 2026/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/2026\.2/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/16 Desember 2026/i).length).toBeGreaterThan(0);
       expect(screen.getAllByText(/Laboratorium Jaringan Telekomunikasi/i).length).toBeGreaterThan(0);
     });
 
@@ -40,12 +40,14 @@ describe('LegalPages — PrivacyPage & TermsPage', () => {
       renderWithProviders(<PrivacyPage />, { route: '/privacy' });
 
       expect(screen.getByText(/Cloudflare, Inc\./i)).toBeInTheDocument();
-      expect(screen.getByText(/Basis Data Pendaftaran & CMS Internal/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/Turnstile/i).length).toBeGreaterThan(0);
+      expect(screen.getByText(/Basis Data Pendaftaran, Antrean Email \(Outbox\) & CMS Internal/i)).toBeInTheDocument();
       expect(screen.getByText(/Data pendaftaran disimpan di basis data MongoDB/i)).toHaveTextContent(/panitia berwenang melalui CMS/);
       expect(screen.getByText(/Data pendaftaran disimpan di basis data MongoDB/i)).toHaveTextContent(/ekspor CSV\/XLSX secara manual/);
       expect(screen.queryByText(/Google Workspace|Google Sheets|Apps Script|webhook/i)).not.toBeInTheDocument();
       expect(screen.getByText(/Google Maps Embed/i)).toBeInTheDocument();
-      expect(screen.getByText(/Klaster Server Mandiri Laboratorium/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/Google OIDC/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/\/api\/public\/performance/i).length).toBeGreaterThan(0);
     });
 
     it('renders contact desk and data subject rights with SLA of 3x24 hours', () => {
@@ -94,6 +96,9 @@ describe('LegalPages — PrivacyPage & TermsPage', () => {
       expect(text).toContain('tnl-dismiss-reg-bar');
       expect(text).toContain('tnl-chunk-reload-at');
       expect(text).toContain('tnl_session');
+      expect(text).toContain('14 Hari / Saat Logout');
+      expect(text).toContain('tnl_google_state');
+      expect(text).toContain('tnl_google_challenge');
       expect(text).toContain('tnl-admin-nav-collapsed');
       expect(text).toContain('tnl-theme-tokens');
       // Legacy inaccurate names must not reappear.
@@ -102,12 +107,12 @@ describe('LegalPages — PrivacyPage & TermsPage', () => {
   });
 
   describe('TermsPage', () => {
-    it('renders official document title, version 2026.1, and academic scope', () => {
+    it('renders official document title, version 2026.2, and academic scope', () => {
       renderWithProviders(<TermsPage />, { route: '/terms' });
 
       expect(screen.getByRole('heading', { level: 1, name: /Ketentuan Penggunaan/i })).toBeInTheDocument();
-      expect(screen.getAllByText(/2026\.1/i).length).toBeGreaterThan(0);
-      expect(screen.getAllByText(/20 November 2026/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/2026\.2/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/16 Desember 2026/i).length).toBeGreaterThan(0);
       expect(screen.getByText(/POIN UTAMA KETENTUAN/i)).toBeInTheDocument();
     });
 
