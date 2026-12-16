@@ -110,27 +110,27 @@ def _social_host_matches(url: str, want: str) -> bool:
         return host == "scholar.google.com" or host.startswith("scholar.google.")
     return host == want or host.endswith(f".{want}")
 SEARCH_FIELDS = {
-    "posts": ("title", "excerpt", "category"),
-    "members": ("name", "division", "batch", "position"),
-    "events": ("title", "type", "location"),
-    "activities": ("title", "category"),
-    "projects": ("title", "cluster", "focus"),
-    "publications": ("title", "authors", "venue"),
-    "partners": ("name",),
-    "practicum": ("name", "code", "semester"),
-    "equipment": ("name", "name_id", "category", "category_id", "specs", "specs_id", "location", "status"),
+    "posts": ("title", "title_id", "subtitle", "subtitle_id", "excerpt", "excerpt_id", "category"),
+    "members": ("name", "division", "division_id", "batch", "position", "position_label", "position_label_id"),
+    "events": ("title", "title_id", "type", "location", "location_id"),
+    "activities": ("title", "title_id", "category"),
+    "projects": ("title", "title_id", "cluster", "focus", "focus_id", "location", "location_id"),
+    "publications": ("title", "title_id", "authors", "venue"),
+    "partners": ("name", "category", "category_id"),
+    "practicum": ("name", "name_id", "code", "semester", "semester_id"),
+    "equipment": ("name", "name_id", "category", "category_id", "specs", "specs_id", "location", "location_id", "status"),
 }
 # Fields the AI draft review reads, per resource.
 REVIEW_TEXT = {
-    "posts": ("title", "excerpt", "body"),
-    "events": ("title", "description"),
-    "activities": ("title", "description"),
-    "projects": ("title", "description", "background"),
-    "members": ("name", "bio"),
-    "publications": ("title", "abstract"),
-    "practicum": ("name", "description"),
-    "partners": ("name",),
-    "equipment": ("name", "specs"),
+    "posts": ("title", "title_id", "subtitle", "subtitle_id", "excerpt", "excerpt_id", "body", "body_id"),
+    "events": ("title", "title_id", "description", "description_id"),
+    "activities": ("title", "title_id", "description", "description_id"),
+    "projects": ("title", "title_id", "description", "description_id", "background", "background_id"),
+    "members": ("name", "bio", "bio_id", "quote", "quote_id"),
+    "publications": ("title", "title_id", "abstract", "abstract_id"),
+    "practicum": ("name", "name_id", "description", "description_id"),
+    "partners": ("name", "category", "category_id"),
+    "equipment": ("name", "name_id", "specs", "specs_id"),
 }
 
 

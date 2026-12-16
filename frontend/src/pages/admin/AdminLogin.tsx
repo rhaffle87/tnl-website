@@ -11,7 +11,7 @@ import { useApplyThemeTokens } from "@/lib/theme/theme";
 import { useQuery } from "@tanstack/react-query";
 import { TnlLogo } from "@/components/site/TnlLogo";
 import type { AuthUser, GoogleAuthConfig } from "@/lib/types/types";
-import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { useAdminLocale, useAdminT } from "@/lib/i18n/admin-i18n";
 import { PasswordRecoveryForm } from "@/components/admin/PasswordRecoveryForm";
 
 function errorText(err: unknown, fallback: string): string {
@@ -68,6 +68,7 @@ function useLoginThemeMode() {
 function Shell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
     useApplyThemeTokens();
     const { isDark, toggleTheme } = useLoginThemeMode();
+    const { locale, setLocale } = useAdminLocale();
     const t = useAdminT();
     return (
         <div className="flex min-h-svh" style={{ background: "var(--tnl-surface)" }} data-testid="login-shell">
@@ -154,6 +155,16 @@ function Shell({ title, subtitle, children }: { title: string; subtitle: string;
                             >
                                 {t("adminAuthSecureAccess")}
                             </span>
+                            <button
+                                type="button"
+                                onClick={() => setLocale(locale === "id" ? "en" : "id")}
+                                className="inline-flex h-11 min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--tnl-border)] bg-[var(--tnl-surface)] px-2.5 text-xs font-bold tracking-wider text-[var(--tnl-heading)] transition-colors hover:border-[var(--tnl-link)]"
+                                aria-label={t("adminLocaleToggleLabel")}
+                                title={t("adminLocaleToggleLabel")}
+                                data-testid="admin-locale-toggle"
+                            >
+                                {t("adminLocaleCode")}
+                            </button>
                             <button
                                 type="button"
                                 onClick={toggleTheme}

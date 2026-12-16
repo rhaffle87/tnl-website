@@ -1,19 +1,19 @@
 import { useId } from "react";
 import { Check } from "lucide-react";
-import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { useAdminT, type AdminStringKey } from "@/lib/i18n/admin-i18n";
 
-const CANONICAL_DIVISIONS: Array<{ value: string; label: string }> = [
-    { value: "media", label: "Media" },
-    { value: "academics", label: "Academics" },
-    { value: "event", label: "Events" },
-    { value: "research", label: "Research" },
+const CANONICAL_DIVISIONS: Array<{ value: string; label: string; labelKey?: AdminStringKey }> = [
+    { value: "media", label: "Media", labelKey: "adminDivisionMedia" },
+    { value: "academics", label: "Academics", labelKey: "adminDivisionAcademics" },
+    { value: "event", label: "Events", labelKey: "adminDivisionEvents" },
+    { value: "research", label: "Research", labelKey: "adminDivisionResearch" },
 ];
 
 export function DivisionSelector({ value, onChange, label, children }: { value: string[]; onChange: (value: string[]) => void; label?: string; children?: React.ReactNode }) {
     const t = useAdminT();
     const id = useId();
     const known = new Set(CANONICAL_DIVISIONS.map((d) => d.value));
-    const choices = [
+    const choices: Array<{ value: string; label: string; labelKey?: AdminStringKey }> = [
         ...CANONICAL_DIVISIONS,
         ...value.filter((v) => !known.has(v)).map((v) => ({ value: v, label: v })),
     ];
@@ -42,7 +42,7 @@ export function DivisionSelector({ value, onChange, label, children }: { value: 
                                 onChange={(e) => onChange(e.target.checked ? [...value, choice.value] : value.filter((v) => v !== choice.value))}
                             />
                             {checked ? <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
-                            <span>{choice.label}</span>
+                            <span>{choice.labelKey ? t(choice.labelKey) : choice.label}</span>
                         </label>
                     );
                 })}

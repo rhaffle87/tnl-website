@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { Download, Link2, Plus, Search } from "lucide-react";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api/api";
 import { useMe } from "@/lib/api/hooks";
-import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { useAdminLocale, useAdminT } from "@/lib/i18n/admin-i18n";
 import { apiHref } from "@/lib/utils/utils";
 import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, adminError } from "@/pages/admin/AdminUI";
 import { ADMIN_ACTION_BUTTON_CLASS, AdminActionMenu } from "@/components/admin/AdminActions";
@@ -557,6 +557,7 @@ export default function ContentManager() {
 
 function ContentList({ resource }: { resource: string }) {
     const spec = RESOURCE_SPECS[resource];
+    const { locale } = useAdminLocale();
     const t = useAdminT();
     const qc = useQueryClient();
     const navigate = useNavigate();
@@ -584,9 +585,13 @@ function ContentList({ resource }: { resource: string }) {
         mutationFn: () => apiPost<{ ok: boolean; updated: number; total_with_links: number; total: number }>("/admin/publications/relink-authors"),
         onSuccess: (res) => {
             invalidate();
-            toast.success(`Matched & updated ${res.updated} publication(s). Total with links: ${res.total_with_links}`);
+            toast.success(
+                t("adminContentRelinkSuccess")
+                    .replace("{scanned}", String(res.total))
+                    .replace("{updated}", String(res.updated)),
+            );
         },
-        onError: (err) => toast.error(adminError(err, "Could not relink authors.")),
+        onError: (err) => toast.error(adminError(err, t("adminContentRelinkError"))),
     });
 
     const activeLocation = resource === "equipment" ? locationFilter : "";
@@ -806,7 +811,10 @@ function ContentList({ resource }: { resource: string }) {
     if (!spec) {
         return (
             <div data-testid="content-unknown">
-                <AdminPageHeader title="Unknown content type" description="Pick a content type from the menu on the left." />
+                <AdminPageHeader
+                    title={t("adminContentUnknownType").replace(": {resource}", "")}
+                    description={locale === "id" ? "Pilih tipe konten dari menu di sebelah kiri." : "Pick a content type from the menu on the left."}
+                />
             </div>
         );
     }
@@ -834,7 +842,7 @@ function ContentList({ resource }: { resource: string }) {
                                 items={[
                                     ...(canPublishContent ? [{
                                         id: "relink",
-                                        label: relinkMutation.isPending ? "Matching..." : "Re-link Authors",
+                                        label: relinkMutation.isPending ? t("adminContentRelinkRunning") : t("adminContentRelinkButton"),
                                         icon: Link2,
                                         disabled: relinkMutation.isPending,
                                         onSelect: () => relinkMutation.mutate(),
@@ -842,7 +850,7 @@ function ContentList({ resource }: { resource: string }) {
                                     }] : []),
                                     ...(canCreateContent ? [{
                                         id: "import",
-                                        label: "Import from Crossref",
+                                        label: t("adminContentImportPapers"),
                                         icon: Download,
                                         to: "/admin/publications/import",
                                         testId: "publications-import-link",
@@ -867,7 +875,7 @@ function ContentList({ resource }: { resource: string }) {
                                 data-testid="content-add-button"
                             >
                                 <Plus className="h-4 w-4" aria-hidden="true" />
-                                Add new
+                                {t("adminContentAddNew")}
                             </Link>
                         ) : null}
                     </>
@@ -942,7 +950,7 @@ function ContentList({ resource }: { resource: string }) {
                     <div
                         className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1"
                         role="group"
-                        aria-label="Filter by cabinet location"
+                        aria-label={t("adminContentFilterLocationAria")}
                         data-testid="content-location-filters"
                     >
                         {EQUIPMENT_LOCATIONS.map((loc) => {
@@ -963,7 +971,7 @@ function ContentList({ resource }: { resource: string }) {
                                     }`}
                                     data-testid={`content-location-filter-${loc.testId}`}
                                 >
-                                    {loc.label}
+                                    {loc.value === "" ? t("adminContentAllLocations") : loc.label}
                                 </button>
                             );
                         })}
@@ -1015,18 +1023,18 @@ function ContentList({ resource }: { resource: string }) {
             {error ? (
                 <AdminErrorBanner
                     testId="content-list-error"
-                    message={adminError(error, "Could not load this content. Please try again.")}
+                    message={adminError(error, t("adminContentLoadError"))}
                     onRetry={() => void (isFetchNextPageError ? fetchNextPage() : refetch())}
                 />
             ) : null}
             {isLoading ? (
-                <Spinner label="Loading..." />
+                <Spinner label={t("adminLoading")} />
             ) : rows.length === 0 ? (
                 !error ? <AdminCard>
                     <p className="text-sm text-[var(--tnl-body)]" data-testid="content-empty">
                         {tab !== "all" || search || Boolean(locationFilter)
-                            ? "No items match this filter."
-                            : "Nothing here yet. Click “Add new” to create the first one."}
+                            ? t("adminContentNoFilterMatch")
+                            : t("adminContentEmptyCreate")}
                     </p>
                 </AdminCard> : null
             ) : (
@@ -1039,7 +1047,7 @@ function ContentList({ resource }: { resource: string }) {
                                     <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
                                         <input
                                             type="checkbox"
-                                            aria-label="Select all"
+                                            aria-label={t("adminContentSelectAll")}
                                             checked={allVisibleSelected}
                                             onChange={(e) => {
                                                 if (e.target.checked) {
@@ -1053,10 +1061,10 @@ function ContentList({ resource }: { resource: string }) {
                                         />
                                     </label>
                                 </th>
-                                {photoKey ? <th scope="col" className="cms-media-column w-16 pr-4 font-semibold">Preview</th> : null}
-                                <th scope="col" className="pr-4 font-semibold">Title</th>
-                                <th scope="col" className="w-40 pr-4 font-semibold">Status</th>
-                                <th scope="col" className="w-px whitespace-nowrap text-right font-semibold">Actions</th>
+                                {photoKey ? <th scope="col" className="cms-media-column w-16 pr-4 font-semibold">{t("adminContentColPreview")}</th> : null}
+                                <th scope="col" className="pr-4 font-semibold">{t("adminContentColTitle")}</th>
+                                <th scope="col" className="w-40 pr-4 font-semibold">{t("adminContentColStatus")}</th>
+                                <th scope="col" className="w-px whitespace-nowrap text-right font-semibold">{t("adminContentColActions")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -1065,7 +1073,7 @@ function ContentList({ resource }: { resource: string }) {
                                     key={row.id}
                                     row={row}
                                     resource={resource}
-                                    title={String(row[spec.titleField] ?? "(untitled)")}
+                                    title={String(row[spec.titleField] ?? t("adminContentUntitled"))}
                                     meta={metaFor(row)}
                                     photoKey={photoKey}
                                     thumb={photoKey ? String(row[photoKey] ?? "") : ""}

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Shield, UserPlus, Users } from "lucide-react";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api";
-import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { useAdminLocale, useAdminT } from "@/lib/i18n/admin-i18n";
 import { useFocusTrap } from "@/lib/a11y/useFocusTrap";
 import { AdminActionMenu } from "@/components/admin/AdminActions";
 import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, AdminSectionHeader, AdminSelect, AdminStatusBadge, adminError } from "@/pages/admin/AdminUI";
@@ -77,6 +77,8 @@ function UsersConfirmDialog({
 }
 
 export function UsersPage() {
+    const { locale } = useAdminLocale();
+    const loc = locale === "id" ? "id-ID" : "en-GB";
     const t = useAdminT();
     const qc = useQueryClient();
     const { data, isLoading, error, refetch } = useQuery({
@@ -168,15 +170,15 @@ export function UsersPage() {
                     <p className="mt-1 text-2xl font-bold tabular-nums">{users.length}</p>
                 </AdminCard>
                 <AdminCard>
-                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--tnl-tan-text)]">Active</p>
+                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--tnl-tan-text)]">{t("adminUsersActiveAccounts")}</p>
                     <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--tnl-emerald-text)]">{activeCount}</p>
                 </AdminCard>
                 <AdminCard>
-                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--tnl-tan-text)]">Pending invites</p>
+                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--tnl-tan-text)]">{t("adminInvitePending")}</p>
                     <p className="mt-1 text-2xl font-bold tabular-nums">{pendingCount}</p>
                 </AdminCard>
                 <AdminCard>
-                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--tnl-tan-text)]">Super Admins</p>
+                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--tnl-tan-text)]">{t("adminUsersAdministrators")}</p>
                     <p className="mt-1 flex items-center gap-1.5 text-2xl font-bold tabular-nums">
                         <Shield className="h-5 w-5 text-[var(--tnl-tan-text)]" aria-hidden="true" />
                         {superAdminCount}
@@ -229,8 +231,8 @@ export function UsersPage() {
                                 type="search"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="Filter accounts by name or email..."
-                                aria-label="Filter accounts"
+                                placeholder={t("adminUsersFilterPlaceholder")}
+                                aria-label={t("adminUsersFilterAria")}
                                 className="tnl-field h-11 min-h-11 w-full text-sm sm:w-64"
                             />
                         </div>
@@ -288,7 +290,7 @@ export function UsersPage() {
                                                     <span className="block text-xs" style={{ color: "var(--tnl-tan-text)" }}>{user.email}</span>
                                                     {user.invite_pending ? (
                                                         <AdminStatusBadge variant="warning" className="mt-1">
-                                                            {t("adminInvitePending")}{user.invite_expires_at ? ` · ${new Date(user.invite_expires_at).toLocaleString()}` : ""}
+                                                            {t("adminInvitePending")}{user.invite_expires_at ? ` · ${new Date(user.invite_expires_at).toLocaleString(loc)}` : ""}
                                                         </AdminStatusBadge>
                                                     ) : null}
                                                 </div>

@@ -951,6 +951,62 @@ async def test_public_posts_search_matches_indonesian_fields_and_locale_messages
         await mock_db.posts.delete_one({"id": slug})
 
 
+@pytest.mark.asyncio
+async def test_cms_bilingual_search_matches_indonesian_fields(async_client, admin_headers, mock_db):
+    tag = uuid4().hex[:6]
+    post_id = f"cms-post-{tag}"
+    member_id = f"cms-member-{tag}"
+    event_id = f"cms-event-{tag}"
+    await mock_db.posts.insert_one({
+        "id": post_id,
+        "slug": post_id,
+        "title": "English CMS Headline",
+        "title_id": f"Kabar Jaringan Cerdas {tag}",
+        "subtitle_id": "Ringkasan subjudul",
+        "excerpt_id": "Cuplikan berita bilingual",
+        "body_id": "<p>Pembahasan antena 5G ITS</p>",
+        "status": "draft",
+        "live_status": "draft",
+    })
+    await mock_db.members.insert_one({
+        "id": member_id,
+        "name": "Budi Santoso",
+        "position_label": "Research Assistant",
+        "position_label_id": f"Asisten Peneliti Nirkabel {tag}",
+        "division": "Research",
+        "division_id": "Divisi Riset",
+        "role": "assistant",
+        "published": True,
+    })
+    await mock_db.events.insert_one({
+        "id": event_id,
+        "slug": event_id,
+        "title": "English Event",
+        "title_id": "Lokakarya Jaringan",
+        "location": "Lab TNL",
+        "location_id": f"Gedung Riset Telekomunikasi {tag}",
+        "status": "draft",
+        "live_status": "draft",
+    })
+    try:
+        res_post = await async_client.get(f"/admin/content/posts?q=Cerdas+{tag}", headers=admin_headers)
+        assert res_post.status_code == 200
+        assert any(row["id"] == post_id for row in res_post.json()["items"])
+
+        res_member = await async_client.get(f"/admin/content/members?q=Nirkabel+{tag}", headers=admin_headers)
+        assert res_member.status_code == 200
+        assert any(row["id"] == member_id for row in res_member.json()["items"])
+
+        res_event = await async_client.get(f"/admin/content/events?q=Telekomunikasi+{tag}", headers=admin_headers)
+        assert res_event.status_code == 200
+        assert any(row["id"] == event_id for row in res_event.json()["items"])
+    finally:
+        await mock_db.posts.delete_one({"id": post_id})
+        await mock_db.members.delete_one({"id": member_id})
+        await mock_db.events.delete_one({"id": event_id})
+
+
+
 
 
 

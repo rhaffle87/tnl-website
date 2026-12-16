@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Award, Download, ExternalLink, Eye, FileSpreadsheet, FileText, Mail, X } from "lucide-react";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api";
-import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { useAdminLocale, useAdminT } from "@/lib/i18n/admin-i18n";
 import { apiHref } from "@/lib/utils/utils";
 import { FEATURES } from "@/lib/utils/features";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -177,6 +177,8 @@ export function RegistrationTimelineChart({ event, items }: { event: LabEvent; i
 }
 
 export function RegistrarPage() {
+    const { locale } = useAdminLocale();
+    const loc = locale === "id" ? "id-ID" : "en-GB";
     const t = useAdminT();
     const qc = useQueryClient();
     const { data: me } = useMe();
@@ -311,7 +313,7 @@ export function RegistrarPage() {
         onSuccess: (res) => {
             refresh();
             setCheckinCode("");
-            const when = res.time || new Date().toLocaleTimeString();
+            const when = res.time || new Date().toLocaleTimeString(loc);
             const who = res.nim ? `${res.name} · NRP ${res.nim}` : res.name;
             setCheckinResult({ ok: true, text: `${who} · ${when} · ${res.message}` });
             toast.success(`${res.name}: ${res.message}`);
@@ -352,7 +354,10 @@ export function RegistrarPage() {
     if (status) exportParams.set("status", status);
     const exportQuery = exportParams.toString();
     const exportCsvUrl = apiHref(`/admin/registrations/export${exportQuery ? `?${exportQuery}` : ""}`);
-    const exportExcelUrl = apiHref(`/admin/registrations/export-excel${exportQuery ? `?${exportQuery}` : ""}`);
+    const excelParams = new URLSearchParams(exportParams);
+    if (locale === "id") excelParams.set("lang", "id");
+    const excelQuery = excelParams.toString();
+    const exportExcelUrl = apiHref(`/admin/registrations/export-excel${excelQuery ? `?${excelQuery}` : ""}`);
     const exportScope = `${selectedEvent?.title || t("adminRegistrarAllEvents")}${status ? ` · ${status}` : ""} (${registered})`;
 
     const maintenanceActions: AdminAction[] = [];
@@ -392,7 +397,7 @@ export function RegistrarPage() {
                     data-testid={`registration-attachment-${regId}-${colKey}`}
                 >
                     <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span className="max-w-[140px] truncate">{attachment.name || "Attachment"}</span>
+                    <span className="max-w-[140px] truncate">{attachment.name || t("adminRegistrarAttachment")}</span>
                 </button>
             );
         }
@@ -406,7 +411,7 @@ export function RegistrarPage() {
                     type="button"
                     onClick={() => setExpandedCell({ label: label ?? formatKeyLabel(colKey), value: text, reg })}
                     className="group -mx-1.5 inline-flex min-h-11 items-center rounded-md px-1.5 py-1 text-left transition-colors hover:bg-[var(--tnl-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gsm-border-focus)]"
-                    title="Click to read full answer"
+                    title={t("adminRegistrarExpandAnswer")}
                 >
                     <span className="line-clamp-3 max-w-[200px] whitespace-normal break-words text-xs leading-relaxed text-[var(--tnl-body)] group-hover:text-[var(--tnl-heading)]">
                         {text}
@@ -553,7 +558,7 @@ export function RegistrarPage() {
                     </button>
                 </div>
                 <p className="text-xs text-[var(--tnl-tan-text)]" data-testid="registrations-last-updated">
-                    {dataUpdatedAt ? t("adminRegistrarUpdatedAt").replace("{time}", new Date(dataUpdatedAt).toLocaleTimeString()) : t("adminRegistrarWaiting")}
+                    {dataUpdatedAt ? t("adminRegistrarUpdatedAt").replace("{time}", new Date(dataUpdatedAt).toLocaleTimeString(loc)) : t("adminRegistrarWaiting")}
                 </p>
             </div>
 

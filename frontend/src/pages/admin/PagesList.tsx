@@ -25,7 +25,7 @@ import { Spinner } from "@/components/site/Primitives";
 import { InlineMediaField, MultiMediaField } from "@/components/admin/media";
 import { KeyValueMapEditor, type PresetKeyConfig } from "@/components/admin/repeaters";
 import { DEFAULT_CTA_BAND_PROPS } from "@/components/site/Blocks";
-import { useAdminT, type AdminStringKey } from "@/lib/i18n/admin-i18n";
+import { useAdminLocale, useAdminT, type AdminStringKey } from "@/lib/i18n/admin-i18n";
 import { ReusableBlocks } from "@/components/admin/ReusableBlocks";
 import type { Block, ListResponse, PageDoc, PageRevisionBrief, QualityIssue } from "@/lib/types/types";
 
@@ -231,6 +231,8 @@ function PagesListContent({
 }
 
 function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void }) {
+    const { locale } = useAdminLocale();
+    const loc = locale === "id" ? "id-ID" : "en-GB";
     const t = useAdminT();
     const invalidJson = t("adminPagesInvalidJson");
     const qc = useQueryClient();
@@ -551,7 +553,7 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
 
             {isError ? <AdminErrorBanner message={adminError(error, t("adminPagesLoadError"))} onRetry={() => void refetch()} /> : null}
             {recovery ? <AdminCard>
-                <p className="text-sm">{t("adminEditorRecoveryFound").replace("{time}", new Date(recovery.timestamp).toLocaleString())}</p>
+                <p className="text-sm">{t("adminEditorRecoveryFound").replace("{time}", new Date(recovery.timestamp).toLocaleString(loc))}</p>
                 {missingRecoveryBlock ? <div className="mt-3 space-y-2">
                     <p role="alert" className="text-sm">{t("adminPagesRecoveryMissingBlock")}</p>
                     <label htmlFor="missing-widget-recovery" className="block text-sm">{t("adminPagesRecoverySettings")}</label>
@@ -616,7 +618,7 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                                 data-testid={`revision-${rev.id}`}
                             >
                                 <span>
-                                    {new Date(rev.saved_at).toLocaleString()} · {rev.saved_by || t("adminPagesUnknownAuthor")} · {rev.block_count} {t("adminPagesWidgetCount")}
+                                    {new Date(rev.saved_at).toLocaleString(loc)} · {rev.saved_by || t("adminPagesUnknownAuthor")} · {rev.block_count} {t("adminPagesWidgetCount")}
                                 </span>
                                 <ConfirmButton label={t("adminPagesRestore")} confirmLabel={t("adminPagesRestore")} question={t("adminRestoreRevisionQuestion")} variant="primary" disabled={busy} onConfirm={() => {
                                     if (!confirmDiscard()) return;

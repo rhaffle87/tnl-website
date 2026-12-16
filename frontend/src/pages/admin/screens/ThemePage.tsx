@@ -172,7 +172,7 @@ export function ThemePage() {
                 <Spinner label={t("adminLoading")} />
             ) : isError || !tokens ? (
                 <AdminErrorBanner
-                    message={adminError(error, "Could not load theme settings.")}
+                    message={adminError(error, t("adminThemeLoadError"))}
                     onRetry={() => void refetch()}
                 />
             ) : (
@@ -255,7 +255,7 @@ export function ThemePage() {
                                 }}
                             >
                                 <div className="flex items-center justify-between pb-2 border-b border-[var(--tnl-border)]">
-                                    <span className="text-xs font-bold tracking-wider uppercase opacity-80">Light Mode</span>
+                                    <span className="text-xs font-bold tracking-wider uppercase opacity-80">{t("adminThemePreviewLightBadge")}</span>
                                     <span
                                         className="px-2 py-0.5 rounded-full text-xs font-bold"
                                         style={{ backgroundColor: activeEmerald, color: "var(--primary-foreground)" }}
@@ -277,13 +277,13 @@ export function ThemePage() {
                                         className="px-3 py-1.5 rounded-md text-xs font-bold shadow-sm opacity-70"
                                         style={{ backgroundColor: activePrimary, color: "var(--primary-foreground)" }}
                                     >
-                                        Eksplorasi Riset
+                                        {t("adminThemePreviewExplore")}
                                     </button>
                                     <span
                                         className="text-xs font-semibold underline underline-offset-2"
                                         style={{ color: activeAccent }}
                                     >
-                                        Lihat Silabus
+                                        {t("adminThemePreviewSyllabus")}
                                     </span>
                                 </div>
                             </div>
@@ -297,7 +297,7 @@ export function ThemePage() {
                                 }}
                             >
                                 <div className="flex items-center justify-between pb-2 border-b border-[var(--tnl-inverse-border)]">
-                                    <span className="text-xs font-bold tracking-wider uppercase" style={{ color: "var(--tnl-inverse-muted)" }}>Dark Mode</span>
+                                    <span className="text-xs font-bold tracking-wider uppercase" style={{ color: "var(--tnl-inverse-muted)" }}>{t("adminThemePreviewDarkBadge")}</span>
                                     <span
                                         className="px-2 py-0.5 rounded-full text-xs font-bold"
                                         style={{ backgroundColor: "color-mix(in srgb, var(--gsm-emerald) 20%, transparent)", color: activeEmerald, border: `1px solid ${activeEmerald}40` }}
@@ -319,7 +319,7 @@ export function ThemePage() {
                                         className="px-3 py-1.5 rounded-md text-xs font-bold shadow-sm opacity-70"
                                         style={{ backgroundColor: activeAccent, color: activeObsidian }}
                                     >
-                                        Daftar Pelatihan
+                                        {t("adminThemePreviewRegister")}
                                     </button>
                                     <button
                                         type="button"
@@ -328,7 +328,7 @@ export function ThemePage() {
                                         className="px-2.5 py-1.5 rounded-md text-xs font-medium border opacity-70"
                                         style={{ borderColor: activeEmerald, color: activeEmerald }}
                                     >
-                                        Silabus
+                                        {t("adminThemePreviewSyllabusShort")}
                                     </button>
                                 </div>
                             </div>

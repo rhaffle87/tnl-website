@@ -9,7 +9,7 @@ import { AdminActionMenu, ADMIN_ACTION_BUTTON_CLASS } from "@/components/admin/A
 import { apiGet, apiPost } from "@/lib/api/api";
 import { apiHref } from "@/lib/utils/utils";
 import { useMe } from "@/lib/api/hooks";
-import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { useAdminLocale, useAdminT } from "@/lib/i18n/admin-i18n";
 import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, AdminSectionHeader, AdminSelect, AdminStatusBadge, ConfirmButton, IssueList, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
 import type { AuditEntry, DashboardStats, ListResponse, ReviewQueueItem } from "@/lib/types/types";
@@ -43,6 +43,8 @@ function reviewEditorPath(resource: string, id: string): string {
 }
 
 export default function AdminDashboard() {
+    const { locale } = useAdminLocale();
+    const loc = locale === "id" ? "id-ID" : "en-GB";
     const t = useAdminT();
     const { data: me } = useMe();
     const canReadAudit = Boolean(me && (AUDIT_ROLES as readonly string[]).includes(me.role));
@@ -60,12 +62,12 @@ export default function AdminDashboard() {
     });
 
     const cards = [
-        { label: "Published articles", value: data?.published_posts, total: data?.posts, to: "/admin/content/posts", key: "posts" },
-        { label: "Members", value: data?.members, to: "/admin/content/members", key: "members" },
-        { label: "Open registrations", value: data?.open_events, total: data?.events, to: "/admin/content/events", key: "events" },
-        { label: "Registrations", value: data?.registrations, extra: data?.pending_registrations, to: "/admin/registrations", key: "registrations" },
-        { label: "New messages", value: data?.new_messages, to: "/admin/inbox", key: "messages" },
-        { label: "Needs review", value: data?.needs_review, to: "/admin/review", key: "review" },
+        { label: t("adminDashPublishedNews"), value: data?.published_posts, total: data?.posts, to: "/admin/content/posts", key: "posts" },
+        { label: t("adminMembers"), value: data?.members, to: "/admin/content/members", key: "members" },
+        { label: t("adminDashOpenRegistrations"), value: data?.open_events, total: data?.events, to: "/admin/content/events", key: "events" },
+        { label: t("adminRegistrations"), value: data?.registrations, extra: data?.pending_registrations, to: "/admin/registrations", key: "registrations" },
+        { label: t("adminDashInboxWaiting"), value: data?.new_messages, to: "/admin/inbox", key: "messages" },
+        { label: t("adminReviewTitle"), value: data?.needs_review, to: "/admin/review", key: "review" },
     ].filter((card) => canUseDashboardRoute(me?.role, card.to));
 
     const createActions = [
@@ -84,7 +86,7 @@ export default function AdminDashboard() {
         <div data-testid="admin-dashboard" className="space-y-4">
             {/* Layer 1: Header + Quick Action Command Bar */}
             <AdminPageHeader
-                    title="Dashboard"
+                    title={t("adminDashboard")}
                     description={t("adminDashboardDescription")}
                     testId="dashboard-header"
                     actions={<div className="flex flex-wrap items-center gap-2" data-testid="dashboard-quick-actions">
@@ -101,7 +103,7 @@ export default function AdminDashboard() {
 
             {/* Layer 2: Metric Cards Grid */}
             {isLoading ? (
-                <Spinner label="Loading…" />
+                <Spinner label={t("adminLoading")} />
             ) : isError ? (
                 <AdminErrorBanner
                     message={adminError(error, t("adminActionFailed"))}
@@ -129,7 +131,7 @@ export default function AdminDashboard() {
                                 <div className="mt-2 text-sm font-medium text-[var(--tnl-heading)]">{card.label}</div>
                                 {typeof card.extra === "number" && card.extra > 0 ? (
                                     <div className="mt-1 text-xs text-[var(--tnl-muted)]">
-                                        {card.extra} waiting for a decision
+                                        {card.extra} {t("adminDashPendingReviewSuffix")}
                                     </div>
                                 ) : null}
                             </AdminCard>
@@ -142,10 +144,10 @@ export default function AdminDashboard() {
             {canReadAudit ? (
                 <AdminCard>
                     <AdminSectionHeader
-                        title="Recent Activity"
+                        title={t("adminDashRecentActivity")}
                         actions={
                             <Link to="/admin/audit" className="text-xs font-medium text-[var(--tnl-link)] hover:underline inline-flex items-center gap-1">
-                                <span>View all log</span>
+                                <span>{t("adminDashFullLog")}</span>
                                 <ArrowUpRight className="h-3 w-3" />
                             </Link>
                         }
@@ -161,12 +163,12 @@ export default function AdminDashboard() {
                                         <p className="text-xs text-[var(--tnl-body)] truncate">{entry.actor_email}</p>
                                     </div>
                                     <span className="shrink-0 text-xs text-[var(--tnl-muted)] font-mono tabular-nums">
-                                        {new Date(entry.created_at).toLocaleDateString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                                        {new Date(entry.created_at).toLocaleDateString(loc, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                                     </span>
                                 </div>
                             ))
                         ) : (
-                            <p className="text-xs text-[var(--tnl-muted)]">No recent changes recorded.</p>
+                            <p className="text-xs text-[var(--tnl-muted)]">{t("adminDashNoRecentActivity")}</p>
                         )}
                     </div>
                 </AdminCard>
@@ -240,6 +242,8 @@ interface AuditVerifyResult {
 }
 
 export function AuditLogPage() {
+    const { locale } = useAdminLocale();
+    const loc = locale === "id" ? "id-ID" : "en-GB";
     const t = useAdminT();
     const qc = useQueryClient();
     const { data: me } = useMe();
@@ -459,7 +463,7 @@ export function AuditLogPage() {
                                             </label>
                                         </td>
                                     ) : null}
-                                    <td className="pr-4 whitespace-nowrap">{new Date(entry.created_at).toLocaleString()}</td>
+                                    <td className="pr-4 whitespace-nowrap">{new Date(entry.created_at).toLocaleString(loc)}</td>
                                     <td className="pr-4">{entry.actor_email}</td>
                                     <td className="pr-4 font-medium">{entry.action}{entry.archived_at ? <span className="ml-2 text-xs text-[var(--tnl-muted)]">{t("adminArchived")}</span> : null}</td>
                                     <td>{entry.resource}</td>
@@ -595,6 +599,7 @@ const GUIDE: GuideCardSpec[] = [
 ];
 
 export function MaintainerGuidePage() {
+    const { locale } = useAdminLocale();
     const t = useAdminT();
     const [search, setSearch] = useState("");
     const [category, setCategory] = useState<"all" | "collections" | "content" | "operations">("all");
@@ -626,17 +631,17 @@ export function MaintainerGuidePage() {
                             type="search"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Search handbook topics..."
-                            aria-label="Search maintainer guide"
+                            placeholder={locale === "id" ? "Cari topik panduan..." : "Search handbook topics..."}
+                            aria-label={t("adminGuideTitle")}
                             className="tnl-field h-11 min-h-11 pl-9 text-sm"
                         />
                     </div>
                     <div className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1">
                         {[
-                            { id: "all", label: "All topics" },
-                            { id: "collections", label: "Collections & Blocks" },
-                            { id: "content", label: "Content & Events" },
-                            { id: "operations", label: "Operations & Security" },
+                            { id: "all", label: t("adminAll") },
+                            { id: "collections", label: t("adminCollectionsNav") },
+                            { id: "content", label: t("adminNavGroupAcademicEvents") },
+                            { id: "operations", label: t("adminNavGroupOperations") },
                         ].map((tab) => {
                             const active = category === tab.id;
                             return (

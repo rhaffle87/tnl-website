@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { apiPost } from "@/lib/api/api";
 import { useMe } from "@/lib/api/hooks";
 import { endSession } from "@/lib/api/session";
-import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { useAdminLocale, useAdminT } from "@/lib/i18n/admin-i18n";
 import { AdminCard, AdminErrorBanner, AdminSectionHeader, ConfirmButton, adminError } from "@/pages/admin/AdminUI";
 
 interface Setup { secret: string; email: string; otpauth_uri: string; expires_at: string }
@@ -12,6 +12,8 @@ interface SecurityResult { ok: boolean; totp_enabled?: boolean; recovery_codes?:
 
 export function AccountSecurity() {
     const { data: me } = useMe();
+    const { locale } = useAdminLocale();
+    const loc = locale === "id" ? "id-ID" : "en-GB";
     const t = useAdminT();
     const qc = useQueryClient();
     const navigate = useNavigate();
@@ -71,7 +73,7 @@ export function AccountSecurity() {
                 <label htmlFor="security-password" className="mb-1.5 block text-sm font-medium">{t("adminSecurityPassword")}</label>
                 <input id="security-password" name="password" type="password" autoComplete="current-password" className="tnl-field" value={password} onChange={(e) => setPassword(e.target.value)} required={isEnabled} />
             </div> : <div className="space-y-2 rounded-lg border border-[var(--tnl-border)] p-3">
-                <p className="text-xs">{t("adminSecuritySetupHelp").replace("{time}", new Date(setup.expires_at).toLocaleString())}</p>
+                <p className="text-xs">{t("adminSecuritySetupHelp").replace("{time}", new Date(setup.expires_at).toLocaleString(loc))}</p>
                 <label htmlFor="security-secret" className="block text-sm font-medium">{t("adminSecuritySecret")}</label>
                 <input id="security-secret" className="tnl-field font-mono" value={setup.secret} readOnly autoComplete="off" />
                 <a href={setup.otpauth_uri} className="inline-flex min-h-11 items-center text-sm text-[var(--tnl-link)] underline">{t("adminSecurityOpenAuthenticator")}</a>
