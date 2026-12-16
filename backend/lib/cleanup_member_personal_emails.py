@@ -61,7 +61,7 @@ async def cleanup_assistant_public_emails(
     backup_path = None
     if targets:
         dest_dir = Path(backup_dir) if backup_dir else _default_backup_dir()
-        dest_dir.mkdir(parents=True, exist_ok=True)
+        os.makedirs(dest_dir, mode=0o700, exist_ok=True)
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         backup_path = dest_dir / f"member-email-cleanup-{stamp}.json"
         preimages = [
@@ -75,11 +75,9 @@ async def cleanup_assistant_public_emails(
             }
             for d in targets
         ]
-        backup_path.write_text(json.dumps(preimages, indent=2, ensure_ascii=False), encoding="utf-8")
-        try:
-            os.chmod(backup_path, 0o600)
-        except OSError:
-            pass
+        fd = os.open(backup_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(preimages, indent=2, ensure_ascii=False))
 
     updated = 0
     for doc in targets:

@@ -17,6 +17,7 @@ from pymongo.errors import DuplicateKeyError
 
 from lib.auth import audit, require
 from lib.cache import invalidate_public_cache
+from lib.certificates import revoke_certificate_for_registration
 from lib.db import db
 from lib.advisor import triage_message
 from lib.mailer import send_email, public_delivery, retry_email
@@ -86,7 +87,10 @@ async def update_registration(reg_id: str, payload: RegistrationPatch, request: 
     if "status" in patch:
         if patch["status"] not in STATUSES:
             raise HTTPException(422, "A registration status is required.")
-        ledger = await change_registration(reg["event_id"], reg_id, status=patch.pop("status"))
+        new_status = patch.pop("status")
+        ledger = await change_registration(reg["event_id"], reg_id, status=new_status)
+        if reg.get("status") == "attended" and new_status != "attended":
+            await revoke_certificate_for_registration(db, reg_id)
         await queue_registration_notifications(ledger)
     if patch:
         await db.registrations.update_one({"id": reg_id, "privacy_pending": {"$ne": True},
@@ -148,6 +152,7 @@ async def withdraw_registration(reg_id: str, request: Request):
     if reg.get("privacy_pending") or reg.get("anonymized"):
         raise HTTPException(409, "Personal data has been erased or is pending erasure.")
     ledger = await change_registration(reg["event_id"], reg_id, status="rejected")
+    await revoke_certificate_for_registration(db, reg_id)
     await db.registrations.update_one({"id": reg_id}, {"$set": {"withdrawn_at": datetime.now(timezone.utc)}})
     await queue_registration_notifications(ledger)
     await invalidate_public_cache("events")
@@ -335,17 +340,19 @@ def _safe_sheet_title(title: str, used: set[str]) -> str:
     return candidate
 
 
-def _export_filename(event: dict | None, event_id: str | None, status: str | None, ext: str) -> str:
+def _export_filename(event: dict | None, event_id: str | None, status: str | None, ext: str, lang: str | None = None) -> str:
     date_part = datetime.now(WIB).strftime("%Y-%m-%d")
+    is_en = lang == "en"
     if event_id:
         slug_val = str((event or {}).get("slug") or "").strip()
-        title_val = str((event or {}).get("title") or "").strip()
+        title_val = str((event or {}).get("title" if is_en else "title_id") or (event or {}).get("title") or "").strip()
         raw_slug = slug_val if (slug_val and slug_val.lower() not in {"item", "event", "untitled"}) else (title_val or event_id)
     else:
-        raw_slug = "semua-event"
+        raw_slug = "all-events" if is_en else "semua-event"
     slug = re.sub(r"[^a-z0-9]+", "-", str(raw_slug).lower()).strip("-")[:60] or "event"
     status_part = f"-{status}" if status in STATUSES else ""
-    return f"pendaftaran-{slug}{status_part}-{date_part}.{ext}"
+    prefix = "registrations" if is_en else "pendaftaran"
+    return f"{prefix}-{slug}{status_part}-{date_part}.{ext}"
 
 
 async def _load_export_context(event_id: str | None, status: str | None) -> tuple[list[dict], dict[str, dict], dict | None]:
@@ -393,20 +400,25 @@ def _export_data_cells(reg: dict, keys: list[str]) -> list:
 
 
 @router.get("/registrations/export", dependencies=[Depends(require("registrations:read"))])
-async def export_registrations(request: Request, event_id: str | None = None, status: str | None = None):
+async def export_registrations(
+    request: Request,
+    event_id: str | None = None,
+    status: str | None = None,
+    lang: Literal["id", "en"] | None = Query(None),
+):
     regs, events_by_id, selected_event = await _load_export_context(event_id, status)
-    await audit(request, "export", "registrations", None, {"format": "csv", "count": len(regs), "event_id": event_id, "status": status})
+    await audit(request, "export", "registrations", None, {"format": "csv", "count": len(regs), "event_id": event_id, "status": status, "lang": lang})
 
     single_event = bool(event_id) or len({r.get("event_id") for r in regs if r.get("event_id")}) <= 1
     if single_event:
         ev_id = event_id or (regs[0].get("event_id") if regs else None)
-        schema_fields, flags = _build_event_schema(regs, events_by_id.get(ev_id) if ev_id else selected_event)
+        schema_fields, flags = _build_event_schema(regs, events_by_id.get(ev_id) if ev_id else selected_event, lang=lang)
     else:
         schema_fields = []
         seen_keys: set[str] = set()
         for r in regs:
             ev = events_by_id.get(r.get("event_id", ""))
-            ev_fields, _ = _build_event_schema([r], ev)
+            ev_fields, _ = _build_event_schema([r], ev, lang=lang)
             for item in ev_fields:
                 if item["key"] not in seen_keys:
                     seen_keys.add(item["key"])
@@ -437,7 +449,12 @@ async def export_registrations(request: Request, event_id: str | None = None, st
     for r in regs:
         row = [_formula_safe(_format_wib_iso(r.get("created_at")))]
         if not single_event:
-            row.append(_formula_safe(r.get("event_title", "")))
+            ev = events_by_id.get(r.get("event_id", ""))
+            ev_title = (
+                (((ev or {}).get("title_id") or r.get("event_title_id") or (ev or {}).get("title")) if lang == "id" else (ev or {}).get("title"))
+                or r.get("event_title", "")
+            )
+            row.append(_formula_safe(ev_title))
         row.append(r.get("status", ""))
         if flags["email"]:
             row.append(_formula_safe(r.get("email", "")))
@@ -449,7 +466,7 @@ async def export_registrations(request: Request, event_id: str | None = None, st
         row.extend(_export_consent_cells(r))
         w.writerow(row)
 
-    filename = _export_filename(selected_event, event_id, status, "csv")
+    filename = _export_filename(selected_event, event_id, status, "csv", lang=lang)
     return Response(
         content=buf.getvalue(),
         media_type="text/csv; charset=utf-8",
@@ -558,7 +575,7 @@ async def export_registrations_excel(
         for eid in order:
             ev = events_by_id.get(eid)
             title = (
-                ((ev or {}).get("title_id") or (ev or {}).get("title"))
+                ((ev or {}).get("title_id") or grouped[eid][0].get("event_title_id") or (ev or {}).get("title"))
                 if lang == "id"
                 else (ev or {}).get("title")
             ) or grouped[eid][0].get("event_title") or default_sheet_title
@@ -652,7 +669,7 @@ async def export_registrations_excel(
     for idx, r in enumerate(regs, 1):
         ev = events_by_id.get(r.get("event_id", ""))
         ev_title = (
-            (((ev or {}).get("title_id") or (ev or {}).get("title")) if lang == "id" else (ev or {}).get("title"))
+            (((ev or {}).get("title_id") or r.get("event_title_id") or (ev or {}).get("title")) if lang == "id" else (ev or {}).get("title"))
             or r.get("event_title", "")
         )
         audit_row = [
@@ -669,7 +686,7 @@ async def export_registrations_excel(
     buf = io.BytesIO()
     wb.save(buf)
     buf.seek(0)
-    filename = _export_filename(selected_event, event_id, status, "xlsx")
+    filename = _export_filename(selected_event, event_id, status, "xlsx", lang=lang)
     return Response(
         content=buf.getvalue(),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

@@ -307,29 +307,33 @@ def _announcement_name_matches(submitted: str, stored: str) -> bool:
         return True
     if len(ref_tokens) == 1:
         return len(sub_tokens) == 1 and sub_tokens[0] == ref_tokens[0]
-    if len(sub_tokens) < 2:
+    if len(set(sub_tokens)) < 2:
         return False
     sub_set = set(sub_tokens)
     ref_set = set(ref_tokens)
-    return sub_set <= ref_set or ref_set <= sub_set
+    return len(sub_tokens) <= len(ref_tokens) and sub_set <= ref_set
 
 
 @router.post("/public/events/{slug}/announcement/check", dependencies=[Depends(check_maintenance)])
-async def check_event_announcement(slug: str, payload: AnnouncementCheckIn, request: Request, response: Response):
+async def check_event_announcement(slug: str, payload: AnnouncementCheckIn, request: Request, response: Response, lang: str | None = None):
     """Verify whether a participant's NRP and full name match the event's accepted selection list."""
     await rate_limit_async("announcement_check", f"announce:{client_ip(request)}", 10, 600)
+    is_id = lang == "id" or (lang is None and (request.headers.get("accept-language") or "").lower().startswith("id"))
     ev = await db.events.find_one({"$or": [{"slug": slug}, {"id": slug}], "status": "published"})
     if not ev:
-        raise HTTPException(status_code=404, detail="Event not found.")
+        raise HTTPException(status_code=404, detail="Acara tidak ditemukan." if is_id else "Event not found.")
     if not ev.get("announcement_enabled"):
-        raise HTTPException(status_code=404, detail="Selection announcement is not open for this event.")
+        raise HTTPException(
+            status_code=404,
+            detail="Pengumuman seleksi belum dibuka untuk acara ini." if is_id else "Selection announcement is not open for this event.",
+        )
 
     nrp_norm = normalize_nim(payload.nrp)
     if len(nrp_norm) < 5:
-        raise HTTPException(status_code=422, detail="Please enter a valid NRP / NIM.")
+        raise HTTPException(status_code=422, detail="Masukkan NRP / NIM yang valid." if is_id else "Please enter a valid NRP / NIM.")
     submitted_name = payload.name.strip()
     if len(_announcement_name_tokens(submitted_name)) == 0 or len(submitted_name) < 2:
-        raise HTTPException(status_code=422, detail="Please enter your full name.")
+        raise HTTPException(status_code=422, detail="Masukkan nama lengkap Anda." if is_id else "Please enter your full name.")
 
     accepted_list = ev.get("announcement_accepted_list") or []
     match = next(
@@ -889,7 +893,9 @@ async def _verified_certificate_payload(code: str) -> dict | None:
     cert = await db.certificates.find_one({"code": normalized, "revoked": {"$ne": True}})
     if cert:
         reg_id = cert.get("registration_id")
-        if reg_id and await db.privacy_jobs.find_one({"registration_id": reg_id, "delete": True}):
+        if reg_id and await db.privacy_jobs.find_one(
+            {"_id": reg_id, "$or": [{"delete": True}, {"keep_certificate": False}]}
+        ):
             return None
         ev_title_id = cert.get("event_title_id") or ""
         if not ev_title_id and cert.get("event_id"):

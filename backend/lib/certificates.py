@@ -26,7 +26,10 @@ def participant_display_name(reg: dict) -> str:
 
 async def upsert_certificate_record(database, reg: dict, event_doc: dict | None = None) -> dict | None:
     """Persist or refresh the minimal verification entry for an attended registration."""
-    if not reg or reg.get("status") != "attended":
+    if not reg or reg.get("status") != "attended" or reg.get("anonymized") or reg.get("privacy_delete"):
+        return None
+    recipient_name = participant_display_name(reg)
+    if recipient_name == "[anonymized]":
         return None
     code = str(reg.get("certificate_code") or "").strip().upper()
     issued_at = reg.get("certificate_issued_at")
@@ -42,7 +45,7 @@ async def upsert_certificate_record(database, reg: dict, event_doc: dict | None 
         "code": code,
         "registration_id": reg.get("id") or "",
         "event_id": reg.get("event_id") or "",
-        "recipient_name": participant_display_name(reg),
+        "recipient_name": recipient_name,
         "event_title": reg.get("event_title") or ev.get("title") or "",
         "event_title_id": reg.get("event_title_id") or ev.get("title_id") or "",
         "event_date": ev.get("start_date") or "",
