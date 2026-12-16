@@ -107,7 +107,7 @@ for (const locale of ["en", "id"] as const) {
         await page.setViewportSize({ width: 1200, height: 900 });
         await expectNoOverflow(page);
         await expectDashboardDensity(page);
-        const titleBox = await page.getByTestId("dashboard-header").getByRole("heading", { name: "Dashboard", exact: true }).boundingBox();
+        const titleBox = await page.getByTestId("dashboard-header").getByRole("heading", { name: locale === "en" ? "Dashboard" : "Dasbor", exact: true }).boundingBox();
         const actionsBox = await page.getByTestId("dashboard-quick-actions").boundingBox();
         expect(titleBox, "dashboard title").not.toBeNull();
         expect(actionsBox, "dashboard actions").not.toBeNull();
@@ -143,7 +143,7 @@ for (const locale of ["en", "id"] as const) {
         const results = await new AxeBuilder({ page }).include('[data-testid="dashboard-more-actions-menu"]').withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
         expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
         await page.screenshot({ path: testInfo.outputPath("dashboard-menu.png") });
-        await page.getByRole("heading", { name: "Dashboard", exact: true }).click();
+        await page.getByRole("heading", { name: locale === "en" ? "Dashboard" : "Dasbor", exact: true }).click();
         await expect(page.getByRole("menu")).toHaveCount(0);
         await quick.focus();
         await page.keyboard.press("ArrowDown");
@@ -338,7 +338,7 @@ for (const locale of ["en", "id"] as const) {
         await expectKpiGeometry(2);
         await page.getByTestId("registrations-status-filter").selectOption("accepted");
         await page.getByTestId("registrations-export-menu").click();
-        await expect(page.getByTestId("registrations-export-excel-button")).toHaveAttribute("href", "/api/admin/registrations/export-excel?event_id=fixture-event&status=accepted");
+        await expect(page.getByTestId("registrations-export-excel-button")).toHaveAttribute("href", locale === "en" ? "/api/admin/registrations/export-excel?event_id=fixture-event&status=accepted" : "/api/admin/registrations/export-excel?event_id=fixture-event&status=accepted&lang=id");
         await expect(page.getByTestId("registrations-export-button")).toHaveAttribute("href", "/api/admin/registrations/export?event_id=fixture-event&status=accepted");
         await page.keyboard.press("Escape");
         const mobile = page.viewportSize()!.width < 768;
