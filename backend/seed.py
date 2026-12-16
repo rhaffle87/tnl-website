@@ -9,10 +9,12 @@ Never seeds lorem ipsum, fake phone numbers or copied social links.
 """
 
 import asyncio
+import json
 import os
 import shutil
 import sys
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -507,45 +509,58 @@ ASSISTANT_ACTIVITIES = [
 DIVISIONS = ["BPH", "Academic", "Research", "Social", "Internal", "External"]
 
 # Active 2026 Assistant Roster (25 members: Batch 2023 & Batch 2024)
+# Personal NRPs and personal email addresses are intentionally omitted from version control.
+# Operators may supply private roster overrides via an untracked SEED_ASSISTANT_ROSTER_FILE JSON.
 # (name, nrp, batch, photo_file, position, position_label, division, email, ig)
 ACTIVE_ASSISTANTS_2026 = [
     # BPH (3 members, Batch 2023)
-    ("Dhika Wahyu Arfian Putra", "5048231005", "2023", "23.png", "coordinator", "Laboratory Coordinator", "BPH", "dhikawahyuarfianputra@gmail.com", "dhikaw__"),
-    ("Muhammad Rizqi Fadhlurrahman", "5048231009", "2023", "20.png", "coordinator", "Vice Coordinator", "BPH", "fhl.041231@gmail.com", "rizqifadlu"),
-    ("Widya Firdausi Ahla Samariansyah", "5048231059", "2023", "26.png", "coordinator", "Secretary & Treasurer", "BPH", "widyasamariansyah@gmail.com", "widyassf"),
+    ("Dhika Wahyu Arfian Putra", "", "2023", "23.png", "coordinator", "Laboratory Coordinator", "BPH", "", "dhikaw__"),
+    ("Muhammad Rizqi Fadhlurrahman", "", "2023", "20.png", "coordinator", "Vice Coordinator", "BPH", "", "rizqifadlu"),
+    ("Widya Firdausi Ahla Samariansyah", "", "2023", "26.png", "coordinator", "Secretary & Treasurer", "BPH", "", "widyassf"),
 
     # Academic Division (5 members: 3 Batch 2023, 2 Batch 2024)
-    ("Steffano Asian Budi Setyo", "5048231022", "2023", "15.png", "head", "Head of Academic", "Academic", "steffano.asianbudisetyo@gmail.com", "steffanobudisetyo"),
-    ("Rafli Alif Ihza Hartono", "5048231003", "2023", "14.png", "head", "Expert Staff of Academic", "Academic", "raflihartono87@gmail.com", "rhaffle87"),
-    ("Nathanael Tumpal Sianturi", "5048231066", "2023", "17.png", "head", "Expert Staff of Academic", "Academic", "natumpal2004@gmail.com", "nathanaell_ts"),
-    ("Darel Christianto Oktavian", "5048241037", "2024", None, "staff", "Staff", "Academic", "doktavian425@gmail.com", "dareloktvn"),
-    ("Muhammad Izzul Wafa", "5048241013", "2024", None, "staff", "Staff", "Academic", "muhamaizzul@gmail.com", "zzlwafaa"),
+    ("Steffano Asian Budi Setyo", "", "2023", "15.png", "head", "Head of Academic", "Academic", "", "steffanobudisetyo"),
+    ("Rafli Alif Ihza Hartono", "", "2023", "14.png", "head", "Expert Staff of Academic", "Academic", "", "rhaffle87"),
+    ("Nathanael Tumpal Sianturi", "", "2023", "17.png", "head", "Expert Staff of Academic", "Academic", "", "nathanaell_ts"),
+    ("Darel Christianto Oktavian", "", "2024", None, "staff", "Staff", "Academic", "", "dareloktvn"),
+    ("Muhammad Izzul Wafa", "", "2024", None, "staff", "Staff", "Academic", "", "zzlwafaa"),
 
     # Research Division (4 members: 2 Batch 2023, 2 Batch 2024)
-    ("Rafi Adin Maulvi Nazir Ahmad", "5048231011", "2023", "24.png", "head", "Head of Research", "Research", "rafiadin28@gmail.com", "rafiadin28"),
-    ("Raihan Muzhaffar Athallah", "5048231031", "2023", "25.png", "head", "Expert Staff of Research", "Research", "raihanmuzhaffar18@gmail.com", "rhnma.13"),
-    ("Nindita Putri Aisyah", "5048241003", "2024", None, "staff", "Staff", "Research", "ninditaaisyah@gmail.com", "ninditaaptr_"),
-    ("Zein Aditya Pasha", "5048241035", "2024", None, "staff", "Staff", "Research", "adityapashaaaa@gmail.com", "zeynnnaditt"),
+    ("Rafi Adin Maulvi Nazir Ahmad", "", "2023", "24.png", "head", "Head of Research", "Research", "", "rafiadin28"),
+    ("Raihan Muzhaffar Athallah", "", "2023", "25.png", "head", "Expert Staff of Research", "Research", "", "rhnma.13"),
+    ("Nindita Putri Aisyah", "", "2024", None, "staff", "Staff", "Research", "", "ninditaaptr_"),
+    ("Zein Aditya Pasha", "", "2024", None, "staff", "Staff", "Research", "", "zeynnnaditt"),
 
     # Social Division (5 members: 2 Batch 2023, 3 Batch 2024)
-    ("Muhammad Zidan Hifzhurrahman", "5038231007", "2023", "16.png", "head", "Head of Social", "Social", "zidanplatr@gmail.com", "mz_hifzhurrahman"),
-    ("Roy Wiranata", "5048231051", "2023", "18.png", "head", "Expert Staff of Social", "Social", "roywira8@gmail.com", "roywira8"),
-    ("Kreshna Kamaludin Kusnadi", "5048241029", "2024", None, "staff", "Staff", "Social", "kreshna.kusnadi@gmail.com", "kreshnakus"),
-    ("Annisa Fathinatuzzahra", "5048241030", "2024", None, "staff", "Staff", "Social", "annisaftzhr@gmail.com", "annisaafath"),
-    ("Nouval Ramadhan", "5048241012", "2024", None, "staff", "Staff", "Social", "nouvalrmdhn1@gmail.com", "nouval.ramadhan"),
+    ("Muhammad Zidan Hifzhurrahman", "", "2023", "16.png", "head", "Head of Social", "Social", "", "mz_hifzhurrahman"),
+    ("Roy Wiranata", "", "2023", "18.png", "head", "Expert Staff of Social", "Social", "", "roywira8"),
+    ("Kreshna Kamaludin Kusnadi", "", "2024", None, "staff", "Staff", "Social", "", "kreshnakus"),
+    ("Annisa Fathinatuzzahra", "", "2024", None, "staff", "Staff", "Social", "", "annisaafath"),
+    ("Nouval Ramadhan", "", "2024", None, "staff", "Staff", "Social", "", "nouval.ramadhan"),
 
     # Internal Division (4 members: 2 Batch 2023, 2 Batch 2024)
-    ("Lidya Melisa Ardeori Remindauw", "5048231002", "2023", "melisa.png", "head", "Head of Internal", "Internal", "lidya.melisa12@gmail.com", "lidya_melisa12"),
-    ("Sarah Sofhi Susanty", "5048231075", "2023", "19.png", "head", "Expert Staff of Internal", "Internal", "sarahssusanty@gmail.com", "sarahssnty"),
-    ("Ida Ayu Sayla Nadia Putri", "5048241009", "2024", None, "staff", "Staff", "Internal", "idaayusaylanadiaputri@gmail.com", "idaayusayla"),
-    ("Ryan Raditya Bagaskara", "5048241027", "2024", None, "staff", "Staff", "Internal", "rbagaskara70@gmail.com", "radityarb"),
+    ("Lidya Melisa Ardeori Remindauw", "", "2023", "melisa.png", "head", "Head of Internal", "Internal", "", "lidya_melisa12"),
+    ("Sarah Sofhi Susanty", "", "2023", "19.png", "head", "Expert Staff of Internal", "Internal", "", "sarahssnty"),
+    ("Ida Ayu Sayla Nadia Putri", "", "2024", None, "staff", "Staff", "Internal", "", "idaayusayla"),
+    ("Ryan Raditya Bagaskara", "", "2024", None, "staff", "Staff", "Internal", "", "radityarb"),
 
     # External Division (4 members: 2 Batch 2023, 2 Batch 2024)
-    ("Bulan Nurhaliza", "5048231073", "2023", "21.png", "head", "Head of External", "External", "bulannurh@gmail.com", "bulannhz"),
-    ("Janice Kayleen Eliana", "5048231070", "2023", "22.png", "head", "Expert Staff of External", "External", "janicekayleen@gmail.com", "janiceliana"),
-    ("Adelia Zahrasanti Bintoro", "5048241028", "2024", None, "staff", "Staff", "External", "zahrasanti.adelia@gmail.com", "adeliiazahraa"),
-    ("Nailah Puteri Maharani", "5048241018", "2024", None, "staff", "Staff", "External", "nailahputeri02@gmail.com", "nailahputerii"),
+    ("Bulan Nurhaliza", "", "2023", "21.png", "head", "Head of External", "External", "", "bulannhz"),
+    ("Janice Kayleen Eliana", "", "2023", "22.png", "head", "Expert Staff of External", "External", "", "janiceliana"),
+    ("Adelia Zahrasanti Bintoro", "", "2024", None, "staff", "Staff", "External", "", "adeliiazahraa"),
+    ("Nailah Puteri Maharani", "", "2024", None, "staff", "Staff", "External", "", "nailahputerii"),
 ]
+
+
+def _load_assistant_roster_overrides() -> dict[str, dict[str, str]]:
+    roster_path = os.environ.get("SEED_ASSISTANT_ROSTER_FILE", "").strip()
+    if not roster_path:
+        return {}
+    path = Path(roster_path)
+    if not path.is_file():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return data if isinstance(data, dict) else {}
 
 # Alumni Assistant Roster (Batch 2022 - 10 members, all with real portraits)
 # (name, photo_file, position, position_label, division)
@@ -716,10 +731,10 @@ SYSTEM_PAGES = [
     ]),
     ("terms", "Terms of Use", "Ketentuan Penggunaan", [
         inner_hero("Terms of Use", "Ketentuan Penggunaan",
-                   "Official legal terms governing website access, practicum modules, and verification portals (v2026.1).",
-                   "Ketentuan hukum resmi penggunaan situs, modul praktikum, dan portal verifikasi sertifikat (v2026.1).", "Legal", "Legal"),
+                   "Official legal terms governing website access, practicum modules, and verification portals (v2026.2).",
+                   "Ketentuan hukum resmi penggunaan situs, modul praktikum, dan portal verifikasi sertifikat (v2026.2).", "Legal", "Legal"),
         {"type": "rich_text", "props": {
-            "html": ("<h3>Terms of Use (v2026.1 — Effective: 20 November 2026)</h3>"
+            "html": ("<h3>Terms of Use (v2026.2 — Effective: 16 December 2026)</h3>"
                      "<p>This website is published and maintained by the Telecommunication Network Laboratory (TNL), "
                      "Department of Electrical Engineering, Faculty of Intelligent Electrical and Informatics Technology (FTEIC), "
                      "Institut Teknologi Sepuluh Nopember (ITS), Surabaya, Indonesia (Room B-301). By accessing or using this website, "
@@ -735,7 +750,7 @@ SYSTEM_PAGES = [
                      "Practicum modules (.pdf, .pkt) are licensed strictly for non-commercial educational use with mandatory attribution.</p>"
                      "<h3>Administrative Contact</h3>"
                      "<p>For legal or licensing inquiries, contact Room B-301 or email telconnetlab@gmail.com.</p>"),
-            "html_id": ("<h3>Ketentuan Penggunaan (v2026.1 — Berlaku: 20 November 2026)</h3>"
+            "html_id": ("<h3>Ketentuan Penggunaan (v2026.2 — Berlaku: 16 Desember 2026)</h3>"
                         "<p>Situs web ini diterbitkan dan dikelola oleh Laboratorium Jaringan Telekomunikasi (TNL), "
                         "Departemen Teknik Elektro, Fakultas Teknologi Elektro dan Informatika Cerdas (FTEIC), "
                         "Institut Teknologi Sepuluh Nopember (ITS) Surabaya (Ruang B-301). Dengan mengakses situs ini, "
@@ -755,31 +770,33 @@ SYSTEM_PAGES = [
     ]),
     ("privacy", "Privacy Policy", "Kebijakan Privasi", [
         inner_hero("Privacy Policy", "Kebijakan Privasi",
-                   "Comprehensive personal data protection policy under Indonesian Law No. 27/2022 (UU PDP, v2026.1).",
-                   "Kebijakan perlindungan data pribadi komprehensif berlandaskan amanat UU No. 27 Tahun 2022 (UU PDP, v2026.1).",
+                   "Comprehensive personal data protection policy under Indonesian Law No. 27/2022 (UU PDP, v2026.2).",
+                   "Kebijakan perlindungan data pribadi komprehensif berlandaskan amanat UU No. 27 Tahun 2022 (UU PDP, v2026.2).",
                    "Legal", "Legal"),
         {"type": "rich_text", "props": {
-            "html": ("<h3>Privacy Policy (v2026.1 — Effective: 20 November 2026)</h3>"
+            "html": ("<h3>Privacy Policy (v2026.2 — Effective: 16 December 2026)</h3>"
                      "<p>The Telecommunication Network Laboratory (TNL), Room B-301, Department of Electrical Engineering, "
                      "FTEIC, Institut Teknologi Sepuluh Nopember (ITS) Surabaya acts as the Data Controller under Law No. 27/2022 (UU PDP).</p>"
                      "<h3>Data Categories & Minimisation</h3>"
-                     "<p>We collect only necessary personal data: event registration records (name, NRP, motivation, Instagram follow screenshot, "
-                     "consent timestamp, policy version 2026.1), contact messages, and minimal public validation records for /verify (name, event, date, code). "
+                     "<p>We collect only necessary personal data: event registration records (name, NRP, motivation, proof upload, "
+                     "consent timestamp, policy version 2026.2), contact messages, and minimal public validation records for /verify (name, event, date, code). "
+                     "Registration PII is anonymised after 90 days while minimal certificate records remain active unless revoked on UU PDP erasure. "
                      "Zero ad tracking pixels or marketing cookies are deployed.</p>"
                      "<h3>Sub-processors & Backups</h3>"
-                     "<p>Data infrastructure utilizes Cloudflare (Edge CDN/WAF) and isolated on-premises Proxmox LXC server clusters. Compressed database and media backups undergo an automated 14-day safe rotation.</p>"
+                     "<p>Data infrastructure utilizes Cloudflare (Edge CDN/WAF & Turnstile), Google OIDC for admin sign-in, first-party cookieless Web Vitals (/api/public/performance, 90-day TTL), SMTP outbox (30-day erasure), and isolated on-premises Proxmox LXC server clusters. Compressed database and media backups undergo an automated 14-day safe rotation.</p>"
                      "<h3>Data Subject Rights & 3x24h SLA</h3>"
                      "<p>Under Articles 5–13 UU PDP, data subjects hold rights of access, rectification, erasure, and consent withdrawal. "
                      "Submit requests to telconnetlab@gmail.com with subject '[UU PDP Request]'. Verified requests are processed within a 3x24 working hour SLA.</p>"),
-            "html_id": ("<h3>Kebijakan Privasi (v2026.1 — Berlaku: 20 November 2026)</h3>"
+            "html_id": ("<h3>Kebijakan Privasi (v2026.2 — Berlaku: 16 Desember 2026)</h3>"
                         "<p>Laboratorium Jaringan Telekomunikasi (TNL), Ruang B-301, Departemen Teknik Elektro, "
                         "FTEIC, Institut Teknologi Sepuluh Nopember (ITS) Surabaya bertindak sebagai Pengendali Data Pribadi sesuai UU No. 27 Tahun 2022 (UU PDP).</p>"
                         "<h3>Kategori Data & Minimisasi</h3>"
-                        "<p>Kami hanya mengumpulkan data yang esensial: pendaftaran kegiatan (nama, NRP, motivasi, screenshot bukti follow, "
-                        "stempel persetujuan, versi kebijakan 2026.1), pesan formulir kontak, serta data verifikasi minimal di /verify (nama, acara, tanggal, kode). "
+                        "<p>Kami hanya mengumpulkan data yang esensial: pendaftaran kegiatan (nama, NRP, motivasi, unggahan bukti, "
+                        "stempel persetujuan, versi kebijakan 2026.2), pesan formulir kontak, serta data verifikasi minimal di /verify (nama, acara, tanggal, kode). "
+                        "Data PII pendaftaran dianonimkan otomatis setelah 90 hari sementara rekaman minimal verifikasi sertifikat tetap aktif kecuali dicabut atas permohonan penghapusan UU PDP. "
                         "Situs ini bebas dari cookie pelacak iklan komersial maupun pixel pemasaran lintas platform.</p>"
                         "<h3>Pemroses Pihak Ketiga & Cadangan Data</h3>"
-                        "<p>Layanan berinteraksi terbatas dengan Cloudflare (CDN/WAF tepi) dan klaster server Proxmox LXC internal ITS. "
+                        "<p>Layanan berinteraksi terbatas dengan Cloudflare (CDN/WAF & Turnstile), Google OIDC khusus login admin, telemetri Web Vitals pihak pertama (/api/public/performance, retensi 90 hari tanpa PII), antrean email keluar (dihapus 30 hari), dan klaster server Proxmox LXC internal ITS. "
                         "Arsip cadangan otomatis server diputar secara aman dengan rotasi 14 hari.</p>"
                         "<h3>Hak Subjek Data & SLA 3×24 Jam</h3>"
                         "<p>Sesuai Pasal 5–13 UU PDP, Anda berhak mengakses, memperbaiki, menghapus, atau menarik persetujuan data pribadi Anda. "
@@ -1008,8 +1025,12 @@ async def seed_members() -> None:
         members.append(m)
 
     # Active 2026 Assistant team (25 members: Batch 2023 & Batch 2024)
+    roster_overrides = _load_assistant_roster_overrides()
     order = 10
     for name, nrp, batch, photo_file, position, label, division, email, ig in ACTIVE_ASSISTANTS_2026:
+        override = roster_overrides.get(name) if isinstance(roster_overrides.get(name), dict) else {}
+        resolved_nim = str(override.get("nim") or nrp or "")
+        resolved_personal_email = str(override.get("email_personal") or email or "")
         photo = None
         if photo_file:
             photo = await _store_remote_image(
@@ -1019,7 +1040,7 @@ async def seed_members() -> None:
         social = MemberSocial(instagram=f"https://instagram.com/{ig.lstrip('@')}") if ig else MemberSocial()
         members.append(Member(
             name=name, role="assistant", position=position, division=division,
-            batch=batch, nim=nrp, show_nim=False, email_public=email,
+            batch=batch, nim=resolved_nim, show_nim=False, email_public="", email_personal=resolved_personal_email,
             social=social,
             bio=f"{label} ({division}) of the Telecommunication Network Laboratory assistant team.",
             bio_id=f"{label} ({division}) tim asisten Laboratorium Jaringan Telekomunikasi.",

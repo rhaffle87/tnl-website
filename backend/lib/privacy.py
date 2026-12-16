@@ -160,7 +160,13 @@ async def erase_notifications(registration_id: str | None = None, email: str | N
         })
 
 
-async def request_erasure(reg_id: str, *, delete: bool = False, delete_file=None) -> dict:
+async def request_erasure(
+    reg_id: str,
+    *,
+    delete: bool = False,
+    keep_certificate: bool = False,
+    delete_file=None,
+) -> dict:
     db = database.db
     patch = {"privacy_pending": True}
     if delete:
@@ -169,18 +175,25 @@ async def request_erasure(reg_id: str, *, delete: bool = False, delete_file=None
     row = await db.registrations.find_one({"id": reg_id})
     if not row:
         return {"privacy_status": "completed"}
+    keep_cert = bool(keep_certificate and not delete)
     job = {"_id": reg_id, "registration_id": reg_id, "event_id": row.get("event_id"),
-           "delete": delete, "keys": upload_keys(row), "status": "pending", "attempts": 0,
+           "delete": delete, "keep_certificate": keep_cert, "keys": upload_keys(row),
+           "status": "pending", "attempts": 0,
            "created_at": datetime.now(timezone.utc), "next_attempt_at": datetime.now(timezone.utc)}
     try:
         await db.privacy_jobs.insert_one(job)
     except DuplicateKeyError:
         if delete:
-            await db.privacy_jobs.update_one({"_id": reg_id}, {"$set": {"delete": True, "status": "pending"}})
+            await db.privacy_jobs.update_one(
+                {"_id": reg_id},
+                {"$set": {"delete": True, "keep_certificate": False, "status": "pending"}},
+            )
     return await process_erasure(reg_id, delete_file=delete_file)
 
 
 async def process_erasure(reg_id: str, *, delete_file=None) -> dict:
+    from lib.certificates import revoke_certificate_for_registration, upsert_certificate_record
+
     db = database.db
     job = await db.privacy_jobs.find_one({"_id": reg_id})
     if not job:
@@ -191,6 +204,10 @@ async def process_erasure(reg_id: str, *, delete_file=None) -> dict:
             (delete_file or delete_private_upload)(key)
         if row:
             await erase_notifications(registration_id=reg_id, email=row.get("email"))
+        if not job["delete"] and job.get("keep_certificate") and row and row.get("status") == "attended" and row.get("certificate_code") and row.get("certificate_issued_at"):
+            await upsert_certificate_record(db, row)
+        else:
+            await revoke_certificate_for_registration(db, reg_id)
         event_id = job.get("event_id")
         if event_id:
             from lib.registration_workflow import change_registration
@@ -240,7 +257,8 @@ async def run_retention_sweep(limit: int = 200) -> dict:
         if job:
             pending += 1
             continue
-        result = await request_erasure(row["id"], delete=bool(row.get("privacy_delete")))
+        is_delete = bool(row.get("privacy_delete"))
+        result = await request_erasure(row["id"], delete=is_delete, keep_certificate=not is_delete)
         if result["privacy_status"] == "completed":
             completed += 1
         else:

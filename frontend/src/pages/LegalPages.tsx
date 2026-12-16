@@ -18,9 +18,9 @@ import { usePage } from "@/lib/api/hooks";
 import { BlockRenderer } from "@/components/site/Blocks";
 import { legalCmsContent } from "@/lib/content/legal-policy";
 
-export const POLICY_VERSION = "2026.1";
-export const EFFECTIVE_DATE = "20 November 2026";
-export const EFFECTIVE_DATE_EN = "November 20, 2026";
+export const POLICY_VERSION = "2026.2";
+export const EFFECTIVE_DATE = "16 Desember 2026";
+export const EFFECTIVE_DATE_EN = "December 16, 2026";
 
 export function PrivacyPage() {
     const [params] = useSearchParams();
@@ -268,7 +268,7 @@ function CurrentPrivacyPage() {
                                     <tbody className="divide-y divide-[var(--tnl-border)]">
                                         <tr>
                                             <td className="py-3 px-4 font-semibold text-[var(--tnl-heading)]">{isId ? "Pendaftaran Kegiatan (Open House / Pelatihan)" : "Event Registration"}</td>
-                                            <td className="py-3 px-4">{isId ? (<>Nama lengkap, NRP/NIM, angkatan/jurusan, motivasi/alasan ketertarikan, unggahan bukti follow Instagram resmi <code>@tnlab_its</code>, stempel waktu persetujuan (<code>consent_timestamp</code>), dan versi kebijakan (<code>2026.1</code>).</>) : (<>Full name, NRP/student ID, cohort/department, statement of interest, official <code>@tnlab_its</code> Instagram follow proof upload, consent timestamp (<code>consent_timestamp</code>), and policy version (<code>2026.1</code>).</>)}</td>
+                                            <td className="py-3 px-4">{isId ? (<>Nama lengkap, NRP/NIM, angkatan/jurusan, motivasi/alasan ketertarikan, unggahan bukti persyaratan, stempel waktu persetujuan (<code>consent_timestamp</code>), dan versi kebijakan (<code>{POLICY_VERSION}</code>).</>) : (<>Full name, NRP/student ID, cohort/department, statement of interest, prerequisite proof upload, consent timestamp (<code>consent_timestamp</code>), and policy version (<code>{POLICY_VERSION}</code>).</>)}</td>
                                             <td className="py-3 px-4 text-[var(--tnl-body)] font-medium">{isId ? "Internal Panitia Terbatas" : "Restricted Internal Desk"}</td>
                                         </tr>
                                         <tr>
@@ -400,7 +400,13 @@ function CurrentPrivacyPage() {
                                             <td className="py-3 px-4 font-mono font-semibold text-[var(--tnl-heading)]">tnl_session</td>
                                             <td className="py-3 px-4 font-mono">Cookie HttpOnly</td>
                                             <td className="py-3 px-4">{isId ? "Hanya untuk sesi login administrator CMS di /admin (SameSite=Lax, Secure). Pengunjung publik tidak diberikan cookie ini." : "CMS admin session authentication only (SameSite=Lax, Secure). Never set for public visitors."}</td>
-                                            <td className="py-3 px-4">{isId ? "12 Jam / Saat Logout" : "12 Hours / On Logout"}</td>
+                                            <td className="py-3 px-4">{isId ? "14 Hari / Saat Logout" : "14 Days / On Logout"}</td>
+                                        </tr>
+                                        <tr>
+                                            <td className="py-3 px-4 font-mono font-semibold text-[var(--tnl-heading)]">tnl_google_state, tnl_google_challenge</td>
+                                            <td className="py-3 px-4 font-mono">Cookie HttpOnly</td>
+                                            <td className="py-3 px-4">{isId ? "Cookie keamanan sementara (state & PKCE verifier) saat proses login Google OIDC administrator CMS di /admin. Tidak pernah dibuat untuk pengunjung publik." : "Short-lived security cookies (state & PKCE verifier) used solely during CMS admin Google OIDC sign-in. Never set for public visitors."}</td>
+                                            <td className="py-3 px-4">{isId ? "5–10 Menit (Selama Login OIDC)" : "5–10 Minutes (OIDC Flow)"}</td>
                                         </tr>
                                         <tr>
                                             <td className="py-3 px-4 font-mono font-semibold text-[var(--tnl-heading)]">{isId ? "Kunci khusus admin:" : "Admin-only keys:"}</td>
@@ -434,49 +440,49 @@ function CurrentPrivacyPage() {
                             <div className="space-y-3">
                                 <div className="legal-note p-4 space-y-1">
                                     <div className="flex items-center justify-between">
-                                        <h3 className="font-bold text-sm text-[var(--tnl-heading)]">1. Cloudflare, Inc. (Edge CDN & WAF)</h3>
+                                        <h3 className="font-bold text-sm text-[var(--tnl-heading)]">1. Cloudflare, Inc. (Edge CDN, WAF &amp; Turnstile)</h3>
                                         <span className="text-xs font-mono text-[var(--tnl-body)]">Edge Infrastructure</span>
                                     </div>
                                     <p className="text-xs leading-relaxed">
                                         {isId
-                                            ? "Berfungsi sebagai Content Delivery Network (CDN), proteksi keamanan tepi (DDoS Mitigation), enkripsi HTTPS TLS 1.3, dan telemetri kinerja tanpa cookie (Cloudflare Web Analytics)."
-                                            : "Provides edge Content Delivery Network (CDN), DDoS mitigation, TLS 1.3 encryption, and privacy-first cookieless performance telemetry."}
+                                            ? "Berfungsi sebagai Content Delivery Network (CDN), proteksi keamanan tepi (DDoS Mitigation), enkripsi HTTPS TLS 1.3, verifikasi anti-bot Cloudflare Turnstile pada formulir publik (challenges.cloudflare.com), dan telemetri kinerja tanpa cookie (Cloudflare Web Analytics)."
+                                            : "Provides edge Content Delivery Network (CDN), DDoS mitigation, TLS 1.3 encryption, Cloudflare Turnstile anti-bot verification on public forms (challenges.cloudflare.com), and privacy-first cookieless performance telemetry."}
                                     </p>
                                 </div>
 
                                 <div className="legal-note p-4 space-y-1">
                                     <div className="flex items-center justify-between">
-                                        <h3 className="font-bold text-sm text-[var(--tnl-heading)]">{isId ? "2. Basis Data Pendaftaran & CMS Internal" : "2. Registration Database & Internal CMS"}</h3>
+                                        <h3 className="font-bold text-sm text-[var(--tnl-heading)]">{isId ? "2. Basis Data Pendaftaran, Antrean Email (Outbox) & CMS Internal" : "2. Registration Database, Mail Outbox & Internal CMS"}</h3>
                                         <span className="text-xs font-mono text-[var(--tnl-body)]">{isId ? "Pengelolaan Internal" : "Internal Management"}</span>
                                     </div>
                                     <p className="text-xs leading-relaxed">
                                         {isId
-                                            ? "Data pendaftaran disimpan di basis data MongoDB dan dikelola oleh panitia berwenang melalui CMS internal Lab TNL. Untuk keperluan operasional kegiatan, panitia dapat mengunduh ekspor CSV/XLSX secara manual."
-                                            : "Registration records are stored in the MongoDB database and managed by authorized staff through the CMS maintained by Lab TNL. Staff can download manual CSV/XLSX exports for event operations."}
+                                            ? "Data pendaftaran disimpan di basis data MongoDB dan dikelola oleh panitia berwenang melalui CMS internal Lab TNL. Untuk keperluan operasional kegiatan, panitia dapat mengunduh ekspor CSV/XLSX secara manual. Notifikasi email transaksional (jika SMTP diaktifkan) diproses melalui antrean outbox internal dan dibersihkan otomatis setelah masa simpan singkat."
+                                            : "Registration records are stored in the MongoDB database and managed by authorized staff through the CMS maintained by Lab TNL. Staff can download manual CSV/XLSX exports for event operations. Transactional email notifications (when SMTP is enabled) pass through an internal outbox queue and are cleared automatically after a short retention window."}
                                     </p>
                                 </div>
 
                                 <div className="legal-note p-4 space-y-1">
                                     <div className="flex items-center justify-between">
-                                        <h3 className="font-bold text-sm text-[var(--tnl-heading)]">3. Google Maps Embed (Google LLC)</h3>
-                                        <span className="text-xs font-mono text-[var(--tnl-body)]">Interactive Mapping</span>
+                                        <h3 className="font-bold text-sm text-[var(--tnl-heading)]">3. Google Maps Embed &amp; Google OIDC (Google LLC)</h3>
+                                        <span className="text-xs font-mono text-[var(--tnl-body)]">Mapping &amp; Admin Auth</span>
                                     </div>
                                     <p className="text-xs leading-relaxed">
                                         {isId
-                                            ? "Menampilkan peta interaktif lokasi Ruang B-301 pada halaman /contact. Interaksi langsung dengan peta tunduk pada Kebijakan Privasi Google."
-                                            : "Renders the interactive map pointing to Room B-301 on /contact. Direct interaction with the map is governed by Google's Privacy Policy."}
+                                            ? "Menampilkan peta interaktif lokasi Ruang B-301 pada halaman /contact serta menyediakan login OIDC opsional khusus operator CMS terdaftar di /admin. Interaksi dengan layanan Google tunduk pada Kebijakan Privasi Google."
+                                            : "Renders the interactive map pointing to Room B-301 on /contact and provides optional OIDC sign-in restricted to authorized CMS operators at /admin. Interaction with Google services is governed by Google's Privacy Policy."}
                                     </p>
                                 </div>
 
                                 <div className="legal-note p-4 space-y-1">
                                     <div className="flex items-center justify-between">
-                                        <h3 className="font-bold text-sm text-[var(--tnl-heading)]">4. Klaster Server Mandiri Laboratorium (Proxmox LXC)</h3>
+                                        <h3 className="font-bold text-sm text-[var(--tnl-heading)]">4. Klaster Server Mandiri &amp; Telemetri Web Vitals (/api/public/performance)</h3>
                                         <span className="text-xs font-mono text-[var(--tnl-body)]">Internal On-Premises</span>
                                     </div>
                                     <p className="text-xs leading-relaxed">
                                         {isId
-                                            ? "Seluruh basis data utama MongoDB (CT 116) dan backend aplikasi (CT 103) di-hosting pada klaster server mandiri dalam jaringan privat terlindungi di Departemen Teknik Elektro ITS."
-                                            : "Primary MongoDB database (CT 116) and backend application (CT 103) reside on our isolated on-premises cluster at the Electrical Engineering Dept."}
+                                            ? "Seluruh basis data utama MongoDB (CT 116) dan backend aplikasi (CT 103) di-hosting pada klaster server mandiri dalam jaringan privat terlindungi di Departemen Teknik Elektro ITS. Pengukuran performa Web Vitals pihak pertama (/api/public/performance) dikumpulkan secara agregat harian tanpa cookie dan tanpa PII dengan masa simpan 90 hari."
+                                            : "Primary MongoDB database (CT 116) and backend application (CT 103) reside on our isolated on-premises cluster at the Electrical Engineering Dept. First-party Web Vitals telemetry (/api/public/performance) records daily cookieless aggregates without PII and expires automatically after 90 days."}
                                     </p>
                                 </div>
                             </div>
@@ -532,16 +538,16 @@ function CurrentPrivacyPage() {
                             </p>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                                 <div className="legal-note p-4 space-y-1">
-                                    <h3 className="font-bold text-[var(--tnl-heading)]">{isId ? "Pendaftaran Kegiatan / Open House" : "Event Registrations"}</h3>
-                                    <p>{isId ? "Disimpan selama siklus seleksi & pelaporan akademik berlangsung, kemudian dihapus atau dianonimkan untuk keperluan statistik akademik agregat." : "Retained for the event duration and academic reporting, then purged or anonymised for aggregated statistics."}</p>
+                                    <h3 className="font-bold text-[var(--tnl-heading)]">{isId ? "Pendaftaran Kegiatan (Retensi Default 90 Hari)" : "Event Registrations (90-Day Default)"}</h3>
+                                    <p>{isId ? "Disimpan selama siklus seleksi & pelaporan akademik berlangsung (default 90 hari sejak pendaftaran), lalu data PII (email, NRP, catatan, berkas unggahan) dihapus atau dianonimkan otomatis." : "Retained for the event cycle and academic reporting (90 days by default), after which registration PII (email, NRP, notes, uploaded files) is automatically purged or anonymised."}</p>
                                 </div>
                                 <div className="legal-note p-4 space-y-1">
-                                    <h3 className="font-bold text-[var(--tnl-heading)]">{isId ? "Pesan Formulir Kontak" : "Contact Inquiries"}</h3>
-                                    <p>{isId ? "Disimpan selama proses korespondensi dan penyelesaian tindak lanjut pesan (maksimal 1 tahun sejak kontak terakhir)." : "Retained during correspondence and follow-up (up to 1 year from last contact)."}</p>
+                                    <h3 className="font-bold text-[var(--tnl-heading)]">{isId ? "Pesan Formulir Kontak & Antrean Outbox" : "Contact Inquiries & Mail Outbox"}</h3>
+                                    <p>{isId ? "Pesan kontak disimpan selama proses tindak lanjut (default 90 hari, maksimal 1 tahun sejak kontak terakhir); payload antrean email keluar (outbox) dihapus otomatis setelah 30 hari." : "Contact inquiries are retained during follow-up (90 days by default, up to 1 year); transactional outbox email payloads are automatically cleared after 30 days."}</p>
                                 </div>
                                 <div className="legal-note p-4 space-y-1">
-                                    <h3 className="font-bold text-[var(--tnl-heading)]">{isId ? "Keabsahan e-Sertifikat (/verify)" : "e-Certificate Authenticity"}</h3>
-                                    <p>{isId ? "Disimpan secara berkelanjutan agar lulusan dan peserta dapat memvalidasi keaslian sertifikat mereka di masa depan." : "Stored continuously so alumni and participants can reliably verify certificates at any time."}</p>
+                                    <h3 className="font-bold text-[var(--tnl-heading)]">{isId ? "Keabsahan e-Sertifikat (/verify)" : "e-Certificate Authenticity (/verify)"}</h3>
+                                    <p>{isId ? "Catatan verifikasi minimal (nama penerima, judul acara, tanggal, dan kode unik — tanpa email, NRP, maupun berkas unggahan) disimpan terpisah agar sertifikat tetap dapat divalidasi secara berkelanjutan, kecuali dicabut atas permohonan penghapusan UU PDP." : "A minimal verification ledger (recipient name, event title, date, and unique code — without email, NRP, or uploads) is stored separately so certificates remain verifiable over time unless revoked upon a UU PDP erasure request."}</p>
                                 </div>
                                 <div className="legal-note p-4 space-y-1">
                                     <h3 className="font-bold text-[var(--tnl-heading)]">{isId ? "Rotasi Cadangan Server (14 Hari)" : "Server Backups (14-Day Safe Rotation)"}</h3>

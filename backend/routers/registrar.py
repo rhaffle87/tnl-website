@@ -700,6 +700,8 @@ async def issue_certificates(payload: IssueCertificatesIn, request: Request):
         ],
     }
     candidates = await db.registrations.find(query).to_list(2000)
+    from lib.certificates import upsert_certificate_record
+
     issued_count = 0
     now = datetime.now(timezone.utc)
     for reg in candidates:
@@ -721,6 +723,11 @@ async def issue_certificates(payload: IssueCertificatesIn, request: Request):
             )
             if res.modified_count:
                 issued_count += 1
+                await upsert_certificate_record(
+                    db,
+                    {**reg, "certificate_code": code, "certificate_issued_at": now},
+                    event_doc=event,
+                )
             continue
 
         for _ in range(5):
@@ -747,6 +754,11 @@ async def issue_certificates(payload: IssueCertificatesIn, request: Request):
                 continue
             if res.modified_count:
                 issued_count += 1
+                await upsert_certificate_record(
+                    db,
+                    {**reg, "certificate_code": code, "certificate_issued_at": now},
+                    event_doc=event,
+                )
                 break
             fresh = await db.registrations.find_one({"id": reg["id"]})
             fresh_code = fresh.get("certificate_code") if fresh else None
@@ -757,6 +769,11 @@ async def issue_certificates(payload: IssueCertificatesIn, request: Request):
                 )
                 if res2.modified_count:
                     issued_count += 1
+                    await upsert_certificate_record(
+                        db,
+                        {**fresh, "certificate_code": fresh_code, "certificate_issued_at": now},
+                        event_doc=event,
+                    )
             break
 
     await audit(request, "issue-certificates", "registrations", payload.event_id, {"issued": issued_count})

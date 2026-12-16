@@ -282,12 +282,34 @@ async def public_event(slug: str, response: Response):
 
 class AnnouncementCheckIn(BaseModel):
     nrp: str = Field(min_length=3, max_length=64)
+    name: str = Field(min_length=2, max_length=120)
+
+
+def _announcement_name_tokens(value: str) -> list[str]:
+    cleaned = re.sub(r"[^0-9a-zA-Z]+", " ", (value or "").casefold()).strip()
+    return [tok for tok in cleaned.split() if tok]
+
+
+def _announcement_name_matches(submitted: str, stored: str) -> bool:
+    sub_tokens = _announcement_name_tokens(submitted)
+    ref_tokens = _announcement_name_tokens(stored)
+    if not sub_tokens or not ref_tokens:
+        return False
+    if sub_tokens == ref_tokens:
+        return True
+    if len(ref_tokens) == 1:
+        return len(sub_tokens) == 1 and sub_tokens[0] == ref_tokens[0]
+    if len(sub_tokens) < 2:
+        return False
+    sub_set = set(sub_tokens)
+    ref_set = set(ref_tokens)
+    return sub_set <= ref_set or ref_set <= sub_set
 
 
 @router.post("/public/events/{slug}/announcement/check", dependencies=[Depends(check_maintenance)])
 async def check_event_announcement(slug: str, payload: AnnouncementCheckIn, request: Request, response: Response):
-    """Verify whether a participant's NRP is on the event's accepted selection list."""
-    await rate_limit_async("announcement_check", f"announce:{client_ip(request)}", 25, 600)
+    """Verify whether a participant's NRP and full name match the event's accepted selection list."""
+    await rate_limit_async("announcement_check", f"announce:{client_ip(request)}", 10, 600)
     ev = await db.events.find_one({"$or": [{"slug": slug}, {"id": slug}], "status": "published"})
     if not ev:
         raise HTTPException(status_code=404, detail="Event not found.")
@@ -297,12 +319,17 @@ async def check_event_announcement(slug: str, payload: AnnouncementCheckIn, requ
     nrp_norm = normalize_nim(payload.nrp)
     if len(nrp_norm) < 5:
         raise HTTPException(status_code=422, detail="Please enter a valid NRP / NIM.")
+    submitted_name = payload.name.strip()
+    if len(_announcement_name_tokens(submitted_name)) == 0 or len(submitted_name) < 2:
+        raise HTTPException(status_code=422, detail="Please enter your full name.")
 
     accepted_list = ev.get("announcement_accepted_list") or []
     match = next(
         (
             entry for entry in accepted_list
-            if isinstance(entry, dict) and normalize_nim(str(entry.get("nrp") or "")) == nrp_norm
+            if isinstance(entry, dict)
+            and normalize_nim(str(entry.get("nrp") or "")) == nrp_norm
+            and _announcement_name_matches(submitted_name, str(entry.get("name") or ""))
         ),
         None,
     )
@@ -711,23 +738,52 @@ def _certificate_location(settings: dict) -> str:
             or "Building B, Room B-301, Department of Electrical Engineering, ITS, Surabaya")
 
 
-@router.get("/verify/{code}")
-async def verify_certificate(code: str, request: Request):
-    await rate_limit_async("cert_verify", f"cert-verify:{client_ip(request)}", 30, 300)
-    reg = await db.registrations.find_one({"certificate_code": code.upper()})
+async def _verified_certificate_payload(code: str) -> dict | None:
+    normalized = code.upper()
+    cert = await db.certificates.find_one({"code": normalized, "revoked": {"$ne": True}})
+    if cert:
+        reg_id = cert.get("registration_id")
+        if reg_id and await db.privacy_jobs.find_one({"registration_id": reg_id, "delete": True}):
+            return None
+        return {
+            "name": cert.get("recipient_name") or "Participant",
+            "event_title": cert.get("event_title") or "",
+            "event_date": cert.get("event_date") or "",
+            "status": "attended",
+            "code": cert.get("code"),
+            "issued_at": cert.get("issued_at"),
+        }
+
+    reg = await db.registrations.find_one({"certificate_code": normalized})
     if (not reg or not await registration_data_is_servable(reg)
             or reg.get("status") != "attended" or not reg.get("certificate_code")
             or not reg.get("certificate_issued_at")):
-        return {"valid": False, "message": "No valid certificate found for this code."}
+        return None
     ev = await db.events.find_one({"id": reg.get("event_id")}) or {}
     return {
-        "valid": True,
         "name": _participant_name(reg),
         "event_title": reg.get("event_title") or ev.get("title", ""),
         "event_date": ev.get("start_date") or "",
         "status": reg.get("status"),
         "code": reg.get("certificate_code"),
         "issued_at": reg.get("certificate_issued_at"),
+    }
+
+
+@router.get("/verify/{code}")
+async def verify_certificate(code: str, request: Request):
+    await rate_limit_async("cert_verify", f"cert-verify:{client_ip(request)}", 30, 300)
+    cert = await _verified_certificate_payload(code)
+    if not cert:
+        return {"valid": False, "message": "No valid certificate found for this code."}
+    return {
+        "valid": True,
+        "name": cert["name"],
+        "event_title": cert["event_title"],
+        "event_date": cert["event_date"],
+        "status": cert["status"],
+        "code": cert["code"],
+        "issued_at": cert["issued_at"],
         "message": "This certificate is valid and officially issued by Telecommunication Network Laboratory ITS.",
     }
 
@@ -736,10 +792,8 @@ async def verify_certificate(code: str, request: Request):
 @router.get("/public/certificates/{code}/download")
 async def certificate_pdf(code: str, request: Request):
     await rate_limit_async("cert_pdf", f"cert-pdf:{client_ip(request)}", 30, 300)
-    reg = await db.registrations.find_one({"certificate_code": code.upper()})
-    if (not reg or not await registration_data_is_servable(reg)
-            or reg.get("status") != "attended" or not reg.get("certificate_code")
-            or not reg.get("certificate_issued_at")):
+    cert = await _verified_certificate_payload(code)
+    if not cert:
         raise HTTPException(status_code=404, detail="Certificate not found.")
     try:
         import tempfile
@@ -748,12 +802,12 @@ async def certificate_pdf(code: str, request: Request):
     except ImportError:
         raise HTTPException(status_code=501, detail="PDF generation needs fpdf2 and qrcode packages installed.")
 
-    ev = await db.events.find_one({"id": reg.get("event_id")}) or {}
     s = await get_settings()
 
-    name = _pdf_safe(_participant_name(reg))
-    event_title = _pdf_safe(reg.get("event_title") or ev.get("title", "Laboratory Training & Workshop"), fallback="Event")
-    cert_code = reg.get("certificate_code", code.upper())
+    name = _pdf_safe(cert["name"])
+    event_title = _pdf_safe(cert["event_title"] or "Laboratory Training & Workshop", fallback="Event")
+    cert_code = cert["code"] or code.upper()
+    cert_event_date = cert["event_date"]
     base = os.environ.get("PUBLIC_SITE_URL") or os.environ.get("APP_URL") or "http://localhost:3000"
     base = base.rstrip("/")
     verify_url = f"{base}/verify/{cert_code}"
@@ -834,7 +888,7 @@ async def certificate_pdf(code: str, request: Request):
         pdf.set_text_color(17, 21, 24)
         pdf.cell(0, 10, f'"{event_title}"', align="C", new_x="LMARGIN", new_y="NEXT")
 
-        event_date = _pdf_safe(str(ev.get("start_date") or today_iso()), fallback="")
+        event_date = _pdf_safe(str(cert_event_date or today_iso()), fallback="")
         pdf.set_font("helvetica", "", 10)
         pdf.set_text_color(115, 120, 125)
         date_line = (
