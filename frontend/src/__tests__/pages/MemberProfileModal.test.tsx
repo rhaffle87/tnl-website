@@ -46,8 +46,8 @@ describe("Member profile reading surface", () => {
     expect(header).toContainElement(within(modal).getByRole("heading", { name: member.name }));
     expect(header).toContainElement(within(modal).getByTestId("member-modal-close-button"));
     expect(body).not.toContainElement(header);
-    expect(body).toContainElement(within(modal).getByText("Divisi: Research"));
-    expect(header).not.toContainElement(within(modal).getByText("Divisi: Research"));
+    expect(body).toContainElement(within(modal).getByText("Divisi: Penelitian"));
+    expect(header).not.toContainElement(within(modal).getByText("Divisi: Penelitian"));
     expect(body).toContainElement(within(modal).getByText(member.bio_id));
     expect(body).toContainElement(within(modal).getByTestId("member-projects-profile-1"));
     expect(body).toContainElement(within(modal).getByTestId("member-publications-profile-1"));
@@ -94,7 +94,7 @@ describe("Member profile reading surface", () => {
     const { modal } = openProfile();
     fireEvent.error(within(modal).getByRole("img", { name: member.photo_alt }));
     expect(within(modal).queryByRole("img")).not.toBeInTheDocument();
-    expect(within(modal).getByLabelText(`Photo pending for ${member.name}`)).toHaveTextContent("DR");
+    expect(within(modal).getByLabelText(`Foto menyusul untuk ${member.name}`)).toHaveTextContent("DR");
   });
 
   it("recovers escaped keyboard focus while retaining wrap, Escape, restoration and body lock", () => {
