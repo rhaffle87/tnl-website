@@ -11,8 +11,9 @@ import os
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 
-from lib.auth import audit, require
+from lib.auth import audit, client_ip, require
 from lib.db import db
+from lib.rate_limit import rate_limit_async
 from lib.serialize import jsonable
 from lib.practicum_access import media_path_is_restricted
 from lib.storage import delete_object, sniff_content_type
@@ -105,6 +106,8 @@ async def replace_lab_photo(slot_id: str, request: Request,
                             file: UploadFile | None = File(None), alt: str = Form(...),
                             media_id: str | None = Form(None)):
     """Upload or select an image for a slot. Alt text is mandatory."""
+    if request is not None:
+        await rate_limit_async("admin_upload", f"admin-upload:{client_ip(request)}", 30, 300)
     slot = _slot(slot_id)
     if not alt.strip():
         raise HTTPException(status_code=422, detail="Alt text is required: describe what the photo shows.")
@@ -140,7 +143,11 @@ async def replace_lab_photo(slot_id: str, request: Request,
             raise HTTPException(status_code=422, detail="File content does not match a real JPG, PNG, WebP or GIF image.")
         ctype, ext = sniffed
         media_doc = build_media_doc(data, ctype, ext, file.filename or f"photo{ext}", alt.strip(), "lab-photos")
-        await db.media.insert_one(media_doc)
+        try:
+            await db.media.insert_one(media_doc)
+        except Exception:
+            _delete_uploaded_file(media_doc)
+            raise
         uploaded = True
     url = media_doc["url"]
     props = dict(block.get("props") or {})

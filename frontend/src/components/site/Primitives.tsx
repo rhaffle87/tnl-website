@@ -148,7 +148,7 @@ export function Spinner({ label, variant = "inline" }: { label?: string; variant
 export function Breadcrumb({ items }: { items: { label: string; to?: string }[] }) {
     return (
         <nav aria-label="Breadcrumb" className="mb-4" data-testid="breadcrumb">
-            <ol className="flex flex-wrap items-center gap-2 text-sm text-[var(--tnl-inverse-muted)]">
+            <ol className="flex flex-wrap items-center gap-2 text-sm text-[var(--tnl-muted)]">
                 {items.map((item, i) => (
                     <li key={`${item.label}-${i}`} className="flex items-center gap-2">
                         {item.to ? (
@@ -156,7 +156,7 @@ export function Breadcrumb({ items }: { items: { label: string; to?: string }[] 
                                 {item.label}
                             </a>
                         ) : (
-                            <span style={{ color: "var(--tnl-tan)" }}>{item.label}</span>
+                            <span style={{ color: "var(--tnl-heading)" }}>{item.label}</span>
                         )}
                         {i < items.length - 1 ? <span aria-hidden="true">/</span> : null}
                     </li>
@@ -193,7 +193,7 @@ export function FilterChip({
             tabIndex={role === "tab" ? (active ? 0 : -1) : undefined}
             onClick={onSelect}
             className="relative inline-flex min-h-[44px] items-center rounded-full border px-4 py-2 text-sm font-medium transition-colors"
-            style={{ borderColor: active ? "var(--primary)" : "var(--tnl-border)", background: active ? "var(--primary)" : undefined }}
+            style={{ borderColor: active ? "var(--primary)" : "var(--tnl-border)", background: active && !(layoutId && !reduceMotion) ? "var(--primary)" : undefined }}
             data-testid={testId}
         >
             {active && layoutId && !reduceMotion ? (

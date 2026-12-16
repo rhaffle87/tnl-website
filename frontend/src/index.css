@@ -306,7 +306,7 @@
     --gsm-bg-recessed-hover: color-mix(in srgb, var(--gsm-obsidian, #101312) 75%, white);
     --gsm-text-primary: #F4F4F0;
     --gsm-text-secondary: #D1D5DB;
-    --gsm-text-muted: #9FA8A2;
+    --gsm-text-muted: #ABB5AE;
     --gsm-border-hairline: rgba(255, 255, 255, 0.12);
     --gsm-border-input: rgba(255, 255, 255, 0.36);
     --gsm-border-focus: var(--gsm-accent, #F4C26C);
@@ -707,10 +707,6 @@
     transform: scaleX(0);
     pointer-events: none;
     z-index: 50;
-    transition: top 220ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .signal-header[data-scrolled="true"] ~ .tnl-reading-progress {
-    top: 60px;
   }
 
   @supports (animation-timeline: scroll()) {
@@ -979,7 +975,6 @@
         animation: tnlParallaxMediaShift linear both;
         animation-timeline: view();
         animation-range: cover 0% cover 100%;
-        will-change: transform;
       }
     }
   }

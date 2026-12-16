@@ -22,7 +22,7 @@ import { useFocusTrap } from "@/lib/a11y/useFocusTrap";
 import { useEvents, useSettings } from "@/lib/api/hooks";
 import { TnlLogo } from "@/components/site/TnlLogo";
 import { useSmoothScroll } from "@/components/site/SmoothScrollProvider";
-import { getRegistrationCopy, getRegistrationState } from "@/components/site/RegistrationForm";
+import { getRegistrationCopy, getRegistrationState } from "@/lib/utils/registration-state";
 import { parseInstagram } from "@/lib/utils/instagram";
 import { SIGNAL_DUR_LEAVE, SIGNAL_EASE, SIGNAL_EASE_LEAVE, SIGNAL_RISE, SPRING_MICRO } from "@/lib/motion/presets";
 import type { LabEvent, SiteSettings } from "@/lib/types/types";
@@ -194,7 +194,7 @@ function MobileNav({ open, id, title, onClose, triggerRef, desktopFocusRef }: {
 function LogoMark() {
     return (
         <span className="signal-brand-mark flex shrink-0 items-center justify-center" aria-hidden="true">
-            <TnlLogo variant="auto" alt="" className="h-9 w-9" />
+            <TnlLogo variant="auto" alt="" width={36} height={36} priority className="h-9 w-9" />
         </span>
     );
 }
@@ -572,21 +572,35 @@ export function SiteFooter({
         if (!root || reducedMotion || !window.matchMedia?.("(pointer: fine)").matches) return;
         let frame = 0;
         let point: { x: number; y: number } | null = null;
+        let box: DOMRect | null = null;
+        const invalidateBox = () => {
+            box = null;
+        };
+        const refreshBox = () => {
+            box = root.getBoundingClientRect();
+        };
         const paint = () => {
             frame = 0;
             if (!point) return;
-            const box = root.getBoundingClientRect();
-            root.style.setProperty("--glow-x", `${point.x - box.left}px`);
-            root.style.setProperty("--glow-y", `${point.y - box.top}px`);
+            const currentBox = box ?? root.getBoundingClientRect();
+            box = currentBox;
+            root.style.setProperty("--glow-x", `${point.x - currentBox.left}px`);
+            root.style.setProperty("--glow-y", `${point.y - currentBox.top}px`);
         };
         const move = (event: PointerEvent) => {
             if (event.pointerType === "touch") return;
             point = { x: event.clientX, y: event.clientY };
             if (!frame) frame = requestAnimationFrame(paint);
         };
+        root.addEventListener("pointerenter", refreshBox, { passive: true });
         root.addEventListener("pointermove", move, { passive: true });
+        window.addEventListener("resize", invalidateBox, { passive: true });
+        window.addEventListener("scroll", invalidateBox, { passive: true });
         return () => {
+            root.removeEventListener("pointerenter", refreshBox);
             root.removeEventListener("pointermove", move);
+            window.removeEventListener("resize", invalidateBox);
+            window.removeEventListener("scroll", invalidateBox);
             if (frame) cancelAnimationFrame(frame);
             root.style.removeProperty("--glow-x");
             root.style.removeProperty("--glow-y");
@@ -1054,7 +1068,7 @@ export function MobileRegistrationBar({ announcementOpen = false }: { announceme
                     }}
                     transition={reducedMotion ? { duration: 0 } : { duration: 0.28, ease: SIGNAL_EASE }}
                     aria-label={t("registration_bar_aria")}
-                    className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--tnl-inverse-border)] bg-[var(--gsm-obsidian)] backdrop-blur-md px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl md:hidden"
+                    className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--tnl-inverse-border)] bg-[var(--gsm-obsidian)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl md:hidden"
                     data-testid="mobile-registration-bar"
                 >
                     <div className="flex flex-wrap items-center justify-between gap-3">

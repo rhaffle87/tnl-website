@@ -37,7 +37,11 @@ RUN printf 'server {\n\
     location ~ (^|/)\.(?!well-known(?:/|$)) { return 404; }\n\
     location ~ ^/api/(?:admin/media|admin/lab-photos/) { client_max_body_size 11M; proxy_pass http://backend:8001; proxy_set_header Host $host; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_set_header X-Forwarded-Proto $scheme; }\n\
     location ^~ /api/registrations/ { client_max_body_size 21M; proxy_pass http://backend:8001; proxy_set_header Host $host; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_set_header X-Forwarded-Proto $scheme; }\n\
+    location ^~ /api/media-files/ { proxy_pass http://backend:8001; proxy_set_header Host $host; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_set_header X-Forwarded-Proto $scheme; }\n\
     location /api/ { proxy_pass http://backend:8001; proxy_set_header Host $host; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_set_header X-Forwarded-Proto $scheme; }\n\
     location / { try_files $uri $uri/ /index.html; }\n\
-    }\n' > /etc/nginx/conf.d/default.conf
+    }\n' > /etc/nginx/conf.d/default.conf \
+    && sed -i 's|^pid .*|pid /tmp/nginx.pid;|; /^user /d' /etc/nginx/nginx.conf \
+    && chown -R nginx:nginx /var/cache/nginx /var/log/nginx /etc/nginx/conf.d /usr/share/nginx/html
+USER nginx
 EXPOSE 3000

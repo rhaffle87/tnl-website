@@ -40,7 +40,7 @@ import { pick, useLocale } from "@/lib/i18n/i18n";
 import { SIGNAL_EASE, SIGNAL_EASE_LEAVE } from "@/lib/motion/presets";
 import { EmptyState, SectionHeading, SignalStateSwap, Spinner, formatDate } from "@/components/site/Primitives";
 import { PublicRequestError } from "@/components/site/PublicRequestError";
-import { getRegistrationCopy, getRegistrationState } from "@/components/site/RegistrationForm";
+import { getRegistrationCopy, getRegistrationState } from "@/lib/utils/registration-state";
 import { FadeCarousel, ImageLightboxModal, type CarouselImage } from "@/components/site/MediaCarousel";
 import type { Activity, Equipment, LabEvent, PracticumModule, Project } from "@/lib/types/types";
 
@@ -361,6 +361,8 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
                                 <img
                                     src={doc.url}
                                     alt={doc.alt}
+                                    width={800}
+                                    height={600}
                                     className="event-documentation-image"
                                     loading="lazy"
                                     data-testid={`event-doc-${eventKey}-${i}`}

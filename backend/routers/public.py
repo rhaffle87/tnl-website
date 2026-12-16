@@ -179,7 +179,7 @@ async def public_members(response: Response, status: str | None = None, batch: s
             q["status"] = status
         if batch:
             q["batch"] = batch
-        docs = await db.members.find(q, {"email_personal": 0, "phone": 0}).sort(
+        docs = await db.members.find(q, {**PUBLIC_DOC_PROJECTION, "email_personal": 0, "phone": 0}).sort(
             [("order", 1), ("created_at", 1)]).to_list(1000)
         # Per-person privacy opt-ins: private fields render only when explicitly opted-in.
         out = []
@@ -255,7 +255,7 @@ async def public_events(response: Response, type: str | None = None, include_pas
         q: dict = {"status": "published"}
         if type:
             q["type"] = type
-        docs = await db.events.find(q, EVENT_PRIVATE_PROJECTION).sort([("start_date", 1)]).to_list(200)
+        docs = await db.events.find(q, {**EVENT_PRIVATE_PROJECTION, **PUBLIC_DOC_PROJECTION}).sort([("start_date", 1)]).to_list(200)
         if not include_past:
             docs = [d for d in docs if event_reg_status(d, today)["event_status"] != "past"]
         return jsonable([public_content_projection(d) for d in await with_seats(docs, today)])
@@ -271,7 +271,7 @@ async def public_event(slug: str, response: Response):
 
     async def _load():
         ev = await db.events.find_one({"$or": [{"slug": slug}, {"id": slug}], "status": "published"},
-                                      EVENT_PRIVATE_PROJECTION)
+                                      {**EVENT_PRIVATE_PROJECTION, **PUBLIC_DOC_PROJECTION})
         if not ev:
             raise HTTPException(status_code=404, detail="Event not found.")
         return jsonable(public_content_projection((await with_seats([ev], today))[0]))
@@ -444,7 +444,7 @@ async def public_equipment(response: Response, category: str | None = None, stat
             q["status"] = status
         docs = await db.equipment.find(
             q,
-            {"serial_number": 0, "asset_code": 0, "internal_notes": 0, "needs_review": 0, "issues": 0}
+            {**PUBLIC_DOC_PROJECTION, "serial_number": 0, "asset_code": 0, "internal_notes": 0}
         ).sort([("order", 1), ("created_at", -1)]).to_list(200)
         return jsonable([public_content_projection(d) for d in docs])
     data, hit = await cached_public_json("equipment", {"category": category, "status": status}, _load)
@@ -686,14 +686,14 @@ async def submit_registration(event_id: str, request: Request):
 import unicodedata
 
 # ---------------------------------------------------------------- certificates
-def _pdf_safe(text: str) -> str:
+def _pdf_safe(text: str, fallback: str = "Participant") -> str:
     """The built-in PDF fonts are Latin-1 only; anything else (an em dash in an event title, a
     non-Latin name) would make fpdf2 raise and the download return a 500."""
     text = (text or "").replace("\u2014", "-").replace("\u2013", "-")
     text = text.replace("\u2018", "'").replace("\u2019", "'").replace("\u201c", '"').replace("\u201d", '"')
     normalized = unicodedata.normalize("NFKD", text)
     latin1 = normalized.encode("latin-1", "ignore").decode("latin-1").strip()
-    return latin1 or "Participant"
+    return latin1 or fallback
 
 
 def _participant_name(reg: dict) -> str:
@@ -752,7 +752,7 @@ async def certificate_pdf(code: str, request: Request):
     s = await get_settings()
 
     name = _pdf_safe(_participant_name(reg))
-    event_title = _pdf_safe(reg.get("event_title") or ev.get("title", "Laboratory Training & Workshop"))
+    event_title = _pdf_safe(reg.get("event_title") or ev.get("title", "Laboratory Training & Workshop"), fallback="Event")
     cert_code = reg.get("certificate_code", code.upper())
     base = os.environ.get("PUBLIC_SITE_URL") or os.environ.get("APP_URL") or "http://localhost:3000"
     base = base.rstrip("/")
@@ -800,7 +800,7 @@ async def certificate_pdf(code: str, request: Request):
         pdf.cell(0, 5, "DEPARTEMEN TEKNIK ELEKTRO  ·  LABORATORIUM JARINGAN TELEKOMUNIKASI", align="C", new_x="LMARGIN", new_y="NEXT")
 
         pdf.set_font("helvetica", "", 8)
-        pdf.cell(0, 4, _pdf_safe(_certificate_location(s)), align="C", new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(0, 4, _pdf_safe(_certificate_location(s), fallback="ITS Surabaya"), align="C", new_x="LMARGIN", new_y="NEXT")
 
         # Decorative line
         pdf.set_y(53)
@@ -834,10 +834,14 @@ async def certificate_pdf(code: str, request: Request):
         pdf.set_text_color(17, 21, 24)
         pdf.cell(0, 10, f'"{event_title}"', align="C", new_x="LMARGIN", new_y="NEXT")
 
-        event_date = ev.get("start_date") or today_iso()
+        event_date = _pdf_safe(str(ev.get("start_date") or today_iso()), fallback="")
         pdf.set_font("helvetica", "", 10)
         pdf.set_text_color(115, 120, 125)
-        pdf.cell(0, 6, f"Organized by Telecommunication Network Laboratory on {event_date}", align="C", new_x="LMARGIN", new_y="NEXT")
+        date_line = (
+            f"Organized by Telecommunication Network Laboratory on {event_date}"
+            if event_date else "Organized by Telecommunication Network Laboratory"
+        )
+        pdf.cell(0, 6, date_line, align="C", new_x="LMARGIN", new_y="NEXT")
 
         # Bottom section: QR Code (Left) & Signature Block (Right)
         qr_size = 28

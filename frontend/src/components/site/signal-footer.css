@@ -1,11 +1,11 @@
 /* Signal footer: a quiet closing statement, two short link groups, and a tone-on-tone wordmark. */
 
 .signal-footer {
-    --footer-surface: var(--gsm-obsidian, #0c100e);
-    --footer-ink: var(--tnl-inverse-foreground, #f1f3ee);
+    --footer-surface: var(--gsm-obsidian);
+    --footer-ink: var(--tnl-inverse-foreground);
     --footer-muted: color-mix(in srgb, var(--footer-ink) 76%, var(--footer-surface));
     --footer-dim: color-mix(in srgb, var(--footer-ink) 58%, var(--footer-surface));
-    --footer-accent: var(--gsm-accent, #a8977b);
+    --footer-accent: var(--gsm-accent);
     --footer-rule: color-mix(in srgb, var(--footer-ink) 13%, transparent);
     --footer-rule-gold: color-mix(in srgb, var(--footer-accent) 42%, transparent);
     --footer-display: "Lora Variable", Georgia, "Times New Roman", serif;
@@ -264,7 +264,6 @@
     letter-spacing: -.06em;
     /* Translucent fill lets the gold light show through without competing with foreground links. */
     color: color-mix(in srgb, var(--footer-ink) 7.5%, transparent);
-    will-change: transform, opacity;
 }
 
 @media (min-width: 480px) {

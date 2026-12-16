@@ -157,10 +157,10 @@ export function ThemePage() {
                                 { id: "theme-reset-db", label: t("adminThemeResetDb"), danger: true, disabled: actionsDisabled, testId: "theme-reset-button", onSelect: () => writeTheme("reset"), confirm: { question: t("adminThemeResetDbQuestion"), confirmLabel: t("adminThemeResetDbConfirm") } },
                             ]}
                         />
-                        <button type="button" onClick={() => void writeTheme("save")} disabled={actionsDisabled} className="tnl-btn tnl-btn-outline h-11 min-h-[44px] text-xs" data-testid="theme-save-draft-button">
+                        <button type="button" onClick={() => void writeTheme("save")} disabled={actionsDisabled} className="tnl-btn tnl-btn-outline h-11 min-h-[44px]" data-testid="theme-save-draft-button">
                             {t("adminDraftSave")}
                         </button>
-                        <button type="button" onClick={() => void writeTheme("publish")} disabled={actionsDisabled} className="tnl-btn tnl-btn-primary h-11 min-h-[44px] text-xs" data-testid="theme-publish-button">
+                        <button type="button" onClick={() => void writeTheme("publish")} disabled={actionsDisabled} className="tnl-btn tnl-btn-primary h-11 min-h-[44px]" data-testid="theme-publish-button">
                             {t("adminThemePublish")}
                         </button>
                     </>

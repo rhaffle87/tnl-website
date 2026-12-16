@@ -361,15 +361,28 @@ function MemberModal({ member, onClose, portraitTransition, isMobileSheet }: { m
     const { data: memberPubs } = usePublications({ member_id: member.id });
     const ig = formatInstagram(member.social?.instagram);
     const dialogRef = useRef<HTMLDivElement>(null);
+    const overlayRef = useRef<HTMLDivElement>(null);
     const closeRef = useRef(onClose);
     useLayoutEffect(() => { closeRef.current = onClose; });
     useEffect(() => {
         const previous = document.activeElement as HTMLElement | null;
         dialogRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+        const inertRestore: HTMLElement[] = [];
+        const overlayParent = overlayRef.current?.parentElement;
+        if (overlayParent) {
+            for (const sibling of Array.from(overlayParent.children)) {
+                if (sibling !== overlayRef.current && sibling instanceof HTMLElement && !sibling.hasAttribute("inert")) {
+                    sibling.setAttribute("inert", "");
+                    inertRestore.push(sibling);
+                }
+            }
+        }
         const handleKey = (event: KeyboardEvent) => {
             if (event.key === "Escape") closeRef.current();
             if (event.key === "Tab") {
-                const items = dialogRef.current?.querySelectorAll<HTMLElement>('button, a[href], [tabindex="0"]');
+                const items = dialogRef.current?.querySelectorAll<HTMLElement>(
+                    'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+                );
                 if (!items?.length) return;
                 const first = items[0], last = items[items.length - 1];
                 if (!dialogRef.current?.contains(document.activeElement)) { event.preventDefault(); (event.shiftKey ? last : first).focus(); }
@@ -380,11 +393,17 @@ function MemberModal({ member, onClose, portraitTransition, isMobileSheet }: { m
         window.addEventListener("keydown", handleKey);
         const overflow = document.body.style.overflow;
         document.body.style.overflow = "hidden";
-        return () => { window.removeEventListener("keydown", handleKey); document.body.style.overflow = overflow; previous?.focus(); };
+        return () => {
+            window.removeEventListener("keydown", handleKey);
+            document.body.style.overflow = overflow;
+            for (const sibling of inertRestore) sibling.removeAttribute("inert");
+            previous?.focus();
+        };
     }, []);
 
     return (
         <m.div
+            ref={overlayRef}
             initial={instant ? false : { opacity: 1 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 1, transition: { duration: instant ? 0 : SIGNAL_DUR_LEAVE } }}

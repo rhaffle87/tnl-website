@@ -13,6 +13,7 @@ import os
 import shutil
 import sys
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 import httpx
@@ -2068,8 +2069,9 @@ async def main() -> None:
     # Every run replaces CMS content (members, events, posts, ...) and refreshes the admin
     # password; --reset also drops registrations (personal data), messages, the audit log and
     # API keys. Refuse both against a non-local site unless explicitly forced.
-    site = (os.environ.get("PUBLIC_SITE_URL") or "").lower()
-    local = any(h in site for h in ("localhost", "127.0.0.1", "0.0.0.0")) or not site
+    site = (os.environ.get("PUBLIC_SITE_URL") or "").strip().lower()
+    host = (urlsplit(site).hostname or "").lower()
+    local = bool(site) and host in ("localhost", "127.0.0.1", "0.0.0.0", "::1")
     if not local and "--force" not in sys.argv:
         sys.exit(f"Refusing to seed: PUBLIC_SITE_URL={site!r} is not local. Re-run with --force if you really mean it.")
     if not local and not os.environ.get("SEED_ADMIN_PASSWORD"):

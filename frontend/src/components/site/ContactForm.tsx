@@ -108,6 +108,7 @@ export function ContactForm() {
                             id="contact-name"
                             name="name"
                             type="text"
+                            autoComplete="name"
                             className="tnl-input min-h-[44px]"
                             required
                             aria-invalid={Boolean(errors.name)}
@@ -135,6 +136,7 @@ export function ContactForm() {
                             id="contact-email"
                             name="email"
                             type="email"
+                            autoComplete="email"
                             className="tnl-input min-h-[44px]"
                             required
                             aria-invalid={Boolean(errors.email)}
@@ -162,6 +164,7 @@ export function ContactForm() {
                             id="contact-subject"
                             name="subject"
                             type="text"
+                            autoComplete="name"
                             className="tnl-input min-h-[44px]"
                             required
                             aria-invalid={Boolean(errors.subject)}

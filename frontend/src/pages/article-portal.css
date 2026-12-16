@@ -204,13 +204,6 @@
   gap: .4rem;
   color: var(--tnl-inverse-foreground);
 }
-.article-portal .article-featured-badge::before {
-  content: "";
-  inline-size: .375rem;
-  block-size: .375rem;
-  border-radius: 50%;
-  background: var(--portal-accent);
-}
 
 /* Display title adheres strictly to WCAG 1.4.4 resize limits (max <= 2.5x min). */
 .article-portal .article-masthead .article-title {

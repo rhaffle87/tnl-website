@@ -113,7 +113,7 @@ export default function AdminDashboard() {
                         <Link
                             key={card.key}
                             to={card.to}
-                            className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tnl-focus)]"
+                            className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gsm-border-focus)]"
                             data-testid={`dashboard-card-${card.key}`}
                         >
                             <AdminCard hoverable className="h-full">
@@ -138,10 +138,8 @@ export default function AdminDashboard() {
                 </div>
             )}
 
-            {/* Layer 3: 2-Column Operational Grid */}
-            <div className={canReadAudit ? "grid gap-4 lg:grid-cols-2" : "grid gap-4"}>
-                {/* Left: Recent Activity Feed (only for roles allowed to read the audit log) */}
-                {canReadAudit ? (
+            {/* Layer 3: Recent Activity Feed (only for roles allowed to read the audit log) */}
+            {canReadAudit ? (
                 <AdminCard>
                     <AdminSectionHeader
                         title="Recent Activity"
@@ -172,61 +170,7 @@ export default function AdminDashboard() {
                         )}
                     </div>
                 </AdminCard>
-                ) : null}
-
-                {/* Right: Content Health */}
-                <div className="space-y-4">
-                    <AdminCard>
-                        <AdminSectionHeader title="Content Health & Alerts" />
-                        <div className="mt-3 space-y-2 text-sm">
-                            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1 text-xs">
-                                <span className="text-[var(--tnl-body)]">Registrations:</span>
-                                <span className="ml-auto text-right font-medium text-[var(--tnl-emerald-text)] tabular-nums">
-                                    {data?.registrations ?? 0} total · {data?.open_events ?? 0} open events
-                                </span>
-                            </div>
-                            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1 text-xs">
-                                <span className="text-[var(--tnl-body)]">Needs Review Queue:</span>
-                                 <span className="ml-auto text-right font-medium tabular-nums">
-                                    {data?.needs_review ? (
-                                        canUseDashboardRoute(me?.role, "/admin/review") ? (
-                                            <Link to="/admin/review" className="text-[var(--tnl-warning)] underline">
-                                                {data.needs_review} item(s) pending
-                                            </Link>
-                                        ) : (
-                                            <span className="text-[var(--tnl-warning)]">
-                                                {data.needs_review} item(s) pending
-                                            </span>
-                                        )
-                                    ) : (
-                                        <span className="text-[var(--tnl-muted)]">All items passed checks</span>
-                                    )}
-                                </span>
-                            </div>
-                            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1 text-xs">
-                                <span className="text-[var(--tnl-body)]">Contact Inbox:</span>
-                                <span className="ml-auto text-right font-medium tabular-nums">
-                                    {data?.new_messages ? (
-                                        canUseDashboardRoute(me?.role, "/admin/inbox") ? (
-                                            <Link to="/admin/inbox" className="text-[var(--tnl-link)] underline">
-                                                {data.new_messages} unread message(s)
-                                            </Link>
-                                        ) : (
-                                            <span className="text-[var(--tnl-link)]">
-                                                {data.new_messages} unread message(s)
-                                            </span>
-                                        )
-                                    ) : (
-                                        <span className="text-[var(--tnl-muted)]">0 unread</span>
-                                    )}
-                                </span>
-                            </div>
-                        </div>
-                    </AdminCard>
-
-
-                </div>
-            </div>
+            ) : null}
         </div>
     );
 }

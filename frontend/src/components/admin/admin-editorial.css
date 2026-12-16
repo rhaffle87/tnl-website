@@ -101,8 +101,6 @@
   height: 8px;
   border-radius: 9999px;
   background: var(--gsm-emerald);
-  box-shadow: 0 0 0 0 color-mix(in srgb, var(--gsm-emerald) 60%, transparent);
-  animation: tnl-live-pulse 2s ease-out infinite;
 }
 .tnl-admin-live-badge-dot.is-paused {
   background: var(--tnl-muted);

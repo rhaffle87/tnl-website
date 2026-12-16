@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import { LazyMotion } from "motion/react";
+import { LazyMotion, MotionConfig } from "motion/react";
 import { Toaster } from "@/components/ui/sonner";
 import RouteErrorBoundary from "@/components/RouteErrorBoundary";
 import { lazyWithRetry as lazy } from "@/lib/utils/lazy";
@@ -84,6 +84,7 @@ export default function App() {
     return (
         <LocaleProvider>
             <LazyMotion features={loadMotionFeatures} strict>
+                <MotionConfig reducedMotion="user">
                 <RouteErrorBoundary>
                 <Suspense fallback={<RouteFallback />}>
                     <Routes>
@@ -137,6 +138,7 @@ export default function App() {
                 </Routes>
             </Suspense>
             </RouteErrorBoundary>
+            </MotionConfig>
             </LazyMotion>
             <Toaster richColors />
         </LocaleProvider>

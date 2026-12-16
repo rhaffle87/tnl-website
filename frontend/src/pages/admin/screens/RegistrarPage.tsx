@@ -405,7 +405,7 @@ export function RegistrarPage() {
                 <button
                     type="button"
                     onClick={() => setExpandedCell({ label: label ?? formatKeyLabel(colKey), value: text, reg })}
-                    className="group -mx-1.5 inline-flex min-h-11 items-center rounded-md px-1.5 py-1 text-left transition-colors hover:bg-[var(--tnl-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tnl-focus)]"
+                    className="group -mx-1.5 inline-flex min-h-11 items-center rounded-md px-1.5 py-1 text-left transition-colors hover:bg-[var(--tnl-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gsm-border-focus)]"
                     title="Click to read full answer"
                 >
                     <span className="line-clamp-3 max-w-[200px] whitespace-normal break-words text-xs leading-relaxed text-[var(--tnl-body)] group-hover:text-[var(--tnl-heading)]">

@@ -17,7 +17,6 @@ import { useLocale } from "@/lib/i18n/i18n";
 import { usePage } from "@/lib/api/hooks";
 import { BlockRenderer } from "@/components/site/Blocks";
 import { legalCmsContent } from "@/lib/content/legal-policy";
-import { useSmoothScroll } from "@/components/site/SmoothScrollProvider";
 
 export const POLICY_VERSION = "2026.1";
 export const EFFECTIVE_DATE = "20 November 2026";
@@ -51,14 +50,13 @@ function CurrentPrivacyPage() {
         { id: "sec-12", title_id: "12. Pembaruan & Kontak Pengaduan", title_en: "12. Policy Updates & Contact" },
     ], []);
 
-    const { scrollTo } = useSmoothScroll();
     const scrollToSection = (id: string) => {
         const el = document.getElementById(id);
         if (el) {
+            const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
             try {
-                el.scrollIntoView({ behavior: "smooth" });
+                el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
             } catch {}
-            scrollTo(`#${id}`, { offset: -96 });
             setActiveSection(id);
         }
     };
@@ -158,7 +156,6 @@ function CurrentPrivacyPage() {
                                         data-testid={`toc-link-${sec.id}`}
                                     >
                                         <span className="truncate">{isId ? sec.title_id : sec.title_en}</span>
-                                        {activeSection === sec.id && <span className="h-1.5 w-1.5 rounded-full bg-[var(--gsm-emerald)] shrink-0 ml-2" />}
                                     </button>
                                 ))}
                             </nav>
@@ -719,14 +716,13 @@ export function TermsPage() {
         { id: "sec-10", title_id: "10. Kontak Hukum & Administrasi", title_en: "10. Legal & Administrative Desk" },
     ], []);
 
-    const { scrollTo } = useSmoothScroll();
     const scrollToSection = (id: string) => {
         const el = document.getElementById(id);
         if (el) {
+            const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
             try {
-                el.scrollIntoView({ behavior: "smooth" });
+                el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
             } catch {}
-            scrollTo(`#${id}`, { offset: -96 });
             setActiveSection(id);
         }
     };
@@ -826,7 +822,6 @@ export function TermsPage() {
                                         data-testid={`toc-link-${sec.id}`}
                                     >
                                         <span className="truncate">{isId ? sec.title_id : sec.title_en}</span>
-                                        {activeSection === sec.id && <span className="h-1.5 w-1.5 rounded-full bg-[var(--gsm-emerald)] shrink-0 ml-2" />}
                                     </button>
                                 ))}
                             </nav>

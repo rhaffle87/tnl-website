@@ -48,7 +48,8 @@ def _password_hash(password: str) -> str:
 
 
 def _app_link(path: str) -> str:
-    return os.environ.get("APP_URL", "").rstrip("/") + path
+    base = (os.environ.get("PUBLIC_SITE_URL") or os.environ.get("APP_URL") or "").strip().rstrip("/")
+    return f"{base}{path}"
 
 
 def public_user(u: dict) -> dict:

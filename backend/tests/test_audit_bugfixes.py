@@ -593,3 +593,97 @@ async def test_v1_posts_sanitize_urls_and_preserve_publish_time(async_client, ad
         await mock_db.posts.delete_one({"id": post_id})
 
 
+def test_auth_app_link_prefers_public_site_url_and_flow_cookie_uses_shared_secure(monkeypatch):
+    from fastapi import Response
+    from routers.auth import _app_link
+    from routers.google_auth import _flow_cookie
+
+    monkeypatch.setenv("PUBLIC_SITE_URL", "https://labtnl.site/")
+    monkeypatch.setenv("APP_URL", "http://internal.local")
+    assert _app_link("/admin/accept-invite") == "https://labtnl.site/admin/accept-invite"
+
+    monkeypatch.delenv("PUBLIC_SITE_URL", raising=False)
+    assert _app_link("/admin/accept-invite") == "http://internal.local/admin/accept-invite"
+
+    monkeypatch.delenv("COOKIE_SECURE", raising=False)
+    monkeypatch.setenv("PUBLIC_SITE_URL", "https://labtnl.site")
+    resp = Response()
+    _flow_cookie(resp, "tnl_google_state", "val", 60)
+    header = resp.headers.get("set-cookie", "").lower()
+    assert "secure" in header
+
+
+@pytest.mark.asyncio
+async def test_csv_export_audits_and_sets_no_store_and_redacts_webhook(async_client, admin_cookies, mock_db):
+    from routers.content import PRIVATE_FIELDS
+
+    assert "spreadsheet_webhook_url" in PRIVATE_FIELDS["events"]
+    res = await async_client.get("/admin/content/members/export/csv", cookies=admin_cookies)
+    assert res.status_code == 200
+    assert "no-store" in (res.headers.get("cache-control") or "")
+    entry = await mock_db.audit_log.find_one({"action": "export", "resource": "members"}, sort=[("created_at", -1)])
+    assert entry is not None and entry["detail"]["format"] == "csv"
+
+
+@pytest.mark.asyncio
+async def test_seed_fails_closed_when_public_site_url_unset_or_spoofed(monkeypatch):
+    import sys
+    import seed
+
+    monkeypatch.setattr(sys, "argv", ["seed.py"])
+    monkeypatch.delenv("PUBLIC_SITE_URL", raising=False)
+    with pytest.raises(SystemExit):
+        await seed.main()
+
+    monkeypatch.setenv("PUBLIC_SITE_URL", "https://localhost.attacker.example")
+    with pytest.raises(SystemExit):
+        await seed.main()
+
+
+@pytest.mark.asyncio
+async def test_media_upload_rate_limits_and_cleans_orphan_files_on_db_error(
+    async_client, admin_cookies, monkeypatch, tmp_path
+):
+    from routers import media as media_router
+
+    monkeypatch.setenv("MEDIA_DIR", str(tmp_path))
+    monkeypatch.setattr("lib.storage.MEDIA_DIR", tmp_path)
+    calls: list[str] = []
+
+    async def fake_rate_limit(ns, key, limit, window):
+        calls.append(ns)
+
+    class _FailMediaDb:
+        class media:
+            @staticmethod
+            async def insert_one(_doc):
+                raise RuntimeError("simulated db outage")
+
+    monkeypatch.setattr(media_router, "rate_limit_async", fake_rate_limit)
+    monkeypatch.setattr(media_router, "db", _FailMediaDb())
+
+    png = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82"
+    with pytest.raises(RuntimeError, match="simulated db outage"):
+        await async_client.post(
+            "/admin/media",
+            data={"alt": "Orphan cleanup check", "folder": "general", "optimize": "false"},
+            files={"file": ("tiny.png", png, "image/png")},
+            cookies=admin_cookies,
+        )
+    assert calls == ["admin_upload"]
+    stored_files = [p for p in tmp_path.rglob("*") if p.is_file()]
+    assert stored_files == []
+
+
+def test_pdf_safe_supports_contextual_fallbacks():
+    from routers.public import _pdf_safe
+
+    assert _pdf_safe("日本語", fallback="") == ""
+    assert _pdf_safe("日本語", fallback="Event") == "Event"
+    assert _pdf_safe("日本語", fallback="ITS Surabaya") == "ITS Surabaya"
+    assert _pdf_safe("2026\u201412\u201315", fallback="") == "2026-12-15"
+
+
+
+
+

@@ -103,7 +103,7 @@ describe("RegistrationDialog accessibility", () => {
     trigger.focus();
     try {
       const { unmount } = renderWithProviders(<RegistrationDialog event={event} onClose={vi.fn()} />);
-      expect(screen.getByRole("heading", { name: "Open House", level: 1 })).toHaveFocus();
+      expect(screen.getByRole("heading", { name: "Open House", level: 2 })).toHaveFocus();
       unmount();
       expect(trigger).toHaveFocus();
     } finally {

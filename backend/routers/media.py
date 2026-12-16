@@ -12,8 +12,9 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 
-from lib.auth import (allowed, audit, lab_assistant_for_request, principal, require, user_for_request,
+from lib.auth import (allowed, audit, client_ip, lab_assistant_for_request, principal, require, user_for_request,
                       verify_upload_sig)
+from lib.rate_limit import rate_limit_async
 from lib.practicum_access import RESTRICTED_MEDIA_NOTE, media_path_is_restricted, media_url_candidates
 from lib.db import db
 from lib.serialize import jsonable
@@ -184,7 +185,7 @@ async def _media_usage_counts(assets: list[dict]) -> list[int]:
         return hits
 
     for name in ("pages", "posts", "members", "events", "activities", "projects", "publications", "partners", "practicum", "equipment", "settings", "saved_blocks", "collection_items"):
-        async for document in db[name].find({}):
+        async for document in db[name].find({}, {"_id": 0, "ai_review": 0, "issues": 0}):
             for index in referenced(document):
                 counts[index] += 1
     return counts
@@ -421,6 +422,8 @@ async def upload_media(
     optimize: bool = Form(True),
     auto_alt: bool = Form(False),
 ):
+    if request is not None:
+        await rate_limit_async("admin_upload", f"admin-upload:{client_ip(request)}", 30, 300)
     # Read one extra byte to detect oversize files without loading their full body.
     data = await file.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
@@ -490,7 +493,15 @@ async def upload_media(
 
     doc = build_media_doc(data, ctype, ext, original_filename, clean_alt, clean_folder,
                           optimize=optimize, attached_to=attached_to)
-    await db.media.insert_one(doc)
+    try:
+        await db.media.insert_one(doc)
+    except Exception:
+        key = doc.get("key") or ""
+        if key:
+            base = key.rsplit(".", 1)[0]
+            for path in {key, f"{base}.webp", *(f"{base}-{size}.webp" for size in (480, 960, 1600))}:
+                delete_object(path)
+        raise
     await audit(request, "upload", "media", doc["id"], {"filename": doc["filename"], "folder": clean_folder})
     doc["used_in"] = 0
     return jsonable(doc)
