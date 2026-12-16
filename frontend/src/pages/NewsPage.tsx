@@ -48,7 +48,7 @@ export function NewsArticleView({
     const { locale, t } = useLocale();
     const title = pick(locale, post.title, post.title_id);
     const subtitle = pick(locale, post.subtitle, post.subtitle_id) || pick(locale, post.excerpt, post.excerpt_id);
-    const body = locale === "id" ? post.body_id || post.body : post.body || post.body_id;
+    const body = pick(locale, post.body, post.body_id);
     const localizedCategory = localizeCategory(post.category, locale);
     const hasCustomBackdrop = Boolean(post.hero_image || post.cover_url);
     const heroImage = post.hero_image || post.cover_url || "/assets/events/portal-network.svg";
@@ -181,13 +181,13 @@ export function NewsArticleView({
                             <dt><Calendar className="h-3.5 w-3.5" aria-hidden="true" />{t("published_on")}</dt>
                             <dd data-testid="article-date">
                                 <time dateTime={post.published_at || undefined}>
-                                    {formatDate(post.published_at, locale) || (locale === "id" ? "Segera terbit" : "Draft edition")}
+                                    {formatDate(post.published_at, locale) || (locale === "id" ? "Edisi draf" : "Draft edition")}
                                 </time>
                             </dd>
                         </div>
                         <div>
                             <dt><User className="h-3.5 w-3.5" aria-hidden="true" />{locale === "id" ? "Penulis" : "Written by"}</dt>
-                            <dd>{post.author || "Telecommunication Network Laboratory"}</dd>
+                            <dd>{post.author || (locale === "id" ? "Laboratorium Jaringan Telekomunikasi" : "Telecommunication Network Laboratory")}</dd>
                         </div>
                         <div>
                             <dt><BookOpen className="h-3.5 w-3.5" aria-hidden="true" />{locale === "id" ? "Waktu baca" : "Reading time"}</dt>

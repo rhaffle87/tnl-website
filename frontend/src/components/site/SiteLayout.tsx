@@ -109,31 +109,35 @@ function useHeadTags() {
         const certificateDetail = /^\/verify\/[^/]+\/?$/.test(location.pathname);
         const normalizedPath = location.pathname.replace(/\/+$/, "") || "/";
         const unknownRoute = !ROUTE_META[normalizedPath] && !postSlug && !eventSlug && !pageSlug && !certificateDetail;
-        const metaInfo = postSlug && postQuery.data ? {
-            titleId: postQuery.data.seo?.title || `${pick("id", postQuery.data.title, postQuery.data.title_id)} — Kabar Lab TNL ITS`,
-            titleEn: postQuery.data.seo?.title || `${postQuery.data.title} — Kabar Lab TNL ITS`,
-            descId: postQuery.data.seo?.description || pick("id", postQuery.data.excerpt, postQuery.data.excerpt_id) || settings.seo?.default_description || "",
-            descEn: postQuery.data.seo?.description || postQuery.data.excerpt || settings.seo?.default_description || "",
-        } : eventSlug && eventQuery.data ? {
-            titleId: announcementSlug
-                ? `${pick("id", eventQuery.data.announcement_title, eventQuery.data.announcement_title_id) || "Pengumuman Hasil Seleksi"} — ${pick("id", eventQuery.data.title, eventQuery.data.title_id)} — Laboratorium Jaringan Telekomunikasi ITS`
-                : `${pick("id", eventQuery.data.title, eventQuery.data.title_id)} — Laboratorium Jaringan Telekomunikasi ITS`,
-            titleEn: announcementSlug
-                ? `${eventQuery.data.announcement_title || "Selection Results Announcement"} — ${eventQuery.data.title} — Telecommunication Network Laboratory ITS`
-                : `${eventQuery.data.title} — Telecommunication Network Laboratory ITS`,
-            descId: (announcementSlug ? pick("id", eventQuery.data.announcement_intro, eventQuery.data.announcement_intro_id) : undefined) || pick("id", eventQuery.data.description, eventQuery.data.description_id) || settings.seo?.default_description || "",
-            descEn: (announcementSlug ? eventQuery.data.announcement_intro : undefined) || eventQuery.data.description || settings.seo?.default_description || "",
-        } : pageSlug && dynamicPage ? {
-            titleId: `${pick("id", dynamicPage.title, dynamicPage.title_id)} — Laboratorium Jaringan Telekomunikasi ITS`,
-            titleEn: `${dynamicPage.title} — Telecommunication Network Laboratory ITS`,
-            descId: dynamicPage.meta_description || settings.seo?.default_description || "",
-            descEn: dynamicPage.meta_description || settings.seo?.default_description || "",
-        } : ROUTE_META[normalizedPath] || {
-            titleId: settings.site_title,
-            titleEn: settings.site_title,
-            descId: settings.seo?.default_description ?? "",
-            descEn: settings.seo?.default_description ?? "",
-        };
+    const localeDefaultTitleId = settings?.site_title_id || settings?.site_title;
+    const localeDefaultTitleEn = settings?.site_title || settings?.site_title_id;
+    const localeDefaultDescId = pick("id", settings?.seo?.default_description, settings?.seo?.default_description_id) || "";
+    const localeDefaultDescEn = pick("en", settings?.seo?.default_description, settings?.seo?.default_description_id) || "";
+    const metaInfo = postSlug && postQuery.data ? {
+        titleId: postQuery.data.seo?.title || `${pick("id", postQuery.data.title, postQuery.data.title_id)} — Kabar Lab TNL ITS`,
+        titleEn: postQuery.data.seo?.title || `${pick("en", postQuery.data.title, postQuery.data.title_id)} — TNL ITS News`,
+        descId: postQuery.data.seo?.description || pick("id", postQuery.data.excerpt, postQuery.data.excerpt_id) || localeDefaultDescId,
+        descEn: postQuery.data.seo?.description || pick("en", postQuery.data.excerpt, postQuery.data.excerpt_id) || localeDefaultDescEn,
+    } : eventSlug && eventQuery.data ? {
+        titleId: announcementSlug
+            ? `${pick("id", eventQuery.data.announcement_title, eventQuery.data.announcement_title_id) || "Pengumuman Hasil Seleksi"} — ${pick("id", eventQuery.data.title, eventQuery.data.title_id)} — Laboratorium Jaringan Telekomunikasi ITS`
+            : `${pick("id", eventQuery.data.title, eventQuery.data.title_id)} — Laboratorium Jaringan Telekomunikasi ITS`,
+        titleEn: announcementSlug
+            ? `${pick("en", eventQuery.data.announcement_title, eventQuery.data.announcement_title_id) || "Selection Results Announcement"} — ${pick("en", eventQuery.data.title, eventQuery.data.title_id)} — Telecommunication Network Laboratory ITS`
+            : `${pick("en", eventQuery.data.title, eventQuery.data.title_id)} — Telecommunication Network Laboratory ITS`,
+        descId: (announcementSlug ? pick("id", eventQuery.data.announcement_intro, eventQuery.data.announcement_intro_id) : undefined) || pick("id", eventQuery.data.description, eventQuery.data.description_id) || localeDefaultDescId,
+        descEn: (announcementSlug ? pick("en", eventQuery.data.announcement_intro, eventQuery.data.announcement_intro_id) : undefined) || pick("en", eventQuery.data.description, eventQuery.data.description_id) || localeDefaultDescEn,
+    } : pageSlug && dynamicPage ? {
+        titleId: `${pick("id", dynamicPage.title, dynamicPage.title_id)} — Laboratorium Jaringan Telekomunikasi ITS`,
+        titleEn: `${pick("en", dynamicPage.title, dynamicPage.title_id)} — Telecommunication Network Laboratory ITS`,
+        descId: pick("id", dynamicPage.meta_description, dynamicPage.meta_description_id) || localeDefaultDescId,
+        descEn: pick("en", dynamicPage.meta_description, dynamicPage.meta_description_id) || localeDefaultDescEn,
+    } : ROUTE_META[normalizedPath] || {
+        titleId: localeDefaultTitleId,
+        titleEn: localeDefaultTitleEn,
+        descId: localeDefaultDescId,
+        descEn: localeDefaultDescEn,
+    };
 
         const pageTitle = missingContent || unknownRoute
             ? locale === "id" ? "Halaman Tidak Ditemukan — TNL ITS" : "Page Not Found — TNL ITS"
@@ -197,6 +201,7 @@ function useHeadTags() {
             ["og:url", canonicalUrl],
             ["og:image", absoluteSocialImage],
             ["og:locale", locale === "id" ? "id_ID" : "en_US"],
+            ["og:locale:alternate", locale === "id" ? "en_US" : "id_ID"],
         ] as const) {
             const tag = ensure(`meta[property="${prop}"]`, () => {
                 const m = document.createElement("meta");
@@ -248,7 +253,7 @@ function useHeadTags() {
         ld.textContent = JSON.stringify({
             "@context": "https://schema.org",
             "@type": "ResearchOrganization",
-            name: settings.site_title,
+            name: locale === "id" ? (settings.site_title_id || settings.site_title) : (settings.site_title || settings.site_title_id),
             alternateName: settings.short_name,
             url: `${canonicalOrigin}${basePath}/`,
             logo: `${canonicalOrigin}${basePath}/assets/brand/tnl-logo-badge.png`,
@@ -260,9 +265,9 @@ function useHeadTags() {
             },
             address: {
                 "@type": "PostalAddress",
-                streetAddress: settings.contact?.address ?? "Ruang B-301, Gedung B Lantai 3 Teknik Elektro ITS",
+                streetAddress: pick(locale, settings.contact?.address, settings.contact?.address_id) || (locale === "id" ? "Ruang B-301, Gedung B Lantai 3 Teknik Elektro ITS" : "Room B-301, 3rd Floor Building B Electrical Engineering ITS"),
                 addressLocality: "Surabaya",
-                addressRegion: "Jawa Timur",
+                addressRegion: locale === "id" ? "Jawa Timur" : "East Java",
                 postalCode: "60111",
                 addressCountry: "ID",
             },

@@ -37,7 +37,7 @@ const TOPIC_PILLS = [
 ] as const;
 
 export function ContactContent({ blocks }: { blocks?: Block[] }) {
-    const { locale } = useLocale();
+    const { locale, t } = useLocale();
     const reducedMotion = useReducedMotion();
     const { data: settings } = useSettings();
     const isId = locale === "id";
@@ -193,14 +193,14 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
             };
             const res = await apiPost<ContactResponse>("/contact", payload);
             setDone(true);
-            toast.success(res.message || (isId ? "Pesan Anda berhasil dikirim!" : "Your message has been sent!"));
+            toast.success(isId ? "Pesan Anda berhasil dikirim!" : (res.message || "Your message has been sent!"));
         } catch (err) {
-            const errorMsg =
-                err instanceof ApiError && typeof (err.body as { detail?: string })?.detail === "string"
-                    ? (err.body as { detail: string }).detail
-                    : isId
-                      ? "Gagal mengirim pesan. Silakan coba lagi."
-                      : "Failed to send message. Please try again.";
+            const detail = err instanceof ApiError && typeof (err.body as { detail?: string })?.detail === "string"
+                ? (err.body as { detail: string }).detail
+                : "";
+            const errorMsg = isId
+                ? (detail && !/^[A-Za-z0-9\s.,'’—!?-]+$/.test(detail) ? detail : "Gagal mengirim pesan. Silakan coba lagi.")
+                : (detail || "Failed to send message. Please try again.");
             setRequestError(errorMsg);
             setSubmitErrorTick((n) => n + 1);
             toast.error(errorMsg);
@@ -234,7 +234,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
             <section className="signal-inner-hero" data-testid="block-inner-hero">
                 <div className="tnl-container signal-scroll-fade py-14 lg:py-20">
                     <div className="tnl-eyebrow mb-3">
-                        <span>{(typeof pageEyebrow === "string" && pageEyebrow.trim()) || "ROOM B-301 · SURABAYA"}</span>
+                        <span>{(typeof pageEyebrow === "string" && pageEyebrow.trim()) || t("cta_kicker")}</span>
                     </div>
                     <h1 className="tnl-hero-title font-bold" style={{ color: "var(--tnl-heading)" }} data-testid="inner-hero-title">
                         {(typeof pageTitle === "string" && pageTitle.trim()) || (isId ? "Hubungi Kami" : "Contact the Lab")}
@@ -626,7 +626,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                             {/* Subject */}
                                             <div>
                                                 <label htmlFor="contact-subject" className="mb-1.5 block text-xs font-semibold tracking-wide text-[var(--foreground)]">
-                                                    {isId ? "Subjek" : "Subject"}{" "}
+                                                    {t("subject")}{" "}
                                                     <span className="text-[var(--gsm-accent)]" aria-hidden="true">*</span>
                                                 </label>
                                                 <input

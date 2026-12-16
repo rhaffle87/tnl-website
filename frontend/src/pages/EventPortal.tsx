@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Calendar, MapPin } from "lucide-react";
 import { useSubmitRegistration } from "@/lib/api/hooks";
 import { pick, useLocale } from "@/lib/i18n/i18n";
+import { localizeEventType } from "@/lib/i18n/categoryLabels";
 import type { LabEvent } from "@/lib/types/types";
 import { TnlLogo } from "@/components/site/TnlLogo";
 import { formatDate } from "@/components/site/Primitives";
@@ -41,8 +42,7 @@ function EventPortalContent({ event, preview = false, submitRegistration }: {
     const images = [...new Set([event.cover_image, ...(event.poster_urls ?? []), ...(event.gallery_images ?? [])].filter((url): url is string => Boolean(url)))];
     const scheduleLabel = event.event_status === "ongoing" ? (locale === "id" ? "Berlangsung" : "In progress")
         : event.event_status === "past" ? t("reg_past") : t("reg_upcoming");
-    const type = event.type === "open_house" ? "OPEN HOUSE" : event.type === "training" && locale === "id" ? "PELATIHAN"
-        : event.type === "recruitment" && locale === "id" ? "REKRUTMEN" : (event.type || t("nav_events")).replaceAll("_", " ").toUpperCase();
+    const type = localizeEventType(event.type, locale) || t("nav_events").toUpperCase();
     const overviewLabel = locale === "id" ? "Tentang acara" : "About the event";
     const registrationLabel = locale === "id" ? "Pendaftaran" : "Registration";
     const contactsLabel = locale === "id" ? "Kontak panitia" : "Event contacts";
@@ -84,7 +84,7 @@ function EventPortalContent({ event, preview = false, submitRegistration }: {
                                 {announcementEnabled ? <span className="portal-extended-badge" data-testid={`event-announcement-badge-${key}`}>{locale === "id" ? "Hasil seleksi diumumkan" : "Selection results open"}</span> : null}
                             </div>
                             <h1 className="utility-title portal-title" data-testid={`event-title-${key}`}>{title}</h1>
-                            <div className="portal-host"><TnlLogo variant="white" className="size-9 shrink-0" /><p>Laboratorium Jaringan Telekomunikasi<span>Institut Teknologi Sepuluh Nopember</span></p></div>
+                            <div className="portal-host"><TnlLogo variant="white" className="size-9 shrink-0" /><p>{locale === "id" ? "Laboratorium Jaringan Telekomunikasi" : "Telecommunication Network Laboratory"}<span>Institut Teknologi Sepuluh Nopember</span></p></div>
                             <div className="portal-hero-action">
                                 {closed && announcementEnabled ? (
                                     <Link to={announcementHref} viewTransition className="utility-button utility-button-primary" data-testid={`event-announcement-cta-${key}`}>

@@ -31,7 +31,7 @@ export function FadeCarousel({ images, aspectRatio = "aspect-video", className, 
     const select = (next: number) => { setIndex((next + count) % count); setAnnounced(true); };
     if (!count) return null;
     return <div className={cn("group signal-media-hover relative overflow-clip rounded-2xl bg-[var(--gsm-obsidian)]", aspectRatio, className)}
-        role="group" aria-roledescription="carousel" aria-label={locale === "id" ? "Galeri foto" : "Photo gallery"}
+        role="group" aria-roledescription={t("carousel_roledescription")} aria-label={locale === "id" ? "Galeri foto" : "Photo gallery"}
         onPointerDown={event => { if (!(event.target as HTMLElement).closest(".tnl-carousel-control")) pointerStartX.current = event.clientX; }}
         onPointerUp={event => {
             if (pointerStartX.current === null) return;
@@ -77,8 +77,9 @@ export function ImageLightboxModal({
     closeTestId?: string;
     imageTestId?: string;
 }) {
+    const { t } = useLocale();
     const normalized: CarouselImage[] = images.map((img) =>
-        typeof img === "string" ? { url: img, alt: "Activity full preview" } : img
+        typeof img === "string" ? { url: img, alt: t("activity_full_preview") } : img
     );
 
     const [lastImages, setLastImages] = useState({ input: images, normalized });
@@ -92,7 +93,6 @@ export function ImageLightboxModal({
 
     const [currentIndex, setCurrentIndex] = useState(initialIndex);
     const [zoomed, setZoomed] = useState(false);
-    const { t } = useLocale();
     const dialogRef = useRef<HTMLDialogElement>(null);
     const closeButtonRef = useRef<HTMLButtonElement>(null);
     const onCloseRef = useRef(onClose);

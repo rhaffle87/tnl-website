@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { CheckCircle2 } from "lucide-react";
-import { useLocale } from "@/lib/i18n/i18n";
+import { pick, useLocale } from "@/lib/i18n/i18n";
 import { submitRegistrationRequest } from "@/lib/api/api";
 import type { FormField, LabEvent } from "@/lib/types/types";
 import { WhatsAppInviteCard } from "@/components/site/WhatsAppInviteCard";
@@ -32,8 +32,8 @@ interface SubmitResult {
     whatsapp_group_url?: string;
 }
 
-async function submitRegistrationDirect(eventId: string, data: FormData): Promise<SubmitResult> {
-    return submitRegistrationRequest<SubmitResult>(eventId, data, "Registration failed.");
+async function submitRegistrationDirect(eventId: string, data: FormData, fallbackMessage: string): Promise<SubmitResult> {
+    return submitRegistrationRequest<SubmitResult>(eventId, data, fallbackMessage);
 }
 
 export function RegistrationForm({
@@ -106,12 +106,18 @@ export function RegistrationForm({
     // Backend validation reports missing fields as "Label: This field is required".
     // Map those back onto the individual controls so screen readers get field-level
     // errors instead of only a detached summary.
-    const fieldError = (label: string) => {
+    const fieldError = (label: string, labelId?: string | null) => {
         const prefix = `${label}:`;
         const match = errors.find((error) => error.startsWith(prefix));
-        return match ? match.slice(prefix.length).trim() : undefined;
+        if (match) return match.slice(prefix.length).trim();
+        if (labelId) {
+            const idPrefix = `${labelId}:`;
+            const idMatch = errors.find((error) => error.startsWith(idPrefix));
+            if (idMatch) return idMatch.slice(idPrefix.length).trim();
+        }
+        return undefined;
     };
-    const consentError = errors.find((error) => !fields.some((f) => error.startsWith(`${f.label}:`)) && /consent|persetujuan/i.test(error));
+    const consentError = errors.find((error) => !fields.some((f) => error.startsWith(`${f.label}:`) || (f.label_id && error.startsWith(`${f.label_id}:`))) && /consent|persetujuan/i.test(error));
 
     const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -155,7 +161,7 @@ export function RegistrationForm({
         try {
             const body = submitRegistration
                 ? await submitRegistration.mutateAsync(data) as SubmitResult
-                : await submitRegistrationDirect(event.id, data);
+                : await submitRegistrationDirect(event.id, data, t("registration_failed_fallback"));
             setResult(body);
             toast.success(body.message);
         } catch (error) {
@@ -180,7 +186,8 @@ export function RegistrationForm({
         const id = `reg-${key}`;
         const errorId = `${id}-error`;
         const testId = `registration-field-${key}`;
-        const error = fieldError(f.label);
+        const displayLabel = pick(locale, f.label, f.label_id);
+        const error = fieldError(f.label, f.label_id);
         const invalidProps = {
             "aria-invalid": Boolean(error),
             "aria-describedby": error ? errorId : undefined,
@@ -188,7 +195,7 @@ export function RegistrationForm({
         return (
             <div key={key} className="registration-question">
                 <label htmlFor={id} className="mb-1.5 block text-sm font-medium">
-                    {f.label}
+                    {displayLabel}
                     {f.required ? <span style={{ color: "var(--tnl-danger)" }}> *</span> : null}
                 </label>
                 {f.type === "select" ? (
@@ -203,9 +210,9 @@ export function RegistrationForm({
                         data-testid={testId}
                     >
                         <option value="">—</option>
-                        {f.options.map((opt) => (
+                        {f.options.map((opt, optIdx) => (
                             <option key={opt} value={opt}>
-                                {opt}
+                                {locale === "id" && f.options_id?.[optIdx] ? f.options_id[optIdx] : opt}
                             </option>
                         ))}
                     </select>
@@ -254,7 +261,7 @@ export function RegistrationForm({
                                     ? "name"
                                     : undefined
                         }
-                        placeholder={f.type === "nim" ? "cth. 5022201045" : f.type === "email" ? (locale === "id" ? "nama@gmail.com" : "name@gmail.com") : undefined}
+                        placeholder={f.type === "nim" ? (locale === "id" ? "cth. 5022201045" : "e.g. 5022201045") : f.type === "email" ? (locale === "id" ? "nama@gmail.com" : "name@gmail.com") : undefined}
                         onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.value }))}
                         {...invalidProps}
                         data-testid={testId}

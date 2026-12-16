@@ -35,7 +35,7 @@ async def upsert_certificate_record(database, reg: dict, event_doc: dict | None 
     if event_doc is None and reg.get("event_id"):
         event_doc = await database.events.find_one(
             {"id": reg.get("event_id")},
-            {"title": 1, "start_date": 1},
+            {"title": 1, "title_id": 1, "start_date": 1},
         )
     ev = event_doc or {}
     doc = {
@@ -44,6 +44,7 @@ async def upsert_certificate_record(database, reg: dict, event_doc: dict | None 
         "event_id": reg.get("event_id") or "",
         "recipient_name": participant_display_name(reg),
         "event_title": reg.get("event_title") or ev.get("title") or "",
+        "event_title_id": reg.get("event_title_id") or ev.get("title_id") or "",
         "event_date": ev.get("start_date") or "",
         "issued_at": issued_at,
         "revoked": False,
@@ -75,7 +76,7 @@ async def backfill_certificates(database, *, apply: bool = False) -> dict:
     events_by_id: dict[str, dict] = {}
     event_ids = sorted({r.get("event_id") for r in rows if r.get("event_id")})
     if event_ids:
-        async for ev in database.events.find({"id": {"$in": event_ids}}, {"id": 1, "title": 1, "start_date": 1}):
+        async for ev in database.events.find({"id": {"$in": event_ids}}, {"id": 1, "title": 1, "title_id": 1, "start_date": 1}):
             events_by_id[ev["id"]] = ev
     upserted = 0
     for reg in rows:

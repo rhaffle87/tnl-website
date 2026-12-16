@@ -7,6 +7,7 @@ import { lazyWithRetry as lazy } from "@/lib/utils/lazy";
 import { useMe } from "@/lib/api/hooks";
 import type { AuthUser } from "@/lib/types/types";
 import SiteLayout, { LocaleProvider } from "@/components/site/SiteLayout";
+import { useLocale } from "@/lib/i18n/i18n";
 import Home from "@/pages/Home";
 
 const loadMotionFeatures = () => import("@/lib/motion/features").then((m) => m.default);
@@ -60,6 +61,7 @@ function RouteFallback() {
 }
 
 function RequireRole({ roles, children }: { roles: AuthUser["role"][]; children: ReactNode }) {
+    const { locale } = useLocale();
     const { data: user, isLoading, isError, error, refetch } = useMe();
     if (isLoading) return <RouteFallback />;
     if (isError) {
@@ -68,9 +70,13 @@ function RequireRole({ roles, children }: { roles: AuthUser["role"][]; children:
         }
         return (
             <div role="alert" className="mx-auto max-w-md rounded-xl border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-6 text-center">
-                <p className="text-sm text-[var(--tnl-body)]">Unable to verify your permissions right now.</p>
+                <p className="text-sm text-[var(--tnl-body)]">
+                    {locale === "id"
+                        ? "Tidak dapat memverifikasi izin akses Anda saat ini."
+                        : "Unable to verify your permissions right now."}
+                </p>
                 <button type="button" onClick={() => void refetch()} className="tnl-btn tnl-btn-primary mt-4">
-                    Try again
+                    {locale === "id" ? "Coba lagi" : "Try again"}
                 </button>
             </div>
         );
