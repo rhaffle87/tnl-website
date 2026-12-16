@@ -45,6 +45,7 @@ interface Ctx {
     resource: string;
     itemId: string | null;
     members: Member[];
+    t: ReturnType<typeof useAdminT>;
 }
 
 interface FieldGroup {
@@ -318,7 +319,7 @@ function renderControl(field: FieldSpec, form: Record<string, unknown>, setField
             return (
                 <div id={id} className="rounded-lg border p-3" style={{ borderColor: "var(--tnl-border)" }} data-testid={testId}>
                     <p className="mb-2 text-xs" style={{ color: "var(--tnl-tan-text)" }}>
-                        Select laboratory members who co-authored this publication:
+                        {ctx.t("adminEditorMemberMultiselectHelp")}
                     </p>
                     <div className="max-h-48 space-y-1.5 overflow-y-auto pr-1">
                         {ctx.members.map((m) => {
@@ -643,7 +644,7 @@ function FollowUpAnnouncementCard({
             {bilingualGroups.length ? (
                 <div className="space-y-4 rounded-lg border p-4" style={{ borderColor: "var(--tnl-border)" }}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--tnl-tan-text)]">Announcement Copy (EN / ID)</p>
+                        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--tnl-tan-text)]">{t("adminEditorAnnouncementSectionTitle")}</p>
                         <div className="inline-flex items-center gap-1 rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1">
                             {(["en", "id"] as const).map((code) => {
                                 const active = lang === code;
@@ -895,7 +896,7 @@ export default function ContentEditor() {
     const dirty = snapshot !== null && formSnapshot !== snapshot;
     const groups = useMemo(() => (spec ? buildGroups(spec) : []), [spec]);
     const buckets = useMemo(() => (spec ? bucketize(groups, spec) : EMPTY_BUCKETS), [groups, spec]);
-    const ctx = useMemo<Ctx>(() => ({ resource, itemId: isNew ? null : routeId ?? null, members: membersList ?? [] }), [resource, isNew, routeId, membersList]);
+    const ctx = useMemo<Ctx>(() => ({ resource, itemId: isNew ? null : routeId ?? null, members: membersList ?? [], t }), [resource, isNew, routeId, membersList, t]);
 
     // Debounced autosave effect (5s after last keystroke when dirty)
     useEffect(() => {
@@ -1005,7 +1006,7 @@ export default function ContentEditor() {
     const submit = () => {
         if (!spec || !canEditContent || saveMutation.isPending || restoreRevision.isPending) return;
         try {
-            const payload = toPayload(form, spec);
+            const payload = toPayload(form, spec, (label) => t("adminContentInvalidJsonField").replace("{label}", label));
             if (publishedNow) {
                 const wasLiveValue = spec.publishField === "published" ? row?.published === true : row?.status === "published";
                 const requestedUnpublish = spec.publishField === "published" ? form.published === false : form.status === "draft";
@@ -1520,10 +1521,10 @@ export default function ContentEditor() {
                     </div> : <div className="flex-1 overflow-y-auto p-6 bg-black/[0.02] dark:bg-white/[0.02]" data-testid="content-preview-body">
                         <div className={previewDevice === "mobile" ? "w-[390px] max-w-full mx-auto rounded-2xl border shadow-xl bg-[var(--card)] p-5 overflow-hidden transition-all" : "max-w-3xl mx-auto bg-[var(--card)] rounded-xl border p-8 shadow-sm"}>
                             <div className="space-y-4">
-                                <div className="text-xs uppercase font-mono tracking-wider text-[var(--tnl-muted)]">{spec.label} Preview</div>
+                                <div className="text-xs uppercase font-mono tracking-wider text-[var(--tnl-muted)]">{t("adminEditorPreviewHeader").replace("{label}", spec.label)}</div>
                                 <h1 className="tnl-h2 text-2xl font-bold">{title}</h1>
                                 <p className="text-sm leading-relaxed text-[var(--tnl-body)]">
-                                    {String(previewLang === "id" && form.description_id ? form.description_id : form.description || "Previewing content.")}
+                                    {String(previewLang === "id" && form.description_id ? form.description_id : form.description || t("adminEditorPreviewFallback"))}
                                 </p>
                             </div>
                         </div>

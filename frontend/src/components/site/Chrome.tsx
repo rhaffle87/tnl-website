@@ -717,7 +717,7 @@ export function SiteFooter({
 
                 <div className="signal-footer-utility" data-reveal>
                     <p className="signal-footer-institution" data-testid="footer-institution-line">
-                        © {copyrightYear} {locale === "id" ? "Departemen Teknik Elektro, ITS Surabaya." : "Department of Electrical Engineering, ITS Surabaya."}
+                        © {copyrightYear} {lang === "id" ? "Departemen Teknik Elektro, ITS Surabaya." : "Department of Electrical Engineering, ITS Surabaya."}
                     </p>                    <a
                         href={igUrl}
                         target="_blank"

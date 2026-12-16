@@ -322,7 +322,7 @@ async def robots():
 
 
 @router.get("/jsonld")
-async def jsonld():
+async def jsonld(lang: str | None = None):
     """Organization + ItemList JSON-LD, injected by the frontend shell."""
     try:
         s = await get_settings()
@@ -332,4 +332,5 @@ async def jsonld():
             detail="Database temporarily unavailable.",
             headers={"Retry-After": "60"},
         ) from None
-    return organization_schema(s, site_base())
+    loc = lang if lang in ("id", "en") else (s.get("language_default") or "id")
+    return organization_schema(s, site_base(), locale=loc)

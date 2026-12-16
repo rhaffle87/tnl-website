@@ -43,7 +43,7 @@ def allowed_emails() -> list[str]:
 def _configuration() -> dict | None:
     client_id = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
     secret = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
-    base = os.environ.get("APP_URL", "").rstrip("/")
+    base = (os.environ.get("APP_URL") or os.environ.get("PUBLIC_SITE_URL") or "").strip().rstrip("/")
     redirect_uri = os.environ.get("GOOGLE_REDIRECT_URI", "") or f"{base}/api/auth/google/callback"
     parsed = urlsplit(redirect_uri)
     site = urlsplit(base)

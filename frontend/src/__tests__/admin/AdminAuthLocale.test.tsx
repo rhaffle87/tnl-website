@@ -87,7 +87,7 @@ describe.each(locales)("auth copy: %s", (locale) => {
       ? "Gunakan akun TNL Studio Anda untuk mengelola situs web laboratorium."
       : "Use your TNL Studio account to manage the laboratory website.")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: id ? "Identitas TNL Studio" : "TNL Studio brand" })).toBeInTheDocument();
-    expect(screen.getByTestId("login-brand-title")).toHaveTextContent("Telecommunication Network Laboratory");
+    expect(screen.getByTestId("login-brand-title")).toHaveTextContent(id ? "Laboratorium Jaringan Telekomunikasi" : "Telecommunication Network Laboratory");
     expect(screen.getByTestId("login-eyebrow")).toHaveTextContent("TNL STUDIO");
     expect(screen.getByTestId("login-signal-readout")).toHaveTextContent(id ? "SINYAL / DARING" : "SIGNAL / ONLINE");
     expect(screen.getByText(id

@@ -188,6 +188,11 @@ async def request_erasure(
                 {"_id": reg_id},
                 {"$set": {"delete": True, "keep_certificate": False, "status": "pending"}},
             )
+        elif not keep_cert:
+            await db.privacy_jobs.update_one(
+                {"_id": reg_id},
+                {"$set": {"keep_certificate": False, "status": "pending"}},
+            )
     return await process_erasure(reg_id, delete_file=delete_file)
 
 
@@ -204,10 +209,10 @@ async def process_erasure(reg_id: str, *, delete_file=None) -> dict:
             (delete_file or delete_private_upload)(key)
         if row:
             await erase_notifications(registration_id=reg_id, email=row.get("email"))
-        if not job["delete"] and job.get("keep_certificate") and row and row.get("status") == "attended" and row.get("certificate_code") and row.get("certificate_issued_at"):
-            await upsert_certificate_record(db, row)
-        else:
+        if job["delete"] or not job.get("keep_certificate"):
             await revoke_certificate_for_registration(db, reg_id)
+        elif row and not row.get("anonymized") and row.get("status") == "attended" and row.get("certificate_code") and row.get("certificate_issued_at"):
+            await upsert_certificate_record(db, row)
         event_id = job.get("event_id")
         if event_id:
             from lib.registration_workflow import change_registration

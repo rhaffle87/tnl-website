@@ -58,13 +58,20 @@ export function VerifyPage() {
     const [request, setRequest] = useState({ code: code || "", attempt: 0 });
     const [previousRoute, setPreviousRoute] = useState({ code, locale });
     if (previousRoute.code !== code || previousRoute.locale !== locale) {
+        const codeChanged = previousRoute.code !== code;
         setPreviousRoute({ code, locale });
-        setInputCode(code || "");
-        setRequest({ code: code || "", attempt: 0 });
-        setData(null);
-        setLoading(Boolean(code));
-        setSearched(Boolean(code));
-        setRequestFailed(false);
+        if (codeChanged) {
+            setInputCode(code || "");
+            setRequest({ code: code || "", attempt: 0 });
+            setData(null);
+            setLoading(Boolean(code));
+            setSearched(Boolean(code));
+            setRequestFailed(false);
+        } else if (request.code) {
+            setData(null);
+            setLoading(true);
+            setRequestFailed(false);
+        }
     }
 
     const runVerification = useCallback((targetCode: string) => {

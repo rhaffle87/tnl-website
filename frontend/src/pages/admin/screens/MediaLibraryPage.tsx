@@ -100,7 +100,7 @@ export function MediaLibrary() {
     const items = data?.items ?? [];
     const folders = (data?.folders ?? []).filter((value) => value !== "test");
     const total = data?.total ?? items.length;
-    const folderLabel = (value: string) => (value === "registrations" ? "Registrants" : value);
+    const folderLabel = (value: string) => (value === "registrations" ? t("adminMediaLibRegistrantOnly") : value);
 
     return (
         <div className="space-y-4" data-testid="media-library-page">
@@ -122,7 +122,7 @@ export function MediaLibrary() {
                     </button>
                 </div>
                 <div className="mt-4 grid gap-3 lg:grid-cols-[1fr_auto]">
-                    <input className="tnl-field" placeholder={t("adminMediaLibYoutubePlaceholder")} value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} aria-label="YouTube link" data-testid="media-video-input" />
+                    <input className="tnl-field" placeholder={t("adminMediaLibYoutubePlaceholder")} value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} aria-label={t("adminMediaLibYoutubeAria")} data-testid="media-video-input" />
                     <button type="button" onClick={() => addVideo.mutate()} className="tnl-btn tnl-btn-outline h-11 min-h-11" disabled={!videoUrl.trim() || addVideo.isPending} data-testid="media-video-add-button">
                         {t("adminMediaLibAddVideo")}
                     </button>
@@ -310,7 +310,7 @@ export function MediaLibrary() {
                                             type="button"
                                             onClick={() => setPreviewAsset(null)}
                                             className="tnl-btn tnl-btn-primary h-11 min-h-11 px-3 text-sm"
-                                            aria-label={t("adminCancel")}
+                                            aria-label={t("adminCloseDialog")}
                                         >
                                             <X className="h-4 w-4" aria-hidden="true" />
                                         </button>
@@ -327,7 +327,7 @@ export function MediaLibrary() {
                                         <FileText className="mx-auto h-10 w-10 text-[var(--tnl-tan-text)]" aria-hidden="true" />
                                         <p className="text-sm text-[var(--tnl-body)]">{previewAsset.filename}</p>
                                         <a href={previewAsset.url} download className="tnl-btn tnl-btn-primary inline-flex h-11 min-h-11 text-sm">
-                                            {t("adminRegistrarDownloadCert").replace(" PDF", "")}
+                                            {t("adminMediaDownloadFile")}
                                         </a>
                                     </div>
                                 )}

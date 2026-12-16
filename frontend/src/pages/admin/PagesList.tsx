@@ -814,7 +814,7 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                                     </div>
                                     <details className="pt-1">
                                         <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium text-[var(--tnl-tan-text)]">
-                                            Advanced: Raw JSON
+                                            {t("adminPagesRawJson")}
                                         </summary>
                                         <div className="mt-2">
                                             <label htmlFor={`props-raw-${block.id}`} className="mb-1 block text-xs font-medium">

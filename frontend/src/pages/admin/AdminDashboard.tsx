@@ -432,7 +432,7 @@ export function AuditLogPage() {
                                                 type="checkbox"
                                                 checked={allVisibleSelected}
                                                 onChange={toggleAll}
-                                                aria-label="Select all visible audit entries"
+                                                aria-label={t("adminAuditSelectAll")}
                                                 data-testid="audit-select-all"
                                                 className="h-4 w-4 rounded border-[var(--tnl-border)]"
                                             />
@@ -456,7 +456,7 @@ export function AuditLogPage() {
                                                     disabled={Boolean(entry.archived_at) || bulkArchive.isPending}
                                                     checked={selectedIds.includes(entry.id)}
                                                     onChange={() => toggleRow(entry.id)}
-                                                    aria-label={`Select audit entry ${entry.id}`}
+                                                    aria-label={t("adminAuditSelectRow").replace("{id}", entry.id)}
                                                     data-testid={`audit-select-${entry.id}`}
                                                     className="h-4 w-4 rounded border-[var(--tnl-border)]"
                                                 />
@@ -495,18 +495,24 @@ export function AuditLogPage() {
 
 interface GuideCardSpec {
     title: string;
+    titleId: string;
     category: "collections" | "content" | "operations";
     role: string;
+    roleId?: string;
     summary: string;
+    summaryId: string;
     steps: string[];
+    stepsId: string[];
 }
 
 const GUIDE: GuideCardSpec[] = [
     {
         title: "Designing Collections",
+        titleId: "Merancang Koleksi Kustom",
         category: "collections",
         role: "Super Admin",
         summary: "Create custom structured content types without writing backend code.",
+        summaryId: "Buat tipe konten terstruktur khusus tanpa menulis kode backend.",
         steps: [
             "Open Content & Editorial -> Collections and click Create.",
             "Give the collection a human Name and a lowercase URL Key matching [a-z][a-z0-9_-]* (for example: lab_awards).",
@@ -514,92 +520,155 @@ const GUIDE: GuideCardSpec[] = [
             "Choose a display template (cards, list, or table), save the schema, then add items below it with Draft -> Publish states.",
             "To render your collection on a public page, open Pages -> Add widget -> Collection list and set {\"collection_key\": \"lab_awards\"} in props.",
         ],
+        stepsId: [
+            "Buka Konten -> Koleksi lalu klik Buat.",
+            "Beri nama koleksi dan Kunci URL huruf kecil sesuai pola [a-z][a-z0-9_-]* (misalnya: lab_awards).",
+            "Susun bidang lewat editor visual atau JSON di Pengaturan Lanjutan (mendukung text, textarea, number, boolean, select, date, url, media, tags).",
+            "Pilih template tampilan (cards, list, atau table), simpan skema, lalu tambahkan item di bawahnya dengan alur Draf -> Terbitkan.",
+            "Untuk menampilkan koleksi di situs publik, buka Halaman -> Tambah widget -> Daftar koleksi dan isi collection_key.",
+        ],
     },
     {
         title: "Building Block Content (Page Builder)",
+        titleId: "Menyusun Blok Halaman",
         category: "collections",
         role: "Editor+",
         summary: "Compose and arrange modular bilingual sections on any system or custom page.",
+        summaryId: "Susun dan atur bagian modular dwibahasa pada halaman sistem maupun kustom.",
         steps: [
             "Open Pages, select a page (Home, custom /p/:slug, etc.), and click Add widget to insert a block such as hero, inner_hero, rich_text, stats, numbered_cards, about, carousel, gallery, partners, accordion, timeline, download_list, or collection_list.",
             "Provide both English fields (e.g. heading, title, body) and Indonesian counterparts (heading_id, title_id, body_id) inside Widget settings or Raw JSON so language switching works cleanly.",
             "Use the toolbar arrows to reorder blocks, Duplicate to clone a layout, or the Eye toggle to temporarily hide a section without deleting its data.",
             "Use Save settings per block, Preview Draft before going live, and click Publish when ready. Every save snapshots a revision under Revisions.",
         ],
+        stepsId: [
+            "Buka Halaman, pilih halaman (Beranda, /p/:slug, dll.), lalu klik Tambah widget untuk menyisipkan blok.",
+            "Isi bidang bahasa Inggris (seperti heading, title, body) maupun padanan bahasa Indonesia (heading_id, title_id, body_id) agar pengalih bahasa bekerja rapi.",
+            "Gunakan panah urut untuk menggeser blok, Duplikat untuk menyalin tata letak, atau tombol mata untuk menyembunyikan bagian sementara.",
+            "Klik Simpan pengaturan tiap blok, Pratinjau draf sebelum tayang, lalu Terbitkan. Setiap simpanan membuat cadangan di Revisi.",
+        ],
     },
     {
         title: "Add a news article",
+        titleId: "Menambah artikel berita",
         category: "content",
         role: "Contributor+",
+        roleId: "Kontributor+",
         summary: "Draft, translate, pass quality checks, and publish lab updates.",
+        summaryId: "Tulis draf, terjemahkan, lolos pemeriksaan kualitas, lalu terbitkan kabar lab.",
         steps: [
             "Open News in the left menu and click Add new.",
             "Fill in the title, a concise summary, and the article body.",
             "Fill in both the English and Indonesian fields so the language switch works cleanly.",
             "Save as Draft first; when quality checks pass, switch Status to Published and save again.",
         ],
+        stepsId: [
+            "Buka Berita di menu kiri lalu klik Tambah baru.",
+            "Isi judul, ringkasan singkat, serta isi artikel.",
+            "Lengkapi kolom bahasa Inggris dan bahasa Indonesia agar tombol EN/ID tampil utuh.",
+            "Simpan sebagai Draf terlebih dahulu; setelah pemeriksaan konten bersih, ubah Status ke Terbit dan simpan ulang.",
+        ],
     },
     {
         title: "Add a member",
+        titleId: "Menambah anggota",
         category: "content",
         role: "Contributor+",
+        roleId: "Kontributor+",
         summary: "Manage lecturers, researchers, active assistants, and alumni profiles.",
+        summaryId: "Kelola profil dosen pembina, peneliti, asisten aktif, dan alumni.",
         steps: [
             "Open Members and click Add new.",
             "Choose the role: lecturer, researcher, or assistant; for assistants set batch (e.g. 2026/2027), division, and position.",
             "Upload a portrait in Media library or pick an existing asset with descriptive alt text.",
             "Private fields (NIM, personal email, phone) stay redacted on public endpoints unless explicitly enabled.",
         ],
+        stepsId: [
+            "Buka Anggota lalu klik Tambah baru.",
+            "Pilih peran: dosen, peneliti, atau asisten; untuk asisten lengkapi angkatan, divisi, dan jabatan.",
+            "Unggah foto di Perpustakaan Media atau pilih aset dengan teks alternatif yang jelas.",
+            "Data pribadi (NIM/NRP, email pribadi, nomor telepon) tetap disaring pada API publik kecuali diizinkan.",
+        ],
     },
     {
         title: "Open an event & inspect answers",
+        titleId: "Membuka acara & melihat jawaban",
         category: "content",
         role: "Editor+",
         summary: "Build dynamic registration forms and view participant answers & attachments.",
+        summaryId: "Susun formulir pendaftaran dinamis serta tinjau jawaban dan berkas peserta.",
         steps: [
             "Open Events & Programs, set capacity, registration open/close dates, and build form fields (email accepts Gmail, ITS, or any valid domain).",
             "Publish the event so the public portal at /activity/events/:slug renders the live form automatically.",
             "Open Registrations and pick an event from the dropdown to inspect every submitted answer column directly, or click Answers on any row to preview uploaded proofs.",
             "In Media library, filter by Registrants to browse and preview participant-submitted proof images in a popup.",
         ],
+        stepsId: [
+            "Buka Acara & Program, atur kuota, jadwal buka/tutup pendaftaran, serta susun kolom formulir.",
+            "Terbitkan acara agar portal publik di /activity/events/:slug menampilkan formulir secara otomatis.",
+            "Buka Pendaftaran lalu pilih acara untuk melihat kolom jawaban peserta, atau klik Jawaban pada baris tertentu untuk meninjau lampiran.",
+            "Di Perpustakaan Media, saring folder Pendaftar untuk meninjau berkas bukti yang diunggah peserta.",
+        ],
     },
     {
         title: "Change GSM colours & theme",
+        titleId: "Mengubah warna & tema GSM",
         category: "collections",
         role: "Editor+",
         summary: "Adjust brand tokens with live WCAG AA/AAA contrast verification.",
+        summaryId: "Sesuaikan palet warna merek dengan pemeriksaan kontras WCAG otomatis.",
         steps: [
             "Open Colours & theme to edit GSM Deep Forest, Emerald, Obsidian, and Accent tokens.",
             "Server contrast checks re-run automatically; publishing is blocked if any pair fails contrast requirements.",
             "Click Save draft while experimenting, or Publish theme to apply tokens sitewide.",
         ],
+        stepsId: [
+            "Buka Warna & Tema untuk menyunting token GSM Deep Forest, Emerald, Obsidian, dan Aksen.",
+            "Pemeriksaan kontras berjalan otomatis; penerbitan ditahan jika ada pasangan warna yang gagal standar kontras.",
+            "Klik Simpan draf saat mencoba variasi, atau Terbitkan tema untuk menerapkan ke seluruh situs.",
+        ],
     },
     {
         title: "People, access & divisions",
+        titleId: "Pengguna, akses & divisi",
         category: "operations",
         role: "Super Admin",
         summary: "Invite team members, scope divisions, and rotate or revoke access.",
+        summaryId: "Undang staf laboratorium, batasi divisi, serta kelola atau cabut hak akses.",
         steps: [
             "Open People & access and fill in name, email, role, and division pills under Invite someone.",
             "Invited staff receive an email link to set their own password (requires SMTP configured in backend/.env).",
             "Change roles or deactivate accounts anytime; the system protects the last active Super Admin from accidental lockout.",
         ],
+        stepsId: [
+            "Buka Pengguna & Akses lalu isi nama, email, peran, dan divisi di bagian Undang anggota.",
+            "Staf yang diundang menerima tautan email untuk mengatur kata sandi sendiri.",
+            "Ubah peran atau nonaktifkan akun kapan saja; sistem menjaga agar Super Admin aktif terakhir tidak terkunci.",
+        ],
     },
     {
         title: "Activity log & SMTP mail",
+        titleId: "Log aktivitas & email SMTP",
         category: "operations",
         role: "Super Admin",
         summary: "Tamper-evident audit trail, evidence-preserving archives, and outbound SMTP setup.",
+        summaryId: "Jejak audit berantai hash, pengarsipan bukti, dan konfigurasi email keluar SMTP.",
         steps: [
             "Audit evidence is retained: integrity verification always includes archived records and never rewrites historical hashes.",
             "Super Admins can select audit rows and choose Archive selected. Use Include archived entries to view or export the retained evidence.",
             "Configure outbound mail in backend/.env using SMTP_HOST, SMTP_PORT=587, SMTP_USER, SMTP_PASS (Gmail App Password), and SMTP_FROM, then restart tnl-backend.",
+        ],
+        stepsId: [
+            "Bukti audit selalu dipertahankan: verifikasi rantai hash mencakup entri arsip tanpa mengubah hash historis.",
+            "Super Admin dapat memilih baris log lalu mengarsipkannya atau mencentang Sertakan entri arsip saat meninjau.",
+            "Konfigurasikan SMTP di backend/.env (SMTP_HOST, SMTP_PORT=587, SMTP_USER, SMTP_PASS, SMTP_FROM), lalu mulai ulang layanan tnl-backend.",
         ],
     },
 ];
 
 export function MaintainerGuidePage() {
     const { locale } = useAdminLocale();
+    const isId = locale === "id";
     const t = useAdminT();
     const [search, setSearch] = useState("");
     const [category, setCategory] = useState<"all" | "collections" | "content" | "operations">("all");
@@ -608,10 +677,13 @@ export function MaintainerGuidePage() {
         if (category !== "all" && section.category !== category) return false;
         const q = search.trim().toLowerCase();
         if (!q) return true;
+        const title = isId ? section.titleId : section.title;
+        const summary = isId ? section.summaryId : section.summary;
+        const steps = isId ? section.stepsId : section.steps;
         return (
-            section.title.toLowerCase().includes(q)
-            || section.summary.toLowerCase().includes(q)
-            || section.steps.some((s) => s.toLowerCase().includes(q))
+            title.toLowerCase().includes(q)
+            || summary.toLowerCase().includes(q)
+            || steps.some((s) => s.toLowerCase().includes(q))
         );
     });
 
@@ -670,14 +742,14 @@ export function MaintainerGuidePage() {
                         <div className="flex items-start justify-between gap-3 border-b border-[var(--tnl-border)] pb-3">
                             <div>
                                 <h2 className="text-sm font-bold text-[var(--tnl-heading)]" data-testid={`guide-section-${i}`}>
-                                    {section.title}
+                                    {isId ? section.titleId : section.title}
                                 </h2>
-                                <p className="mt-1 text-xs text-[var(--tnl-body)]">{section.summary}</p>
+                                <p className="mt-1 text-xs text-[var(--tnl-body)]">{isId ? section.summaryId : section.summary}</p>
                             </div>
-                            <AdminStatusBadge variant="neutral">{section.role}</AdminStatusBadge>
+                            <AdminStatusBadge variant="neutral">{isId && section.roleId ? section.roleId : section.role}</AdminStatusBadge>
                         </div>
                         <ol className="mt-4 space-y-2.5 text-sm text-[var(--tnl-body)]">
-                            {section.steps.map((step, j) => (
+                            {(isId ? section.stepsId : section.steps).map((step, j) => (
                                 <li key={j} className="flex gap-3 leading-relaxed">
                                     <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] text-[11px] font-bold text-[var(--tnl-tan-text)]">
                                         {j + 1}

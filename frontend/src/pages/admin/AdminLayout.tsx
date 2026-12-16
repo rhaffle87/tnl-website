@@ -230,7 +230,10 @@ export default function AdminLayout() {
             const allowedItems = group.items.filter((item) => item.roles.includes(user.role));
             // Then search filter
             const matchedItems = query
-                ? allowedItems.filter((item) => item.label.toLowerCase().includes(query))
+                ? allowedItems.filter((item) => {
+                    const localized = (item.labelKey ? t(item.labelKey) : item.label).toLowerCase();
+                    return localized.includes(query) || item.label.toLowerCase().includes(query);
+                })
                 : allowedItems;
 
             return {
@@ -239,7 +242,7 @@ export default function AdminLayout() {
                 hasAllowedItems: allowedItems.length > 0,
             };
         }).filter((group) => group.items.length > 0);
-    }, [user, searchQuery]);
+    }, [user, searchQuery, t]);
 
     // Auto-scroll active item in sidebar into view
     useEffect(() => {

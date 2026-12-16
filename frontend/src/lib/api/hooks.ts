@@ -232,7 +232,7 @@ export function useMe(): UseQueryResult<AuthUser> {
 export function useSubmitRegistration(eventIdOrSlug: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (formData: FormData) => submitRegistrationRequest(eventIdOrSlug, formData, "Pendaftaran gagal."),
+    mutationFn: (formData: FormData) => submitRegistrationRequest(eventIdOrSlug, formData),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["public", "events"] });
       void qc.invalidateQueries({ queryKey: ["public", "event"] });

@@ -23,9 +23,16 @@ from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(os.path.dirname(__file__)), ".env"))
 
 from data.equipment_inventory import CABINET_EQUIPMENT_SPECS  # noqa: E402
-from lib.cache import invalidate_public_cache  # noqa: E402
+from lib.cache import close_public_cache, invalidate_public_cache  # noqa: E402
 from lib.db import db  # noqa: E402
 import seed  # noqa: E402
+
+
+def _write_private_json(path: Path, payload: Any) -> None:
+    os.makedirs(path.parent, mode=0o700, exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps(payload, indent=2, ensure_ascii=False, default=str))
 
 
 def _default_backup_dir() -> Path:
@@ -446,22 +453,37 @@ async def sync_bilingual_content(
             planned["practicum"].append((doc, patch))
 
     # 6. Projects
+    cluster_focus_map = {
+        "Network Engineering & Cloud Native": "Rekayasa Jaringan & Cloud Native",
+        "Internet of Things & Industrial Telemetry": "Internet of Things & Telemetri Industri",
+        "Wireless Communication & 5G/6G Testbeds": "Komunikasi Nirkabel & Testbed 5G/6G",
+    }
     async for doc in database.projects.find({}):
         scanned["projects"] += 1
         patch = {}
         kind = doc.get("kind")
         if kind == "social":
-            _set_if_blank(patch, doc, "background_id", "Inisiatif pengabdian masyarakat didukung oleh Departemen Teknik Elektro ITS.")
-            _set_if_blank(patch, doc, "location_id", "Pasuruan, Jawa Timur")
-            if _is_blank(doc.get("location")):
-                patch["location"] = "Pasuruan, East Java"
-        elif kind == "rnd":
-            _set_if_blank(patch, doc, "background_id", "Infrastruktur testbed laboratorium berkinerja tinggi di Ruang B-301.")
-            if doc.get("location") == "Ruang B-301":
-                patch["location"] = "Room B-301"
-                _set_if_blank(patch, doc, "location_id", "Ruang B-301")
+            if _norm(doc.get("background")) in ("", "outreach initiative supported by its department of electrical engineering."):
+                _set_if_blank(patch, doc, "background_id", "Inisiatif pengabdian masyarakat didukung oleh Departemen Teknik Elektro ITS.")
+            if _norm(doc.get("location")) in ("", "pasuruan, east java"):
+                _set_if_blank(patch, doc, "location_id", "Pasuruan, Jawa Timur")
+                if _is_blank(doc.get("location")):
+                    patch["location"] = "Pasuruan, East Java"
+        elif kind == "rd":
+            if doc.get("is_testbed"):
+                if _norm(doc.get("background")) in ("", "high-performance laboratory testbed infrastructure in room b-301."):
+                    _set_if_blank(patch, doc, "background_id", "Infrastruktur testbed laboratorium berkinerja tinggi di Ruang B-301.")
+                if doc.get("location") == "Ruang B-301":
+                    patch["location"] = "Room B-301"
+                    _set_if_blank(patch, doc, "location_id", "Ruang B-301")
+                elif _norm(doc.get("location")) in ("", "room b-301"):
+                    _set_if_blank(patch, doc, "location_id", "Ruang B-301")
             else:
-                _set_if_blank(patch, doc, "location_id", "Ruang B-301")
+                if _norm(doc.get("background")) == "active laboratory research group under the department of electrical engineering, its.":
+                    _set_if_blank(patch, doc, "background_id", "Kelompok riset laboratorium aktif di bawah Departemen Teknik Elektro, ITS.")
+                focus_id = cluster_focus_map.get(str(doc.get("focus") or doc.get("cluster") or "").strip())
+                if focus_id:
+                    _set_if_blank(patch, doc, "focus_id", focus_id)
         if patch:
             planned["projects"].append((doc, patch))
 
@@ -511,11 +533,7 @@ async def sync_bilingual_content(
                 snapshot = {field.split(".", 1)[0]: copy.deepcopy(doc.get(field.split(".", 1)[0])) for field in patch}
                 snapshot["_match"] = {"id": doc.get("id"), "slug": doc.get("slug"), "name": doc.get("name")}
                 preimage[col].append(snapshot)
-        backup_path.write_text(json.dumps(preimage, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
-        try:
-            os.chmod(backup_path, 0o600)
-        except OSError:
-            pass
+        _write_private_json(backup_path, preimage)
 
         for col, items in planned.items():
             collection = getattr(database, col)
@@ -524,8 +542,19 @@ async def sync_bilingual_content(
                 res = await collection.update_one(key_filter, {"$set": patch})
                 summary[col]["updated"] += int(getattr(res, "modified_count", 0))
 
-        if any(s["updated"] > 0 for s in summary.values()):
-            await invalidate_public_cache()
+        updated_cols = {col for col, counts in summary.items() if counts["updated"] > 0}
+        if updated_cols:
+            ns_map = {
+                "settings": ("settings",),
+                "members": ("members", "stats", "publications"),
+                "events": ("events",),
+                "activities": ("activities",),
+                "practicum": ("practicum",),
+                "projects": ("projects", "stats"),
+                "equipment": ("equipment",),
+            }
+            namespaces = [ns for col in updated_cols for ns in ns_map.get(col, (col,))]
+            await invalidate_public_cache(*dict.fromkeys(namespaces))
 
     return {"collections": summary, "applied": True, "backup": str(backup_path) if backup_path else None}
 
@@ -537,8 +566,11 @@ async def _amain() -> None:
     group.add_argument("--apply", action="store_true", help="Write 0600 backup and apply non-destructive updates.")
     parser.add_argument("--backup-dir", type=Path, default=None, help="Directory for 0600 preimage backup JSON.")
     args = parser.parse_args()
-    result = await sync_bilingual_content(db, apply=bool(args.apply), backup_dir=args.backup_dir)
-    print(json.dumps(result, indent=2))
+    try:
+        result = await sync_bilingual_content(db, apply=bool(args.apply), backup_dir=args.backup_dir)
+        print(json.dumps(result, indent=2))
+    finally:
+        await close_public_cache()
 
 
 if __name__ == "__main__":
