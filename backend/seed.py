@@ -65,76 +65,94 @@ HEAD_QUOTE_ID = (
 # department directory (its.ac.id/telektro). Public staff directory data only.
 # (photo file name on the lab site, used to pull the real portrait)
 LECTURERS = [
-    ("Prof. Eko Setijadi, S.T., M.T., Ph.D", "ekoset@ee.its.ac.id", "Professor Researcher",
+    ("Prof. Eko Setijadi, S.T., M.T., Ph.D", "ekoset@ee.its.ac.id", "Professor Researcher", "Guru Besar Peneliti",
      ["Antenna and propagation", "Wireless communication"], "2.png"),
-    ("Sri Rahayu, S.T., M.Kom.", "s.rahayu@its.ac.id", "Lecturer Researcher",
+    ("Sri Rahayu, S.T., M.Kom.", "s.rahayu@its.ac.id", "Lecturer Researcher", "Dosen Peneliti",
      ["Computer networks", "Information systems"], "3.png"),
-    ("Dr.techn. Prasetiyono Hari Mukti, S.T., M.T.", "prasetiyono@its.ac.id", "Lecturer Researcher",
+    ("Dr.techn. Prasetiyono Hari Mukti, S.T., M.T.", "prasetiyono@its.ac.id", "Lecturer Researcher", "Dosen Peneliti",
      ["Internet of Things", "Antenna and propagation"], "4-1.png"),
 ]
 
 AFFANDI_PROJECTS = [
     MemberProject(
-        title="Perancangan Intrusion Detection System (IDS) Berbasis Machine Learning pada Trafik SCADA Protokol IEC 60870-5-104",
+        title="Machine Learning-Based Intrusion Detection System (IDS) on IEC 60870-5-104 SCADA Traffic",
+        title_id="Perancangan Intrusion Detection System (IDS) Berbasis Machine Learning pada Trafik SCADA Protokol IEC 60870-5-104",
         year="2024-2025",
         funding="Hibah Riset Terapan ITS / DIKTI",
-        description="Pengembangan arsitektur deteksi anomali komunikasi telemetri dan kendali tenaga listrik menggunakan dataset trafik berlabel IEC104-IDS.",
+        description="Development of anomaly detection architecture for electric power telemetry and control traffic using the labeled IEC104-IDS dataset.",
+        description_id="Pengembangan arsitektur deteksi anomali komunikasi telemetri dan kendali tenaga listrik menggunakan dataset trafik berlabel IEC104-IDS.",
     ),
     MemberProject(
-        title="Studi Propagasi Kanal Nirkabel VHF/UHF Model Okumura-Hata untuk Komunikasi Maritim",
+        title="VHF/UHF Wireless Channel Propagation Study Using the Okumura-Hata Model for Maritime Communication",
+        title_id="Studi Propagasi Kanal Nirkabel VHF/UHF Model Okumura-Hata untuk Komunikasi Maritim",
         year="2023-2024",
         funding="Penelitian Fundamental ITS",
-        description="Analisis dampak elevasi antena dan kondisi clutter wilayah pesisir guna optimalisasi jangkauan transmisi data telekomunikasi.",
+        description="Analysis of antenna elevation and coastal clutter impact to optimize telecommunication data transmission range.",
+        description_id="Analisis dampak elevasi antena dan kondisi clutter wilayah pesisir guna optimalisasi jangkauan transmisi data telekomunikasi.",
     ),
     MemberProject(
-        title="Pengembangan Prototipe Gateway Akustik Bawah Air untuk Jaringan Sensor Bawah Laut (UASN)",
+        title="Prototype Underwater Acoustic Gateway for Underwater Wireless Sensor Networks (UASN)",
+        title_id="Pengembangan Prototipe Gateway Akustik Bawah Air untuk Jaringan Sensor Bawah Laut (UASN)",
         year="2022-2023",
         funding="Riset Unggulan Laboratorium TNL",
-        description="Integrasi modul komunikasi akustik nirkabel dengan mikrokontroler hemat daya untuk telemetri kualitas perairan laut.",
+        description="Integration of wireless acoustic communication modules with low-power microcontrollers for marine water-quality telemetry.",
+        description_id="Integrasi modul komunikasi akustik nirkabel dengan mikrokontroler hemat daya untuk telemetri kualitas perairan laut.",
     ),
 ]
 
 LECTURER_PROJECTS = {
     "Prof. Eko Setijadi, S.T., M.T., Ph.D": [
         MemberProject(
-            title="Rancang Bangun Antena Phased Array Reconfigurable Beamforming untuk Jaringan 5G/6G Millimeter-Wave",
+            title="Design of Reconfigurable Beamforming Phased Array Antenna for 5G/6G Millimeter-Wave Networks",
+            title_id="Rancang Bangun Antena Phased Array Reconfigurable Beamforming untuk Jaringan 5G/6G Millimeter-Wave",
             year="2024-2025",
             funding="Hibah Riset Kolaborasi Internasional / BOPTN ITS",
-            description="Pengembangan elemen antena mikrostrip multi-beam gain tinggi dengan efisiensi radiasi superior pada pita frekuensi 28 GHz.",
+            description="Development of high-gain multi-beam microstrip antenna elements with superior radiation efficiency in the 28 GHz band.",
+            description_id="Pengembangan elemen antena mikrostrip multi-beam gain tinggi dengan efisiensi radiasi superior pada pita frekuensi 28 GHz.",
         ),
         MemberProject(
-            title="Karakterisasi Kanal Propagasi dan Pengurangan Multipath Fading pada Komunikasi Antar-Wahana (V2X)",
+            title="Propagation Channel Characterization and Multipath Fading Mitigation in Vehicle-to-Everything (V2X) Communications",
+            title_id="Karakterisasi Kanal Propagasi dan Pengurangan Multipath Fading pada Komunikasi Antar-Wahana (V2X)",
             year="2023-2024",
             funding="Penelitian Terapan Keunggulan Perguruan Tinggi",
-            description="Pengukuran empiris dan pemodelan matematis lintasan sinyal nirkabel ultra-low latency untuk sistem transportasi cerdas.",
+            description="Empirical measurement and mathematical modeling of ultra-low-latency wireless signal paths for intelligent transportation systems.",
+            description_id="Pengukuran empiris dan pemodelan matematis lintasan sinyal nirkabel ultra-low latency untuk sistem transportasi cerdas.",
         ),
     ],
     "Sri Rahayu, S.T., M.Kom.": [
         MemberProject(
-            title="Optimasi Quality of Service (QoS) dan Rekayasa Trafik Jaringan Kampus ITS Berbasis SDN",
+            title="QoS Optimization and Traffic Engineering for the ITS Campus Network Using SDN",
+            title_id="Optimasi Quality of Service (QoS) dan Rekayasa Trafik Jaringan Kampus ITS Berbasis SDN",
             year="2024-2025",
             funding="Riset Terapan Departemen Teknik Elektro ITS",
-            description="Implementasi kontrol terpusat OpenFlow untuk dynamic bandwidth allocation dan perutean adaptif saat beban puncak jaringan akademik.",
+            description="Centralized OpenFlow control implementation for dynamic bandwidth allocation and adaptive routing during peak academic network loads.",
+            description_id="Implementasi kontrol terpusat OpenFlow untuk dynamic bandwidth allocation dan perutean adaptif saat beban puncak jaringan akademik.",
         ),
         MemberProject(
-            title="Analisis Ketahanan Arsitektur Jaringan Cloud Terdistribusi terhadap Serangan DDoS Skala Besar",
+            title="Resilience Analysis of Distributed Cloud Network Architectures Against Large-Scale DDoS Attacks",
+            title_id="Analisis Ketahanan Arsitektur Jaringan Cloud Terdistribusi terhadap Serangan DDoS Skala Besar",
             year="2023-2024",
             funding="Hibah Penelitian Pemula ITS",
-            description="Evaluasi performa packet-filtering dan load balancing cerdas pada lingkungan server virtualisasi berbasis OpenStack.",
+            description="Performance evaluation of packet filtering and intelligent load balancing on OpenStack virtualized server environments.",
+            description_id="Evaluasi performa packet-filtering dan load balancing cerdas pada lingkungan server virtualisasi berbasis OpenStack.",
         ),
     ],
     "Dr.techn. Prasetiyono Hari Mukti, S.T., M.T.": [
         MemberProject(
-            title="Pengembangan Jaringan Sensor Cerdas Berbasis LoRaWAN untuk Telemetri Pertanian Presisi dan Mitigasi Bencana",
+            title="LoRaWAN Smart Sensor Network for Precision Agriculture Telemetry and Disaster Mitigation",
+            title_id="Pengembangan Jaringan Sensor Cerdas Berbasis LoRaWAN untuk Telemetri Pertanian Presisi dan Mitigasi Bencana",
             year="2024-2025",
             funding="Hibah Riset Inovasi & Hilirisasi ITS",
-            description="Penerapan node sensor konsumsi daya mikro dengan jangkauan transmisi non-line-of-sight hingga 10 km untuk pemantauan parameter tanah real-time.",
+            description="Deployment of micro-power sensor nodes with non-line-of-sight transmission range up to 10 km for real-time soil monitoring.",
+            description_id="Penerapan node sensor konsumsi daya mikro dengan jangkauan transmisi non-line-of-sight hingga 10 km untuk pemantauan parameter tanah real-time.",
         ),
         MemberProject(
-            title="Perancangan Komunikasi Mesin-ke-Mesin (M2M) Hemat Energi pada Sistem Meter Air Cerdas Terdistribusi",
+            title="Energy-Efficient Machine-to-Machine (M2M) Communication Design for Distributed Smart Water Metering",
+            title_id="Perancangan Komunikasi Mesin-ke-Mesin (M2M) Hemat Energi pada Sistem Meter Air Cerdas Terdistribusi",
             year="2023-2024",
             funding="Kerjasama Riset Industri",
-            description="Desain protokol sleep-wake adaptif pada transceiver sub-GHz guna memperpanjang masa operasional baterai perangkat IoT lapangan.",
+            description="Adaptive sleep-wake protocol design on sub-GHz transceivers to extend field IoT device battery lifetimes.",
+            description_id="Desain protokol sleep-wake adaptif pada transceiver sub-GHz guna memperpanjang masa operasional baterai perangkat IoT lapangan.",
         ),
     ],
 }
@@ -486,16 +504,16 @@ ASSISTANT_ACTIVITIES = [
     ("Open Registration Assistants", "Open Recruitment Asisten", "internal",
      "The annual recruitment cycle for new laboratory assistants, covering administrative selection, interviews and technical assessment.",
      "Siklus rekrutmen tahunan untuk asisten laboratorium baru, meliputi seleksi administrasi, wawancara, dan penilaian teknis."),
-    ("Internalisasi & Welcome Party", "Internalisasi & Welcome Party", "internal",
+    ("Internalization & Welcome Party", "Internalisasi & Welcome Party", "internal",
      "An onboarding programme that welcomes newly accepted assistants and introduces the laboratory's working culture and responsibilities.",
      "Program pengenalan yang menyambut asisten baru serta memperkenalkan budaya kerja dan tanggung jawab di laboratorium."),
-    ("Bukber TNL", "Bukber TNL", "social",
+    ("TNL Ramadan Iftar Gathering", "Bukber TNL", "social",
      "A shared iftar gathering during Ramadan for current assistants, alumni and lecturers of the laboratory.",
      "Buka puasa bersama selama Ramadan bagi asisten aktif, alumni, dan dosen laboratorium."),
-    ("Malam Wisuda & Pelepasan Asisten", "Malam Wisuda & Pelepasan Asisten", "social",
+    ("Graduation & Assistant Farewell Night", "Malam Wisuda & Pelepasan Asisten", "social",
      "A farewell evening held for graduating assistants, marking the handover of responsibilities to the next batch.",
      "Malam perpisahan bagi asisten yang akan diwisuda, sekaligus menandai serah terima tanggung jawab kepada angkatan berikutnya."),
-    ("Binbarshow", "Binbarshow", "academic",
+    ("Binbarshow Showcase", "Binbarshow", "academic",
      "A showcase session where assistants present the results of their guided development and learning programme.",
      "Sesi pemaparan hasil program pembinaan dan pembelajaran terbimbing yang dijalani oleh para asisten."),
     ("Internal Training", "Pelatihan Internal", "internal",
@@ -829,8 +847,11 @@ async def seed_settings() -> None:
                      "youtube": None, "linkedin": None, "github": None}
     doc["seo"] = {
         "title_template": "{title} — Telecommunication Network Laboratory ITS",
+        "title_template_id": "{title} — Laboratorium Jaringan Telekomunikasi ITS",
         "default_description": ("Telecommunication Network Laboratory (TNL), Department of Electrical "
                                 "Engineering, Institut Teknologi Sepuluh Nopember — Room B-301, Surabaya."),
+        "default_description_id": ("Laboratorium Jaringan Telekomunikasi (TNL), Departemen Teknik Elektro, "
+                                   "Institut Teknologi Sepuluh Nopember — Ruang B-301, Surabaya."),
         "og_image_url": "https://labtnl.site/assets/brand/tnl-logo-badge.png",
     }
     doc["announcement"] = {
@@ -982,9 +1003,48 @@ async def seed_members() -> None:
         "Portrait of Dr. Ir. Achmad Affandi, DEA., Head of Laboratory", "members",
     )
 
+    DIVISION_ID_MAP = {
+        "BPH": "BPH",
+        "Academic": "Divisi Akademik",
+        "Research": "Divisi Riset",
+        "Social": "Divisi Sosial",
+        "Internal": "Divisi Internal",
+        "External": "Divisi Eksternal",
+        "Coordinator": "Koordinator",
+        "Academics": "Akademik",
+        "Event": "Acara",
+        "Media": "Media",
+    }
+    POSITION_LABEL_ID_MAP = {
+        "Laboratory Coordinator": "Koordinator Laboratorium",
+        "Vice Coordinator": "Wakil Koordinator",
+        "Secretary & Treasurer": "Sekretaris & Bendahara",
+        "Head of Academic": "Kepala Divisi Akademik",
+        "Expert Staff of Academic": "Staf Ahli Divisi Akademik",
+        "Head of Research": "Kepala Divisi Riset",
+        "Expert Staff of Research": "Staf Ahli Divisi Riset",
+        "Head of Social": "Kepala Divisi Sosial",
+        "Expert Staff of Social": "Staf Ahli Divisi Sosial",
+        "Head of Internal": "Kepala Divisi Internal",
+        "Expert Staff of Internal": "Staf Ahli Divisi Internal",
+        "Head of External": "Kepala Divisi Eksternal",
+        "Expert Staff of External": "Staf Ahli Divisi Eksternal",
+        "Staff": "Staf",
+        "Coordinator — Lead": "Koordinator — Ketua",
+        "Coordinator — Vice": "Koordinator — Wakil",
+        "Secretary": "Sekretaris",
+        "Treasurer": "Bendahara",
+        "Academics — Lead": "Akademik — Ketua",
+        "Academics — Vice": "Akademik — Wakil",
+        "Event — Lead": "Acara — Ketua",
+        "Event — Vice": "Acara — Wakil",
+        "Media — Lead": "Media — Ketua",
+        "Research — Lead": "Riset — Ketua",
+    }
+
     members.append(Member(
         name="Achmad Affandi", title_prefix="Dr. Ir.", role="lecturer",
-        position="Head of Laboratory", division=None, is_head=True,
+        position="Head of Laboratory", position_label="Head of Laboratory", position_label_id="Kepala Laboratorium", division=None, is_head=True,
         bio=("Head of the Telecommunication Network Laboratory since March 2025 and a senior lecturer in the "
              "Department of Electrical Engineering, Institut Teknologi Sepuluh Nopember. He teaches wireless "
              "communications, ICT infrastructure and IT service management, and leads research and training "
@@ -1004,13 +1064,13 @@ async def seed_members() -> None:
     ).model_dump())
     members[-1]["name"] = "Dr. Ir. Achmad Affandi, DEA."
 
-    for i, (full_name, email, position_label, expertise, photo_file) in enumerate(LECTURERS, start=1):
+    for i, (full_name, email, position_label, position_label_id, expertise, photo_file) in enumerate(LECTURERS, start=1):
         photo = await _store_remote_image(
             f"{LAB_SITE_UPLOADS}/{photo_file}", f"members/{photo_file}",
             f"Portrait of {full_name}", "members",
         )
         m = Member(
-            name=full_name, role="lecturer", position="Lecturer", email_public=email,
+            name=full_name, role="lecturer", position="Lecturer", position_label=position_label, position_label_id=position_label_id, email_public=email,
             bio=("Lecturer and researcher of the Telecommunication Network Laboratory, Department of "
                  "Electrical Engineering, Institut Teknologi Sepuluh Nopember."),
             bio_id=("Dosen dan peneliti Laboratorium Jaringan Telekomunikasi, Departemen Teknik Elektro, "
@@ -1021,7 +1081,6 @@ async def seed_members() -> None:
             projects=LECTURER_PROJECTS.get(full_name, []),
             order=i, status="active", published=True,
         ).model_dump()
-        m["position_label"] = position_label
         members.append(m)
 
     # Active 2026 Assistant team (25 members: Batch 2023 & Batch 2024)
@@ -1031,6 +1090,8 @@ async def seed_members() -> None:
         override = roster_overrides.get(name) if isinstance(roster_overrides.get(name), dict) else {}
         resolved_nim = str(override.get("nim") or nrp or "")
         resolved_personal_email = str(override.get("email_personal") or email or "")
+        div_id = DIVISION_ID_MAP.get(division, division)
+        label_id = POSITION_LABEL_ID_MAP.get(label, label)
         photo = None
         if photo_file:
             photo = await _store_remote_image(
@@ -1039,20 +1100,21 @@ async def seed_members() -> None:
             )
         social = MemberSocial(instagram=f"https://instagram.com/{ig.lstrip('@')}") if ig else MemberSocial()
         members.append(Member(
-            name=name, role="assistant", position=position, division=division,
+            name=name, role="assistant", position=position, position_label=label, position_label_id=label_id, division=division, division_id=div_id,
             batch=batch, nim=resolved_nim, show_nim=False, email_public="", email_personal=resolved_personal_email,
             social=social,
             bio=f"{label} ({division}) of the Telecommunication Network Laboratory assistant team.",
-            bio_id=f"{label} ({division}) tim asisten Laboratorium Jaringan Telekomunikasi.",
+            bio_id=f"{label_id} ({div_id}) tim asisten Laboratorium Jaringan Telekomunikasi.",
             photo_url=photo if photo else None,
             photo_alt=f"Portrait of {name}, {label}" if photo else None,
             expertise=[division, f"Batch {batch}"], order=order, status="active", published=True,
         ).model_dump())
-        members[-1]["position_label"] = label
         order += 1
 
     # Alumni Assistant team (Batch 2022 - 10 members)
     for name, photo_file, position, label, division in ALUMNI_ASSISTANTS_2022:
+        div_id = DIVISION_ID_MAP.get(division, division)
+        label_id = POSITION_LABEL_ID_MAP.get(label, label)
         photo = None
         if photo_file:
             photo = await _store_remote_image(
@@ -1060,19 +1122,19 @@ async def seed_members() -> None:
                 f"Portrait of {name}, {label}", "members",
             )
         members.append(Member(
-            name=name, role="assistant", position=position, division=division,
+            name=name, role="assistant", position=position, position_label=label, position_label_id=label_id, division=division, division_id=div_id,
             batch="2022",
             bio=f"{label} ({division}) of the Telecommunication Network Laboratory (Batch 2022).",
-            bio_id=f"{label} ({division}) Laboratorium Jaringan Telekomunikasi (Angkatan 2022).",
+            bio_id=f"{label_id} ({div_id}) Laboratorium Jaringan Telekomunikasi (Angkatan 2022).",
             photo_url=photo if photo else None,
             photo_alt=f"Portrait of {name}, {label}" if photo else None,
             expertise=[division, "Batch 2022", "Alumni"], order=order, status="alumni", published=True,
         ).model_dump())
-        members[-1]["position_label"] = label
         order += 1
 
     for m in members:
         m.setdefault("position_label", m.get("position"))
+        m.setdefault("position_label_id", m.get("position_label"))
     await db.members.insert_many(members)
     active_assistants = sum(1 for m in members if m["role"] == "assistant" and m["status"] == "active")
     alumni_assistants = sum(1 for m in members if m["role"] == "assistant" and m["status"] == "alumni")
@@ -1119,8 +1181,8 @@ async def seed_practicum() -> None:
          "Addressing, subnetting and the layered model that underpins every later module.",
          "Pengalamatan, subnetting, dan model berlapis yang menjadi dasar seluruh modul berikutnya.",
          [
-             PracticumResource(title="Modul 01: IPv4 Addressing & Subnetting Guide (PDF)", file_url="/api/media-files/academic/modul-01-fundamentals.pdf", file_type="pdf", size_bytes=1048576),
-             PracticumResource(title="Topology Lab 01: Subnetting Lab (PKT)", file_url="/api/media-files/academic/lab-01-topology.pkt", file_type="pkt", size_bytes=245760),
+             PracticumResource(title="Module 01: IPv4 Addressing & Subnetting Guide (PDF)", title_id="Modul 01: Panduan Pengalamatan IPv4 & Subnetting (PDF)", file_url="/api/media-files/academic/modul-01-fundamentals.pdf", file_type="pdf", size_bytes=1048576),
+             PracticumResource(title="Topology Lab 01: Subnetting Lab (PKT)", title_id="Topologi Lab 01: Simulasi Subnetting (PKT)", file_url="/api/media-files/academic/lab-01-topology.pkt", file_type="pkt", size_bytes=245760),
          ],
          [
              PracticumShift(day="Senin", time_slot="16:00 - 18:00 WIB", coordinator_name="Steffano & Darel", quota=24, room="Ruang B-301", notes="Sesi 1 — Harap membawa laptop dan Packet Tracer v8+"),
@@ -1130,8 +1192,8 @@ async def seed_practicum() -> None:
          "Switch configuration, VLAN segmentation and trunking in the laboratory testbed.",
          "Konfigurasi switch, segmentasi VLAN, dan trunking pada testbed laboratorium.",
          [
-             PracticumResource(title="Modul 02: Switch Configuration & 802.1Q Trunking (PDF)", file_url="/api/media-files/academic/modul-02-switching.pdf", file_type="pdf", size_bytes=1420000),
-             PracticumResource(title="Switch CLI Configuration Script (TXT)", file_url="/api/media-files/academic/switch-vlan-config.txt", file_type="txt", size_bytes=16384),
+             PracticumResource(title="Module 02: Switch Configuration & 802.1Q Trunking (PDF)", title_id="Modul 02: Konfigurasi Switch & Trunking 802.1Q (PDF)", file_url="/api/media-files/academic/modul-02-switching.pdf", file_type="pdf", size_bytes=1420000),
+             PracticumResource(title="Switch CLI Configuration Script (TXT)", title_id="Skrip Konfigurasi CLI Switch (TXT)", file_url="/api/media-files/academic/switch-vlan-config.txt", file_type="txt", size_bytes=16384),
          ],
          [
              PracticumShift(day="Selasa", time_slot="16:00 - 18:00 WIB", coordinator_name="Nathanael & Darel", quota=24, room="Ruang B-301", notes="Sesi 1 — Praktikum di rak switch B-301"),
@@ -1141,8 +1203,8 @@ async def seed_practicum() -> None:
          "Static and dynamic routing between networks, configured on laboratory equipment.",
          "Routing statis dan dinamis antar jaringan, dikonfigurasi pada perangkat laboratorium.",
          [
-             PracticumResource(title="Modul 03: OSPF & BGP Dynamic Routing Laboratory (PDF)", file_url="/api/media-files/academic/modul-03-routing.pdf", file_type="pdf", size_bytes=1840000),
-             PracticumResource(title="Dynamic Routing Packet Tracer Simulation (PKT)", file_url="/api/media-files/academic/lab-03-ospf.pkt", file_type="pkt", size_bytes=312000),
+             PracticumResource(title="Module 03: OSPF & BGP Dynamic Routing Laboratory (PDF)", title_id="Modul 03: Praktikum Routing Dinamis OSPF & BGP (PDF)", file_url="/api/media-files/academic/modul-03-routing.pdf", file_type="pdf", size_bytes=1840000),
+             PracticumResource(title="Dynamic Routing Packet Tracer Simulation (PKT)", title_id="Simulasi Packet Tracer Routing Dinamis (PKT)", file_url="/api/media-files/academic/lab-03-ospf.pkt", file_type="pkt", size_bytes=312000),
          ],
          [
              PracticumShift(day="Senin", time_slot="16:00 - 18:00 WIB", coordinator_name="Rafli & Nathanael", quota=24, room="Ruang B-301", notes="Sesi 1 — Eksperimen router Cisco & MikroTik"),
@@ -1152,8 +1214,8 @@ async def seed_practicum() -> None:
          "DHCP, DNS and address translation as deployed in a small campus network.",
          "DHCP, DNS, dan translasi alamat sebagaimana diterapkan pada jaringan kampus kecil.",
          [
-             PracticumResource(title="Modul 04: DNS, DHCP & NAT Enterprise Deployment (PDF)", file_url="/api/media-files/academic/modul-04-services.pdf", file_type="pdf", size_bytes=1250000),
-             PracticumResource(title="Automated DNS/DHCP Provisioning Script (PY)", file_url="/api/media-files/academic/services-setup.py", file_type="py", size_bytes=24500),
+             PracticumResource(title="Module 04: DNS, DHCP & NAT Enterprise Deployment (PDF)", title_id="Modul 04: Implementasi DNS, DHCP & NAT Skala Enterprise (PDF)", file_url="/api/media-files/academic/modul-04-services.pdf", file_type="pdf", size_bytes=1250000),
+             PracticumResource(title="Automated DNS/DHCP Provisioning Script (PY)", title_id="Skrip Otomasi Provisioning DNS/DHCP (PY)", file_url="/api/media-files/academic/services-setup.py", file_type="py", size_bytes=24500),
          ],
          [
              PracticumShift(day="Selasa", time_slot="16:00 - 18:00 WIB", coordinator_name="Raihan & Zein", quota=24, room="Ruang B-301", notes="Sesi 1 — Hands-on server Ubuntu Linux"),
@@ -1163,8 +1225,8 @@ async def seed_practicum() -> None:
          "Measuring throughput, delay and loss, and interpreting the results.",
          "Mengukur throughput, delay, dan loss, serta menafsirkan hasilnya.",
          [
-             PracticumResource(title="Modul 05: QoS Benchmarking with iperf3 & Wireshark (PDF)", file_url="/api/media-files/academic/modul-05-measurement.pdf", file_type="pdf", size_bytes=2100000),
-             PracticumResource(title="QoS Automated Log Analysis Script (PY)", file_url="/api/media-files/academic/measure-analyze.py", file_type="py", size_bytes=18000),
+             PracticumResource(title="Module 05: QoS Benchmarking with iperf3 & Wireshark (PDF)", title_id="Modul 05: Uji Performa QoS dengan iperf3 & Wireshark (PDF)", file_url="/api/media-files/academic/modul-05-measurement.pdf", file_type="pdf", size_bytes=2100000),
+             PracticumResource(title="QoS Automated Log Analysis Script (PY)", title_id="Skrip Analisis Log QoS Otomatis (PY)", file_url="/api/media-files/academic/measure-analyze.py", file_type="py", size_bytes=18000),
          ],
          [
              PracticumShift(day="Senin", time_slot="16:00 - 18:00 WIB", coordinator_name="Zidan & Roy", quota=24, room="Ruang B-301", notes="Sesi 1 — Pengukuran QoS dan Analisis Throughput"),
@@ -1178,7 +1240,7 @@ async def seed_practicum() -> None:
             code=c, name=n, name_id=ni, description=d, description_id=di,
             cover_image=cover, gallery_images=gallery,
             resources=res, shifts=sh,
-            semester="Odd semester", order=i, published=True
+            semester="Odd semester", semester_id="Semester Ganjil", order=i, published=True
         ).model_dump())
     await db.practicum.insert_many(docs)
     print(f"  practicum: {len(docs)} modules with resources and shifts")
@@ -1194,7 +1256,8 @@ async def seed_equipment() -> None:
             specs="3x Dell PowerEdge R640, Dual Intel Xeon Silver 4210 (20 Cores total per node), 128GB DDR4 ECC RAM, 2x 10GbE SFP+ uplinks, 2TB Enterprise NVMe SSD storage. High-availability virtualized testbed for Cloud Core Network & NFV experiments.",
             specs_id="3 unit Dell PowerEdge R640, Dual Intel Xeon Silver 4210, RAM 128GB DDR4 ECC, uplink 2x 10GbE SFP+, penyimpanan NVMe Enterprise 2TB. Testbed virtualisasi berkinerja tinggi untuk Cloud Core Network & eksperimen NFV.",
             quantity=3,
-            location="Ruang B-301 (Server Rack 1)",
+            location="Room B-301 (Server Rack 1)",
+            location_id="Ruang B-301 (Rak Server 1)",
             status="available",
             photo_url="/api/media-files/illustrative/hero-network-rack.jpg",
             gallery_images=[
@@ -1214,7 +1277,8 @@ async def seed_equipment() -> None:
             specs="Dual-channel transceiver RF coverage from 70 MHz to 6 GHz. Continuous streaming up to 56 MHz realtime bandwidth over USB 3.0. Integrated with GNU Radio, OpenAirInterface (OAI), and srsRAN for 4G/5G NR standalone base station research.",
             specs_id="Transceiver dual-channel cakupan frekuensi 70 MHz - 6 GHz. Realtime bandwidth hingga 56 MHz melalui USB 3.0. Digunakan untuk riset GNU Radio, OpenAirInterface (OAI), dan pemancar 4G/5G NR mandiri.",
             quantity=2,
-            location="Ruang B-301 (Meja Riset SDR)",
+            location="Room B-301 (SDR Research Bench)",
+            location_id="Ruang B-301 (Meja Riset SDR)",
             status="available",
             photo_url="/api/media-files/illustrative/sdr-spectrum-lab.jpg",
             gallery_images=[
@@ -1233,7 +1297,8 @@ async def seed_equipment() -> None:
             specs="Cisco Catalyst 3850 24-Port Gigabit PoE+ Enterprise Managed Switch with 10G uplink module, paired with 36-core MikroTik Cloud Core Router (CCR1036) for high-throughput edge routing, BGP peering, and practicum network topologies.",
             specs_id="Switch managed enterprise Cisco Catalyst 3850 24 port PoE+ dengan modul 10G, dipadukan router 36-core MikroTik Cloud Core CCR1036 untuk routing throughput tinggi, BGP, dan praktikum.",
             quantity=4,
-            location="Ruang B-301 (Network Rack 2)",
+            location="Room B-301 (Network Rack 2)",
+            location_id="Ruang B-301 (Rak Jaringan 2)",
             status="available",
             photo_url="/api/media-files/illustrative/switch-ports.jpg",
             gallery_images=[
@@ -1253,7 +1318,8 @@ async def seed_equipment() -> None:
             specs="Precision optical fiber test kit: Dual-wavelength (1310/1550nm) OTDR with integrated Visual Fault Locator (VFL) and Optical Power Meter (OPM), along with automated core-alignment fusion splicer for high-precision fiber splicing and attenuation analysis.",
             specs_id="Kit pengujian serat optik presisi: OTDR dual-wavelength (1310/1550nm) dilengkapi VFL dan Optical Power Meter, serta fusion splicer otomatis berteknologi core-alignment untuk penyambungan serat optik.",
             quantity=2,
-            location="Ruang B-301 (Lemari Instrumen Optik)",
+            location="Room B-301 (Optical Instrument Cabinet)",
+            location_id="Ruang B-301 (Lemari Instrumen Optik)",
             status="available",
             photo_url="/api/media-files/illustrative/fiber-patch-panel.jpg",
             gallery_images=[
@@ -1272,7 +1338,8 @@ async def seed_equipment() -> None:
             specs="High-precision RF spectrum analyzer operating from 9 kHz up to 6 GHz. Features low phase noise, tracking generator, and resolution bandwidth down to 1 Hz for wireless channel characterization and RF filter design validation.",
             specs_id="Penganalisis spektrum frekuensi radio 9 kHz hingga 6 GHz. Memiliki phase noise sangat rendah, tracking generator, dan filter RBW hingga 1 Hz untuk validasi filter RF dan karakterisasi kanal nirkabel.",
             quantity=1,
-            location="Ruang B-301 (Stasiun Pengukuran RF)",
+            location="Room B-301 (RF Measurement Station)",
+            location_id="Ruang B-301 (Stasiun Pengukuran RF)",
             status="in_use",
             photo_url="/api/media-files/illustrative/structured-cabling.jpg",
             gallery_images=[
@@ -1355,19 +1422,21 @@ async def seed_events() -> None:
         ],
         contacts=[{"name": "Training Division, TNL", "phone": None, "email": "telconnetlab@gmail.com"}],
         form_fields=[
-            {"type": "text", "label": "Full name", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
-            {"type": "email", "label": "Email", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
-            {"type": "tel", "label": "WhatsApp", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
-            {"type": "nim", "label": "NRP / NIM", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
-            {"type": "select", "label": "Department", "required": True,
+            {"type": "text", "label": "Full name", "label_id": "Nama lengkap", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
+            {"type": "email", "label": "Email", "label_id": "Email", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
+            {"type": "tel", "label": "WhatsApp", "label_id": "Nomor WhatsApp", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
+            {"type": "nim", "label": "NRP / NIM", "label_id": "NRP / NIM", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
+            {"type": "select", "label": "Department", "label_id": "Departemen", "required": True,
              "options": ["Electrical Engineering", "Computer Engineering", "Informatics", "Other"],
+             "options_id": ["Teknik Elektro", "Teknik Komputer", "Teknik Informatika", "Lainnya"],
              "show_if_field": None, "show_if_value": None},
-            {"type": "text", "label": "Please state your department", "required": False, "options": [],
+            {"type": "text", "label": "Please state your department", "label_id": "Sebutkan departemen Anda", "required": False, "options": [],
              "show_if_field": "Department", "show_if_value": "Other"},
-            {"type": "select", "label": "Experience level", "required": True,
+            {"type": "select", "label": "Experience level", "label_id": "Tingkat pengalaman", "required": True,
              "options": ["No experience", "Some coursework", "Hands-on experience"],
+             "options_id": ["Belum berpengalaman", "Dasar perkuliahan", "Sudah berpengalaman praktik"],
              "show_if_field": None, "show_if_value": None},
-            {"type": "textarea", "label": "What do you hope to learn?", "required": False, "options": [],
+            {"type": "textarea", "label": "What do you hope to learn?", "label_id": "Apa yang ingin Anda pelajari?", "required": False, "options": [],
              "show_if_field": None, "show_if_value": None},
         ],
         status="published",
@@ -1410,22 +1479,23 @@ async def seed_events() -> None:
         ],
         contacts=[{"name": "Human Resource Division, TNL", "phone": None, "email": "telconnetlab@gmail.com"}],
         form_fields=[
-            {"type": "text", "label": "Full name", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
-            {"type": "email", "label": "Email", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
-            {"type": "tel", "label": "WhatsApp", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
-            {"type": "nim", "label": "NRP / NIM", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
-            {"type": "select", "label": "Preferred division", "required": True,
-             "options": DIVISIONS, "show_if_field": None, "show_if_value": None},
-            {"type": "textarea", "label": "Why do you want to join the laboratory?", "required": True,
+            {"type": "text", "label": "Full name", "label_id": "Nama lengkap", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
+            {"type": "email", "label": "Email", "label_id": "Email", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
+            {"type": "tel", "label": "WhatsApp", "label_id": "Nomor WhatsApp", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
+            {"type": "nim", "label": "NRP / NIM", "label_id": "NRP / NIM", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
+            {"type": "select", "label": "Preferred division", "label_id": "Divisi pilihan", "required": True,
+             "options": DIVISIONS, "options_id": ["BPH", "Akademik", "Riset", "Sosial", "Internal", "Eksternal"],
+             "show_if_field": None, "show_if_value": None},
+            {"type": "textarea", "label": "Why do you want to join the laboratory?", "label_id": "Mengapa Anda tertarik bergabung dengan laboratorium?", "required": True,
              "options": [], "show_if_field": None, "show_if_value": None},
-            {"type": "file", "label": "Curriculum vitae (PDF)", "required": False, "options": [],
+            {"type": "file", "label": "Curriculum vitae (PDF)", "label_id": "Daftar Riwayat Hidup / CV (PDF)", "required": False, "options": [],
              "show_if_field": None, "show_if_value": None},
         ],
         status="published",
     ).model_dump()
     await db.events.insert_one(recruitment)
     open_house = Event(
-        title="Open House Laboratorium TNL 2026",
+        title="TNL Laboratory Open House 2026",
         title_id="Open House Laboratorium Jaringan Telekomunikasi",
         slug="open-house-tnl",
         type="recruitment",
@@ -1448,19 +1518,20 @@ async def seed_events() -> None:
         registration_deadline="2026-11-27",
         capacity=30,
         price=0,
-        location="Ruang B-301, Gedung B, Departemen Teknik Elektro, ITS Surabaya",
+        location="Room B-301, Building B, Department of Electrical Engineering, ITS",
+        location_id="Ruang B-301, Gedung B, Departemen Teknik Elektro, ITS Surabaya",
         modules=[
-            {"title": "Tur Laboratorium B-301", "detail": "Live MikroTik routing & network firewall demonstration, plus a guided tour of Room B-301 facilities.", "detail_id": "Demo konfigurasi MikroTik dan keamanan firewall jaringan, serta tur langsung fasilitas Ruang B-301.", "date": "2026-11-28"},
-            {"title": "Sesi Pengenalan Divisi & Praktikum", "detail": "Paparan silabus praktikum jaringan dan divisi asisten lab.", "date": "2026-11-28"},
-            {"title": "Sharing Session & Q&A Asisten", "detail": "Tanya jawab persiapan karir jaringan telekomunikasi dan rekrutmen asisten.", "date": "2026-11-28"},
+            {"title": "Room B-301 Laboratory Tour", "title_id": "Tur Laboratorium B-301", "detail": "Live MikroTik routing & network firewall demonstration, plus a guided tour of Room B-301 facilities.", "detail_id": "Demo konfigurasi MikroTik dan keamanan firewall jaringan, serta tur langsung fasilitas Ruang B-301.", "date": "2026-11-28"},
+            {"title": "Division & Practicum Overview", "title_id": "Sesi Pengenalan Divisi & Praktikum", "detail": "Overview of undergraduate practicum syllabus and laboratory assistant divisions.", "detail_id": "Paparan silabus praktikum jaringan dan divisi asisten lab.", "date": "2026-11-28"},
+            {"title": "Assistant Sharing Session & Q&A", "title_id": "Sharing Session & Tanya Jawab Asisten", "detail": "Q&A on telecommunication engineering career paths and assistant recruitment.", "detail_id": "Tanya jawab persiapan karir jaringan telekomunikasi dan rekrutmen asisten.", "date": "2026-11-28"},
         ],
-        contacts=[{"name": "Panitia Open House TNL", "phone": None, "email": "telconnetlab@gmail.com"}],
+        contacts=[{"name": "TNL Open House Committee", "phone": None, "email": "telconnetlab@gmail.com"}],
         form_fields=[
-            {"type": "text", "label": "Nama Lengkap", "required": True, "options": []},
-            {"type": "nim", "label": "NRP (Nomor Registrasi Pokok)", "required": True, "options": []},
-            {"type": "select", "label": "Angkatan", "required": True, "options": ["2023", "2024", "2025", "2026"]},
-            {"type": "textarea", "label": "Mengapa kamu tertarik untuk ikut Open House TNL?", "required": True, "options": []},
-            {"type": "file", "label": "Bukti Follow Instagram @tnlab_its", "required": True, "options": []},
+            {"type": "text", "label": "Full name", "label_id": "Nama Lengkap", "required": True, "options": []},
+            {"type": "nim", "label": "NRP (Student ID)", "label_id": "NRP (Nomor Registrasi Pokok)", "required": True, "options": []},
+            {"type": "select", "label": "Batch", "label_id": "Angkatan", "required": True, "options": ["2023", "2024", "2025", "2026"]},
+            {"type": "textarea", "label": "Why are you interested in joining the TNL Open House?", "label_id": "Mengapa kamu tertarik untuk ikut Open House TNL?", "required": True, "options": []},
+            {"type": "file", "label": "Proof of following @tnlab_its on Instagram", "label_id": "Bukti Follow Instagram @tnlab_its", "required": True, "options": []},
         ],
         status="published",
     ).model_dump()
@@ -1510,7 +1581,8 @@ async def seed_unverified_drafts() -> None:
             description=desc_en,
             description_id=desc_id,
             background="High-performance laboratory testbed infrastructure in Room B-301.",
-            status="published", verified=True, location="Ruang B-301",
+            background_id="Infrastruktur testbed laboratorium berkinerja tinggi di Ruang B-301.",
+            status="published", verified=True, location="Room B-301", location_id="Ruang B-301",
         ).model_dump())
 
     docs.append(Project(
@@ -1519,6 +1591,8 @@ async def seed_unverified_drafts() -> None:
         description="Community outreach initiative deploying rural wireless network infrastructure and digital literacy workshops for vocational students.",
         description_id="Inisiatif pengabdian masyarakat dalam penggelaran infrastruktur jaringan nirkabel perdesaan dan pelatihan literasi digital untuk siswa vokasi.",
         background="Outreach initiative supported by ITS Department of Electrical Engineering.",
+        background_id="Inisiatif pengabdian masyarakat didukung oleh Departemen Teknik Elektro ITS.",
+        location="Pasuruan, East Java", location_id="Pasuruan, Jawa Timur",
         status="published", verified=True,
     ).model_dump())
 

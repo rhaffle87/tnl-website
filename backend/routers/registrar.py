@@ -9,6 +9,7 @@ import math
 import re
 import secrets
 from datetime import datetime, timedelta, timezone
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Query
 from fastapi.responses import Response
@@ -108,6 +109,7 @@ async def bulk_email(payload: BulkEmailIn, request: Request):
     query: dict = {"event_id": payload.event_id}
     if payload.status_filter:
         query["status"] = payload.status_filter
+    event_doc = await db.events.find_one({"id": payload.event_id}, {"title": 1, "title_id": 1}) or {}
     regs = await db.registrations.find(query).to_list(1000)
     queued = failed = skipped = 0
     notification_ids = []
@@ -115,10 +117,17 @@ async def bulk_email(payload: BulkEmailIn, request: Request):
         if not reg.get("email") or reg.get("anonymized") or reg.get("privacy_pending"):
             skipped += 1
             continue
+        is_id = reg.get("consent_locale") == "id"
+        ev_title = str(
+            (event_doc.get("title_id") if is_id else event_doc.get("title"))
+            or event_doc.get("title")
+            or reg.get("event_title")
+            or ""
+        )
         body = (
             payload.body
             .replace("{name}", html.escape(_display_name(reg)))
-            .replace("{event}", html.escape(str(reg.get("event_title") or "")))
+            .replace("{event}", html.escape(ev_title))
         )
         try:
             job = await send_email(reg["email"], payload.subject, body, registration_id=reg["id"])
@@ -243,20 +252,47 @@ def _is_redundant_email_key(key: str, field_meta: dict | None, regs: list[dict])
     return True
 
 
-def _build_event_schema(regs: list[dict], event: dict | None) -> tuple[list[dict], dict[str, bool]]:
+_STATUS_LABELS = {
+    "id": {
+        "pending": "Menunggu",
+        "accepted": "Diterima",
+        "rejected": "Ditolak",
+        "attended": "Hadir",
+        "waitlisted": "Daftar Tunggu",
+    },
+    "en": {
+        "pending": "Pending",
+        "accepted": "Accepted",
+        "rejected": "Rejected",
+        "attended": "Attended",
+        "waitlisted": "Waitlisted",
+    },
+}
+
+
+def _export_status_label(status: str, lang: Literal["id", "en"] | None) -> str:
+    if lang is None:
+        return status
+    return _STATUS_LABELS[lang].get(status, status)
+
+
+def _build_event_schema(
+    regs: list[dict], event: dict | None, *, lang: Literal["id", "en"] | None = None
+) -> tuple[list[dict], dict[str, bool]]:
     """Return ordered, deduplicated dynamic field descriptors and base-column flags."""
     fields = (event or {}).get("form_fields") or []
     ordered: list[dict] = []
     seen: set[str] = set()
     for f in fields:
-        label = (f.get("label") or "").strip()
-        if not label:
+        base_label = (f.get("label") or "").strip()
+        if not base_label:
             continue
-        k = field_key(label)
+        k = field_key(base_label)
         if k in seen:
             continue
         seen.add(k)
-        ordered.append({"key": k, "label": label, "type": f.get("type") or "text", "meta": f})
+        display_label = (f.get("label_id") or base_label).strip() if lang == "id" else base_label
+        ordered.append({"key": k, "label": display_label or base_label, "type": f.get("type") or "text", "meta": f})
     for r in regs:
         for k in (r.get("data") or {}):
             if k not in seen:
@@ -488,11 +524,26 @@ def _style_excel_sheet(ws, col_specs: list[dict]) -> None:
 
 
 @router.get("/registrations/export-excel", dependencies=[Depends(require("registrations:read"))])
-async def export_registrations_excel(request: Request, event_id: str | None = None, status: str | None = None):
+async def export_registrations_excel(
+    request: Request,
+    event_id: str | None = None,
+    status: str | None = None,
+    lang: Literal["id", "en"] | None = Query(None),
+):
     import openpyxl
 
     regs, events_by_id, selected_event = await _load_export_context(event_id, status)
-    await audit(request, "export", "registrations", None, {"format": "xlsx", "count": len(regs), "event_id": event_id, "status": status})
+    await audit(request, "export", "registrations", None, {"format": "xlsx", "count": len(regs), "event_id": event_id, "status": status, "lang": lang})
+
+    default_sheet_title = "TNL Registrations" if lang == "en" else "Pendaftaran TNL"
+    audit_sheet_title = (
+        "PDP Consent Audit"
+        if lang == "en"
+        else ("Audit Persetujuan PDP" if lang == "id" else AUDIT_SHEET_TITLE)
+    )
+    registered_header = "Registered At (WIB)" if lang == "en" else "Waktu Daftar (WIB)"
+    cert_header = "Kode Sertifikat" if lang == "id" else "Certificate Code"
+    event_col_header = "Acara" if lang == "id" else "Event"
 
     groups: list[tuple[str, str, list[dict]]] = []
     if regs:
@@ -506,24 +557,33 @@ async def export_registrations_excel(request: Request, event_id: str | None = No
             grouped[eid].append(r)
         for eid in order:
             ev = events_by_id.get(eid)
-            title = (ev or {}).get("title") or grouped[eid][0].get("event_title") or "Pendaftaran TNL"
+            title = (
+                ((ev or {}).get("title_id") or (ev or {}).get("title"))
+                if lang == "id"
+                else (ev or {}).get("title")
+            ) or grouped[eid][0].get("event_title") or default_sheet_title
             groups.append((eid, title, grouped[eid]))
     else:
-        title = (selected_event or {}).get("title") or "Pendaftaran TNL"
+        title = (
+            (((selected_event or {}).get("title_id") or (selected_event or {}).get("title"))
+             if lang == "id"
+             else (selected_event or {}).get("title"))
+            or default_sheet_title
+        )
         groups.append((event_id or "_empty", title, []))
 
     wb = openpyxl.Workbook()
-    used_titles: set[str] = {AUDIT_SHEET_TITLE.lower()}
+    used_titles: set[str] = {audit_sheet_title.lower()}
 
     for group_idx, (eid, title, group_regs) in enumerate(groups):
         ws = wb.active if group_idx == 0 else wb.create_sheet()
         ws.title = _safe_sheet_title(title, used_titles)
         ev = events_by_id.get(eid) if eid in events_by_id else (selected_event if eid == event_id else None)
-        schema_fields, flags = _build_event_schema(group_regs, ev)
+        schema_fields, flags = _build_event_schema(group_regs, ev, lang=lang)
 
         col_specs: list[dict] = [
             {"header": "No", "width": 7, "align": "center"},
-            {"header": "Waktu Daftar (WIB)", "width": 21, "align": "center"},
+            {"header": registered_header, "width": 21, "align": "center"},
             {"header": "Status", "width": 13, "align": "center"},
         ]
         if flags["nim"]:
@@ -531,7 +591,7 @@ async def export_registrations_excel(request: Request, event_id: str | None = No
         if flags["email"]:
             col_specs.append({"header": "Email", "width": 28})
         if flags["certificate_code"]:
-            col_specs.append({"header": "Certificate Code", "width": 18, "as_text": True})
+            col_specs.append({"header": cert_header, "width": 18, "as_text": True})
         for f in schema_fields:
             label_lower = f["label"].lower()
             is_short_center = f["type"] == "select" and any(w in label_lower for w in ("angkatan", "batch", "semester"))
@@ -550,7 +610,7 @@ async def export_registrations_excel(request: Request, event_id: str | None = No
             col_cursor = 1
             ws.cell(row=row_idx, column=col_cursor, value=idx); col_cursor += 1
             ws.cell(row=row_idx, column=col_cursor, value=_formula_safe(_format_wib_display(r.get("created_at")))); col_cursor += 1
-            ws.cell(row=row_idx, column=col_cursor, value=_formula_safe(r.get("status", ""))); col_cursor += 1
+            ws.cell(row=row_idx, column=col_cursor, value=_formula_safe(_export_status_label(r.get("status", ""), lang))); col_cursor += 1
             if flags["nim"]:
                 ws.cell(row=row_idx, column=col_cursor, value=_formula_safe(r.get("nim", ""))); col_cursor += 1
             if flags["email"]:
@@ -576,11 +636,11 @@ async def export_registrations_excel(request: Request, event_id: str | None = No
 
     # Dedicated UU PDP consent evidence sheet keeps the main operational sheet clean
     # while preserving full legal auditability in the same workbook.
-    audit_ws = wb.create_sheet(title=AUDIT_SHEET_TITLE)
+    audit_ws = wb.create_sheet(title=audit_sheet_title)
     audit_specs = [
         {"header": "No", "width": 7, "align": "center"},
-        {"header": "Event", "width": 30},
-        {"header": "Waktu Daftar (WIB)", "width": 21, "align": "center"},
+        {"header": event_col_header, "width": 30},
+        {"header": registered_header, "width": 21, "align": "center"},
         {"header": "NRP / NIM", "width": 16, "as_text": True},
         {"header": "Email", "width": 28},
         {"header": "consent_timestamp", "width": 30},
@@ -591,7 +651,10 @@ async def export_registrations_excel(request: Request, event_id: str | None = No
     audit_ws.append([spec["header"] for spec in audit_specs])
     for idx, r in enumerate(regs, 1):
         ev = events_by_id.get(r.get("event_id", ""))
-        ev_title = (ev or {}).get("title") or r.get("event_title", "")
+        ev_title = (
+            (((ev or {}).get("title_id") or (ev or {}).get("title")) if lang == "id" else (ev or {}).get("title"))
+            or r.get("event_title", "")
+        )
         audit_row = [
             idx,
             _formula_safe(ev_title),
@@ -891,7 +954,8 @@ async def update_message(msg_id: str, payload: MessagePatch, request: Request):
     if reply:
         if len(reply.strip()) > 20000 or not reply.strip():
             raise HTTPException(422, "Reply must contain 1 to 20000 characters.")
-        safe_subject = (re.sub(r"[\r\n]+", " ", str(msg.get("subject") or "")).strip() or "Inquiry")[:496]
+        default_subj = "Pertanyaan" if msg.get("consent_locale") == "id" else "Inquiry"
+        safe_subject = (re.sub(r"[\r\n]+", " ", str(msg.get("subject") or "")).strip() or default_subj)[:496]
         safe_html = "<p>" + html.escape(reply.strip()).replace("\n", "<br>") + "</p>"
         job = await send_email(msg.get("email", ""), f"Re: {safe_subject}", safe_html, message_id=msg_id)
         patch["reply_delivery"] = job["status"]
