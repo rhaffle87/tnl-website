@@ -849,6 +849,164 @@ async def test_delete_uses_content_trash_without_pii_in_audit_log_and_contributo
     assert await mock_db.content_trash.find_one({"id": trash_row["id"]}) is None
 
 
+@pytest.mark.asyncio
+async def test_public_posts_search_matches_indonesian_fields_and_locale_messages(
+    async_client, mock_db, policy_fields
+):
+    from datetime import date, timedelta
+    from uuid import uuid4
+
+    slug = "bilingual-search-" + uuid4().hex[:6]
+    await mock_db.posts.insert_one({
+        "id": slug,
+        "slug": slug,
+        "status": "published",
+        "title": "English Optical Paper",
+        "title_id": "Kajian Serat Optik Nusantara",
+        "excerpt": "Short optical summary",
+        "excerpt_id": "Ringkasan riset fotonik khusus Indonesia",
+        "body": "<p>English prose</p>",
+        "body_id": "<p>Pembahasan gelombang elektromagnetik lokal</p>",
+        "category": "Research",
+    })
+
+    try:
+        hit_title = await async_client.get("/public/posts", params={"q": "Nusantara"})
+        assert hit_title.status_code == 200
+        assert any(p["slug"] == slug for p in hit_title.json()["items"])
+
+        hit_body = await async_client.get("/public/posts", params={"q": "elektromagnetik"})
+        assert hit_body.status_code == 200
+        assert any(p["slug"] == slug for p in hit_body.json()["items"])
+
+        contact_id = await async_client.post("/contact", json={
+            "name": "Budi",
+            "email": "budi@example.org",
+            "subject": "Pertanyaan",
+            "message": "Halo tim laboratorium TNL.",
+            "consent": True,
+            "consent_locale": "id",
+            "consent_notice_version": "contact-page-v1",
+        })
+        assert contact_id.status_code == 200
+        assert "Terima kasih" in contact_id.json()["message"]
+
+        contact_en = await async_client.post("/contact", json={
+            "name": "Alice",
+            "email": "alice@example.org",
+            "subject": "Question",
+            "message": "Hello TNL laboratory team.",
+            "consent": True,
+            "consent_locale": "en",
+            "consent_notice_version": "contact-page-v1",
+        })
+        assert contact_en.status_code == 200
+        assert "Thank you" in contact_en.json()["message"]
+
+        today = date.today()
+        ev_id = "ev-loc-" + uuid4().hex[:6]
+        await mock_db.events.insert_one({
+            "id": ev_id,
+            "slug": ev_id,
+            "title": "English Event",
+            "title_id": "Acara Bahasa Indonesia",
+            "type": "training",
+            "status": "published",
+            "capacity": 20,
+            "start_date": str(today + timedelta(days=5)),
+            "end_date": str(today + timedelta(days=6)),
+            "reg_open_date": str(today - timedelta(days=1)),
+            "reg_close_date": str(today + timedelta(days=3)),
+            "form_fields": [
+                {"type": "text", "label": "Full name", "label_id": "Nama lengkap", "required": True, "options": []},
+                {"type": "email", "label": "Email", "label_id": "Email", "required": True, "options": []},
+                {"type": "textarea", "label": "Motivation", "label_id": "Motivasi", "required": True, "options": []},
+            ],
+        })
+
+        # Indonesian short motivation uses Indonesian error text & localized field label
+        short_id = await async_client.post(f"/registrations/{ev_id}", data={
+            **policy_fields,
+            "consent_locale": "id",
+            "consent": "1",
+            "f_full-name": "Rudi",
+            "f_email": "rudi@example.org",
+            "f_motivation": "singkat",
+        })
+        assert short_id.status_code == 422
+        assert any("Motivasi: minimal 15 karakter." in e for e in short_id.json()["detail"]["errors"])
+
+        # Valid EN registration uses English success message
+        ok_en = await async_client.post(f"/registrations/{ev_id}", data={
+            **policy_fields,
+            "consent_locale": "en",
+            "consent": "1",
+            "f_full-name": "Jane Doe",
+            "f_email": "jane@example.org",
+            "f_motivation": "Very interested in telecommunications engineering.",
+        })
+        assert ok_en.status_code == 200
+        assert "Registration received" in ok_en.json()["message"]
+    finally:
+        await mock_db.posts.delete_one({"id": slug})
+
+
+@pytest.mark.asyncio
+async def test_cms_bilingual_search_matches_indonesian_fields(async_client, admin_headers, mock_db):
+    tag = uuid4().hex[:6]
+    post_id = f"cms-post-{tag}"
+    member_id = f"cms-member-{tag}"
+    event_id = f"cms-event-{tag}"
+    await mock_db.posts.insert_one({
+        "id": post_id,
+        "slug": post_id,
+        "title": "English CMS Headline",
+        "title_id": f"Kabar Jaringan Cerdas {tag}",
+        "subtitle_id": "Ringkasan subjudul",
+        "excerpt_id": "Cuplikan berita bilingual",
+        "body_id": "<p>Pembahasan antena 5G ITS</p>",
+        "status": "draft",
+        "live_status": "draft",
+    })
+    await mock_db.members.insert_one({
+        "id": member_id,
+        "name": "Budi Santoso",
+        "position_label": "Research Assistant",
+        "position_label_id": f"Asisten Peneliti Nirkabel {tag}",
+        "division": "Research",
+        "division_id": "Divisi Riset",
+        "role": "assistant",
+        "published": True,
+    })
+    await mock_db.events.insert_one({
+        "id": event_id,
+        "slug": event_id,
+        "title": "English Event",
+        "title_id": "Lokakarya Jaringan",
+        "location": "Lab TNL",
+        "location_id": f"Gedung Riset Telekomunikasi {tag}",
+        "status": "draft",
+        "live_status": "draft",
+    })
+    try:
+        res_post = await async_client.get(f"/admin/content/posts?q=Cerdas+{tag}", headers=admin_headers)
+        assert res_post.status_code == 200
+        assert any(row["id"] == post_id for row in res_post.json()["items"])
+
+        res_member = await async_client.get(f"/admin/content/members?q=Nirkabel+{tag}", headers=admin_headers)
+        assert res_member.status_code == 200
+        assert any(row["id"] == member_id for row in res_member.json()["items"])
+
+        res_event = await async_client.get(f"/admin/content/events?q=Telekomunikasi+{tag}", headers=admin_headers)
+        assert res_event.status_code == 200
+        assert any(row["id"] == event_id for row in res_event.json()["items"])
+    finally:
+        await mock_db.posts.delete_one({"id": post_id})
+        await mock_db.members.delete_one({"id": member_id})
+        await mock_db.events.delete_one({"id": event_id})
+
+
+
 
 
 

@@ -142,7 +142,9 @@ class SocialLinks(BaseModel):
 
 class SeoDefaults(BaseModel):
     title_template: str = "{title} — Telecommunication Network Laboratory ITS"
+    title_template_id: str | None = None
     default_description: str | None = None
+    default_description_id: str | None = None
     og_image_url: str | None = None
 
     @field_validator("og_image_url")

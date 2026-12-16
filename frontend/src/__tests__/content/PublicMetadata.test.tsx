@@ -89,12 +89,12 @@ describe("dynamic public metadata", () => {
 
   it("updates article metadata after SPA navigation without losing the canonical host", async () => {
     renderWithProviders(<PublicRoutes />, { route: "/news/first" });
-    await waitFor(() => expect(document.title).toBe("First research — Kabar Lab TNL ITS"));
+    await waitFor(() => expect(document.title).toBe("First research — TNL ITS News"));
     expect(meta('meta[name="description"]')).toBe("First excerpt");
     expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute("href", "https://labtnl.site/news/first");
 
     fireEvent.click(screen.getByRole("link", { name: "Next article" }));
-    await waitFor(() => expect(document.title).toBe("Second research — Kabar Lab TNL ITS"));
+    await waitFor(() => expect(document.title).toBe("Second research — TNL ITS News"));
     expect(meta('meta[property="og:description"]')).toBe("Second excerpt");
     expect(meta('meta[property="og:image"]')).toBe("https://labtnl.site/cover.webp");
     expect(meta('meta[property="og:type"]')).toBe("article");
@@ -103,7 +103,7 @@ describe("dynamic public metadata", () => {
 
   it("prefers an explicitly configured post social image over the article cover", async () => {
     renderWithProviders(<PublicRoutes />, { route: "/news/third" });
-    await waitFor(() => expect(document.title).toBe("Third research — Kabar Lab TNL ITS"));
+    await waitFor(() => expect(document.title).toBe("Third research — TNL ITS News"));
     expect(meta('meta[property="og:image"]')).toBe("https://labtnl.site/social-card.webp");
     expect(meta('meta[name="twitter:image"]')).toBe("https://labtnl.site/social-card.webp");
   });
@@ -150,7 +150,7 @@ describe("dynamic public metadata", () => {
     await waitFor(() => expect(document.title).toBe("Page Not Found — TNL ITS"));
     expect(meta('meta[name="robots"]')).toBe("noindex, follow");
     fireEvent.click(screen.getByRole("link", { name: "Next article" }));
-    await waitFor(() => expect(document.title).toBe("Second research — Kabar Lab TNL ITS"));
+    await waitFor(() => expect(document.title).toBe("Second research — TNL ITS News"));
     expect(meta('meta[name="robots"]')).toBe("index, follow");
   });
 
@@ -176,7 +176,7 @@ describe("dynamic public metadata", () => {
 
     state.postError = null;
     rerender(<Scenario />);
-    await waitFor(() => expect(document.title).toBe("First research — Kabar Lab TNL ITS"));
+    await waitFor(() => expect(document.title).toBe("First research — TNL ITS News"));
     expect(meta('meta[name="robots"]')).toBe("index, follow");
   });
 

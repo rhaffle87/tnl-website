@@ -110,8 +110,8 @@ async def test_duplicate_copies_effective_authored_event_as_fresh_draft(async_cl
     assert clone["title_id"] == "Lokakarya perutean bertahap (salinan)"
     assert clone["description"] == "Staged routing workshop description."
     assert clone["form_fields"] == [
-        {"type": "text", "label": "Staged name", "required": True, "options": [], "show_if_field": None, "show_if_value": None, "section": "auto"},
-        {"type": "email", "label": "Staged email", "required": True, "options": [], "show_if_field": None, "show_if_value": None, "section": "auto"},
+        {"type": "text", "label": "Staged name", "label_id": None, "required": True, "options": [], "options_id": [], "show_if_field": None, "show_if_value": None, "section": "auto"},
+        {"type": "email", "label": "Staged email", "label_id": None, "required": True, "options": [], "options_id": [], "show_if_field": None, "show_if_value": None, "section": "auto"},
     ]
     assert clone["start_date"] == source["start_date"]
     assert clone["end_date"] == source["end_date"]

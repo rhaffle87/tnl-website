@@ -22,14 +22,23 @@ describe("CMS member editorial directory", () => {
     const card = screen.getByTestId("assistant-card-a1");
     fireEvent.error(within(card).getByRole("img"));
     expect(within(card).queryByRole("img")).not.toBeInTheDocument();
-    expect(within(card).getByLabelText("Photo pending for CMS Assistant")).toBeInTheDocument();
+    expect(within(card).getByLabelText("Foto menyusul untuk CMS Assistant")).toBeInTheDocument();
     members[0].photo_url = undefined;
   });
   it("derives the active batch label from CMS records rather than a fixed year", () => {
     renderWithProviders(<MemberSections />);
-    expect(screen.queryByText("Batch 2023 / 2024")).not.toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Batch 2027" })).toBeInTheDocument();
+    expect(screen.queryByText("Angkatan 2023 / 2024")).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Angkatan 2027" })).toBeInTheDocument();
     expect(screen.getByText("Unbatched Assistant")).toBeInTheDocument();
+
+    localStorage.setItem("tnl-locale", "en");
+    try {
+      cleanup();
+      renderWithProviders(<MemberSections />);
+      expect(screen.getByRole("tab", { name: "Batch 2027" })).toBeInTheDocument();
+    } finally {
+      localStorage.removeItem("tnl-locale");
+    }
   });
   it("keeps contact links outside profile buttons and private fields out of the profile", () => {
     renderWithProviders(<MemberSections />);

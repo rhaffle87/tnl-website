@@ -110,15 +110,15 @@ describe("MemberSections Component", () => {
   it("navigates CMS batch tabs with arrow, Home, and End keys and labels the result panel", () => {
     renderWithProviders(<MemberSections />);
     fireEvent.click(screen.getByTestId("member-status-alumni-filter"));
-    const earlier = screen.getByRole("tab", { name: "Batch 2022" });
-    const later = screen.getByRole("tab", { name: "Batch 2023" });
+    const earlier = screen.getByRole("tab", { name: "Angkatan 2022" });
+    const later = screen.getByRole("tab", { name: "Angkatan 2023" });
     earlier.focus();
     fireEvent.keyDown(earlier, { key: "ArrowRight" });
     expect(later).toHaveFocus();
     expect(later).toHaveAttribute("aria-selected", "true");
     expect(later).toHaveAttribute("tabindex", "0");
     expect(earlier).toHaveAttribute("tabindex", "-1");
-    expect(screen.getByRole("tabpanel", { name: "Batch 2023" })).toHaveTextContent("Later Alumni");
+    expect(screen.getByRole("tabpanel", { name: "Angkatan 2023" })).toHaveTextContent("Later Alumni");
     fireEvent.keyDown(later, { key: "Home" });
     expect(earlier).toHaveFocus();
     fireEvent.keyDown(earlier, { key: "ArrowLeft" });
@@ -182,12 +182,12 @@ describe("MemberSections Component", () => {
 
   it("normalizes Co-Head role labels to Expert Staff of and staff to Staff", async () => {
     renderWithProviders(<MemberSections />);
-    expect(screen.getByText("Expert Staff of Academic")).toBeInTheDocument();
+    expect(screen.getByText("Staf Ahli Academic")).toBeInTheDocument();
     expect(screen.queryByText(/Co-Head/i)).toBeNull();
 
     fireEvent.click(screen.getByTestId("member-status-alumni-filter"));
     await waitFor(() => {
-      expect(screen.getByText("Staff")).toBeInTheDocument();
+      expect(screen.getByText("Staf")).toBeInTheDocument();
     });
   });
 });

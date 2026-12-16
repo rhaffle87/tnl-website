@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils/utils";
+import { useLocale } from "@/lib/i18n/i18n";
 
 export interface TnlLogoProps {
     variant?: "auto" | "light" | "dark" | "white" | "badge";
@@ -32,11 +33,15 @@ export function TnlLogo({
     size = "md",
     className,
     imgClassName,
-    alt = "Logo Laboratorium Jaringan Telekomunikasi ITS",
+    alt,
     priority = false,
     width,
     height,
 }: TnlLogoProps) {
+    const { locale } = useLocale();
+    const resolvedAlt = alt ?? (locale === "id"
+        ? "Logo Laboratorium Jaringan Telekomunikasi ITS"
+        : "Telecommunication Network Laboratory ITS Logo");
     const pxWidth = width ?? SIZE_PX[size];
     const pxHeight = height ?? SIZE_PX[size];
     if (variant === "auto") {
@@ -51,7 +56,7 @@ export function TnlLogo({
                 {/* Dark logo on light background (Light mode) */}
                 <img
                     src="/assets/brand/tnl-logo-dark.svg"
-                    alt={alt}
+                    alt={resolvedAlt}
                     width={pxWidth}
                     height={pxHeight}
                     className={cn("block dark:hidden h-full w-full object-contain", imgClassName)}
@@ -61,7 +66,7 @@ export function TnlLogo({
                 {/* White logo on dark background (Dark mode) */}
                 <img
                     src="/assets/brand/tnl-logo-white.svg"
-                    alt={alt}
+                    alt={resolvedAlt}
                     width={pxWidth}
                     height={pxHeight}
                     className={cn("hidden dark:block h-full w-full object-contain", imgClassName)}
@@ -89,7 +94,7 @@ export function TnlLogo({
         >
             <img
                 src={src}
-                alt={alt}
+                alt={resolvedAlt}
                 width={pxWidth}
                 height={pxHeight}
                 className={cn("h-full w-full object-contain", imgClassName)}

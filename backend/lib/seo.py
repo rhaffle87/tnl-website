@@ -154,13 +154,21 @@ def social_image(value: str | None, base: str) -> str:
     return fallback
 
 
-def organization_schema(settings: dict, base: str) -> dict:
+def organization_schema(settings: dict, base: str, locale: str = "id") -> dict:
     contact = settings.get("contact") or {}
+    name = (
+        settings.get("site_title_id")
+        if locale == "id"
+        else settings.get("site_title")
+    ) or settings.get("site_title") or (
+        "Laboratorium Jaringan Telekomunikasi ITS"
+        if locale == "id"
+        else "Telecommunication Network Laboratory ITS"
+    )
     schema = {
         "@context": "https://schema.org",
         "@type": "ResearchOrganization",
-        "name": settings.get("site_title")
-        or "Laboratorium Jaringan Telekomunikasi ITS",
+        "name": name,
         "alternateName": settings.get("short_name") or "TNL",
         "url": base + "/",
         "logo": base + "/assets/brand/tnl-logo-badge.png",
@@ -172,11 +180,18 @@ def organization_schema(settings: dict, base: str) -> dict:
     }
     if contact.get("email"):
         schema["email"] = contact["email"]
-    if contact.get("address"):
+    street = (
+        contact.get("address_id")
+        if locale == "id"
+        else contact.get("address")
+    ) or contact.get("address")
+    if street:
         schema["address"] = {
             "@type": "PostalAddress",
-            "streetAddress": contact["address"],
+            "streetAddress": street,
             "addressLocality": "Surabaya",
+            "addressRegion": "Jawa Timur" if locale == "id" else "East Java",
+            "postalCode": "60111",
             "addressCountry": "ID",
         }
     # Do not publish a generated 'today' date as the organization's modification date.
@@ -227,6 +242,7 @@ class _MetadataTags(HTMLParser):
                 "og:type",
                 "og:url",
                 "og:locale",
+                "og:locale:alternate",
             }
         )
         managed = managed or (
@@ -290,6 +306,7 @@ def render_metadata(
         "og:type": og_type,
         "og:url": canonical,
         "og:locale": "id_ID" if locale == "id" else "en_US",
+        "og:locale:alternate": "en_US" if locale == "id" else "id_ID",
     }
     tags += [
         f'<meta property="{key}" content="{escape(value)}" />'

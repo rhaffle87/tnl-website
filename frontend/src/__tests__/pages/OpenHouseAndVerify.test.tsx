@@ -166,7 +166,7 @@ describe("OpenHouse & Certificate Verification", () => {
 
     fireEvent.submit(fileInput.closest("form")!);
 
-    await screen.findByText(/Pendaftaran Berhasil Diterima/i);
+    await screen.findByText(/Pendaftaran diterima/i);
     expect(screen.queryByTestId("registration-wa-group-card")).toBeNull();
   });
   it("retries a certificate service failure without declaring the certificate invalid", async () => {

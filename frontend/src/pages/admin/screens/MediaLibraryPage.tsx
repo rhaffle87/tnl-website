@@ -180,7 +180,7 @@ export function MediaLibrary() {
                                 type="button"
                                 onClick={() => setPreviewAsset(asset)}
                                 className="group relative block h-32 w-full overflow-hidden rounded-lg border border-[var(--tnl-border)] bg-[var(--tnl-surface)] text-left"
-                                aria-label={`Preview ${asset.filename}`}
+                                aria-label={t("adminMediaLibPreviewAria").replace("{name}", asset.filename)}
                                 data-testid={`media-preview-trigger-${asset.id}`}
                             >
                                 {asset.kind === "image" ? (
@@ -192,12 +192,12 @@ export function MediaLibrary() {
                                 )}
                                 <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-md bg-black/70 px-2 py-1 text-[11px] font-medium text-white opacity-90 group-hover:opacity-100">
                                     <Eye className="h-3 w-3" aria-hidden="true" />
-                                    Preview
+                                    {t("adminEditorPreviewButton")}
                                 </span>
                             </button>
                             <div className="mt-3 flex items-center justify-between gap-2">
                                 <p className="truncate text-sm font-medium" title={asset.filename}>{asset.filename}</p>
-                                {isRegUpload ? <AdminStatusBadge variant="neutral">Registrant</AdminStatusBadge> : null}
+                                {isRegUpload ? <AdminStatusBadge variant="neutral">{t("adminMediaLibRegistrantOnly")}</AdminStatusBadge> : null}
                             </div>
                             <p className="mt-1 text-xs" style={{ color: "var(--tnl-tan-text)" }}>
                                 {isRegUpload ? asset.alt : t("adminMediaLibUsedIn").replace("{count}", String(asset.used_in ?? 0))}
@@ -229,7 +229,7 @@ export function MediaLibrary() {
                                     data-testid={`media-open-preview-${asset.id}`}
                                 >
                                     <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                                    Preview
+                                    {t("adminEditorPreviewButton")}
                                 </button>
                                 <AdminActionMenu
                                     label={t("adminRowActions").replace("{name}", asset.filename)}
@@ -272,10 +272,10 @@ export function MediaLibrary() {
                     </span>
                     <div className="flex gap-2">
                         <button type="button" className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" disabled={offset === 0} onClick={() => setOffset((value) => Math.max(0, value - limit))}>
-                            Previous
+                            {t("adminPrevious")}
                         </button>
                         <button type="button" className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" disabled={offset + limit >= total} onClick={() => setOffset((value) => value + limit)}>
-                            Next
+                            {t("adminNext")}
                         </button>
                     </div>
                 </div>
@@ -304,7 +304,7 @@ export function MediaLibrary() {
                                             className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm"
                                         >
                                             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                                            Open
+                                            {t("adminOpen")}
                                         </a>
                                         <button
                                             type="button"
@@ -327,7 +327,7 @@ export function MediaLibrary() {
                                         <FileText className="mx-auto h-10 w-10 text-[var(--tnl-tan-text)]" aria-hidden="true" />
                                         <p className="text-sm text-[var(--tnl-body)]">{previewAsset.filename}</p>
                                         <a href={previewAsset.url} download className="tnl-btn tnl-btn-primary inline-flex h-11 min-h-11 text-sm">
-                                            Download file
+                                            {t("adminRegistrarDownloadCert").replace(" PDF", "")}
                                         </a>
                                     </div>
                                 )}

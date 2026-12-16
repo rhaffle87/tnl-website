@@ -5,6 +5,7 @@ import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { Inbox } from "lucide-react";
 import { cn } from "@/lib/utils/utils";
 import { SIGNAL_EASE, SIGNAL_EASE_LEAVE, SPRING_MICRO } from "@/lib/motion/presets";
+import { useLocale } from "@/lib/i18n/i18n";
 
 export function SignalStateSwap({
     stateKey,
@@ -146,8 +147,9 @@ export function Spinner({ label, variant = "inline" }: { label?: string; variant
 }
 
 export function Breadcrumb({ items }: { items: { label: string; to?: string }[] }) {
+    const { t } = useLocale();
     return (
-        <nav aria-label="Breadcrumb" className="mb-4" data-testid="breadcrumb">
+        <nav aria-label={t("breadcrumb_aria")} className="mb-4" data-testid="breadcrumb">
             <ol className="flex flex-wrap items-center gap-2 text-sm text-[var(--tnl-muted)]">
                 {items.map((item, i) => (
                     <li key={`${item.label}-${i}`} className="flex items-center gap-2">

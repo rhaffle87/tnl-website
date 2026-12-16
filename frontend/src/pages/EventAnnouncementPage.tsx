@@ -110,7 +110,7 @@ function EventAnnouncementContent({ slug }: { slug?: string }) {
         || (locale === "id" ? "Pengumuman Hasil Seleksi" : "Selection Results Announcement");
     const pageIntro = pick(locale, event.announcement_intro, event.announcement_intro_id)
         || (locale === "id"
-            ? `Masukkan Nomor Registrasi Pokok (NRP) dan nama lengkap yang kamu gunakan saat mendaftar ${eventTitle} untuk melihat hasil seleksi.`
+            ? `Masukkan Nomor Registrasi Pokok (NRP) dan nama lengkap yang Anda gunakan saat mendaftar ${eventTitle} untuk melihat hasil seleksi.`
             : `Enter the Student ID (NRP) and full name you submitted during ${eventTitle} registration to view your selection status.`);
 
     const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -123,7 +123,7 @@ function EventAnnouncementContent({ slug }: { slug?: string }) {
             return;
         }
         if (trimmedName.length < 2) {
-            setFormError(locale === "id" ? "Masukkan nama lengkap yang kamu daftarkan." : "Please enter the full name you registered with.");
+            setFormError(locale === "id" ? "Masukkan nama lengkap yang Anda daftarkan." : "Please enter the full name you registered with.");
             return;
         }
         setSubmitting(true);
@@ -172,8 +172,8 @@ function EventAnnouncementContent({ slug }: { slug?: string }) {
                     ? "Selamat bergabung di tahap selanjutnya bersama Laboratorium Jaringan Telekomunikasi ITS. Segera bergabung ke grup WhatsApp resmi di bawah untuk koordinasi dan jadwal onboarding."
                     : "Welcome to the next stage with Telecommunication Network Laboratory ITS. Join the official WhatsApp group below for onboarding and team coordination.")
                 : (locale === "id"
-                    ? "Kami mengapresiasi antusiasme dan usaha kamu dalam proses seleksi ini. Tetap terhubung bersama Laboratorium Jaringan Telekomunikasi ITS untuk program dan kolaborasi riset mendatang."
-                    : "We appreciate your enthusiasm and effort throughout this selection. Stay connected with Telecommunication Network Laboratory ITS for upcoming programs and research opportunities.")))
+                    ? "Kami mengapresiasi antusiasme dan usaha Anda dalam proses seleksi ini. Tetap terhubung bersama Laboratorium Jaringan Telekomunikasi ITS untuk program dan kolaborasi riset mendatang."
+                    : "We appreciate your enthusiasm and effort throughout this selection. Stay connected with Telecommunication Network Laboratory ITS for upcoming programmes and research opportunities.")))
         : "";
 
     return (
@@ -452,7 +452,7 @@ function EventAnnouncementContent({ slug }: { slug?: string }) {
                             </div>
                             <div>
                                 <dt>{locale === "id" ? "Penyelenggara" : "Host"}</dt>
-                                <dd>Telecommunication Network Laboratory · ITS</dd>
+                                <dd>{locale === "id" ? "Laboratorium Jaringan Telekomunikasi · ITS" : "Telecommunication Network Laboratory · ITS"}</dd>
                             </div>
                         </dl>
                     )}

@@ -30,7 +30,9 @@ export interface Member {
   role: string;
   position?: string | null;
   position_label?: string | null;
+  position_label_id?: string | null;
   division?: string | null;
+  division_id?: string | null;
   batch?: string | null;
   bio?: string | null;
   bio_id?: string | null;
@@ -121,8 +123,10 @@ export interface EventContact {
 export interface FormField {
   type: string;
   label: string;
+  label_id?: string | null;
   required: boolean;
   options: string[];
+  options_id?: string[];
   show_if_field?: string | null;
   show_if_value?: string | null;
   section?: "auto" | "details" | "responses" | "documents";
@@ -260,11 +264,14 @@ export interface Project {
   title_id?: string | null;
   year?: string | null;
   location?: string | null;
+  location_id?: string | null;
   participants?: string | null;
   focus?: string | null;
+  focus_id?: string | null;
   description: string;
   description_id: string;
   background: string;
+  background_id?: string | null;
   modules: EventModule[];
   impact: EventModule[];
   images: MediaItemRef[];
@@ -284,6 +291,7 @@ export interface Project {
 export interface Publication {
   id: string;
   title: string;
+  title_id?: string | null;
   authors?: string | null;
   venue?: string | null;
   year?: number | null;
@@ -291,6 +299,7 @@ export interface Publication {
   url?: string | null;
   doi?: string | null;
   abstract: string;
+  abstract_id?: string | null;
   tags: string[];
   linked_member_ids?: string[];
   linked_members?: { id: string; name: string; role: string; division?: string | null }[];
@@ -319,6 +328,7 @@ export interface Partner {
 export interface PracticumResource {
   id?: string;
   title: string;
+  title_id?: string | null;
   /** Undefined when module downloads are restricted (anonymous / viewer / API key). */
   file_url?: string;
   file_type?: string;
@@ -346,6 +356,7 @@ export interface PracticumModule {
   cover_image?: string | null;
   gallery_images?: string[];
   semester?: string | null;
+  semester_id?: string | null;
   available_to_download?: boolean;
   resources?: PracticumResource[];
   shifts?: PracticumShift[];
@@ -376,6 +387,7 @@ export interface Equipment {
   gallery_images?: string[];
   quantity: number;
   location: string;
+  location_id?: string | null;
   status: "available" | "in_use" | "maintenance" | string;
   serial_number?: string | null;
   asset_code?: string | null;
@@ -438,7 +450,9 @@ export interface SocialLinks {
 
 export interface SeoDefaults {
   title_template: string;
+  title_template_id?: string | null;
   default_description?: string | null;
+  default_description_id?: string | null;
   og_image_url?: string | null;
 }
 

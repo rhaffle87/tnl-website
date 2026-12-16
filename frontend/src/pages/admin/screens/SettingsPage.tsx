@@ -308,7 +308,7 @@ export function SettingsPage() {
                     <AdminSectionHeader title={t("adminSettingsPrivacySection")} />
                     <div className="mt-3 space-y-3">
                         <Field label={t("adminSettingsSearchDesc")} value={current.seo?.default_description ?? ""} onChange={(v) => set({ seo: { ...current.seo, default_description: v } })} testId="settings-seo-description" />
-                        <Field label="Title template" value={current.seo?.title_template ?? ""} onChange={(v) => set({ seo: { ...current.seo, title_template: v } })} testId="settings-seo-title-template" />
+                        <Field label={t("adminSettingsSeoTitleTemplate")} value={current.seo?.title_template ?? ""} onChange={(v) => set({ seo: { ...current.seo, title_template: v } })} testId="settings-seo-title-template" />
                         <Field
                             label={t("adminSettingsRetention")}
                             type="number"
@@ -344,10 +344,10 @@ export function SettingsPage() {
                 </AdminCard>
 
                 <AdminCard>
-                    <AdminSectionHeader title="Research focus areas" description="One item per line. These labels feed the public research summary." />
+                    <AdminSectionHeader title={t("adminSettingsFocusAreasTitle")} description={t("adminSettingsFocusAreasDesc")} />
                     <div className="mt-3 grid gap-3 sm:grid-cols-2">
                         <label className="block text-sm font-medium">
-                            <span className="mb-1.5 block">English</span>
+                            <span className="mb-1.5 block">{t("adminSettingsEnglishLabel")}</span>
                             <textarea
                                 className="tnl-field min-h-32"
                                 value={(current.focus_areas ?? []).map((item) => item.name).join("\n")}
@@ -365,12 +365,12 @@ export function SettingsPage() {
                                         })),
                                     });
                                 }}
-                                aria-label="Research focus areas in English"
+                                aria-label={t("adminSettingsFocusAreasEnAria")}
                                 data-testid="settings-focus-areas-en"
                             />
                         </label>
                         <label className="block text-sm font-medium">
-                            <span className="mb-1.5 block">Bahasa Indonesia</span>
+                            <span className="mb-1.5 block">{t("adminSettingsIndonesianLabel")}</span>
                             <textarea
                                 className="tnl-field min-h-32"
                                 value={(current.focus_areas ?? []).map((item) => item.name_id ?? "").join("\n")}
@@ -388,7 +388,7 @@ export function SettingsPage() {
                                         })),
                                     });
                                 }}
-                                aria-label="Research focus areas in Indonesian"
+                                aria-label={t("adminSettingsFocusAreasIdAria")}
                                 data-testid="settings-focus-areas-id"
                             />
                         </label>
@@ -529,7 +529,7 @@ export function SettingsPage() {
                                         type="text"
                                         readOnly
                                         value={generatedToken}
-                                        aria-label="Generated Figma token"
+                                        aria-label={t("adminSettingsGeneratedFigmaTokenAria")}
                                         className="tnl-field font-mono text-xs flex-1"
                                     />
                                     <button
