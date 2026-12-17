@@ -64,3 +64,12 @@ def test_cloudflared_tunnel_does_not_expose_grafana_publicly():
     active_text = "\n".join(active_lines)
     assert "grafana.labtnl.site" not in active_text
     assert ":3000" not in active_text
+
+
+@pytest.mark.parametrize("name", ["nginx-ct102.conf", "nginx-ct103.conf", "tnl-frontend-nginx.conf"])
+def test_proxy_upload_locations_avoid_trailing_slash_redirects(name):
+    source = (DEPLOY / name).read_text(encoding="utf-8")
+    assert "location ^~ /api/admin/lab-photos {" in source
+    assert "location ^~ /api/admin/lab-photos/ {" not in source
+    assert "location ^~ /api/registrations {" in source
+    assert "location ^~ /api/registrations/ {" not in source
