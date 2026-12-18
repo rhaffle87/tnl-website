@@ -164,7 +164,7 @@ describe("Precision Engineering Motion Suite", () => {
             expect(rootBlock).toContain("--signal-rise:");
         });
 
-        it("keeps above-fold elements visible, reveals below-fold once with max 6 stagger items, and honors reduced-motion", () => {
+        it("keeps above-fold elements visible, pops below-fold elements in/out bidirectionally, and honors reduced-motion", () => {
             const OriginalIO = globalThis.IntersectionObserver;
             let capturedCb: IntersectionObserverCallback | null = null;
             const observeSpy = vi.fn();
@@ -187,33 +187,49 @@ describe("Precision Engineering Motion Suite", () => {
             try {
                 const above = document.createElement("div");
                 above.className = "tnl-scroll-reveal";
-                above.getBoundingClientRect = () => ({ top: 40, height: 100 } as DOMRect);
+                above.getBoundingClientRect = () => ({ top: 40, bottom: 140, height: 100 } as DOMRect);
                 host.appendChild(above);
 
                 const belowItems: HTMLElement[] = [];
                 for (let i = 0; i < 8; i++) {
                     const el = document.createElement("div");
                     el.className = i === 0 ? "signal-reveal-clip" : "tnl-scroll-reveal";
-                    el.getBoundingClientRect = () => ({ top: 1400 + i * 50, height: 120 } as DOMRect);
+                    el.getBoundingClientRect = () => ({ top: 1400 + i * 50, bottom: 1520 + i * 50, height: 120 } as DOMRect);
                     host.appendChild(el);
                     belowItems.push(el);
                 }
 
                 const stop = observeSignalReveals(host);
                 expect(above.dataset.revealState).toBe("visible");
-                expect(observeSpy).toHaveBeenCalledTimes(8);
+                // Compact visible elements + below-fold elements are observed for bidirectional scroll-out/in
+                expect(observeSpy).toHaveBeenCalledTimes(9);
                 belowItems.forEach((el) => expect(el.dataset.revealState).toBe("pending"));
 
                 capturedCb!(
-                    belowItems.map((target) => ({ isIntersecting: true, intersectionRatio: 1, target }) as unknown as IntersectionObserverEntry),
+                    belowItems.map((target) => ({ isIntersecting: true, intersectionRatio: 1, target, boundingClientRect: { top: 200, bottom: 320, height: 120 } }) as unknown as IntersectionObserverEntry),
                     {} as IntersectionObserver,
                 );
 
                 belowItems.forEach((el, idx) => {
                     expect(el.dataset.revealState).toBe("revealed");
                     expect(el.style.getPropertyValue("--reveal-i")).toBe(String(Math.min(idx, 5)));
-                    expect(unobserveSpy).toHaveBeenCalledWith(el);
+                    expect(unobserveSpy).not.toHaveBeenCalledWith(el);
                 });
+
+                // Scrolling past the top edge pops compact elements cleanly upward
+                capturedCb!(
+                    [{ isIntersecting: false, intersectionRatio: 0, target: belowItems[0], boundingClientRect: { top: -150, bottom: -30, height: 120 } } as unknown as IntersectionObserverEntry],
+                    {} as IntersectionObserver,
+                );
+                expect(belowItems[0].dataset.revealState).toBe("exited-top");
+
+                // Scrolling back up pops them downward into view
+                capturedCb!(
+                    [{ isIntersecting: true, intersectionRatio: 1, target: belowItems[0], boundingClientRect: { top: 10, bottom: 130, height: 120 } } as unknown as IntersectionObserverEntry],
+                    {} as IntersectionObserver,
+                );
+                expect(belowItems[0].dataset.revealState).toBe("entered-down");
+
                 stop();
                 expect(disconnectSpy).toHaveBeenCalled();
 
@@ -230,7 +246,7 @@ describe("Precision Engineering Motion Suite", () => {
                 }));
                 const rmEl = document.createElement("div");
                 rmEl.className = "tnl-scroll-reveal";
-                rmEl.getBoundingClientRect = () => ({ top: 2000, height: 120 } as DOMRect);
+                rmEl.getBoundingClientRect = () => ({ top: 2000, bottom: 2120, height: 120 } as DOMRect);
                 host.appendChild(rmEl);
                 observeSpy.mockClear();
                 const stopRm = observeSignalReveals(host);
@@ -255,7 +271,7 @@ describe("Precision Engineering Motion Suite", () => {
             const host = document.createElement("div");
             const card = document.createElement("article");
             card.className = "tnl-scroll-reveal";
-            card.getBoundingClientRect = () => ({ top: 1400, height: 120 } as DOMRect);
+            card.getBoundingClientRect = () => ({ top: 1400, bottom: 1520, height: 120 } as DOMRect);
             host.appendChild(card);
             try {
                 const stopFirst = observeSignalReveals(host);
@@ -287,12 +303,12 @@ describe("Precision Engineering Motion Suite", () => {
             const card = document.createElement("article");
             card.className = "tnl-scroll-reveal";
             card.dataset.revealState = "pending";
-            card.getBoundingClientRect = () => ({ top: 1400, height: 120 } as DOMRect);
+            card.getBoundingClientRect = () => ({ top: 1400, bottom: 1520, height: 120 } as DOMRect);
             host.appendChild(card);
             try {
                 const stop = observeSignalReveals(host);
                 expect(observeSpy).toHaveBeenCalledWith(card);
-                callback!([{ isIntersecting: true, intersectionRatio: 1, target: card } as unknown as IntersectionObserverEntry], {} as IntersectionObserver);
+                callback!([{ isIntersecting: true, intersectionRatio: 1, target: card, boundingClientRect: { top: 200, bottom: 320, height: 120 } } as unknown as IntersectionObserverEntry], {} as IntersectionObserver);
                 expect(card.dataset.revealState).toBe("revealed");
                 stop();
                 // Cleanup never hides content that has already appeared.
@@ -307,20 +323,20 @@ describe("Precision Engineering Motion Suite", () => {
         });
     });
 
-    describe("Stage 6: Scroll-Linked Exit Animation", () => {
-        it("defines .signal-scroll-exit inside view()/exit range with gentle opacity and translate and honors reduced-motion", () => {
+    describe("Stage 6: Scroll-Driven Pop-Slide-In & Pop-Slide-Out Animation", () => {
+        it("defines .signal-pop-scroll inside view() with backwards entry and forwards exit and honors reduced-motion", () => {
             const css = readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
-            expect(css).toMatch(/@keyframes signal-scroll-exit\s*\{[\s\S]*?from\s*\{[\s\S]*?opacity:\s*1;[\s\S]*?translate:\s*0\s+0;/);
-            expect(css).toMatch(/@keyframes signal-scroll-exit\s*\{[\s\S]*?to\s*\{[\s\S]*?opacity:\s*0\.[56]\d*;[\s\S]*?translate:\s*0\s+calc\(var\(--signal-rise\)\s*\*\s*-1\);/);
-            expect(css).toMatch(/@supports\s*\(\(animation-timeline:\s*view\(\)\)\s+and\s+\(animation-range:\s*exit\)\)\s*\{[\s\S]*?\.signal-scroll-exit\s*\{[\s\S]*?animation:\s*signal-scroll-exit linear both;[\s\S]*?animation-range:\s*exit 0% exit 70%;/);
-            expect(css).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?\.signal-scroll-exit[\s\S]*?opacity:\s*1\s*!important;/);
-            expect(css).toMatch(/@keyframes signal-scroll-fade\s*\{[\s\S]*?from\s*\{[\s\S]*?opacity:\s*1;[\s\S]*?translate:\s*0\s+0;/);
-            expect(css).toMatch(/@keyframes signal-scroll-fade\s*\{[\s\S]*?to\s*\{[\s\S]*?opacity:\s*0\.1\d*;[\s\S]*?translate:\s*0\s+calc\(var\(--signal-rise\)\s*\*\s*-2\.25\);/);
-            expect(css).toMatch(/\.signal-scroll-fade\s*\{[\s\S]*?animation:\s*signal-scroll-fade linear both;[\s\S]*?animation-range:\s*exit 0% exit 85%;/);
-            expect(css).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?\.signal-scroll-fade[\s\S]*?opacity:\s*1\s*!important;/);
+            expect(css).toContain("@keyframes signal-pop-in-scroll");
+            expect(css).toContain("@keyframes signal-pop-out-scroll");
+            expect(css).toContain("@keyframes signal-pop-out-up");
+            expect(css).toContain("@keyframes signal-pop-out-down");
+            expect(css).toMatch(/@supports\s*\(\(animation-timeline:\s*view\(\)\)\s+and\s+\(animation-range:\s*entry\)\)\s*\{[\s\S]*?\.signal-pop-scroll:not\(\[data-reveal-state\]\)\s*\{[\s\S]*?signal-pop-in-scroll auto linear backwards,[\s\S]*?signal-pop-out-scroll auto linear forwards;/);
+            expect(css).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?\.signal-pop-scroll[\s\S]*?opacity:\s*1\s*!important;/);
+            expect(css).not.toContain("signal-scroll-fade");
+            expect(css).not.toContain("signal-scroll-exit");
         });
 
-        it("keeps exit separate from reveal-state nodes so revealed elements in the viewport remain fully visible", () => {
+        it("auto-discovers public headings and cards inside #main-content while preserving revealed state", () => {
             const OriginalIO = globalThis.IntersectionObserver;
             let callback: IntersectionObserverCallback | undefined;
             class MockIO {
@@ -331,22 +347,36 @@ describe("Precision Engineering Motion Suite", () => {
             }
             globalThis.IntersectionObserver = MockIO as unknown as typeof IntersectionObserver;
 
-            const host = document.createElement("div");
-            const exitGrid = document.createElement("div");
-            exitGrid.className = "signal-scroll-exit";
+            const host = document.createElement("main");
+            host.id = "main-content";
+            host.dataset.publicMotion = "true";
+            const section = document.createElement("section");
+            const container = document.createElement("div");
+            container.className = "tnl-container";
+            const header = document.createElement("header");
+            header.getBoundingClientRect = () => ({ top: 1400, bottom: 1500, height: 100 } as DOMRect);
             const revealedCard = document.createElement("article");
             revealedCard.className = "tnl-scroll-reveal";
-            revealedCard.getBoundingClientRect = () => ({ top: 1400, height: 220 } as DOMRect);
-            exitGrid.appendChild(revealedCard);
-            host.appendChild(exitGrid);
+            revealedCard.getBoundingClientRect = () => ({ top: 1600, bottom: 1820, height: 220 } as DOMRect);
+            container.appendChild(header);
+            container.appendChild(revealedCard);
+            section.appendChild(container);
+            host.appendChild(section);
 
             try {
                 const stop = observeSignalReveals(host);
-                expect(exitGrid.dataset.revealState).toBeUndefined();
+                expect(header.classList.contains("signal-pop")).toBe(true);
+                expect(header.dataset.revealState).toBe("pending");
                 expect(revealedCard.dataset.revealState).toBe("pending");
-                callback!([{ isIntersecting: true, intersectionRatio: 1, target: revealedCard } as unknown as IntersectionObserverEntry], {} as IntersectionObserver);
+                callback!(
+                    [
+                        { isIntersecting: true, intersectionRatio: 1, target: header, boundingClientRect: { top: 200, bottom: 300, height: 100 } } as unknown as IntersectionObserverEntry,
+                        { isIntersecting: true, intersectionRatio: 1, target: revealedCard, boundingClientRect: { top: 320, bottom: 540, height: 220 } } as unknown as IntersectionObserverEntry,
+                    ],
+                    {} as IntersectionObserver,
+                );
+                expect(header.dataset.revealState).toBe("revealed");
                 expect(revealedCard.dataset.revealState).toBe("revealed");
-                expect(revealedCard.classList.contains("signal-scroll-exit")).toBe(false);
                 stop();
                 expect(revealedCard.dataset.revealState).toBe("revealed");
             } finally {

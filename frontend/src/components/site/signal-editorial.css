@@ -239,32 +239,35 @@
 @keyframes signal-kicker-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.25); opacity: .62; } }
 @keyframes signal-orbit-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @keyframes signal-halo-pulse { 0%, 100% { transform: scale(1); opacity: .32; } 50% { transform: scale(1.18); opacity: .62; } }
-/* One orchestrated entrance (about 2.5s): badge, headline words, rule, intro, actions, then the figure. Transform, opacity, clip-path and stroke offset only; nothing loops, nothing follows the cursor. */
-@keyframes signal-word-rise { from { transform: translateY(108%); } to { transform: translateY(0); } }
+/* Snappy orchestrated hero entrance & crisp scroll-exit matched with page-wide pop-slide motion. */
+@keyframes signal-word-rise { from { opacity: 0; transform: translate3d(0, 108%, 0) scale(0.96); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
 @keyframes signal-rule-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes signal-photo-settle { from { transform: scale(1.1); } to { transform: scale(1); } }
+@keyframes signal-photo-settle { from { opacity: 0; transform: scale(1.06) translate3d(0, 14px, 0); } to { opacity: 1; transform: scale(1) translate3d(0, 0, 0); } }
 @keyframes signal-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes signal-pulse { from { stroke-dashoffset: .05; } to { stroke-dashoffset: -1; } }
-@keyframes signal-copy-exit { to { transform: translateY(-4svh); opacity: .3; } }
+@keyframes signal-copy-exit {
+  exit 0% { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
+  exit 100% { transform: translate3d(0, -24px, 0) scale(0.96); opacity: 0; }
+}
 @keyframes signal-photo-drift { from { transform: translateY(-6%); } to { transform: translateY(6%); } }
 @media (prefers-reduced-motion: no-preference) {
-  .signal-kicker { animation: signal-enter .8s var(--signal-ease) both; }
-  .signal-kicker > span { animation: signal-rule-draw .9s var(--signal-ease) .1s both; }
-  .signal-word > span { animation: signal-word-rise 1.05s var(--signal-ease) calc(120ms + var(--word-index, 0) * 85ms) both; }
-  .signal-hero-foot::before { animation: signal-rule-draw 1.4s var(--signal-ease) .6s both; }
-  .signal-hero-intro { animation: signal-enter .9s var(--signal-ease) .85s both; }
-  .signal-hero-actions { animation: signal-enter .9s var(--signal-ease) .98s both; }
-  .signal-hero-photo { animation: signal-photo-settle 1.2s var(--signal-ease) both; }
-  .signal-hero-figure figcaption { animation: signal-enter .8s var(--signal-ease) .95s both; }
-  .signal-network { animation: signal-enter .9s var(--signal-ease) .9s both; }
-  .signal-network .signal-network-links, .signal-network .signal-network-wave { stroke-dasharray: 1; animation: signal-trace 2.3s cubic-bezier(.4, .1, .2, 1) 1.1s both; }
-  .signal-network .signal-network-pulse { stroke-opacity: .95; stroke-dasharray: .05 2; animation: signal-pulse 2.4s cubic-bezier(.45, .05, .25, 1) 3.5s both; }
-  .signal-network-node { animation: signal-network-node-in .6s var(--signal-ease) var(--node-delay, 0ms) both; }
+  .signal-kicker { animation: signal-enter .38s var(--signal-ease) both; }
+  .signal-kicker > span { animation: signal-rule-draw .45s var(--signal-ease) .04s both; }
+  .signal-word > span { animation: signal-word-rise .52s var(--signal-ease) calc(40ms + var(--word-index, 0) * 42ms) both; }
+  .signal-hero-foot::before { animation: signal-rule-draw .55s var(--signal-ease) .14s both; }
+  .signal-hero-intro { animation: signal-enter .38s var(--signal-ease) .16s both; }
+  .signal-hero-actions { animation: signal-enter .38s var(--signal-ease) .22s both; }
+  .signal-hero-photo { animation: signal-photo-settle .58s var(--signal-ease) .06s both; }
+  .signal-hero-figure figcaption { animation: signal-enter .36s var(--signal-ease) .24s both; }
+  .signal-network { animation: signal-enter .42s var(--signal-ease) .18s both; }
+  .signal-network .signal-network-links, .signal-network .signal-network-wave { stroke-dasharray: 1; animation: signal-trace 1.3s cubic-bezier(.4, .1, .2, 1) .3s both; }
+  .signal-network .signal-network-pulse { stroke-opacity: .95; stroke-dasharray: .05 2; animation: signal-pulse 2s cubic-bezier(.45, .05, .25, 1) 1.6s both; }
+  .signal-network-node { animation: signal-network-node-in .34s var(--signal-ease) var(--node-delay, 0ms) both; }
 }
-/* Scroll-linked, where supported: the headline block lifts and dims as it leaves; the photo drifts inside its frame. */
+/* Scroll-linked, where supported: the hero copy pops up & out smoothly after clearing midpoint; photo drifts inside its frame. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .signal-hero-copy { animation: signal-copy-exit linear both; animation-timeline: view(); animation-range: exit 0% exit 75%; }
+    .signal-hero-copy { animation: signal-copy-exit linear both; animation-timeline: view(); animation-range: exit 45% exit 100%; }
     .signal-hero-parallax { animation: signal-photo-drift linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
   }
 }
@@ -274,7 +277,7 @@
   .signal-hero-actions { justify-content: flex-start; }
   .signal-hero-frame { block-size: auto; aspect-ratio: 16 / 9; min-block-size: 10.5rem; max-block-size: 30svh; }
 }
-@keyframes signal-enter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes signal-enter { from { opacity: 0; transform: translate3d(0, 24px, 0) scale(0.955); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
 @media (prefers-reduced-motion: reduce) {
   .signal-inner-hero h1,
   .signal-inner-hero p,

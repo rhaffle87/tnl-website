@@ -45,10 +45,10 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
 }
 .signal-header[data-scrolled="true"]::before { opacity: 1; }
 
-/* The existing navigation overlays loaded event & article portals. Other routes and
-   unavailable/loading states retain the normal opaque header. 73px = row + rule. */
-.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal] { margin-block-end: -73px; }
-.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) {
+/* The existing navigation overlays loaded event & article portals. Other routes,
+   unavailable/loading states, and stale error banners retain the normal opaque header. */
+.site-surface:has(:is(.event-portal, .article-portal)):not(:has([data-testid="event-detail-stale-error"], [data-testid="news-article-stale-error"])) > .signal-header[data-event-portal] { margin-block-end: calc(-1 * var(--tnl-header-height, 73px)); }
+.site-surface:has(:is(.event-portal, .article-portal)):not(:has([data-testid="event-detail-stale-error"], [data-testid="news-article-stale-error"])) > .signal-header[data-event-portal]:not([data-scrolled]) {
     --chrome-ink: var(--tnl-inverse-foreground);
     --chrome-muted: var(--tnl-inverse-foreground);
     --chrome-label: var(--tnl-inverse-foreground);
@@ -58,13 +58,13 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
     backdrop-filter: none;
     box-shadow: none;
 }
-.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal] .signal-brand-title-full,
-.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal] .signal-brand-meta { display: none; }
-.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal] .signal-brand-title-compact { display: block; }
-.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-brand-mark img[src$="tnl-logo-dark.svg"] { display: none; }
-.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-brand-mark img[src$="tnl-logo-white.svg"] { display: block; }
-.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-control:hover { background: color-mix(in oklab,var(--tnl-inverse-foreground) 12%,transparent); }
-.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-nav-pill { background: color-mix(in oklab,var(--tnl-inverse-foreground) 12%,transparent); }
+.site-surface:has(:is(.event-portal, .article-portal)):not(:has([data-testid="event-detail-stale-error"], [data-testid="news-article-stale-error"])) > .signal-header[data-event-portal] .signal-brand-title-full,
+.site-surface:has(:is(.event-portal, .article-portal)):not(:has([data-testid="event-detail-stale-error"], [data-testid="news-article-stale-error"])) > .signal-header[data-event-portal] .signal-brand-meta { display: none; }
+.site-surface:has(:is(.event-portal, .article-portal)):not(:has([data-testid="event-detail-stale-error"], [data-testid="news-article-stale-error"])) > .signal-header[data-event-portal] .signal-brand-title-compact { display: block; }
+.site-surface:has(:is(.event-portal, .article-portal)):not(:has([data-testid="event-detail-stale-error"], [data-testid="news-article-stale-error"])) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-brand-mark img[src$="tnl-logo-dark.svg"] { display: none; }
+.site-surface:has(:is(.event-portal, .article-portal)):not(:has([data-testid="event-detail-stale-error"], [data-testid="news-article-stale-error"])) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-brand-mark img[src$="tnl-logo-white.svg"] { display: block; }
+.site-surface:has(:is(.event-portal, .article-portal)):not(:has([data-testid="event-detail-stale-error"], [data-testid="news-article-stale-error"])) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-control:hover { background: color-mix(in oklab,var(--tnl-inverse-foreground) 12%,transparent); }
+.site-surface:has(:is(.event-portal, .article-portal)):not(:has([data-testid="event-detail-stale-error"], [data-testid="news-article-stale-error"])) > .signal-header[data-event-portal]:not([data-scrolled]) .signal-nav-pill { background: color-mix(in oklab,var(--tnl-inverse-foreground) 12%,transparent); }
 
 .signal-header-row,
 .signal-brand,

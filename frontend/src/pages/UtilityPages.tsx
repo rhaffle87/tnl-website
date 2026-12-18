@@ -133,7 +133,7 @@ export function VerifyPage() {
             <section className="utility-masthead">
                 <div className="tnl-container">
                     <span className="utility-kicker inline-flex items-center gap-2 mb-5">
-                        <ShieldCheck className="h-3.5 w-3.5" />
+                        <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                         {locale === "id" ? "Portal Verifikasi Resmi" : "Official Verification Portal"}
                     </span>
                     <h1 className="utility-title">
@@ -170,7 +170,7 @@ export function VerifyPage() {
                                         className="tnl-field pr-10 font-mono text-sm uppercase"
                                         data-testid="verify-input-code"
                                     />
-                                    <QrCode className="absolute right-3 top-3 h-5 w-5 text-[var(--tnl-body)] pointer-events-none" />
+                                    <QrCode className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-[var(--tnl-body)] pointer-events-none" aria-hidden="true" />
                                 </div>
                                 <p id="verify-code-help" className="mt-2 text-xs text-[var(--tnl-body)]">
                                     {locale === "id"
@@ -185,7 +185,7 @@ export function VerifyPage() {
                                 className="utility-button utility-button-primary w-full"
                                 data-testid="verify-submit-button"
                             >
-                                <Search className="h-4 w-4" />
+                                <Search className="h-4 w-4" aria-hidden="true" />
                                 {loading
                                     ? (locale === "id" ? "Memeriksa Validitas..." : "Verifying...")
                                     : (locale === "id" ? "Verifikasi Sekarang" : "Verify Certificate")}
@@ -237,7 +237,7 @@ export function VerifyPage() {
                                         onClick={handleReset}
                                         className="utility-button"
                                     >
-                                        <RotateCcw className="h-3.5 w-3.5" />
+                                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                                         {locale === "id" ? "Verifikasi Sertifikat Lain" : "Check Another Code"}
                                     </button>
                                 </div>
@@ -259,7 +259,7 @@ export function VerifyPage() {
                                         onClick={handleReset}
                                         className="utility-button"
                                     >
-                                        <RotateCcw className="h-3.5 w-3.5" />
+                                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                                         {locale === "id" ? "Coba Kode Lain" : "Try Another Code"}
                                     </button>
                                 </div>

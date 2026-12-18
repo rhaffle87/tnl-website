@@ -22,6 +22,15 @@ export function ContactForm() {
     const [done, setDone] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
 
+    const clearFieldError = (field: string) => {
+        setErrors((prev) => {
+            if (!prev[field]) return prev;
+            const next = { ...prev };
+            delete next[field];
+            return next;
+        });
+    };
+
     const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const form = e.currentTarget;
@@ -77,7 +86,7 @@ export function ContactForm() {
         <section className="tnl-section pt-0" data-testid="block-contact-form">
             <div className="tnl-container max-w-2xl">
                 <SectionHeading title={t("send_message")} testId="contact-form-heading" />
-                <AnimatePresence initial={false}>
+                <AnimatePresence mode="wait" initial={false}>
                     {done ? (
                         <m.div
                             key="contact-form-success"
@@ -85,15 +94,33 @@ export function ContactForm() {
                             animate={{ opacity: 1, y: 0 }}
                             exit={reducedMotion ? undefined : { opacity: 0, y: -6 }}
                             transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
-                            className="tnl-card p-8 text-center"
+                            className="tnl-card p-8 text-center space-y-4"
                             style={{ borderColor: "var(--tnl-green)" }}
+                            role="status"
                             data-testid="contact-form-success"
                         >
                             <p className="text-[17px] font-bold">{t("message_sent")}</p>
+                            <button
+                                type="button"
+                                onClick={() => setDone(false)}
+                                className="tnl-btn tnl-btn-outline text-xs font-semibold"
+                                data-testid="send-another-message-button"
+                            >
+                                {locale === "id" ? "Kirim Pesan Lain" : "Send Another Message"}
+                            </button>
                         </m.div>
-                    ) : null}
-                </AnimatePresence>
-                <form onSubmit={onSubmit} className="tnl-card mt-4 space-y-4 p-6 sm:p-8" noValidate data-testid="contact-form">
+                    ) : (
+                        <m.form
+                            key="contact-form"
+                            initial={reducedMotion ? false : { opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={reducedMotion ? undefined : { opacity: 0, y: -6 }}
+                            transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+                            onSubmit={onSubmit}
+                            className="tnl-card mt-4 space-y-4 p-6 sm:p-8"
+                            noValidate
+                            data-testid="contact-form"
+                        >
                     {/* Honeypot: real people never fill this. */}
                     <div className="hidden" aria-hidden="true">
                         <label htmlFor="company_website">Company website</label>
@@ -111,6 +138,7 @@ export function ContactForm() {
                             autoComplete="name"
                             className="tnl-input min-h-[44px]"
                             required
+                            onChange={() => clearFieldError("name")}
                             aria-invalid={Boolean(errors.name)}
                             aria-describedby={errors.name ? "contact-name-error" : undefined}
                             data-testid="contact-name-input"
@@ -139,6 +167,7 @@ export function ContactForm() {
                             autoComplete="email"
                             className="tnl-input min-h-[44px]"
                             required
+                            onChange={() => clearFieldError("email")}
                             aria-invalid={Boolean(errors.email)}
                             aria-describedby={errors.email ? "contact-email-error" : undefined}
                             data-testid="contact-email-input"
@@ -167,6 +196,7 @@ export function ContactForm() {
                             autoComplete="off"
                             className="tnl-input min-h-[44px]"
                             required
+                            onChange={() => clearFieldError("subject")}
                             aria-invalid={Boolean(errors.subject)}
                             aria-describedby={errors.subject ? "contact-subject-error" : undefined}
                             data-testid="contact-subject-input"
@@ -194,6 +224,7 @@ export function ContactForm() {
                             className="tnl-input min-h-[44px]"
                             rows={5}
                             required
+                            onChange={() => clearFieldError("message")}
                             aria-invalid={Boolean(errors.message)}
                             aria-describedby={errors.message ? "contact-message-error" : undefined}
                             data-testid="contact-message-input"
@@ -218,6 +249,9 @@ export function ContactForm() {
                                 type="checkbox"
                                 name="consent"
                                 required
+                                onChange={(e) => {
+                                    if (e.target.checked) clearFieldError("consent");
+                                }}
                                 className="mt-2 h-5 w-5 shrink-0 rounded border-[var(--gsm-border-input)] accent-[var(--tnl-link)] focus:ring-[var(--gsm-border-focus)]"
                                 aria-invalid={Boolean(errors.consent)}
                                 aria-describedby={errors.consent ? "contact-consent-error" : undefined}
@@ -256,7 +290,9 @@ export function ContactForm() {
                         {sending ? t("sending") : t("send_message")}
                         {!sending ? <Send className="h-4 w-4" aria-hidden="true" /> : null}
                     </button>
-                </form>
+                        </m.form>
+                    )}
+                </AnimatePresence>
             </div>
         </section>
     );

@@ -3,7 +3,7 @@
 // and a detail modal. Private fields only render when the admin enabled them.
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import "@/pages/activity-editorial.css";
 import "@/components/site/member-profile.css";
 import "@/components/site/signal-media-hover.css";
@@ -40,6 +40,7 @@ import { pick, useLocale, type Locale, type StringKey } from "@/lib/i18n/i18n";
 import { localizeDivision } from "@/lib/i18n/categoryLabels";
 import { useMembers, usePublications } from "@/lib/api/hooks";
 import { EmptyState, FilterChip, SectionHeading, SignalStateSwap, Spinner } from "@/components/site/Primitives";
+import { PublicRequestError } from "@/components/site/PublicRequestError";
 import type { Member } from "@/lib/types/types";
 
 const ACTIVE_DIVISIONS = ["BPH", "Academic", "Research", "Social", "Internal", "External"];
@@ -102,7 +103,11 @@ function roleChip(member: Member, locale: Locale, t: (key: StringKey) => string)
         labelLower.includes("expert staff") ||
         labelLower.includes("staf ahli")
     ) {
-        return { label, bg: "var(--secondary)", fg: "var(--secondary-foreground)" };
+        return {
+            label,
+            bg: "color-mix(in srgb, var(--gsm-accent) 18%, var(--tnl-surface))",
+            fg: "var(--tnl-tan-text)",
+        };
     }
 
     // Default staff / member
@@ -187,7 +192,7 @@ function HeadBanner({ member, onOpen }: { member: Member; onOpen: (portrait: HTM
     const { locale, t } = useLocale();
     const portraitRef = useRef<HTMLDivElement>(null);
     return (
-        <section className="tnl-section signal-scroll-fade" data-testid="head-of-lab-banner">
+        <section className="tnl-section tnl-scroll-reveal" data-testid="head-of-lab-banner">
             <div className="tnl-container">
                 <div className="member-head-feature tnl-scroll-reveal overflow-hidden">
                     <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-8 items-center">
@@ -410,7 +415,7 @@ function MemberModal({ member, onClose, portraitTransition, isMobileSheet }: { m
         };
     }, []);
 
-    return (
+    const modalTree = (
         <m.div
             ref={overlayRef}
             initial={instant ? false : { opacity: 1 }}
@@ -635,13 +640,16 @@ function MemberModal({ member, onClose, portraitTransition, isMobileSheet }: { m
             </m.div>
         </m.div>
     );
+
+    return typeof document !== "undefined" ? createPortal(modalTree, document.body) : modalTree;
 }
 
 export function MemberSections() {
     const { locale, t } = useLocale();
     const [statusFilter, setStatusFilter] = useState<"active" | "alumni">("active");
     // Fetch all members so switching to alumni never removes lecturers or Head of Lab
-    const { data: members, isLoading } = useMembers();
+    const { data: members, isLoading, isError, isFetching, refetch } = useMembers();
+    const memberLoadFailed = isError && (!members || members.length === 0);
     const [selected, setSelected] = useState<Member | null>(null);
     const [portraitTransition, setPortraitTransition] = useState(false);
     const transitionRef = useRef<ViewTransition | null>(null);
@@ -768,10 +776,12 @@ export function MemberSections() {
                     />
                     {isLoading ? (
                         <Spinner variant="cards" label={t("loading")} />
+                    ) : memberLoadFailed ? (
+                        <PublicRequestError onRetry={() => void refetch()} retrying={isFetching} locale={locale} testId="lecturers-request-error" />
                     ) : lecturers.length === 0 ? (
                         <EmptyState title={t("coming_soon")} body={t("empty_members")} testId="lecturers-empty-state" />
                     ) : (
-                        <div className="member-directory-grid signal-scroll-fade">
+                        <div className="member-directory-grid">
                             {lecturers.map((m) => (
                                 <MemberCard key={m.id} member={m} onOpen={(portrait) => openMember(m, portrait)} testId={`lecturer-card-${m.id}`} />
                             ))}
@@ -854,6 +864,8 @@ export function MemberSections() {
                     <SignalStateSwap stateKey={`${statusFilter}-${activeAlumniBatch}-${isLoading}`}>
                     {isLoading ? (
                         <Spinner variant="cards" label={t("loading")} />
+                    ) : memberLoadFailed ? (
+                        <PublicRequestError onRetry={() => void refetch()} retrying={isFetching} locale={locale} testId="assistants-request-error" />
                     ) : groups.length === 0 ? (
                         <EmptyState
                             title={t("coming_soon")}
@@ -872,7 +884,7 @@ export function MemberSections() {
                                         </span>
                                     </div>
                                     {/* Consistent 5-column grid for ALL divisions */}
-                                    <div className="member-directory-grid signal-scroll-fade">
+                                    <div className="member-directory-grid">
                                         {group.members.map((m) => (
                                             <MemberCard key={m.id} member={m} onOpen={(portrait) => openMember(m, portrait)} testId={`assistant-card-${m.id}`} />
                                         ))}

@@ -3,6 +3,7 @@
 import type { ComponentPropsWithoutRef, MouseEvent, ReactNode } from "react";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { Inbox } from "lucide-react";
+import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils/utils";
 import { SIGNAL_EASE, SIGNAL_EASE_LEAVE, SPRING_MICRO } from "@/lib/motion/presets";
 import { useLocale } from "@/lib/i18n/i18n";
@@ -52,7 +53,7 @@ export function SectionHeading({
     light?: boolean;
 }) {
     return (
-        <div className="signal-scroll-exit mb-8 sm:mb-10" data-testid={testId}>
+        <div className="tnl-scroll-reveal mb-8 sm:mb-10" data-testid={testId}>
             <div className="flex items-stretch gap-3">
                 <span className={cn("tnl-accent-bar", light && "bg-[var(--tnl-tan)]")} aria-hidden="true" />
                 <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">
@@ -154,9 +155,15 @@ export function Breadcrumb({ items }: { items: { label: string; to?: string }[] 
                 {items.map((item, i) => (
                     <li key={`${item.label}-${i}`} className="flex items-center gap-2">
                         {item.to ? (
-                            <a href={item.to} className="transition-colors hover:text-[var(--tnl-link)]">
-                                {item.label}
-                            </a>
+                            item.to.startsWith("/") ? (
+                                <Link to={item.to} viewTransition className="transition-colors hover:text-[var(--tnl-link)]">
+                                    {item.label}
+                                </Link>
+                            ) : (
+                                <a href={item.to} className="transition-colors hover:text-[var(--tnl-link)]">
+                                    {item.label}
+                                </a>
+                            )
                         ) : (
                             <span style={{ color: "var(--tnl-heading)" }}>{item.label}</span>
                         )}

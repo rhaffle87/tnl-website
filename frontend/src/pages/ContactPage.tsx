@@ -232,7 +232,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
         const pageDescription = pickProp(locale, props, "description");
         return (
             <section className="signal-inner-hero" data-testid="block-inner-hero">
-                <div className="tnl-container signal-scroll-fade py-14 lg:py-20">
+                <div className="tnl-container py-14 lg:py-20">
                     <div className="tnl-eyebrow mb-3">
                         <span>{(typeof pageEyebrow === "string" && pageEyebrow.trim()) || t("cta_kicker")}</span>
                     </div>
@@ -251,7 +251,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
     const directory = (
                     <div className="editorial-contact-directory">
                         {/* Card 1: Laboratory Address */}
-                        <div className="signal-scroll-fade">
+                        <div className="tnl-scroll-reveal">
                         <div className="tnl-card tnl-scroll-reveal overflow-hidden flex flex-col" data-testid="contact-address-card">
                             <div className="tnl-card-header flex items-center justify-between">
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--tnl-tan-text)]">
@@ -302,7 +302,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                         </div>
 
                         {/* Card 2: Email & Official Channels */}
-                        <div className="signal-scroll-fade">
+                        <div className="tnl-scroll-reveal">
                         <div className="tnl-card tnl-scroll-reveal overflow-hidden flex flex-col" data-testid="contact-channels-card">
                             <div className="tnl-card-header flex items-center justify-between">
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--tnl-tan-text)]">
@@ -371,7 +371,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                         </div>
 
                         {/* Card 3: Operational Hours & Quick Links — flex-1 to equalize column height */}
-                        <div className="signal-scroll-fade flex flex-1 flex-col">
+                        <div className="tnl-scroll-reveal flex flex-1 flex-col">
                         <div className="tnl-card tnl-scroll-reveal overflow-hidden flex flex-col flex-1 justify-between" data-testid="contact-hours-card">
                             <div>
                                 <div className="tnl-card-header flex items-center justify-between">
@@ -435,7 +435,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                     </div>
     );
     const compose = (
-                    <div className="editorial-contact-compose signal-scroll-fade">
+                    <div className="editorial-contact-compose tnl-scroll-reveal">
                         <div className="tnl-card tnl-scroll-reveal overflow-hidden flex flex-col h-full" data-testid="contact-form-container">
                             {/* Header Strip */}
                             <div className="tnl-card-header">
@@ -712,7 +712,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                             setConsent(e.target.checked ? locale : null);
                                                             clearFieldError("consent");
                                                         }}
-                                                        className="mt-1 h-4 w-4 shrink-0 rounded border-[var(--gsm-border-input)] accent-[var(--tnl-link)] focus:ring-[var(--gsm-border-focus)]"
+                                                        className="mt-1 h-5 w-5 shrink-0 rounded border-[var(--gsm-border-input)] accent-[var(--tnl-link)] focus:ring-[var(--gsm-border-focus)]"
                                                         data-testid="contact-pdp-consent-checkbox"
                                                         aria-invalid={!!errors.consent}
                                                         aria-describedby={errors.consent ? "contact-consent-error" : undefined}
@@ -776,7 +776,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
     const renderMap = (props: Record<string, unknown>) => {
         const mapLabel = pickProp(locale, props, "label");
         return (
-                <section className="tnl-container tnl-section signal-scroll-fade" data-testid="contact-map-section">
+                <section className="tnl-container tnl-section tnl-scroll-reveal" data-testid="contact-map-section">
                     <div className="tnl-card tnl-scroll-reveal overflow-hidden p-0">
                         {/* Map Header */}
                         <div className="tnl-card-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
