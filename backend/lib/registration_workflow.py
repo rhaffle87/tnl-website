@@ -390,4 +390,4 @@ async def queue_registration_notifications(ledger: dict) -> None:
             body += f'<p><a href="{escape(wa, quote=True)}">{wa_label}</a></p>'
         await send_email(row["email"], subject, body,
                          notification_id=job_id, registration_id=row["id"], expected_status=state,
-                         replace_cancelled=bool(existing))
+                         replace_cancelled=bool(existing), category="event")

@@ -161,6 +161,7 @@ async def _send_invitation(user: dict) -> dict:
         f"<p>Hello {html.escape(user['name'])},</p><p>You have been invited to manage TNL Studio as "
         f"<b>{html.escape(user['role'])}</b>. Set your password here:</p>"
         f'<p><a href="{html.escape(link, quote=True)}">Set your password</a></p>',
+        category="auth",
     )
 
 
@@ -526,7 +527,8 @@ async def request_password_reset(payload: PasswordResetRequest, request: Request
     if user:
         link = _app_link(f"/admin/reset-password?token={quote(token, safe='')}")
         await send_email(email, "Reset your TNL Studio password",
-                         f'<p>A password reset was requested for your account.</p><p><a href="{html.escape(link, quote=True)}">Reset password</a></p><p>This link expires in 30 minutes. Your two-factor authentication remains enabled.</p>')
+                         f'<p>A password reset was requested for your account.</p><p><a href="{html.escape(link, quote=True)}">Reset password</a></p><p>This link expires in 30 minutes. Your two-factor authentication remains enabled.</p>',
+                         category="auth")
         await audit(request, "password-reset-request", "users", user["id"], actor={"id": user["id"]})
     return {"ok": True, "message": "If this active account exists, a password reset link has been queued."}
 
@@ -656,6 +658,7 @@ async def request_email_change(payload: EmailChangeRequest, request: Request, re
         f"<p>Confirm updating your TNL Studio account email to <b>{html.escape(new_email)}</b>:</p>"
         f'<p><a href="{html.escape(link, quote=True)}">Confirm email address</a></p>'
         "<p>This link expires in 30 minutes.</p>",
+        category="auth",
     )
     old_email = (user.get("email") or "").strip().lower()
     if EMAIL_OK.fullmatch(old_email):
@@ -664,6 +667,7 @@ async def request_email_change(payload: EmailChangeRequest, request: Request, re
             "Security notice: TNL Studio email change requested",
             f"<p>An email change to <b>{html.escape(new_email)}</b> was requested for your TNL Studio account.</p>"
             "<p>If this was not you, sign in immediately and change your password.</p>",
+            category="auth",
         )
     await audit(request, "email-change-request", "users", user["id"], actor={"id": user["id"]})
     return generic

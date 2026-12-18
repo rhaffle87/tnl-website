@@ -20,7 +20,13 @@ from lib.cache import invalidate_public_cache
 from lib.certificates import revoke_certificate_for_registration
 from lib.db import db
 from lib.advisor import triage_message
-from lib.mailer import send_email, public_delivery, retry_email
+from lib.mailer import (
+    configured_providers,
+    is_mail_configured,
+    public_delivery,
+    retry_email,
+    send_email,
+)
 from lib.registration_forms import field_key
 from lib.registration_integrity import normalize_email, normalize_nim
 from lib.registration_workflow import event_ledger, sync_ledger, change_registration, queue_registration_notifications
@@ -134,7 +140,7 @@ async def bulk_email(payload: BulkEmailIn, request: Request):
             .replace("{event}", html.escape(ev_title))
         )
         try:
-            job = await send_email(reg["email"], payload.subject, body, registration_id=reg["id"])
+            job = await send_email(reg["email"], payload.subject, body, registration_id=reg["id"], category="bulk")
             queued += job["status"] == "queued"
             notification_ids.append(job["id"])
         except HTTPException:
@@ -974,7 +980,7 @@ async def update_message(msg_id: str, payload: MessagePatch, request: Request):
         default_subj = "Pertanyaan" if msg.get("consent_locale") == "id" else "Inquiry"
         safe_subject = (re.sub(r"[\r\n]+", " ", str(msg.get("subject") or "")).strip() or default_subj)[:496]
         safe_html = "<p>" + html.escape(reply.strip()).replace("\n", "<br>") + "</p>"
-        job = await send_email(msg.get("email", ""), f"Re: {safe_subject}", safe_html, message_id=msg_id)
+        job = await send_email(msg.get("email", ""), f"Re: {safe_subject}", safe_html, message_id=msg_id, category="transactional")
         patch["reply_delivery"] = job["status"]
         patch["reply_notification_id"] = job["id"]
         if patch.get("status") == "replied":
@@ -1005,8 +1011,14 @@ async def list_outbox():
     counts = {status: await db.outbox.count_documents({"status": status})
               for status in ("queued", "delivering", "delivered", "failed", "expired", "erased", "cancelled")}
     privacy_pending = await db.privacy_jobs.count_documents({"status": "pending"})
-    return {"items": jsonable([public_delivery(d) for d in docs]), "counts": counts,
-            "privacy_pending": privacy_pending, "smtp_configured": bool(__import__("os").environ.get("SMTP_HOST"))}
+    return {
+        "items": jsonable([public_delivery(d) for d in docs]),
+        "counts": counts,
+        "privacy_pending": privacy_pending,
+        "smtp_configured": is_mail_configured(),
+        "mail_configured": is_mail_configured(),
+        "providers": configured_providers(),
+    }
 
 
 @router.post("/outbox/{notification_id}/retry", dependencies=[Depends(require("outbox:read"))])
