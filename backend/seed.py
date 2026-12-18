@@ -867,7 +867,7 @@ async def seed_settings() -> None:
 
 
 async def seed_admin(include_demo: bool = True) -> None:
-    email = (os.environ.get("SEED_ADMIN_EMAIL") or "admin@its.ac.id").strip().lower()
+    email = (os.environ.get("SEED_ADMIN_EMAIL") or "admin").strip().lower()
     password = os.environ.get("SEED_ADMIN_PASSWORD") or "TnlStudio2026!"
     name = os.environ.get("SEED_ADMIN_NAME") or "TNL Lab Administrator"
     existing = await db.users.find_one({"email": email})

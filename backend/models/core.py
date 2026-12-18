@@ -8,6 +8,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from lib.auth import VALID_DIVISIONS
 from models.content import now_utc
 
 
@@ -22,7 +23,9 @@ class UserDoc(BaseModel):
     name: str
     email: str
     role: str = "contributor"  # super_admin | editor | contributor | registrar | viewer
-    divisions: list[str] = []  # media | academics | event — empty = unscoped
+    divisions: list[str] = []  # bph | external | academic | research | social | internal — empty = unscoped
+    member_id: str | None = None
+    must_change_password: bool = False
     active: bool = True
     password_hash: str = ""
     totp_secret: str | None = None
@@ -43,9 +46,10 @@ class UserCreate(BaseModel):
     @field_validator("divisions")
     @classmethod
     def _divisions(cls, value: list[str]) -> list[str]:
-        if set(value) - {"media", "academics", "event", "research"}:
+        cleaned = [str(v).strip().lower() for v in value if str(v).strip()]
+        if set(cleaned) - set(VALID_DIVISIONS):
             raise ValueError("Unknown division.")
-        return list(dict.fromkeys(value))
+        return list(dict.fromkeys(cleaned))
 
 
 class UserUpdate(BaseModel):

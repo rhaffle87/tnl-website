@@ -22,10 +22,11 @@ from fastapi.responses import Response
 from pydantic import ValidationError
 from pymongo.errors import DuplicateKeyError
 
-from lib.auth import allowed, audit, can_write_division, is_lab_assistant, principal, require
+from lib.auth import VALID_DIVISIONS, allowed, audit, can_write_division, is_lab_assistant, principal, require
 from lib.cache import invalidate_public_cache
 from lib.db import db
 from lib.advisor import review_draft
+from lib.member_user_sync import sync_linked_user_from_member
 from lib.slugs import slugify
 from lib.quality import publish_blockers, run_scan, scan_social_reuse
 from lib.publishing import (
@@ -54,7 +55,7 @@ def needs_review_query() -> dict:
 # Read-only roles (viewer, registrar) get the item without these fields.
 PRIVATE_FIELDS = {
     "events": ("whatsapp_group_url", "announcement_whatsapp_url", "announcement_accepted_list", "spreadsheet_webhook_url"),
-    "members": ("phone", "email_personal", "nim"),
+    "members": ("phone", "email_personal", "nim", "birth_info", "address"),
     # Practicum module files and shift schedules are laboratory-assistant material, so a
     # read-only CMS session never receives the download URLs.
     "practicum": ("resources", "shifts"),
@@ -141,7 +142,12 @@ def _can_see_private(resource: str, user: dict) -> bool:
     if resource == "events":
         return allowed(principal(user), "content:edit") and can_write_division(user, resource)
     if resource == "members":
-        return role in ("super_admin", "editor")
+        if role == "super_admin":
+            return True
+        if role != "editor":
+            return False
+        divisions = [str(d).strip().lower() for d in (user.get("divisions") or []) if str(d).strip()]
+        return not divisions or "bph" in divisions
     if resource == "practicum":
         # Module URLs follow the laboratory-assistant rule, not content:edit: a registrar reads
         # them, a read-only viewer does not.
@@ -536,6 +542,12 @@ async def update_item(resource: str, item_id: str, payload: dict, request: Reque
     except DuplicateKeyError:
         raise HTTPException(status_code=409, detail="Another item already uses this slug.") from None
     await _invalidate_resource(resource)
+    if resource == "members":
+        await sync_linked_user_from_member(
+            working_document(updated),
+            working_document(current),
+            allow_privilege_sync=(user.get("role") == "super_admin"),
+        )
     await audit(request, "update", resource, item_id, {"title": doc.get(TITLE_FIELD[resource])})
     return jsonable(_redact(resource, updated, user))
 
@@ -778,8 +790,8 @@ def _collection_schema(payload: dict, current: dict | None = None) -> dict:
         cleaned.append({"key": key, "label": str(field.get("label") or key), "type": kind, "required": bool(field.get("required", False)), "options": options})
     if merged.get("template", "cards") not in {"cards", "list", "table"}:
         raise HTTPException(422, detail="Template must be cards, list or table.")
-    divisions = merged.get("divisions", [])
-    if not isinstance(divisions, list) or any(d not in {"media", "academics", "event", "research"} for d in divisions):
+    divisions = [str(d).strip().lower() for d in (merged.get("divisions", []) or []) if str(d).strip()] if isinstance(merged.get("divisions", []), list) else merged.get("divisions", [])
+    if not isinstance(divisions, list) or any(d not in VALID_DIVISIONS for d in divisions):
         raise HTTPException(422, detail="Choose valid collection divisions.")
     return {"name": name.strip(), "fields": cleaned, "template": merged.get("template", "cards"), "divisions": divisions}
 
@@ -792,9 +804,9 @@ async def _collection_definition(key_or_id: str) -> dict:
 
 
 def _collection_scope(definition: dict, user: dict) -> None:
-    divisions = definition.get("divisions") or []
-    own = user.get("divisions") or []
-    if user.get("role") != "super_admin" and divisions and own and not set(divisions).intersection(own):
+    divisions = [str(d).strip().lower() for d in (definition.get("divisions") or []) if str(d).strip()]
+    own = [str(d).strip().lower() for d in (user.get("divisions") or []) if str(d).strip()]
+    if user.get("role") != "super_admin" and "bph" not in own and divisions and own and not set(divisions).intersection(own):
         raise HTTPException(403, detail="Your division does not manage this collection.")
 
 

@@ -101,9 +101,9 @@ describe.each(locales)("auth copy: %s", (locale) => {
       ? ["LaboratoriumTNL", "AksesCMS Staf", "RuangB-301"]
       : ["LaboratoryTNL", "AccessStaff CMS", "RoomB-301"]);
     expect(screen.getByTestId("login-surface-kicker")).toHaveTextContent(id ? "AKSES AMAN" : "SECURE ACCESS");
-    expect(screen.getByTestId("login-field-label-email")).toHaveTextContent(id ? "ALAMAT EMAIL" : "EMAIL ADDRESS");
+    expect(screen.getByTestId("login-field-label-email")).toHaveTextContent(id ? "EMAIL ATAU USERNAME" : "EMAIL OR USERNAME");
     expect(screen.getByTestId("login-field-label-password")).toHaveTextContent(id ? "KATA SANDI" : "PASSWORD");
-    expect(screen.getByLabelText(id ? "Alamat email" : "Email address", { selector: "input" })).toHaveAttribute("autocomplete", "email");
+    expect(screen.getByLabelText(id ? "Email atau username" : "Email or username", { selector: "input" })).toHaveAttribute("autocomplete", "username");
     expect(screen.getByLabelText(id ? "Kata sandi" : "Password", { selector: "input" })).toHaveAttribute("autocomplete", "current-password");
     expect(screen.getByRole("button", { name: id ? "Masuk" : "Sign in" })).toBeEnabled();
     expect(await screen.findByRole("button", { name: id ? "Lanjutkan dengan Google" : "Continue with Google" })).toBeInTheDocument();

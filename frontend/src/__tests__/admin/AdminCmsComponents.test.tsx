@@ -339,7 +339,7 @@ describe("Admin CMS Components", () => {
   it("AdminLogin renders sign-in form with email and password inputs", () => {
     renderWithProviders(<AdminLogin />, { route: "/admin/login" });
 
-    expect(screen.getByLabelText("Email address", { selector: "input" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Email or username", { selector: "input" })).toBeInTheDocument();
     expect(screen.getByLabelText("Password", { selector: "input" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Sign in|Masuk/i })).toBeInTheDocument();
   });

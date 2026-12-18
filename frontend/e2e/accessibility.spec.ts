@@ -48,7 +48,7 @@ for (const [path, ready] of [["", "home-page"], ["member", "member-page"], ["new
 
 test("admin sign-in: labels, keyboard submission and rejection feedback", async ({ page }) => {
     await page.goto("admin/login");
-    const email = page.getByLabel("Email address", { exact: true });
+    const email = page.getByLabel("Email or username", { exact: true });
     await expect(email).toBeVisible();
     await email.focus();
     await page.keyboard.type("fixture@example.test");

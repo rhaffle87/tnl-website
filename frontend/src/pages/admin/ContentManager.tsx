@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Download, Link2, Plus, Search } from "lucide-react";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api/api";
 import { useMe } from "@/lib/api/hooks";
+import { canAccessScope } from "@/lib/auth/rbac";
 import { useAdminLocale, useAdminT } from "@/lib/i18n/admin-i18n";
 import { apiHref } from "@/lib/utils/utils";
 import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, adminError } from "@/pages/admin/AdminUI";
@@ -185,6 +186,9 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
             { key: "nim", label: "NIM / NRP (private)", type: "text" },
             { key: "show_nim", label: "Show NIM/NRP publicly", type: "checkbox" },
             { key: "email_personal", label: "Personal email (private)", type: "text" },
+            { key: "phone", label: "Phone / WhatsApp (private)", type: "text" },
+            { key: "birth_info", label: "Place & Date of Birth / TTL (private)", type: "text" },
+            { key: "address", label: "Home address (private)", type: "textarea" },
             { key: "show_personal_email", label: "Show personal email publicly", type: "checkbox" },
             { key: "order", label: "Display order", type: "number" },
             { key: "published", label: "Visible on the website", type: "checkbox" },
@@ -596,13 +600,12 @@ function ContentList({ resource }: { resource: string }) {
     const pendingToggles = useRef<Set<string>>(new Set());
     const pendingDuplicates = useRef<Set<string>>(new Set());
     const [duplicatingIds, setDuplicatingIds] = useState<string[]>([]);
-    const canDuplicateEvents = me?.active !== false && (me?.role === "super_admin" || (
-        ["editor", "contributor"].includes(me?.role ?? "") && (!me?.divisions?.length || me.divisions.includes("event"))
-    ));
+    const canDuplicateEvents = me?.active !== false && ["super_admin", "editor", "contributor"].includes(me?.role ?? "") && canAccessScope(me, "events");
     const meRole = me?.role;
-    const canCreateContent = !meRole || ["super_admin", "editor", "contributor"].includes(meRole);
-    const canPublishContent = !meRole || ["super_admin", "editor"].includes(meRole);
-    const canDeleteContent = !meRole || ["super_admin", "editor"].includes(meRole);
+    const scopeAllowed = canAccessScope(me, resource);
+    const canCreateContent = (!meRole || ["super_admin", "editor", "contributor"].includes(meRole)) && scopeAllowed;
+    const canPublishContent = (!meRole || ["super_admin", "editor"].includes(meRole)) && scopeAllowed;
+    const canDeleteContent = (!meRole || ["super_admin", "editor"].includes(meRole)) && scopeAllowed;
     const listKey = ["admin", "content", resource, "list"] as const;
 
     const relinkMutation = useMutation({
@@ -859,6 +862,11 @@ function ContentList({ resource }: { resource: string }) {
 
     return (
         <div className="space-y-4" data-testid={`content-manager-${resource}`}>
+            {me && !scopeAllowed ? (
+                <div role="status" data-testid="content-scope-readonly-banner" className="rounded-xl border border-[var(--tnl-border)] bg-[var(--card)] px-4 py-3 text-sm text-[var(--tnl-body)]">
+                    {t("adminScopeDenied")}
+                </div>
+            ) : null}
             <AdminPageHeader
                 title={resourceLabel}
                 description={resourceHelp}

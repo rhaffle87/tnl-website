@@ -28,17 +28,21 @@ describe("CMS audit regression fixes", () => {
         render(
             <LocaleContext.Provider value={{ locale: "en", setLocale: vi.fn(), t: (key) => STRINGS.en[key] }}>
                 <AdminLocaleProvider>
-                    <DivisionSelector value={["media"]} onChange={onChange} />
+                    <DivisionSelector value={["bph"]} onChange={onChange} />
                 </AdminLocaleProvider>
             </LocaleContext.Provider>,
         );
-        expect(screen.getByLabelText("Media")).toBeChecked();
-        fireEvent.click(screen.getByLabelText("Academics"));
-        expect(onChange).toHaveBeenLastCalledWith(["media", "academics"]);
-        fireEvent.click(screen.getByLabelText("Events"));
-        expect(onChange).toHaveBeenLastCalledWith(["media", "event"]);
+        expect(screen.getByLabelText("BPH")).toBeChecked();
+        fireEvent.click(screen.getByLabelText("External"));
+        expect(onChange).toHaveBeenLastCalledWith(["bph", "external"]);
+        fireEvent.click(screen.getByLabelText("Academic"));
+        expect(onChange).toHaveBeenLastCalledWith(["bph", "academic"]);
         fireEvent.click(screen.getByLabelText("Research"));
-        expect(onChange).toHaveBeenLastCalledWith(["media", "research"]);
+        expect(onChange).toHaveBeenLastCalledWith(["bph", "research"]);
+        fireEvent.click(screen.getByLabelText("Social"));
+        expect(onChange).toHaveBeenLastCalledWith(["bph", "social"]);
+        fireEvent.click(screen.getByLabelText("Internal"));
+        expect(onChange).toHaveBeenLastCalledWith(["bph", "internal"]);
     });
 
     it("emits empty array for linked_member_ids from an empty publications draft", () => {

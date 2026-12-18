@@ -24,6 +24,7 @@ from lib.auth import (
 )
 from lib.crypto import sha256_hex
 from lib.db import db
+from lib.member_user_sync import sync_all_active_assistants, sync_member_email_from_user
 from lib.rate_limit import rate_limit_async
 from lib.mailer import send_email
 from lib.quality import EMAIL_OK
@@ -35,6 +36,12 @@ router = APIRouter(tags=["auth"])
 VALID_ROLES = ("super_admin", "editor", "contributor", "registrar", "viewer")
 INVITE_TTL_DAYS = 7
 TOTP_PENDING_MINUTES = 10
+_DUMMY_PASSWORD_HASH = hash_password("tnl-timing-guard-placeholder-2026")
+
+
+def _no_store(response: Response) -> None:
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
 
 
 def _digest(value: str) -> str:
@@ -63,6 +70,8 @@ def public_user(u: dict) -> dict:
         "role": u.get("role", "viewer"),
         "divisions": u.get("divisions") or [],
         "active": u.get("active", True),
+        "member_id": u.get("member_id"),
+        "must_change_password": bool(u.get("must_change_password")),
         "totp_enabled": bool(u.get("totp_enabled")),
         "recovery_codes_remaining": len(u.get("totp_recovery_hashes") or []),
         "invite_pending": bool(u.get("invite_token")),
@@ -164,11 +173,16 @@ async def _last_super_admin_count(exclude_id: str | None = None) -> int:
 
 @router.post("/auth/login")
 async def login(payload: LoginIn, request: Request, response: Response):
+    _no_store(response)
     await rate_limit_async("login", f"login:{client_ip(request)}", 10, 300)
     email = payload.email.strip().lower()
     await rate_limit_async("login_email", login_failure_key(email, client_ip(request)), 10, 300)
     user = await db.users.find_one({"email": email})
-    if not user or not user.get("active") or not verify_password(payload.password, user.get("password_hash", "")):
+    pw_hash = (user or {}).get("password_hash") or ""
+    if not user or not user.get("active") or not pw_hash:
+        verify_password(payload.password, _DUMMY_PASSWORD_HASH)
+        raise HTTPException(status_code=401, detail="Email or password is incorrect.")
+    if not verify_password(payload.password, pw_hash):
         raise HTTPException(status_code=401, detail="Email or password is incorrect.")
     if not await verify_second_factor(user, payload.code):
         raise HTTPException(status_code=401, detail="A valid two-factor or unused recovery code is required.")
@@ -182,6 +196,7 @@ async def login(payload: LoginIn, request: Request, response: Response):
 
 @router.post("/auth/logout")
 async def logout(request: Request, response: Response):
+    _no_store(response)
     token = request.cookies.get("tnl_session")
     if token:
         await destroy_session(token)
@@ -190,7 +205,8 @@ async def logout(request: Request, response: Response):
 
 
 @router.get("/auth/me")
-async def me(request: Request):
+async def me(request: Request, response: Response):
+    _no_store(response)
     user = await user_for_request(request)
     if not user:
         raise HTTPException(status_code=401, detail="Not signed in.")
@@ -229,9 +245,26 @@ async def accept_invite(payload: InviteAccept, request: Request, response: Respo
 @router.get("/admin/users", dependencies=[Depends(require("users:manage"))])
 async def list_users():
     users = await db.users.find({}, {"id": 1, "name": 1, "email": 1, "role": 1, "divisions": 1,
+        "member_id": 1, "must_change_password": 1,
         "active": 1, "totp_enabled": 1, "totp_recovery_hashes": 1, "invite_token": 1,
         "invite_expires_at": 1, "created_at": 1, "last_login_at": 1}).to_list(500)
     return {"items": [public_user(u) for u in users]}
+
+
+class MemberSyncIn(BaseModel):
+    create_missing: bool = False
+
+
+@router.post("/admin/users/sync-members", dependencies=[Depends(require("users:manage"))])
+async def sync_users_from_members(request: Request, payload: MemberSyncIn | None = None):
+    body = payload or MemberSyncIn()
+    out = await sync_all_active_assistants(
+        create_missing=body.create_missing,
+        default_password=None,
+        on_invite=_send_invitation if body.create_missing else None,
+    )
+    await audit(request, "sync-members", "users", None, out)
+    return {"ok": True, **out}
 
 
 @router.post("/admin/users", status_code=201, dependencies=[Depends(require("users:manage"))])
@@ -458,8 +491,27 @@ class PasswordChange(BaseModel):
     code: str | None = Field(default=None, max_length=64)
 
 
+class SelfServicePasswordChange(BaseModel):
+    email: str = Field(min_length=1, max_length=254)
+    current_password: str = Field(min_length=1, max_length=256)
+    password: str = Field(min_length=8, max_length=256)
+    code: str | None = Field(default=None, max_length=64)
+
+
+class EmailChangeRequest(BaseModel):
+    new_email: EmailStr
+    current_password: str = Field(min_length=1, max_length=256)
+    current_email: str | None = Field(default=None, max_length=254)
+    code: str | None = Field(default=None, max_length=64)
+
+
+class EmailChangeConfirm(BaseModel):
+    token: str = Field(min_length=16, max_length=256)
+
+
 @router.post("/auth/password-reset/request")
-async def request_password_reset(payload: PasswordResetRequest, request: Request):
+async def request_password_reset(payload: PasswordResetRequest, request: Request, response: Response):
+    _no_store(response)
     email = str(payload.email).strip().lower()
     await rate_limit_async("password_reset", f"password-reset:{client_ip(request)}", 5, 300)
     await rate_limit_async("password_reset_email", f"password-reset:{_digest(email)}:{client_ip(request)}", 3, 900)
@@ -481,12 +533,15 @@ async def request_password_reset(payload: PasswordResetRequest, request: Request
 
 @router.post("/auth/password-reset/confirm")
 async def confirm_password_reset(payload: PasswordResetConfirm, request: Request, response: Response):
+    _no_store(response)
     await rate_limit_async("password_reset_confirm", f"password-reset-confirm:{client_ip(request)}", 10, 300)
     password_hash = _password_hash(payload.password)
     user = await db.users.find_one_and_update(
         {"password_reset_hash": _digest(payload.token), "password_reset_expires_at": {"$gt": datetime.now(timezone.utc)}, "active": True},
-        {"$set": {"password_hash": password_hash, "password_reset_hash": None,
-                  "password_reset_expires_at": None, "invite_token": None, "invite_expires_at": None},
+        {"$set": {"password_hash": password_hash, "must_change_password": False,
+                  "password_reset_hash": None, "password_reset_expires_at": None,
+                  "invite_token": None, "invite_expires_at": None,
+                  "email_change_hash": None, "email_change_pending": None, "email_change_expires_at": None},
          "$inc": {"auth_version": 1}},
         return_document=ReturnDocument.AFTER,
     )
@@ -500,12 +555,17 @@ async def confirm_password_reset(payload: PasswordResetConfirm, request: Request
 
 @router.post("/auth/password/change")
 async def change_password(payload: PasswordChange, request: Request, response: Response, _=Depends(_signed_in_user)):
+    _no_store(response)
     user = request.state.user
     await rate_limit_async("password_change", f"password-change:{user['id']}", 5, 300)
     await _reauthenticate(request, user, payload.current_password, payload.code)
+    if payload.password == payload.current_password:
+        raise HTTPException(status_code=422, detail="New password must differ from your current password.")
     password_hash = _password_hash(payload.password)
     result = await db.users.update_one(_auth_filter(user), {"$set": {
-        "password_hash": password_hash, "password_reset_hash": None, "password_reset_expires_at": None},
+        "password_hash": password_hash, "must_change_password": False,
+        "password_reset_hash": None, "password_reset_expires_at": None,
+        "email_change_hash": None, "email_change_pending": None, "email_change_expires_at": None},
         "$inc": {"auth_version": 1}})
     if not result.modified_count:
         raise HTTPException(409, detail="Account authentication changed. Sign in again.")
@@ -513,6 +573,141 @@ async def change_password(payload: PasswordChange, request: Request, response: R
     clear_session_cookie(response)
     await audit(request, "password-change", "users", user["id"])
     return {"ok": True}
+
+
+@router.post("/auth/self-service/change-password")
+async def self_service_change_password(payload: SelfServicePasswordChange, request: Request, response: Response):
+    _no_store(response)
+    identifier = payload.email.strip().lower()
+    await rate_limit_async("self_pw_change", f"self-pw:{client_ip(request)}", 10, 300)
+    await rate_limit_async("self_pw_change_account", f"self-pw:{_digest(identifier)}:{client_ip(request)}", 10, 300)
+    user = await db.users.find_one({"email": identifier})
+    pw_hash = (user or {}).get("password_hash") or ""
+    if not user or not user.get("active") or not pw_hash:
+        verify_password(payload.current_password, _DUMMY_PASSWORD_HASH)
+        raise HTTPException(status_code=401, detail="Current credentials or verification code could not be verified.")
+    if not verify_password(payload.current_password, pw_hash):
+        raise HTTPException(status_code=401, detail="Current credentials or verification code could not be verified.")
+    if not await verify_second_factor(user, payload.code):
+        raise HTTPException(status_code=401, detail="A valid two-factor or unused recovery code is required.")
+    if payload.password == payload.current_password:
+        raise HTTPException(status_code=422, detail="New password must differ from your current password.")
+    new_hash = _password_hash(payload.password)
+    result = await db.users.update_one(_auth_filter(user), {"$set": {
+        "password_hash": new_hash, "must_change_password": False,
+        "password_reset_hash": None, "password_reset_expires_at": None,
+        "invite_token": None, "invite_expires_at": None,
+        "email_change_hash": None, "email_change_pending": None, "email_change_expires_at": None},
+        "$inc": {"auth_version": 1}})
+    if not result.modified_count:
+        raise HTTPException(409, detail="Account authentication changed. Try again.")
+    await db.sessions.delete_many({"user_id": user["id"]})
+    clear_session_cookie(response)
+    await audit(request, "self-service-password-change", "users", user["id"], actor={"id": user["id"]})
+    return {"ok": True}
+
+
+@router.post("/auth/email-change/request")
+async def request_email_change(payload: EmailChangeRequest, request: Request, response: Response):
+    _no_store(response)
+    await rate_limit_async("email_change", f"email-change:{client_ip(request)}", 5, 300)
+    new_email = str(payload.new_email).strip().lower()
+    if not EMAIL_OK.fullmatch(new_email):
+        raise HTTPException(status_code=422, detail="Enter a valid new email address.")
+    explicit_email = (payload.current_email or "").strip().lower()
+    session_user = await user_for_request(request)
+    if explicit_email:
+        identifier = explicit_email
+        user = await db.users.find_one({"email": identifier})
+    elif session_user:
+        user = session_user
+        identifier = (user.get("email") or "").strip().lower()
+    else:
+        raise HTTPException(status_code=422, detail="Current email or username is required.")
+    await rate_limit_async("email_change_account", f"email-change:{_digest(identifier)}:{client_ip(request)}", 3, 900)
+    pw_hash = (user or {}).get("password_hash") or ""
+    if not user or not user.get("active") or not pw_hash:
+        verify_password(payload.current_password, _DUMMY_PASSWORD_HASH)
+        raise HTTPException(status_code=401, detail="Current credentials or verification code could not be verified.")
+    if not verify_password(payload.current_password, pw_hash):
+        raise HTTPException(status_code=401, detail="Current credentials or verification code could not be verified.")
+    if not await verify_second_factor(user, payload.code):
+        raise HTTPException(status_code=401, detail="A valid two-factor or unused recovery code is required.")
+    if new_email == (user.get("email") or "").strip().lower():
+        raise HTTPException(status_code=422, detail="New email must differ from your current account email.")
+    generic = {"ok": True, "message": "If this new email address is available, a verification link has been queued."}
+    existing = await db.users.find_one({"email": new_email, "id": {"$ne": user["id"]}})
+    if existing:
+        return generic
+    token = secrets.token_urlsafe(32)
+    expires = datetime.now(timezone.utc) + timedelta(minutes=30)
+    updated = await db.users.find_one_and_update(
+        _auth_filter(user),
+        {"$set": {"email_change_hash": _digest(token), "email_change_pending": new_email, "email_change_expires_at": expires}},
+        return_document=ReturnDocument.AFTER,
+    )
+    if not updated:
+        raise HTTPException(409, detail="Account authentication changed. Try again.")
+    link = _app_link(f"/admin/confirm-email?token={quote(token, safe='')}")
+    await send_email(
+        new_email,
+        "Confirm your new TNL Studio email address",
+        f"<p>Hello {html.escape(user.get('name') or 'Staff')},</p>"
+        f"<p>Confirm updating your TNL Studio account email to <b>{html.escape(new_email)}</b>:</p>"
+        f'<p><a href="{html.escape(link, quote=True)}">Confirm email address</a></p>'
+        "<p>This link expires in 30 minutes.</p>",
+    )
+    old_email = (user.get("email") or "").strip().lower()
+    if EMAIL_OK.fullmatch(old_email):
+        await send_email(
+            old_email,
+            "Security notice: TNL Studio email change requested",
+            f"<p>An email change to <b>{html.escape(new_email)}</b> was requested for your TNL Studio account.</p>"
+            "<p>If this was not you, sign in immediately and change your password.</p>",
+        )
+    await audit(request, "email-change-request", "users", user["id"], actor={"id": user["id"]})
+    return generic
+
+
+@router.post("/auth/email-change/confirm")
+async def confirm_email_change(payload: EmailChangeConfirm, request: Request, response: Response):
+    _no_store(response)
+    await rate_limit_async("email_change_confirm", f"email-change-confirm:{client_ip(request)}", 10, 300)
+    now = datetime.now(timezone.utc)
+    token_hash = _digest(payload.token)
+    candidate = await db.users.find_one({
+        "email_change_hash": token_hash,
+        "email_change_expires_at": {"$gt": now},
+        "active": True,
+    })
+    if not candidate:
+        raise HTTPException(status_code=400, detail="This email verification link is invalid or expired.")
+    new_email = (candidate.get("email_change_pending") or "").strip().lower()
+    if not EMAIL_OK.fullmatch(new_email):
+        raise HTTPException(status_code=400, detail="This email verification link is invalid or expired.")
+    if await db.users.find_one({"email": new_email, "id": {"$ne": candidate["id"]}}):
+        raise HTTPException(status_code=409, detail="That email address is already in use by another account.")
+    try:
+        updated = await db.users.find_one_and_update(
+            {"id": candidate["id"], "email_change_hash": token_hash, "active": True},
+            {"$set": {
+                "email": new_email,
+                "email_change_hash": None,
+                "email_change_pending": None,
+                "email_change_expires_at": None,
+                "google_sub": None,
+            }, "$inc": {"auth_version": 1}},
+            return_document=ReturnDocument.AFTER,
+        )
+    except DuplicateKeyError:
+        raise HTTPException(status_code=409, detail="That email address is already in use by another account.") from None
+    if not updated:
+        raise HTTPException(status_code=400, detail="This email verification link is invalid or expired.")
+    await sync_member_email_from_user(updated, new_email)
+    await db.sessions.delete_many({"user_id": updated["id"]})
+    clear_session_cookie(response)
+    await audit(request, "email-change", "users", updated["id"], actor={"id": updated["id"]})
+    return {"ok": True, "email": new_email}
 
 
 @router.get("/admin/review-queue", dependencies=[Depends(require("content:read"))])
