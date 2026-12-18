@@ -179,7 +179,7 @@ async def public_members(response: Response, status: str | None = None, batch: s
             q["status"] = status
         if batch:
             q["batch"] = batch
-        docs = await db.members.find(q, {**PUBLIC_DOC_PROJECTION, "email_personal": 0, "phone": 0}).sort(
+        docs = await db.members.find(q, {**PUBLIC_DOC_PROJECTION, "email_personal": 0, "phone": 0, "birth_info": 0, "address": 0}).sort(
             [("order", 1), ("created_at", 1)]).to_list(1000)
         # Per-person privacy opt-ins: private fields render only when explicitly opted-in.
         out = []

@@ -11,7 +11,7 @@ import os
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 
-from lib.auth import audit, client_ip, require
+from lib.auth import audit, client_ip, require, require_scope
 from lib.db import db
 from lib.rate_limit import rate_limit_async
 from lib.serialize import jsonable
@@ -101,7 +101,7 @@ async def list_lab_photos():
     })
 
 
-@router.post("/admin/lab-photos/{slot_id}", dependencies=[Depends(require("media:manage")), Depends(require("pages:edit"))])
+@router.post("/admin/lab-photos/{slot_id}", dependencies=[Depends(require("media:manage")), Depends(require("pages:edit")), Depends(require_scope("lab-photos"))])
 async def replace_lab_photo(slot_id: str, request: Request,
                             file: UploadFile | None = File(None), alt: str = Form(...),
                             media_id: str | None = Form(None)):
@@ -183,7 +183,7 @@ async def replace_lab_photo(slot_id: str, request: Request,
     return jsonable({"ok": True, "slot": _read_slot(page, slot), "media_id": media_doc["id"], "url": url})
 
 
-@router.delete("/admin/lab-photos/{slot_id}", dependencies=[Depends(require("media:manage")), Depends(require("pages:edit"))])
+@router.delete("/admin/lab-photos/{slot_id}", dependencies=[Depends(require("media:manage")), Depends(require("pages:edit")), Depends(require_scope("lab-photos"))])
 async def clear_lab_photo(slot_id: str, request: Request):
     """Empty a slot. The hero falls back to the TNL monogram, a gallery frame disappears."""
     slot = _slot(slot_id)

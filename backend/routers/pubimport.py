@@ -18,7 +18,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from lib.auth import audit, require
+from lib.auth import audit, require, require_scope
 from lib.cache import invalidate_public_cache
 from lib.db import db
 from lib.quality import publish_blockers, run_scan
@@ -213,7 +213,7 @@ async def search_publications(q: str = "", author: str = "", year_from: int | No
     return jsonable({"items": items, "total": message.get("total-results", len(items))})
 
 
-@router.post("/admin/publications/import", dependencies=[Depends(require("content:create"))])
+@router.post("/admin/publications/import", dependencies=[Depends(require("content:create")), Depends(require_scope("publications"))])
 async def import_publications(payload: ImportRequest, request: Request):
     """Import the chosen DOIs as drafts. Each DOI is re-fetched from Crossref directly so
     the stored record always matches the registered metadata, not a stale search hit."""
@@ -279,7 +279,7 @@ async def import_publications(payload: ImportRequest, request: Request):
     })
 
 
-@router.post("/admin/publications/relink-authors", dependencies=[Depends(require("content:publish"))])
+@router.post("/admin/publications/relink-authors", dependencies=[Depends(require("content:publish")), Depends(require_scope("publications"))])
 async def relink_publication_authors(request: Request):
     """Re-scan all publications and automatically match authors with internal lab members."""
     all_members = await db.members.find({"published": True}, {"id": 1, "name": 1}).to_list(1000)

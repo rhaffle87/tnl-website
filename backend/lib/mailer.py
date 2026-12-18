@@ -22,7 +22,7 @@ from lib import db as database
 
 logger = logging.getLogger(__name__)
 
-_INVITE_URL = re.compile(r'https?://[^\s"\'<>]+?(?:invite|invitation|reset-password|verify)[^\s"\'<>]*', re.I)
+_INVITE_URL = re.compile(r'https?://[^\s"\'<>]+?(?:invite|invitation|reset-password|confirm-email|verify)[^\s"\'<>]*', re.I)
 _SECRET_PARAM = re.compile(r'\b(invite[_-]?token|reset[_-]?token|token|code)(["\']?\s*[=:]\s*["\']?)([A-Za-z0-9._~+/=-]{8,})', re.I)
 
 

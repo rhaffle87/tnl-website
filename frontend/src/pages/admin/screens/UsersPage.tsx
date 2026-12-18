@@ -139,6 +139,19 @@ export function UsersPage() {
         onSuccess: () => { refresh(); toast.success(t("adminInviteUpdated")); },
         onError: (err) => toast.error(adminError(err, t("adminInviteError"))),
     });
+    const syncMembers = useMutation({
+        mutationFn: () => apiPost<{ ok: boolean; linked: number; updated: number; created: number; deactivated: number }>("/admin/users/sync-members", { create_missing: false }),
+        onSuccess: (res) => {
+            refresh();
+            toast.success(
+                t("adminUsersSyncDone")
+                    .replace("{linked}", String(res.linked))
+                    .replace("{updated}", String(res.updated))
+                    .replace("{deactivated}", String(res.deactivated)),
+            );
+        },
+        onError: (err) => toast.error(adminError(err, t("adminUsersSyncError"))),
+    });
 
     const users = data?.items ?? [];
     const filteredUsers = users.filter((u) => {
@@ -177,6 +190,17 @@ export function UsersPage() {
             <AdminPageHeader
                 title={t("adminUsersTitle")}
                 description={t("adminUsersDescription")}
+                actions={
+                    <button
+                        type="button"
+                        onClick={() => syncMembers.mutate()}
+                        disabled={syncMembers.isPending}
+                        className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm"
+                        data-testid="users-sync-members-button"
+                    >
+                        {syncMembers.isPending ? t("adminWorking") : t("adminUsersSyncMembers")}
+                    </button>
+                }
                 testId="users-header"
             />
 
@@ -304,11 +328,23 @@ export function UsersPage() {
                                                 <div className="min-w-0">
                                                     <span className="font-semibold text-[var(--tnl-heading)]">{user.name}</span>
                                                     <span className="block text-xs" style={{ color: "var(--tnl-tan-text)" }}>{user.email}</span>
-                                                    {user.invite_pending ? (
-                                                        <AdminStatusBadge variant="warning" className="mt-1">
-                                                            {t("adminInvitePending")}{user.invite_expires_at ? ` · ${new Date(user.invite_expires_at).toLocaleString(loc)}` : ""}
-                                                        </AdminStatusBadge>
-                                                    ) : null}
+                                                    <div className="mt-1 flex flex-wrap gap-1.5">
+                                                        {user.member_id ? (
+                                                            <AdminStatusBadge variant="neutral">
+                                                                {t("adminUsersLinkedMember")}
+                                                            </AdminStatusBadge>
+                                                        ) : null}
+                                                        {user.must_change_password ? (
+                                                            <AdminStatusBadge variant="warning">
+                                                                {t("adminUsersDefaultPassword")}
+                                                            </AdminStatusBadge>
+                                                        ) : null}
+                                                        {user.invite_pending ? (
+                                                            <AdminStatusBadge variant="warning">
+                                                                {t("adminInvitePending")}{user.invite_expires_at ? ` · ${new Date(user.invite_expires_at).toLocaleString(loc)}` : ""}
+                                                            </AdminStatusBadge>
+                                                        ) : null}
+                                                    </div>
                                                 </div>
                                             </div>
                                         </td>

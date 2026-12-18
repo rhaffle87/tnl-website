@@ -216,7 +216,7 @@ describe("account and invitation workflows", () => {
 
     it("requests reset generically, validates confirmation, and never automatically signs in", async () => {
         const view = mount(<PasswordRecoveryForm />);
-        fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "member@example.com" } });
+        fireEvent.change(screen.getByLabelText("Email or username"), { target: { value: "member@example.com" } });
         fireEvent.submit(screen.getByRole("form"));
         await screen.findByText("If this account can reset its password, a reset link will be sent.");
         expect(mocks.post).toHaveBeenCalledWith("/auth/password-reset/request", { email: "member@example.com" });
@@ -256,10 +256,10 @@ describe("account and invitation workflows", () => {
         fireEvent.click(screen.getByTestId("invite-submit"));
         await waitFor(() => expect(mocks.post).toHaveBeenCalledWith("/admin/users", { name: "New member", email: "new@example.com", role: "contributor", divisions: ["research"] }));
         const row = await screen.findByTestId("user-row-pending");
-        fireEvent.click(within(row).getByLabelText("Media"));
+        fireEvent.click(within(row).getByLabelText("External"));
         fireEvent.click(within(row).getByTestId("users-actions-pending"));
         fireEvent.click(await screen.findByTestId("divisions-save-pending")); fireEvent.click(await screen.findByTestId("confirm-accept"));
-        await waitFor(() => expect(mocks.patch).toHaveBeenCalledWith("/admin/users/pending", { divisions: ["Academic", "media"] }));
+        await waitFor(() => expect(mocks.patch).toHaveBeenCalledWith("/admin/users/pending", { divisions: ["Academic", "external"] }));
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         fireEvent.click(within(row).getByTestId("users-actions-pending"));
         fireEvent.click(await screen.findByTestId("invite-rotate-pending"));

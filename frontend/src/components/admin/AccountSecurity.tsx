@@ -23,6 +23,7 @@ export function AccountSecurity() {
     const [code, setCode] = useState("");
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState("");
+    const [emailStatus, setEmailStatus] = useState("");
     const [error, setError] = useState("");
     const [enabled, setEnabled] = useState<boolean | null>(null);
     const isEnabled = enabled ?? me?.totp_enabled ?? false;
@@ -63,9 +64,32 @@ export function AccountSecurity() {
         } catch (err) { setError(adminError(err, t("adminSecurityError"))); }
         finally { setBusy(false); }
     };
+    const requestEmailChange = async (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (busy) return;
+        const values = new FormData(event.currentTarget);
+        setBusy(true);
+        setError("");
+        setEmailStatus("");
+        try {
+            await apiPost("/auth/email-change/request", {
+                current_password: values.get("current_password"),
+                new_email: values.get("new_email"),
+                ...(isEnabled ? { code: values.get("code") } : {}),
+            });
+            setEmailStatus(t("adminSecurityEmailRequested"));
+            event.currentTarget.reset();
+        } catch (err) { setError(adminError(err, t("adminSecurityError"))); }
+        finally { setBusy(false); }
+    };
     if (!me?.id) return null;
     return <AdminCard testId="account-security">
         <AdminSectionHeader title={t("adminSecurityTitle")} description={t("adminSecurityDescription")} />
+        {me.must_change_password ? (
+            <div role="status" data-testid="account-default-password-warning" className="mt-3 rounded-lg border border-[var(--tnl-warning-border)] bg-[var(--tnl-warning-bg)] px-3.5 py-2.5 text-sm text-[var(--tnl-warning-ink)]">
+                {t("adminSecurityDefaultPasswordWarning")}
+            </div>
+        ) : null}
         <p className="mt-3 text-sm">{t(isEnabled ? "adminSecurityEnabled" : "adminSecurityDisabled")}</p>
         {isEnabled && me.recovery_codes_remaining !== undefined ? <p className="mt-1 text-xs text-[var(--tnl-body)]">{t("adminSecurityRemaining").replace("{count}", String(me.recovery_codes_remaining))}</p> : null}
         <form className="mt-4 space-y-3" aria-label={t("adminSecurityTitle")} aria-busy={busy} onSubmit={(e) => { e.preventDefault(); void act(setup ? "totp-confirm" : isEnabled ? "totp-recovery-codes" : "totp-setup"); }}>
@@ -107,6 +131,20 @@ export function AccountSecurity() {
             </div>
             {isEnabled ? <div><label htmlFor="change-password-code" className="mb-1.5 block text-sm font-medium">{t("adminSecurityCode")}</label><input id="change-password-code" name="code" className="tnl-field" autoComplete="one-time-code" required /></div> : null}
             <button type="submit" className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm" disabled={busy}>{t("adminSecurityChangePassword")}</button>
+        </form>
+        <form onSubmit={(e) => void requestEmailChange(e)} className="mt-6 space-y-3 border-t border-[var(--tnl-border)] pt-4" aria-label={t("adminSecurityChangeEmailTitle")} data-testid="account-email-change-form">
+            <h3 className="text-sm font-semibold text-[var(--tnl-heading)]">{t("adminSecurityChangeEmailTitle")}</h3>
+            <div>
+                <label htmlFor="email-change-new" className="mb-1.5 block text-sm font-medium">{t("adminRecoveryNewEmail")}</label>
+                <input id="email-change-new" name="new_email" type="email" className="tnl-field" autoComplete="email" autoCapitalize="none" spellCheck={false} required />
+            </div>
+            <div>
+                <label htmlFor="email-change-password" className="mb-1.5 block text-sm font-medium">{t("adminSecurityPassword")}</label>
+                <input id="email-change-password" name="current_password" type="password" className="tnl-field" autoComplete="current-password" required />
+            </div>
+            {isEnabled ? <div><label htmlFor="email-change-code" className="mb-1.5 block text-sm font-medium">{t("adminSecurityCode")}</label><input id="email-change-code" name="code" className="tnl-field" autoComplete="one-time-code" required /></div> : null}
+            <button type="submit" className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" disabled={busy}>{t("adminSecurityChangeEmailButton")}</button>
+            {emailStatus ? <p className="text-sm text-[var(--tnl-emerald-text)]" role="status">{emailStatus}</p> : null}
         </form>
         {error ? <div className="mt-4"><AdminErrorBanner message={error} /></div> : null}
         {message ? <p className="mt-3 text-sm" role="status">{message}</p> : null}

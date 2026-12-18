@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Query
 from fastapi.responses import Response
 from pymongo.errors import DuplicateKeyError
 
-from lib.auth import audit, require
+from lib.auth import audit, require, require_scope
 from lib.cache import invalidate_public_cache
 from lib.certificates import revoke_certificate_for_registration
 from lib.db import db
@@ -43,7 +43,7 @@ def _display_name(reg: dict) -> str:
 
 
 # ---------------------------------------------------------------- registrations
-@router.get("/registrations", dependencies=[Depends(require("registrations:read"))])
+@router.get("/registrations", dependencies=[Depends(require("registrations:read")), Depends(require_scope("registrations"))])
 async def list_registrations(event_id: str | None = None, status: str | None = None,
                              q: str | None = None, limit: int = Query(100, ge=1, le=200),
                              offset: int = Query(0, ge=0)):
@@ -72,7 +72,7 @@ async def list_registrations(event_id: str | None = None, status: str | None = N
     return {"items": jsonable(docs), "total": total, "counts": counts}
 
 
-@router.patch("/registrations/{reg_id}", dependencies=[Depends(require("registrations:manage"))])
+@router.patch("/registrations/{reg_id}", dependencies=[Depends(require("registrations:manage")), Depends(require_scope("registrations"))])
 async def update_registration(reg_id: str, payload: RegistrationPatch, request: Request):
     reg = await db.registrations.find_one({"id": reg_id})
     if not reg:
@@ -104,7 +104,7 @@ async def update_registration(reg_id: str, payload: RegistrationPatch, request: 
     return jsonable(fresh)
 
 
-@router.post("/registrations/bulk-email", dependencies=[Depends(require("registrations:manage"))])
+@router.post("/registrations/bulk-email", dependencies=[Depends(require("registrations:manage")), Depends(require_scope("registrations"))])
 async def bulk_email(payload: BulkEmailIn, request: Request):
     if not payload.subject.strip() or len(payload.subject) > 200 or any(c in payload.subject for c in ("\r", "\n")) or not payload.body.strip() or len(payload.body) > 20000:
         raise HTTPException(422, "Subject must contain 1 to 200 single-line characters and body 1 to 20000 characters.")
@@ -144,7 +144,7 @@ async def bulk_email(payload: BulkEmailIn, request: Request):
             "notification_ids": notification_ids}
 
 
-@router.post("/registrations/{reg_id}/withdraw", dependencies=[Depends(require("registrations:manage"))])
+@router.post("/registrations/{reg_id}/withdraw", dependencies=[Depends(require("registrations:manage")), Depends(require_scope("registrations"))])
 async def withdraw_registration(reg_id: str, request: Request):
     reg = await db.registrations.find_one({"id": reg_id})
     if not reg:
@@ -399,7 +399,7 @@ def _export_data_cells(reg: dict, keys: list[str]) -> list:
     return cells
 
 
-@router.get("/registrations/export", dependencies=[Depends(require("registrations:read"))])
+@router.get("/registrations/export", dependencies=[Depends(require("registrations:read")), Depends(require_scope("registrations"))])
 async def export_registrations(
     request: Request,
     event_id: str | None = None,
@@ -540,7 +540,7 @@ def _style_excel_sheet(ws, col_specs: list[dict]) -> None:
     ws.auto_filter.ref = f"A1:{get_column_letter(len(col_specs))}{max(1, ws.max_row)}"
 
 
-@router.get("/registrations/export-excel", dependencies=[Depends(require("registrations:read"))])
+@router.get("/registrations/export-excel", dependencies=[Depends(require("registrations:read")), Depends(require_scope("registrations"))])
 async def export_registrations_excel(
     request: Request,
     event_id: str | None = None,
@@ -697,7 +697,7 @@ async def export_registrations_excel(
     )
 
 
-@router.post("/registrations/checkin", dependencies=[Depends(require("registrations:manage"))])
+@router.post("/registrations/checkin", dependencies=[Depends(require("registrations:manage")), Depends(require_scope("registrations"))])
 async def checkin(payload: CheckinIn, request: Request):
     """QR check-in: the QR encodes the registration id or certificate code."""
     code = payload.code.strip()
@@ -740,7 +740,7 @@ async def checkin(payload: CheckinIn, request: Request):
             "event_title": reg.get("event_title"), "message": "Checked in."}
 
 
-@router.get("/registrations/{reg_id}/qr", dependencies=[Depends(require("registrations:read"))])
+@router.get("/registrations/{reg_id}/qr", dependencies=[Depends(require("registrations:read")), Depends(require_scope("registrations"))])
 async def registration_qr(reg_id: str):
     reg = await db.registrations.find_one({"id": reg_id})
     if not reg:
@@ -755,7 +755,7 @@ async def registration_qr(reg_id: str):
     return Response(content=buf.getvalue(), media_type="image/png")
 
 
-@router.post("/registrations/issue-certificates", dependencies=[Depends(require("registrations:manage"))])
+@router.post("/registrations/issue-certificates", dependencies=[Depends(require("registrations:manage")), Depends(require_scope("registrations"))])
 async def issue_certificates(payload: IssueCertificatesIn, request: Request):
     """Batch issue official certificate codes for participants."""
     event = await db.events.find_one({"id": payload.event_id})
@@ -862,7 +862,7 @@ async def issue_certificates(payload: IssueCertificatesIn, request: Request):
 
 
 # ---------------------------------------------------------------- UU PDP
-@router.post("/registrations/{reg_id}/anonymize", dependencies=[Depends(require("registrations:manage"))])
+@router.post("/registrations/{reg_id}/anonymize", dependencies=[Depends(require("registrations:manage")), Depends(require_scope("registrations"))])
 async def anonymize_registration(reg_id: str, request: Request):
     reg = await db.registrations.find_one({"id": reg_id})
     if not reg:
@@ -874,7 +874,7 @@ async def anonymize_registration(reg_id: str, request: Request):
             if result["privacy_status"] == "completed" else "Erasure queued for retry; attachments are no longer accessible.")}
 
 
-@router.delete("/registrations/{reg_id}", dependencies=[Depends(require("registrations:manage"))])
+@router.delete("/registrations/{reg_id}", dependencies=[Depends(require("registrations:manage")), Depends(require_scope("registrations"))])
 async def delete_registration(reg_id: str, request: Request):
     reg = await db.registrations.find_one({"id": reg_id})
     if not reg:
@@ -885,7 +885,7 @@ async def delete_registration(reg_id: str, request: Request):
     return {"ok": True, **result}
 
 
-@router.post("/registrations/retention-sweep", dependencies=[Depends(require("registrations:manage"))])
+@router.post("/registrations/retention-sweep", dependencies=[Depends(require("registrations:manage")), Depends(require_scope("registrations"))])
 async def retention_sweep(request: Request):
     """Anonymize registrations older than the retention window set in Settings."""
     result = await run_retention_sweep()
@@ -894,14 +894,14 @@ async def retention_sweep(request: Request):
     return {"ok": True, **result}
 
 
-@router.get("/privacy-jobs", dependencies=[Depends(require("registrations:manage"))])
+@router.get("/privacy-jobs", dependencies=[Depends(require("registrations:manage")), Depends(require_scope("registrations"))])
 async def list_privacy_jobs():
     jobs = await db.privacy_jobs.find({"status": "pending"}, {"keys": 0, "key_hashes": 0}).sort("created_at", 1).limit(200).to_list(200)
     return {"items": jsonable([{**job, "id": str(job["_id"])} for job in jobs]),
             "pending": await db.privacy_jobs.count_documents({"status": "pending"})}
 
 
-@router.post("/privacy-jobs/{reg_id}/retry", dependencies=[Depends(require("registrations:manage"))])
+@router.post("/privacy-jobs/{reg_id}/retry", dependencies=[Depends(require("registrations:manage")), Depends(require_scope("registrations"))])
 async def retry_privacy_job(reg_id: str, request: Request):
     from lib.privacy import process_erasure
     if not await db.privacy_jobs.find_one({"_id": reg_id}):
@@ -913,7 +913,7 @@ async def retry_privacy_job(reg_id: str, request: Request):
 
 
 # ---------------------------------------------------------------- contact inbox
-@router.get("/messages", dependencies=[Depends(require("messages:manage"))])
+@router.get("/messages", dependencies=[Depends(require("messages:manage")), Depends(require_scope("messages"))])
 async def list_messages(status: str | None = None, category: str | None = None):
     q: dict = {}
     if status in ("new", "replied", "archived"):
@@ -931,7 +931,7 @@ async def list_messages(status: str | None = None, category: str | None = None):
     }
 
 
-@router.post("/messages/{msg_id}/triage", dependencies=[Depends(require("messages:manage"))])
+@router.post("/messages/{msg_id}/triage", dependencies=[Depends(require("messages:manage")), Depends(require_scope("messages"))])
 async def triage_one(msg_id: str, request: Request):
     """Local triage: sort this message into a bucket, score urgency, flag spam."""
     msg = await db.messages.find_one({"id": msg_id})
@@ -944,7 +944,7 @@ async def triage_one(msg_id: str, request: Request):
     return result
 
 
-@router.post("/messages/triage-all", dependencies=[Depends(require("messages:manage"))])
+@router.post("/messages/triage-all", dependencies=[Depends(require("messages:manage")), Depends(require_scope("messages"))])
 async def triage_all(request: Request):
     msgs = await db.messages.find({"triage": {"$exists": False}}).limit(10).to_list(10)
     done = 0
@@ -957,7 +957,7 @@ async def triage_all(request: Request):
     return {"ok": True, "triaged": done, "examined": len(msgs)}
 
 
-@router.patch("/messages/{msg_id}", dependencies=[Depends(require("messages:manage"))])
+@router.patch("/messages/{msg_id}", dependencies=[Depends(require("messages:manage")), Depends(require_scope("messages"))])
 async def update_message(msg_id: str, payload: MessagePatch, request: Request):
     msg = await db.messages.find_one({"id": msg_id})
     if not msg:
@@ -987,7 +987,7 @@ async def update_message(msg_id: str, payload: MessagePatch, request: Request):
     return jsonable(await db.messages.find_one({"id": msg_id}))
 
 
-@router.delete("/messages/{msg_id}", dependencies=[Depends(require("messages:manage"))])
+@router.delete("/messages/{msg_id}", dependencies=[Depends(require("messages:manage")), Depends(require_scope("messages"))])
 async def delete_message(msg_id: str, request: Request):
     msg = await db.messages.find_one({"id": msg_id})
     if msg:

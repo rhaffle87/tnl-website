@@ -64,6 +64,8 @@ class Member(BaseModel):
     email_personal: str | None = None  # private
     phone: str | None = None  # private
     nim: str | None = None  # private
+    birth_info: str | None = None  # private (TTL / place & date of birth)
+    address: str | None = None  # private
     show_nim: bool = False
     show_personal_email: bool = False
     photo_url: str | None = None

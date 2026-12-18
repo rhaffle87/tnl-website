@@ -191,15 +191,16 @@ export default function AdminLogin() {
         setInlineError("");
         setBusy(true);
         try {
-            if (googleChallenge) await apiPost<AuthUser>("/auth/google/complete", { code: String(data.get("code") ?? "") });
-            else await apiPost<AuthUser>("/auth/login", {
-                email: String(data.get("email") ?? ""),
-                password: String(data.get("password") ?? ""),
-                code: String(data.get("code") ?? "") || null,
-            });
+            const loggedIn = googleChallenge
+                ? await apiPost<AuthUser>("/auth/google/complete", { code: String(data.get("code") ?? "") })
+                : await apiPost<AuthUser>("/auth/login", {
+                    email: String(data.get("email") ?? ""),
+                    password: String(data.get("password") ?? ""),
+                    code: String(data.get("code") ?? "") || null,
+                });
             await beginSession();
             toast.success(t("adminAuthSignedIn"));
-            navigate("/admin", { replace: true });
+            navigate(loggedIn.must_change_password ? "/admin/account?first_login=1" : "/admin", { replace: true });
         } catch (err) {
             const message = errorText(err, t("adminAuthLoginError"));
             if (requiresTwoFactor(err)) setNeedsCode(true);
@@ -234,7 +235,17 @@ export default function AdminLogin() {
                         {t("adminAuthEmail").toUpperCase()}
                     </span>
                     <label className="sr-only" htmlFor="login-email">{t("adminAuthEmail")}</label>
-                    <input id="login-email" name="email" type="email" className="tnl-field" required autoComplete="email" data-testid="login-email-input" />
+                    <input
+                        id="login-email"
+                        name="email"
+                        type="text"
+                        className="tnl-field"
+                        required
+                        autoComplete="username"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        data-testid="login-email-input"
+                    />
                 </div>
                 <div>
                     <span
@@ -322,6 +333,58 @@ export function AdminPasswordReset() {
     const [params] = useSearchParams();
     const t = useAdminT();
     return <Shell title={t("adminRecoveryTitle")} subtitle={t("adminRecoveryConfirmDescription")}><PasswordRecoveryForm token={params.get("token")} /></Shell>;
+}
+
+export function AdminEmailConfirm() {
+    const [params] = useSearchParams();
+    const t = useAdminT();
+    const token = params.get("token");
+    const [busy, setBusy] = useState(false);
+    const [done, setDone] = useState(false);
+    const [error, setError] = useState("");
+
+    const confirm = async () => {
+        if (!token || busy) return;
+        setBusy(true);
+        setError("");
+        try {
+            await apiPost<{ ok: boolean; email: string }>("/auth/email-change/confirm", { token });
+            setDone(true);
+            toast.success(t("adminEmailConfirmDone"));
+        } catch (err) {
+            setError(errorText(err, t("adminEmailConfirmError")));
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <Shell title={t("adminEmailConfirmTitle")} subtitle={t("adminEmailConfirmDescription")}>
+            <div className="space-y-4" data-testid="email-confirm-panel">
+                {!token ? (
+                    <p role="alert" className="text-sm text-[var(--tnl-danger)]">{t("adminEmailConfirmMissing")}</p>
+                ) : done ? (
+                    <p role="status" className="text-sm text-[var(--tnl-emerald-text)]">{t("adminEmailConfirmDone")}</p>
+                ) : (
+                    <>
+                        {error ? <p role="alert" className="text-sm text-[var(--tnl-danger)]">{error}</p> : null}
+                        <button
+                            type="button"
+                            onClick={() => void confirm()}
+                            disabled={busy}
+                            className="tnl-btn tnl-btn-primary h-11 min-h-11 w-full"
+                            data-testid="email-confirm-submit"
+                        >
+                            {busy ? t("adminWorking") : t("adminEmailConfirmButton")}
+                        </button>
+                    </>
+                )}
+                <a href="/admin/login" className="inline-flex min-h-11 items-center text-sm text-[var(--tnl-link)] underline">
+                    {t("adminRecoveryBack")}
+                </a>
+            </div>
+        </Shell>
+    );
 }
 
 export function AdminInviteAccept() {

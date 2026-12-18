@@ -38,6 +38,7 @@ import {
     X,
 } from "lucide-react";
 import { useMe } from "@/lib/api/hooks";
+import { canAccessScope } from "@/lib/auth/rbac";
 import { useAdminLocale, useAdminT, type AdminStringKey } from "@/lib/i18n/admin-i18n";
 import { useFocusTrap } from "@/lib/a11y/useFocusTrap";
 import { useApplyThemeTokens, useThemeMode } from "@/lib/theme/theme";
@@ -60,6 +61,7 @@ export interface NavItem {
     labelKey?: AdminStringKey;
     icon: typeof LayoutDashboard;
     roles: AuthUser["role"][];
+    scope?: string;
     end?: boolean;
 }
 
@@ -82,11 +84,11 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "Content & Editorial",
         labelKey: "adminNavGroupContentEditorial",
         items: [
-            { to: "/admin/pages", label: "Pages", labelKey: "adminNavPages", icon: FileStack, roles: ["super_admin", "editor"] },
+            { to: "/admin/pages", label: "Pages", labelKey: "adminNavPages", icon: FileStack, roles: ["super_admin", "editor"], scope: "pages" },
             { to: "/admin/content/collections", label: "Collections", labelKey: "adminCollectionsNav", icon: Layers, roles: ["super_admin", "editor", "contributor", "viewer"] },
-            { to: "/admin/content/posts", label: "News", labelKey: "adminNavNews", icon: Newspaper, roles: ["super_admin", "editor", "contributor", "viewer"] },
-            { to: "/admin/content/members", label: "Members", labelKey: "adminNavMembers", icon: Users, roles: ["super_admin", "editor", "contributor", "viewer"] },
-            { to: "/admin/content/partners", label: "Partners", labelKey: "adminNavPartners", icon: Handshake, roles: ["super_admin", "editor", "contributor", "viewer"] },
+            { to: "/admin/content/posts", label: "News", labelKey: "adminNavNews", icon: Newspaper, roles: ["super_admin", "editor", "contributor", "viewer"], scope: "posts" },
+            { to: "/admin/content/members", label: "Members", labelKey: "adminNavMembers", icon: Users, roles: ["super_admin", "editor", "contributor", "viewer"], scope: "members" },
+            { to: "/admin/content/partners", label: "Partners", labelKey: "adminNavPartners", icon: Handshake, roles: ["super_admin", "editor", "contributor", "viewer"], scope: "partners" },
             { to: "/admin/review", label: "Needs review", labelKey: "adminNavNeedsReview", icon: ClipboardCheck, roles: ["super_admin", "editor", "contributor", "viewer"] },
         ],
     },
@@ -95,12 +97,12 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "Academic & Events",
         labelKey: "adminNavGroupAcademicEvents",
         items: [
-            { to: "/admin/content/events", label: "Events & Programs", labelKey: "adminNavEventsPrograms", icon: CalendarCheck, roles: ["super_admin", "editor", "contributor", "viewer"] },
-            { to: "/admin/content/practicum", label: "Training", labelKey: "adminNavTraining", icon: GraduationCap, roles: ["super_admin", "editor", "contributor", "viewer"] },
-            { to: "/admin/content/projects", label: "Projects", labelKey: "adminNavProjects", icon: FolderKanban, roles: ["super_admin", "editor", "contributor", "viewer"] },
-            { to: "/admin/content/publications", label: "Publications", labelKey: "adminNavPublications", icon: Library, roles: ["super_admin", "editor", "contributor", "viewer"] },
-            { to: "/admin/content/activities", label: "Activities", labelKey: "adminNavActivities", icon: CalendarDays, roles: ["super_admin", "editor", "contributor", "viewer"] },
-            { to: "/admin/content/equipment", label: "Lab equipment", labelKey: "adminNavLabEquipment", icon: Cpu, roles: ["super_admin", "editor", "contributor", "viewer"] },
+            { to: "/admin/content/events", label: "Events & Programs", labelKey: "adminNavEventsPrograms", icon: CalendarCheck, roles: ["super_admin", "editor", "contributor", "viewer"], scope: "events" },
+            { to: "/admin/content/practicum", label: "Training", labelKey: "adminNavTraining", icon: GraduationCap, roles: ["super_admin", "editor", "contributor", "viewer"], scope: "practicum" },
+            { to: "/admin/content/projects", label: "Projects", labelKey: "adminNavProjects", icon: FolderKanban, roles: ["super_admin", "editor", "contributor", "viewer"], scope: "projects" },
+            { to: "/admin/content/publications", label: "Publications", labelKey: "adminNavPublications", icon: Library, roles: ["super_admin", "editor", "contributor", "viewer"], scope: "publications" },
+            { to: "/admin/content/activities", label: "Activities", labelKey: "adminNavActivities", icon: CalendarDays, roles: ["super_admin", "editor", "contributor", "viewer"], scope: "activities" },
+            { to: "/admin/content/equipment", label: "Lab equipment", labelKey: "adminNavLabEquipment", icon: Cpu, roles: ["super_admin", "editor", "contributor", "viewer"], scope: "equipment" },
         ],
     },
     {
@@ -108,8 +110,8 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "Operations",
         labelKey: "adminNavGroupOperations",
         items: [
-            { to: "/admin/registrations", label: "Registrations", labelKey: "adminNavRegistrations", icon: ClipboardList, roles: ["super_admin", "editor", "registrar"] },
-            { to: "/admin/inbox", label: "Contact inbox", labelKey: "adminNavContactInbox", icon: Inbox, roles: ["super_admin", "editor", "registrar"] },
+            { to: "/admin/registrations", label: "Registrations", labelKey: "adminNavRegistrations", icon: ClipboardList, roles: ["super_admin", "editor", "registrar"], scope: "registrations" },
+            { to: "/admin/inbox", label: "Contact inbox", labelKey: "adminNavContactInbox", icon: Inbox, roles: ["super_admin", "editor", "registrar"], scope: "messages" },
         ],
     },
     {
@@ -117,8 +119,8 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "Media & Assets",
         labelKey: "adminNavGroupMedia",
         items: [
-            { to: "/admin/media", label: "Media library", labelKey: "adminNavMediaLibrary", icon: Image, roles: ["super_admin", "editor", "contributor"] },
-            { to: "/admin/lab-photos", label: "Lab photos", labelKey: "adminNavLabPhotos", icon: Camera, roles: ["super_admin", "editor"] },
+            { to: "/admin/media", label: "Media library", labelKey: "adminNavMediaLibrary", icon: Image, roles: ["super_admin", "editor", "contributor"], scope: "media" },
+            { to: "/admin/lab-photos", label: "Lab photos", labelKey: "adminNavLabPhotos", icon: Camera, roles: ["super_admin", "editor"], scope: "lab-photos" },
         ],
     },
     {
@@ -126,8 +128,8 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "Appearance & System",
         labelKey: "adminNavGroupAppearanceSystem",
         items: [
-            { to: "/admin/theme", label: "Colours & theme", labelKey: "adminNavColoursTheme", icon: Palette, roles: ["super_admin", "editor"] },
-            { to: "/admin/settings", label: "Site settings", labelKey: "adminNavSiteSettings", icon: Settings, roles: ["super_admin", "editor"] },
+            { to: "/admin/theme", label: "Colours & theme", labelKey: "adminNavColoursTheme", icon: Palette, roles: ["super_admin", "editor"], scope: "theme" },
+            { to: "/admin/settings", label: "Site settings", labelKey: "adminNavSiteSettings", icon: Settings, roles: ["super_admin", "editor"], scope: "settings" },
             { to: "/admin/users", label: "People & access", labelKey: "adminNavPeopleAccess", icon: UserCog, roles: ["super_admin"] },
             { to: "/admin/api-keys", label: "API keys", labelKey: "adminNavApiKeys", icon: KeyRound, roles: ["super_admin"] },
             { to: "/admin/audit", label: "Activity log", labelKey: "adminNavActivityLog", icon: ScrollText, roles: ["super_admin", "editor", "registrar", "viewer"] },
@@ -227,7 +229,9 @@ export default function AdminLayout() {
 
         return NAV_GROUPS.map((group) => {
             // First check RBAC per item
-            const allowedItems = group.items.filter((item) => item.roles.includes(user.role));
+            const allowedItems = group.items.filter(
+                (item) => item.roles.includes(user.role) && canAccessScope(user, item.scope),
+            );
             // Then search filter
             const matchedItems = query
                 ? allowedItems.filter((item) => {
@@ -576,6 +580,21 @@ export default function AdminLayout() {
                     className="flex-1 min-h-0 overflow-y-auto overscroll-contain focus:outline-none"
                 >
                     <div className="tnl-admin-workspace mx-auto w-full max-w-[90rem] p-4 lg:p-6" data-testid="admin-content-canvas">
+                        {user.must_change_password && !location.pathname.startsWith("/admin/account") ? (
+                            <div
+                                role="status"
+                                data-testid="admin-first-login-banner"
+                                className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--tnl-warning-border)] bg-[var(--tnl-warning-bg)] px-4 py-3 text-sm text-[var(--tnl-warning-ink)]"
+                            >
+                                <span>{t("adminFirstLoginBanner")}</span>
+                                <Link
+                                    to="/admin/account?first_login=1"
+                                    className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm"
+                                >
+                                    {t("adminFirstLoginCta")}
+                                </Link>
+                            </div>
+                        ) : null}
                         <Outlet />
                     </div>
                 </main>

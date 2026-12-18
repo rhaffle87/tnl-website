@@ -3,10 +3,12 @@ import { Check } from "lucide-react";
 import { useAdminT, type AdminStringKey } from "@/lib/i18n/admin-i18n";
 
 const CANONICAL_DIVISIONS: Array<{ value: string; label: string; labelKey?: AdminStringKey }> = [
-    { value: "media", label: "Media", labelKey: "adminDivisionMedia" },
-    { value: "academics", label: "Academics", labelKey: "adminDivisionAcademics" },
-    { value: "event", label: "Events", labelKey: "adminDivisionEvents" },
+    { value: "bph", label: "BPH", labelKey: "adminDivisionBph" },
+    { value: "external", label: "External", labelKey: "adminDivisionExternal" },
+    { value: "academic", label: "Academic", labelKey: "adminDivisionAcademic" },
     { value: "research", label: "Research", labelKey: "adminDivisionResearch" },
+    { value: "social", label: "Social", labelKey: "adminDivisionSocial" },
+    { value: "internal", label: "Internal", labelKey: "adminDivisionInternal" },
 ];
 
 export function DivisionSelector({ value, onChange, label, children }: { value: string[]; onChange: (value: string[]) => void; label?: string; children?: React.ReactNode }) {

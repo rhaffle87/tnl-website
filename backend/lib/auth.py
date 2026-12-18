@@ -46,8 +46,20 @@ PERMS: dict[str, set[str]] = {
     "viewer": {"content:read", "audit:read"},
 }
 
-# Division scoping: when a staff user has divisions set, writes to these resources
-# require the matching division. Super Admin is never scoped.
+# Division scoping: canonical 2026 divisions + legacy divisions for backwards-compatibility.
+CANONICAL_DIVISIONS = ("bph", "external", "academic", "research", "social", "internal")
+LEGACY_DIVISIONS = ("media", "academics", "event")
+VALID_DIVISIONS = (*CANONICAL_DIVISIONS, *LEGACY_DIVISIONS)
+
+DIVISION_SCOPES: dict[str, set[str]] = {
+    "bph": {"*"},
+    "external": {"members", "partners", "media", "lab-photos", "messages", "settings", "theme"},
+    "academic": {"projects", "practicum", "equipment", "events", "media", "registrations"},
+    "research": {"projects", "posts", "publications", "media"},
+    "social": {"posts", "publications", "media"},
+    "internal": {"activities", "media"},
+}
+
 DIVISION_OF = {
     "posts": "media",
     "practicum": "academics",
@@ -203,11 +215,34 @@ def allowed(p: dict, action: str) -> bool:
 def can_write_division(user: dict, resource: str) -> bool:
     if user.get("role") in UNSCOPED_ROLES:
         return True
-    divisions = user.get("divisions") or []
+    divisions = [str(d).strip().lower() for d in (user.get("divisions") or []) if str(d).strip()]
     if not divisions:
         return True
-    needed = DIVISION_OF.get(resource)
-    return needed is None or needed in divisions
+    for division in divisions:
+        scope = DIVISION_SCOPES.get(division)
+        if scope is not None:
+            if "*" in scope or resource in scope:
+                return True
+        elif division in LEGACY_DIVISIONS:
+            needed = DIVISION_OF.get(resource)
+            if needed is None or needed == division:
+                return True
+    return False
+
+
+def require_scope(scope: str):
+    """FastAPI dependency enforcing divisional scope in addition to role permission."""
+    async def dep(request: Request) -> None:
+        user = getattr(request.state, "user", None)
+        if user is None:
+            user = await user_for_request(request)
+            if user is None:
+                raise HTTPException(status_code=401, detail="Sign in required.")
+            request.state.user = user
+        if not can_write_division(user, scope):
+            raise HTTPException(status_code=403, detail="Your division does not manage this section.")
+
+    return dep
 
 
 def require(action: str):

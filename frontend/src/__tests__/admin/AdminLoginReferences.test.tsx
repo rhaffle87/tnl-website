@@ -64,7 +64,7 @@ describe("AdminLogin — editorial auth reference contract", () => {
 
     expect(screen.getByTestId("login-surface-kicker")).toHaveTextContent("SECURE ACCESS");
     expect(screen.getByTestId("login-mobile-brand")).toBeInTheDocument();
-    expect(screen.getByTestId("login-field-label-email")).toHaveTextContent("EMAIL ADDRESS");
+    expect(screen.getByTestId("login-field-label-email")).toHaveTextContent("EMAIL OR USERNAME");
     expect(screen.getByTestId("login-field-label-password")).toHaveTextContent("PASSWORD");
 
     const toggle = screen.getByTestId("login-password-toggle");

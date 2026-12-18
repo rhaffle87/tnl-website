@@ -9,7 +9,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pymongo.errors import DuplicateKeyError
 
-from lib.auth import allowed, audit, principal, require
+from lib.auth import allowed, audit, principal, require, require_scope
 from lib.cache import invalidate_public_cache
 from lib.db import db
 from lib.slugs import slugify
@@ -84,7 +84,7 @@ async def preview_page(page_id: str, response: Response):
     return jsonable(public_page_projection(await _get_page(page_id)))
 
 
-@router.post("/pages", status_code=201, dependencies=[Depends(require("pages:edit"))])
+@router.post("/pages", status_code=201, dependencies=[Depends(require("pages:edit")), Depends(require_scope("pages"))])
 async def create_page(payload: PageUpsert, request: Request):
     slug = slugify(payload.slug or payload.title, fallback="page")
     if await db.pages.find_one({"slug": slug}):
@@ -101,7 +101,7 @@ async def create_page(payload: PageUpsert, request: Request):
     return jsonable(page)
 
 
-@router.patch("/pages/{page_id}", dependencies=[Depends(require("pages:edit"))])
+@router.patch("/pages/{page_id}", dependencies=[Depends(require("pages:edit")), Depends(require_scope("pages"))])
 async def patch_page(page_id: str, payload: PagePatch, request: Request):
     page = await _get_page(page_id)
     patch = payload.model_dump(exclude_unset=True)
@@ -115,7 +115,7 @@ async def patch_page(page_id: str, payload: PagePatch, request: Request):
     return jsonable(page)
 
 
-@router.delete("/pages/{page_id}", dependencies=[Depends(require("content:delete"))])
+@router.delete("/pages/{page_id}", dependencies=[Depends(require("content:delete")), Depends(require_scope("pages"))])
 async def delete_page(page_id: str, request: Request):
     page = await _get_page(page_id)
     if page.get("is_system"):
@@ -127,7 +127,7 @@ async def delete_page(page_id: str, request: Request):
 
 
 # ---------------------------------------------------------------- blocks
-@router.post("/pages/{page_id}/blocks", status_code=201, dependencies=[Depends(require("pages:edit"))])
+@router.post("/pages/{page_id}/blocks", status_code=201, dependencies=[Depends(require("pages:edit")), Depends(require_scope("pages"))])
 async def add_block(page_id: str, payload: BlockAdd, request: Request):
     page = await _get_page(page_id)
     block = sanitize_block({"type": payload.type, "props": payload.props})
@@ -137,7 +137,7 @@ async def add_block(page_id: str, payload: BlockAdd, request: Request):
     return jsonable(page)
 
 
-@router.patch("/pages/{page_id}/blocks/{block_id}", dependencies=[Depends(require("pages:edit"))])
+@router.patch("/pages/{page_id}/blocks/{block_id}", dependencies=[Depends(require("pages:edit")), Depends(require_scope("pages"))])
 async def patch_block(page_id: str, block_id: str, payload: BlockPatch, request: Request):
     page = await _get_page(page_id)
     blocks = page.get("blocks", [])
@@ -155,7 +155,7 @@ async def patch_block(page_id: str, block_id: str, payload: BlockPatch, request:
     return jsonable(page)
 
 
-@router.post("/pages/{page_id}/blocks/{block_id}/duplicate", dependencies=[Depends(require("pages:edit"))])
+@router.post("/pages/{page_id}/blocks/{block_id}/duplicate", dependencies=[Depends(require("pages:edit")), Depends(require_scope("pages"))])
 async def duplicate_block(page_id: str, block_id: str, request: Request):
     page = await _get_page(page_id)
     blocks = page.get("blocks", [])
@@ -170,7 +170,7 @@ async def duplicate_block(page_id: str, block_id: str, request: Request):
     return jsonable(page)
 
 
-@router.delete("/pages/{page_id}/blocks/{block_id}", dependencies=[Depends(require("pages:edit"))])
+@router.delete("/pages/{page_id}/blocks/{block_id}", dependencies=[Depends(require("pages:edit")), Depends(require_scope("pages"))])
 async def delete_block(page_id: str, block_id: str, request: Request):
     page = await _get_page(page_id)
     before = len(page.get("blocks", []))
@@ -182,7 +182,7 @@ async def delete_block(page_id: str, block_id: str, request: Request):
     return jsonable(page)
 
 
-@router.post("/pages/{page_id}/reorder", dependencies=[Depends(require("pages:edit"))])
+@router.post("/pages/{page_id}/reorder", dependencies=[Depends(require("pages:edit")), Depends(require_scope("pages"))])
 async def reorder_blocks(page_id: str, payload: ReorderIn, request: Request):
     page = await _get_page(page_id)
     by_id = {b.get("id"): b for b in page.get("blocks", [])}
@@ -204,7 +204,7 @@ async def list_revisions(page_id: str):
     return {"items": jsonable(revs)}
 
 
-@router.post("/pages/{page_id}/revisions/{revision_id}/restore", dependencies=[Depends(require("pages:edit"))])
+@router.post("/pages/{page_id}/revisions/{revision_id}/restore", dependencies=[Depends(require("pages:edit")), Depends(require_scope("pages"))])
 async def restore_revision(page_id: str, revision_id: str, request: Request):
     page = await _get_page(page_id)
     rev = next((r for r in page.get("revisions", []) if r.get("id") == revision_id), None)
@@ -228,7 +228,7 @@ async def list_saved_blocks():
     return {"items": jsonable(docs)}
 
 
-@router.post("/saved-blocks", status_code=201, dependencies=[Depends(require("pages:edit"))])
+@router.post("/saved-blocks", status_code=201, dependencies=[Depends(require("pages:edit")), Depends(require_scope("pages"))])
 async def save_block(payload: dict, request: Request):
     name = payload.get("name")
     block = payload.get("block") or {}
@@ -249,8 +249,8 @@ async def get_saved_block(block_id: str):
     return jsonable(doc)
 
 
-@router.put("/saved-blocks/{block_id}", dependencies=[Depends(require("pages:edit"))])
-@router.patch("/saved-blocks/{block_id}", dependencies=[Depends(require("pages:edit"))])
+@router.put("/saved-blocks/{block_id}", dependencies=[Depends(require("pages:edit")), Depends(require_scope("pages"))])
+@router.patch("/saved-blocks/{block_id}", dependencies=[Depends(require("pages:edit")), Depends(require_scope("pages"))])
 async def update_saved_block(block_id: str, payload: dict, request: Request):
     current = await db.saved_blocks.find_one({"id": block_id})
     if not current:
@@ -264,7 +264,7 @@ async def update_saved_block(block_id: str, payload: dict, request: Request):
     return jsonable(await db.saved_blocks.find_one({"id": block_id}))
 
 
-@router.post("/pages/{page_id}/saved-blocks/{block_id}", dependencies=[Depends(require("pages:edit"))])
+@router.post("/pages/{page_id}/saved-blocks/{block_id}", dependencies=[Depends(require("pages:edit")), Depends(require_scope("pages"))])
 async def insert_saved_block(page_id: str, block_id: str, request: Request):
     saved = await db.saved_blocks.find_one({"id": block_id})
     if not saved:
@@ -277,7 +277,7 @@ async def insert_saved_block(page_id: str, block_id: str, request: Request):
     return jsonable(page)
 
 
-@router.delete("/saved-blocks/{block_id}", dependencies=[Depends(require("pages:edit"))])
+@router.delete("/saved-blocks/{block_id}", dependencies=[Depends(require("pages:edit")), Depends(require_scope("pages"))])
 async def delete_saved_block(block_id: str, request: Request):
     res = await db.saved_blocks.delete_one({"id": block_id})
     if not res.deleted_count:
@@ -298,7 +298,7 @@ async def admin_settings():
     return _public_admin_settings(await get_settings())
 
 
-@router.put("/settings", dependencies=[Depends(require("settings:write"))])
+@router.put("/settings", dependencies=[Depends(require("settings:write")), Depends(require_scope("settings"))])
 async def update_settings(payload: SettingsUpdate, request: Request):
     patch = payload.model_dump(exclude_unset=True)
     null_fields = [k for k, v in patch.items() if v is None]
@@ -411,7 +411,7 @@ async def get_theme():
     }
 
 
-@router.put("/theme/draft", dependencies=[Depends(require("settings:write"))])
+@router.put("/theme/draft", dependencies=[Depends(require("settings:write")), Depends(require_scope("theme"))])
 async def save_theme_draft(payload: ThemeTokens, request: Request):
     await get_settings()
     tokens = payload.model_dump()
@@ -422,7 +422,7 @@ async def save_theme_draft(payload: ThemeTokens, request: Request):
     return {"draft": tokens, "contrast": report}
 
 
-@router.post("/theme/publish", dependencies=[Depends(require("settings:write"))])
+@router.post("/theme/publish", dependencies=[Depends(require("settings:write")), Depends(require_scope("theme"))])
 async def publish_theme(request: Request, payload: ThemeTokens | None = None):
     s = await get_settings()
     defaults = ThemeTokens().model_dump()
@@ -441,7 +441,7 @@ async def publish_theme(request: Request, payload: ThemeTokens | None = None):
     return {"published": draft, "contrast": report}
 
 
-@router.post("/theme/reset", dependencies=[Depends(require("settings:write"))])
+@router.post("/theme/reset", dependencies=[Depends(require("settings:write")), Depends(require_scope("theme"))])
 async def reset_theme(request: Request):
     await get_settings()
     tokens = ThemeTokens().model_dump()

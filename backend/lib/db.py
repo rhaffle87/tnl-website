@@ -29,6 +29,7 @@ INDEXES: dict[str, list[IndexModel]] = {
         IndexModel([("id", ASCENDING)], name="id", unique=True),
         IndexModel([("email", ASCENDING)], name="email", unique=True),
         IndexModel([("invite_token", ASCENDING)], name="invite_token", sparse=True),
+        IndexModel([("member_id", ASCENDING)], name="member_id", sparse=True),
     ],
     "sessions": [
         IndexModel([("token", ASCENDING)], name="token", unique=True),

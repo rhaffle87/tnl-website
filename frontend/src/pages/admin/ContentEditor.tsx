@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { ArrowLeft, Eye, History, Monitor, Save, Smartphone } from "lucide-react";
 import { apiGet, apiPost, apiPatch } from "@/lib/api/api";
 import { useMe } from "@/lib/api/hooks";
+import { canAccessScope, canSeePrivateMemberFields } from "@/lib/auth/rbac";
 import { AdminCard, AdminErrorBanner, AdminSelect, AdminStatusBadge, AdminSwitch, ConfirmButton, IssueList, StatusPill, adminError, issuesFromError } from "@/pages/admin/AdminUI";
 import { AdminActionMenu } from "@/components/admin/AdminActions";
 import { Spinner } from "@/components/site/Primitives";
@@ -754,23 +755,29 @@ export default function ContentEditor() {
 
     const baseSpec = RESOURCE_SPECS[resource];
     const meRole = me?.role;
-    const canEditContent = !meRole || ["super_admin", "editor", "contributor"].includes(meRole);
-    const canPublishContent = !meRole || ["super_admin", "editor"].includes(meRole);
+    const specHasScope = canAccessScope(me, resource);
+    const canEditContent = (!meRole || ["super_admin", "editor", "contributor"].includes(meRole)) && specHasScope;
+    const canPublishContent = (!meRole || ["super_admin", "editor"].includes(meRole)) && specHasScope;
     const canSeePrivateEvents = useMemo(() => {
         if (!me) return false;
         if (me.role === "super_admin") return true;
         if (!["editor", "contributor"].includes(me.role ?? "")) return false;
-        const divisions = me.divisions ?? [];
-        return divisions.length === 0 || divisions.includes("event");
+        return canAccessScope(me, "events");
     }, [me]);
+    const showPrivateMembers = !me || canSeePrivateMemberFields(me);
     const spec = useMemo(() => {
         if (!baseSpec) return baseSpec;
         const privateEventKeys = new Set(["whatsapp_group_url", "announcement_whatsapp_url", "announcement_accepted_list"]);
+        const privateMemberKeys = new Set(["phone", "email_personal", "nim", "birth_info", "address"]);
         return {
             ...baseSpec,
-            fields: baseSpec.fields.filter((field) => !privateEventKeys.has(field.key) || canSeePrivateEvents),
+            fields: baseSpec.fields.filter((field) => {
+                if (resource === "events" && privateEventKeys.has(field.key)) return canSeePrivateEvents;
+                if (resource === "members" && privateMemberKeys.has(field.key)) return showPrivateMembers;
+                return true;
+            }),
         };
-    }, [baseSpec, canSeePrivateEvents]);
+    }, [baseSpec, resource, canSeePrivateEvents, showPrivateMembers]);
     const listUrl = `/admin/content/${resource}`;
 
     const [form, setForm] = useState<Record<string, unknown>>({});

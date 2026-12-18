@@ -40,6 +40,8 @@ export interface Member {
   email_personal?: string | null;
   phone?: string | null;
   nim?: string | null;
+  birth_info?: string | null;
+  address?: string | null;
   show_nim: boolean;
   show_personal_email: boolean;
   photo_url?: string | null;
@@ -537,6 +539,8 @@ export interface AuthUser {
   email: string;
   role: "super_admin" | "editor" | "contributor" | "registrar" | "viewer";
   divisions: string[];
+  member_id?: string | null;
+  must_change_password?: boolean;
   active: boolean;
   totp_enabled: boolean;
   invite_pending?: boolean;

@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/sonner";
 import RouteErrorBoundary from "@/components/RouteErrorBoundary";
 import { lazyWithRetry as lazy } from "@/lib/utils/lazy";
 import { useMe } from "@/lib/api/hooks";
+import { canAccessScope } from "@/lib/auth/rbac";
 import type { AuthUser } from "@/lib/types/types";
 import SiteLayout, { LocaleProvider } from "@/components/site/SiteLayout";
 import { useLocale } from "@/lib/i18n/i18n";
@@ -32,6 +33,7 @@ const VerifyPage = lazy(() => import("@/pages/UtilityPages").then((m) => ({ defa
 // Admin routes — code-split so public visitors never download CMS logic
 const AdminLogin = lazy(() => import("@/pages/admin/AdminLogin"));
 const AdminPasswordReset = lazy(() => import("@/pages/admin/AdminLogin").then((m) => ({ default: m.AdminPasswordReset })));
+const AdminEmailConfirm = lazy(() => import("@/pages/admin/AdminLogin").then((m) => ({ default: m.AdminEmailConfirm })));
 const AdminInviteAccept = lazy(() => import("@/pages/admin/AdminLogin").then((m) => ({ default: m.AdminInviteAccept })));
 const AdminLayout = lazy(() => import("@/pages/admin/AdminLayout"));
 const AdminDashboard = lazy(() => import("@/pages/admin/AdminDashboard"));
@@ -60,7 +62,7 @@ function RouteFallback() {
     );
 }
 
-function RequireRole({ roles, children }: { roles: AuthUser["role"][]; children: ReactNode }) {
+function RequireRole({ roles, scope, children }: { roles: AuthUser["role"][]; scope?: string; children: ReactNode }) {
     const { locale } = useLocale();
     const { data: user, isLoading, isError, error, refetch } = useMe();
     if (isLoading) return <RouteFallback />;
@@ -82,7 +84,7 @@ function RequireRole({ roles, children }: { roles: AuthUser["role"][]; children:
         );
     }
     if (!user) return <Navigate to="/admin/login" replace />;
-    if (!roles.includes(user.role)) return <Navigate to="/admin" replace />;
+    if (!roles.includes(user.role) || !canAccessScope(user, scope)) return <Navigate to="/admin" replace />;
     return <>{children}</>;
 }
 
@@ -98,21 +100,22 @@ export default function App() {
                     <Route element={<AdminLocaleRoute />}>
                     <Route path="/admin/login" element={<AdminLogin />} />
                     <Route path="/admin/reset-password" element={<AdminPasswordReset />} />
+                    <Route path="/admin/confirm-email" element={<AdminEmailConfirm />} />
                     <Route path="/admin/invite/:token" element={<AdminInviteAccept />} />
                     <Route path="/admin" element={<AdminLayout />}>
                         <Route index element={<AdminDashboard />} />
-                        <Route path="pages" element={<RequireRole roles={["super_admin", "editor"]}><PagesList /></RequireRole>} />
+                        <Route path="pages" element={<RequireRole roles={["super_admin", "editor"]} scope="pages"><PagesList /></RequireRole>} />
                         <Route path="content/:resource" element={<RequireRole roles={["super_admin", "editor", "contributor", "viewer"]}><ContentManager /></RequireRole>} />
                         <Route path="content/:resource/new" element={<RequireRole roles={["super_admin", "editor", "contributor"]}><ContentEditor /></RequireRole>} />
                         <Route path="content/:resource/:id" element={<RequireRole roles={["super_admin", "editor", "contributor", "viewer"]}><ContentEditor /></RequireRole>} />
-                        <Route path="publications/import" element={<RequireRole roles={["super_admin", "editor", "contributor"]}><PublicationImportPage /></RequireRole>} />
-                        <Route path="media" element={<RequireRole roles={["super_admin", "editor", "contributor"]}><MediaLibrary /></RequireRole>} />
-                        <Route path="lab-photos" element={<RequireRole roles={["super_admin", "editor"]}><LabPhotosPage /></RequireRole>} />
-                        <Route path="registrations" element={<RequireRole roles={["super_admin", "editor", "registrar"]}><RegistrarPage /></RequireRole>} />
-                        <Route path="inbox" element={<RequireRole roles={["super_admin", "editor", "registrar"]}><InboxPage /></RequireRole>} />
+                        <Route path="publications/import" element={<RequireRole roles={["super_admin", "editor", "contributor"]} scope="publications"><PublicationImportPage /></RequireRole>} />
+                        <Route path="media" element={<RequireRole roles={["super_admin", "editor", "contributor"]} scope="media"><MediaLibrary /></RequireRole>} />
+                        <Route path="lab-photos" element={<RequireRole roles={["super_admin", "editor"]} scope="lab-photos"><LabPhotosPage /></RequireRole>} />
+                        <Route path="registrations" element={<RequireRole roles={["super_admin", "editor", "registrar"]} scope="registrations"><RegistrarPage /></RequireRole>} />
+                        <Route path="inbox" element={<RequireRole roles={["super_admin", "editor", "registrar"]} scope="messages"><InboxPage /></RequireRole>} />
                         <Route path="review" element={<RequireRole roles={["super_admin", "editor", "contributor", "viewer"]}><ReviewQueuePage /></RequireRole>} />
-                        <Route path="theme" element={<RequireRole roles={["super_admin", "editor"]}><ThemePage /></RequireRole>} />
-                        <Route path="settings" element={<RequireRole roles={["super_admin", "editor"]}><SettingsPage /></RequireRole>} />
+                        <Route path="theme" element={<RequireRole roles={["super_admin", "editor"]} scope="theme"><ThemePage /></RequireRole>} />
+                        <Route path="settings" element={<RequireRole roles={["super_admin", "editor"]} scope="settings"><SettingsPage /></RequireRole>} />
                         <Route path="account" element={<AccountPage />} />
                         <Route path="users" element={<RequireRole roles={["super_admin"]}><UsersPage /></RequireRole>} />
                         <Route path="api-keys" element={<RequireRole roles={["super_admin"]}><ApiKeysPage /></RequireRole>} />
