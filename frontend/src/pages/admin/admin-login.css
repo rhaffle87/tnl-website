@@ -1,0 +1,299 @@
+/* Dedicated editorial authentication styles (light/dark token-only, compositor-friendly animations). */
+
+.tnl-login-brand {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Slow breathing atmospheric glow behind brand typography */
+.tnl-login-aurora {
+  position: absolute;
+  inset: -15% -25% -15% -15%;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(
+      52% 48% at 78% 28%,
+      color-mix(in srgb, var(--gsm-emerald) 16%, transparent) 0%,
+      transparent 72%
+    ),
+    radial-gradient(
+      46% 42% at 24% 82%,
+      color-mix(in srgb, var(--gsm-accent) 11%, transparent) 0%,
+      transparent 70%
+    );
+  transform-origin: 65% 45%;
+}
+
+/* Delicate concentric RF signal arcs in the architectural background */
+.tnl-login-rf-arcs {
+  position: absolute;
+  right: -120px;
+  bottom: -120px;
+  width: 520px;
+  height: 520px;
+  pointer-events: none;
+  z-index: 0;
+  color: var(--tnl-inverse-foreground);
+  opacity: 0.14;
+}
+
+.tnl-login-rf-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Living status indicator beside SIGNAL / ONLINE */
+.tnl-login-live-dot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--gsm-emerald);
+}
+
+.tnl-login-live-dot::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 1px solid var(--gsm-emerald);
+  opacity: 0;
+}
+
+.tnl-login-signal-dot {
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tnl-login-aurora {
+    animation: tnl-login-aurora-drift 18s ease-in-out infinite alternate;
+  }
+
+  .tnl-login-rf-ring {
+    animation: tnl-login-rf-pulse 10s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+  .tnl-login-rf-ring--2 {
+    animation-delay: -3.3s;
+  }
+  .tnl-login-rf-ring--3 {
+    animation-delay: -6.6s;
+  }
+
+  .tnl-login-live-dot::after {
+    animation: tnl-login-live-ring 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  }
+
+  .tnl-login-signal-dot {
+    animation: tnl-login-pip-wave 3.2s ease-in-out infinite;
+  }
+  .tnl-login-signal-dot:nth-child(2) {
+    animation-delay: 0.35s;
+  }
+  .tnl-login-signal-dot:nth-child(3) {
+    animation-delay: 0.7s;
+  }
+  .tnl-login-signal-dot:nth-child(4) {
+    animation-delay: 1.05s;
+  }
+}
+
+@keyframes tnl-login-aurora-drift {
+  0% {
+    transform: translate3d(-2%, 1%, 0) scale(1);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(3%, -3%, 0) scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes tnl-login-rf-pulse {
+  0%,
+  100% {
+    transform: scale(0.96);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 0.85;
+  }
+}
+
+@keyframes tnl-login-live-ring {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+@keyframes tnl-login-pip-wave {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+/* Right stage & minimalist floating utility bar */
+.tnl-login-stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tnl-login-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.tnl-login-utility-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--tnl-border);
+  background: color-mix(in srgb, var(--gsm-bg-surface) 88%, transparent);
+  color: var(--tnl-heading);
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.tnl-login-utility-btn:hover {
+  border-color: var(--tnl-link);
+}
+
+.tnl-login-utility-btn:focus-visible {
+  outline: 2px solid var(--gsm-border-focus);
+  outline-offset: 2px;
+}
+
+/* Minimalist elevated authentication card with @starting-style entry */
+.tnl-login-card {
+  width: 100%;
+  max-width: 440px;
+  opacity: 1;
+  translate: 0 0;
+  border-radius: 18px;
+  border: 1px solid var(--tnl-border);
+  background: var(--card);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--gsm-obsidian) 4%, transparent),
+    0 16px 40px -16px color-mix(in srgb, var(--gsm-obsidian) 9%, transparent);
+  transition:
+    opacity 420ms var(--signal-ease),
+    translate 420ms var(--signal-ease),
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.dark .tnl-login-card {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--tnl-inverse-foreground) 7%, transparent),
+    0 20px 44px -18px color-mix(in srgb, var(--gsm-obsidian) 55%, transparent);
+}
+
+@starting-style {
+  .tnl-login-card {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+/* Smooth cross-fade + settle for form views, recovery tabs, and 2FA reveal */
+.tnl-login-view-enter,
+.tnl-login-2fa-reveal {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 280ms var(--signal-ease),
+    translate 280ms var(--signal-ease);
+}
+
+@starting-style {
+  .tnl-login-view-enter,
+  .tnl-login-2fa-reveal {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+.tnl-login-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+  border-radius: 9999px;
+  border: 1px solid var(--tnl-border);
+  background: var(--gsm-bg-recessed);
+  padding: 0.28rem 0.7rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--tnl-tan-text);
+}
+
+.tnl-login-kicker-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--gsm-emerald);
+}
+
+/* Micro-interaction on primary sign-in button */
+.tnl-login-submit {
+  height: 48px;
+  min-height: 48px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.tnl-login-submit-icon {
+  transition: translate 180ms var(--tnl-motion-tactile-easing);
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .tnl-login-submit:not(:disabled):hover .tnl-login-submit-icon {
+    translate: 2px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tnl-login-card,
+  .tnl-login-view-enter,
+  .tnl-login-2fa-reveal {
+    translate: none;
+    transition-duration: 0.12s;
+  }
+
+  @starting-style {
+    .tnl-login-card,
+    .tnl-login-view-enter,
+    .tnl-login-2fa-reveal {
+      translate: none;
+    }
+  }
+}
