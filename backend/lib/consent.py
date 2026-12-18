@@ -30,7 +30,10 @@ def revision_for(payload: dict) -> str:
 
 async def current_policy() -> dict:
     pages = {}
-    async for row in database.db.pages.find({"slug": {"$in": ["privacy", "terms"]}, "status": "published"}):
+    async for row in database.db.pages.find(
+        {"slug": {"$in": ["privacy", "terms"]}, "status": "published"},
+        {"draft": 0, "revisions": 0, "ai_review": 0, "issues": 0},
+    ):
         public = public_page_projection(row)
         pages[row["slug"]] = {k: public[k] for k in ("slug", "title", "title_id", "blocks") if k in public}
     payload = {"schema": 1, "notice": NOTICE, "fallback": FALLBACK, "cms_supplements": pages}

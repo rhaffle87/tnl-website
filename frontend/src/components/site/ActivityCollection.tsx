@@ -37,10 +37,11 @@ import {
 } from "lucide-react";
 import { useActivities, useEquipment, useEvents, usePracticum, useProjects } from "@/lib/api/hooks";
 import { pick, useLocale } from "@/lib/i18n/i18n";
+import { localizeDay, localizeEventType } from "@/lib/i18n/categoryLabels";
 import { SIGNAL_EASE, SIGNAL_EASE_LEAVE } from "@/lib/motion/presets";
 import { EmptyState, SectionHeading, SignalStateSwap, Spinner, formatDate } from "@/components/site/Primitives";
 import { PublicRequestError } from "@/components/site/PublicRequestError";
-import { getRegistrationCopy, getRegistrationState } from "@/components/site/RegistrationForm";
+import { getRegistrationCopy, getRegistrationState } from "@/lib/utils/registration-state";
 import { FadeCarousel, ImageLightboxModal, type CarouselImage } from "@/components/site/MediaCarousel";
 import type { Activity, Equipment, LabEvent, PracticumModule, Project } from "@/lib/types/types";
 
@@ -106,16 +107,16 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
         }
         (event.poster_urls ?? []).forEach((u, i) => {
             if (!list.some((item) => item.url === u)) {
-                list.push({ url: u, alt: `${pick(locale, event.title, event.title_id)} poster ${i + 1}` });
+                list.push({ url: u, alt: `${pick(locale, event.title, event.title_id)} ${t("poster_word")} ${i + 1}` });
             }
         });
         (event.gallery_images ?? []).forEach((u, i) => {
             if (!list.some((item) => item.url === u)) {
-                list.push({ url: u, alt: `${pick(locale, event.title, event.title_id)} gallery ${i + 1}` });
+                list.push({ url: u, alt: `${pick(locale, event.title, event.title_id)} ${t("gallery_word")} ${i + 1}` });
             }
         });
         return list;
-    }, [event, locale]);
+    }, [event, locale, t]);
 
     const statusLabel = event.event_status
         ? event.event_status === "ongoing"
@@ -158,17 +159,7 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
                     ? `${event.seats_left} ${t("seats_left")}`
                     : null;
 
-    const eventTypeLabel = useMemo(() => {
-        const raw = (event.type || "").toLowerCase();
-        if (locale === "id") {
-            if (raw === "training") return "PELATIHAN";
-            if (raw === "recruitment") return "REKRUTMEN";
-            if (raw === "open_house") return "OPEN HOUSE";
-            if (raw === "workshop") return "WORKSHOP";
-            return raw.toUpperCase();
-        }
-        return raw.toUpperCase();
-    }, [event.type, locale]);
+    const eventTypeLabel = localizeEventType(event.type, locale);
 
     return (
         <article
@@ -361,6 +352,8 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
                                 <img
                                     src={doc.url}
                                     alt={doc.alt}
+                                    width={800}
+                                    height={600}
                                     className="event-documentation-image"
                                     loading="lazy"
                                     data-testid={`event-doc-${eventKey}-${i}`}
@@ -523,7 +516,7 @@ function AssistantMediaGallery({
         <div
             className="assistant-media-stage"
             role="region"
-            aria-roledescription={count > 1 ? "carousel" : undefined}
+            aria-roledescription={count > 1 ? t("carousel_roledescription") : undefined}
             aria-label={title ? `${title} — ${locale === "id" ? "Galeri foto" : "Photo gallery"}` : (locale === "id" ? "Galeri foto" : "Photo gallery")}
             onKeyDown={handleStageKeyDown}
             data-testid="assistant-media-carousel"
@@ -540,7 +533,7 @@ function AssistantMediaGallery({
                         <div
                             key={`${img.url}-${idx}`}
                             role={count > 1 ? "group" : undefined}
-                            aria-roledescription={count > 1 ? "slide" : undefined}
+                            aria-roledescription={count > 1 ? t("slide_roledescription") : undefined}
                             aria-label={count > 1 ? `${idx + 1} / ${count}` : undefined}
                             className="assistant-media-slide"
                         >
@@ -743,9 +736,9 @@ function ProjectCard({ project }: { project: Project }) {
                     ))}
                 </div>
             ) : null}
-            {project.focus ? (
+            {project.focus || project.focus_id ? (
                 <p className="mt-3 text-xs" style={{ color: "var(--tnl-tan-text)" }}>
-                    {t("focus_technology")}: {project.focus}
+                    {t("focus_technology")}: {pick(locale, project.focus, project.focus_id)}
                 </p>
             ) : null}
         </article>
@@ -776,20 +769,23 @@ const CABINET_BENTO_META = [
     { key: "lemari-3", titleKey: "equipment_cabinet_3_title", subKey: "equipment_cabinet_3_sub" },
 ] as const;
 
-function equipmentCabinetKey(location?: string | null): CabinetKey | null {
-    const match = (location || "").match(/\blemari\s*(1|2|3)\b/i);
+function equipmentCabinetKey(location?: string | null, locationId?: string | null): CabinetKey | null {
+    const match = `${location || ""} ${locationId || ""}`.match(/\b(?:lemari|cabinet)\s*(1|2|3)\b/i);
     if (!match) return null;
     return `lemari-${match[1]}` as CabinetKey;
 }
 
-function localizedEquipmentLocation(location: string | undefined, locale: "en" | "id"): string {
+function localizedEquipmentLocation(location: string | undefined, locationId: string | null | undefined, locale: "en" | "id"): string {
+    if (locale === "id" && locationId?.trim()) return locationId.trim();
     if (!location) return locale === "id" ? "Ruang B-301" : "Room B-301";
     if (locale === "en") {
         return location
             .replace(/^Ruang\s+B-301/i, "Room B-301")
             .replace(/\bLemari\s+(\d+)\b/gi, "Cabinet $1");
     }
-    return location;
+    return location
+        .replace(/^Room\s+B-301/i, "Ruang B-301")
+        .replace(/\bCabinet\s+(\d+)\b/gi, "Lemari $1");
 }
 
 function parseEquipmentSpecs(raw: string): { brand: string | null; summary: string } {
@@ -854,7 +850,7 @@ function EquipmentMediaFrame({
         <div
             className="equipment-bento-media group"
             role="group"
-            aria-roledescription="carousel"
+            aria-roledescription={t("carousel_roledescription")}
             aria-label={locale === "id" ? "Galeri perangkat" : "Equipment gallery"}
         >
             {images.map((image, position) => (
@@ -952,7 +948,7 @@ function EquipmentBentoCard({
     const categoryLabel = equipmentCategoryLabel(item.category, item.category_id, locale, t);
     const { brand, summary } = parseEquipmentSpecs(pick(locale, item.specs, item.specs_id));
     const quantityBadge = formatEquipmentQuantity(item, locale);
-    const locationText = localizedEquipmentLocation(item.location, locale);
+    const locationText = localizedEquipmentLocation(item.location, item.location_id, locale);
 
     const images: CarouselImage[] = useMemo(() => {
         const list: CarouselImage[] = [];
@@ -1106,7 +1102,7 @@ function PracticumCard({ mod, index }: { mod: PracticumModule; index: number }) 
                     {mod.code ? (
                         <span className="tnl-count-chip text-xs">
                             {mod.code}
-                            {mod.semester ? ` · ${mod.semester}` : ""}
+                            {pick(locale, mod.semester, mod.semester_id) ? ` · ${pick(locale, mod.semester, mod.semester_id)}` : ""}
                         </span>
                     ) : null}
                 </div>
@@ -1149,10 +1145,10 @@ function PracticumCard({ mod, index }: { mod: PracticumModule; index: number }) 
                                     >
                                         <div className="flex min-w-0 items-center gap-2">
                                             <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                                            <span className="min-w-0 truncate font-medium">{res.title}</span>
+                                            <span className="min-w-0 truncate font-medium">{pick(locale, res.title, res.title_id)}</span>
                                         </div>
                                         <span className="shrink-0 rounded px-1.5 py-0.5 text-xs font-mono border" style={{ borderColor: "var(--tnl-border)", color: "var(--tnl-body)" }}>
-                                            {res.file_type?.toUpperCase() || "FILE"}
+                                            {res.file_type?.toUpperCase() || t("file_badge")}
                                             {res.size_bytes ? ` · ${formatBytes(res.size_bytes)}` : ""}
                                         </span>
                                     </div>
@@ -1175,10 +1171,10 @@ function PracticumCard({ mod, index }: { mod: PracticumModule; index: number }) 
                                     >
                                         <div className="flex min-w-0 items-center gap-2">
                                             <ResourceIcon type={res.file_type} />
-                                            <span className="font-medium group-hover:underline">{res.title}</span>
+                                            <span className="font-medium group-hover:underline">{pick(locale, res.title, res.title_id)}</span>
                                         </div>
                                         <span className="shrink-0 rounded px-1.5 py-0.5 text-xs font-mono border" style={{ borderColor: "var(--tnl-border)", color: "var(--tnl-body)" }}>
-                                            {res.file_type?.toUpperCase() || "FILE"}
+                                            {res.file_type?.toUpperCase() || t("file_badge")}
                                             {res.size_bytes ? ` · ${formatBytes(res.size_bytes)}` : ""}
                                         </span>
                                     </a>
@@ -1207,7 +1203,7 @@ function PracticumCard({ mod, index }: { mod: PracticumModule; index: number }) 
                                 <tbody className="divide-y" style={{ borderColor: "var(--tnl-border)" }}>
                                     {shifts.map((sh, idx) => (
                                         <tr key={sh.id || idx}>
-                                            <td className="py-2 pr-2 font-semibold" style={{ color: "var(--tnl-link)" }}>{sh.day}</td>
+                                            <td className="py-2 pr-2 font-semibold" style={{ color: "var(--tnl-link)" }}>{localizeDay(sh.day, locale)}</td>
                                             <td className="py-2 px-2 whitespace-nowrap">{sh.time_slot}</td>
                                             <td className="py-2 px-2">{sh.coordinator_name}</td>
                                             <td className="py-2 pl-2 whitespace-nowrap" style={{ color: "var(--tnl-body)" }}>{sh.room || "—"}</td>
@@ -1319,7 +1315,7 @@ export function ActivityCollection() {
             "lemari-3": { items: 0, units: 0 },
         };
         for (const eq of items) {
-            const key = equipmentCabinetKey(eq.location);
+            const key = equipmentCabinetKey(eq.location, eq.location_id);
             if (key && key !== "all") {
                 byCabinet[key].items += 1;
                 byCabinet[key].units += eq.quantity || 1;
@@ -1333,7 +1329,7 @@ export function ActivityCollection() {
         const q = equipQuery.trim().toLowerCase();
         return equipment.filter((eq) => {
             if (equipCat !== "all" && (eq.category || "").trim().toLowerCase() !== equipCat) return false;
-            if (equipCabinet !== "all" && equipmentCabinetKey(eq.location) !== equipCabinet) return false;
+            if (equipCabinet !== "all" && equipmentCabinetKey(eq.location, eq.location_id) !== equipCabinet) return false;
             if (q) {
                 const haystack = [
                     eq.name,
@@ -1341,7 +1337,8 @@ export function ActivityCollection() {
                     eq.specs,
                     eq.specs_id,
                     eq.location,
-                    localizedEquipmentLocation(eq.location, locale),
+                    eq.location_id,
+                    localizedEquipmentLocation(eq.location, eq.location_id, locale),
                     eq.category,
                     eq.category_id,
                 ]
@@ -1545,7 +1542,7 @@ export function ActivityCollection() {
                                             <span className="equipment-telemetry-kicker">{t("all_equipment")}</span>
                                             <strong className="equipment-telemetry-value">{cabinetStats.totalItems}</strong>
                                             <span className="equipment-telemetry-sub">
-                                                {cabinetStats.totalUnits} {t("equipment_units_suffix")} · {t("equipment_overview")}
+                                                {cabinetStats.totalUnits} {cabinetStats.totalUnits === 1 ? t("equipment_unit_singular") : t("equipment_units_suffix")} · {t("equipment_overview")}
                                             </span>
                                         </button>
 

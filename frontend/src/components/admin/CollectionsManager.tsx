@@ -13,17 +13,17 @@ interface Collection { id: string; key: string; name: string; fields: Collection
 interface CollectionItem { id: string; values: Record<string, unknown>; status: string; has_draft?: boolean; live_status?: string }
 
 const COLLECTION_FIELD_TYPES = [
-    { value: "text", label: "Short text" },
-    { value: "textarea", label: "Long text" },
-    { value: "html", label: "HTML content" },
-    { value: "number", label: "Number" },
-    { value: "boolean", label: "Yes / No toggle" },
-    { value: "checkbox", label: "Checkbox" },
-    { value: "select", label: "Dropdown choices" },
-    { value: "date", label: "Date" },
-    { value: "url", label: "Link / URL" },
-    { value: "media", label: "Media" },
-    { value: "tags", label: "Tags (comma-separated)" },
+    { value: "text", label: "Short text", labelId: "Teks singkat" },
+    { value: "textarea", label: "Long text", labelId: "Teks panjang" },
+    { value: "html", label: "HTML content", labelId: "Konten HTML" },
+    { value: "number", label: "Number", labelId: "Angka" },
+    { value: "boolean", label: "Yes / No toggle", labelId: "Sakelar Ya / Tidak" },
+    { value: "checkbox", label: "Checkbox", labelId: "Kotak centang" },
+    { value: "select", label: "Dropdown choices", labelId: "Pilihan dropdown" },
+    { value: "date", label: "Date", labelId: "Tanggal" },
+    { value: "url", label: "Link / URL", labelId: "Tautan / URL" },
+    { value: "media", label: "Media", labelId: "Media" },
+    { value: "tags", label: "Tags (comma-separated)", labelId: "Tag (pisahkan koma)" },
 ];
 
 function slugFieldKey(label: string): string {
@@ -46,6 +46,7 @@ function parseFieldsSafe(raw: string): CollectionField[] | null {
 
 export function CollectionsManager() {
     const t = useAdminT();
+    const isId = t("adminLocaleCode") === "ID";
     const schemaId = useId();
     const qc = useQueryClient();
     const { data: me } = useMe();
@@ -107,10 +108,10 @@ export function CollectionsManager() {
 
     return (
         <div className="space-y-5" data-testid="collections-manager">
-            <AdminPageHeader
-                title={t("adminCollections")}
-                description="Design custom content types with visual fields, then add and publish items."
-            />
+                <AdminPageHeader
+                    title={t("adminCollections")}
+                    description={t("adminCollectionsDescription")}
+                />
             {listError ? <AdminErrorBanner message={adminError(listError, t("adminCollectionError"))} onRetry={() => void refetch()} /> : null}
             {error ? <p role="alert" className="text-sm text-[var(--tnl-danger)]">{error}</p> : null}
             <Panel>
@@ -169,8 +170,8 @@ export function CollectionsManager() {
                         <div className="space-y-3 rounded-xl border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-4">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div>
-                                    <p className="text-sm font-semibold text-[var(--tnl-heading)]">Collection Fields</p>
-                                    <p className="text-xs text-[var(--tnl-body)]">Add fields visually without writing JSON. Embed on any page via the Collection list widget.</p>
+                                    <p className="text-sm font-semibold text-[var(--tnl-heading)]">{t("adminCollectionsFieldsHeading")}</p>
+                                    <p className="text-xs text-[var(--tnl-body)]">{t("adminCollectionsFieldsHelp")}</p>
                                 </div>
                                 <button
                                     type="button"
@@ -178,20 +179,20 @@ export function CollectionsManager() {
                                     onClick={() => {
                                         let number = visualFields.length + 1;
                                         while (visualFields.some((field) => field.key === `field_${number}`)) number += 1;
-                                        updateVisualFields([...visualFields, { key: `field_${number}`, label: `Field ${number}`, type: "text", required: false }]);
+                                        updateVisualFields([...visualFields, { key: `field_${number}`, label: `${t("adminUiFieldFallback")} ${number}`, type: "text", required: false }]);
                                     }}
                                     className="tnl-btn tnl-btn-outline h-11 min-h-11 text-xs"
                                     data-testid="collection-add-field-button"
                                 >
                                     <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                                    Add field
+                                    {t("adminCollectionsAddField")}
                                 </button>
                             </div>
 
                             {!schemaValid ? <p role="alert" id={`${schemaId}-error`} data-testid="collection-schema-error" className="text-sm text-[var(--tnl-danger)]">{t("adminCollectionFields")}: {t("adminInvalidJsonValue")}</p> : null}
                             {visualFields.length === 0 ? (
                                 <p className="rounded-lg border border-dashed border-[var(--tnl-border)] py-5 text-center text-xs text-[var(--tnl-body)]">
-                                    No fields yet. Click “Add field” to define what each item stores.
+                                    {t("adminCollectionsEmptyFields")}
                                 </p>
                             ) : (
                                 <div className="space-y-2.5">
@@ -199,7 +200,7 @@ export function CollectionsManager() {
                                         <AdminCard key={idx} className="!p-3 space-y-2.5">
                                             <div className="grid gap-2.5 sm:grid-cols-[1.2fr_1fr_1fr_auto] sm:items-end">
                                                 <div>
-                                                    <label htmlFor={`${schemaId}-${idx}-label`} className="mb-1 block text-xs font-medium text-[var(--tnl-tan-text)]">Label</label>
+                                                    <label htmlFor={`${schemaId}-${idx}-label`} className="mb-1 block text-xs font-medium text-[var(--tnl-tan-text)]">{t("adminCollectionsFieldLabel")}</label>
                                                     <input
                                                         type="text"
                                                         className="tnl-field h-11 min-h-11 text-xs"
@@ -216,7 +217,7 @@ export function CollectionsManager() {
                                                     />
                                                 </div>
                                                 <div>
-                                                    <label htmlFor={`${schemaId}-${idx}-key`} className="mb-1 block text-xs font-medium text-[var(--tnl-tan-text)]">Field ID</label>
+                                                    <label htmlFor={`${schemaId}-${idx}-key`} className="mb-1 block text-xs font-medium text-[var(--tnl-tan-text)]">{t("adminCollectionsFieldKey")}</label>
                                                     <input
                                                         type="text"
                                                         className="tnl-field h-11 min-h-11 font-mono text-xs"
@@ -230,7 +231,7 @@ export function CollectionsManager() {
                                                     />
                                                 </div>
                                                 <div>
-                                                    <label htmlFor={`${schemaId}-${idx}-type`} className="mb-1 block text-xs font-medium text-[var(--tnl-tan-text)]">Type</label>
+                                                    <label htmlFor={`${schemaId}-${idx}-type`} className="mb-1 block text-xs font-medium text-[var(--tnl-tan-text)]">{t("adminCollectionsFieldType")}</label>
                                                     <AdminSelect
                                                         className="h-11 min-h-11 text-xs"
                                                         id={`${schemaId}-${idx}-type`}
@@ -242,18 +243,18 @@ export function CollectionsManager() {
                                                         }}
                                                     >
                                                         {COLLECTION_FIELD_TYPES.map((ft) => (
-                                                            <option key={ft.value} value={ft.value}>{ft.label}</option>
+                                                            <option key={ft.value} value={ft.value}>{isId ? ft.labelId : ft.label}</option>
                                                         ))}
                                                     </AdminSelect>
                                                 </div>
                                                 <div className="flex items-center gap-1">
-                                                    <button type="button" disabled={idx === 0} onClick={() => { const next = [...visualFields]; [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]]; updateVisualFields(next); }} className="tnl-btn tnl-btn-outline h-11 min-h-11 min-w-11 px-2 disabled:opacity-40" aria-label="Move field up">
+                                                    <button type="button" disabled={idx === 0} onClick={() => { const next = [...visualFields]; [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]]; updateVisualFields(next); }} className="tnl-btn tnl-btn-outline h-11 min-h-11 min-w-11 px-2 disabled:opacity-40" aria-label={t("adminCollectionsMoveUp")}>
                                                         <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                                                     </button>
-                                                    <button type="button" disabled={idx === visualFields.length - 1} onClick={() => { const next = [...visualFields]; [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]]; updateVisualFields(next); }} className="tnl-btn tnl-btn-outline h-11 min-h-11 min-w-11 px-2 disabled:opacity-40" aria-label="Move field down">
+                                                    <button type="button" disabled={idx === visualFields.length - 1} onClick={() => { const next = [...visualFields]; [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]]; updateVisualFields(next); }} className="tnl-btn tnl-btn-outline h-11 min-h-11 min-w-11 px-2 disabled:opacity-40" aria-label={t("adminCollectionsMoveDown")}>
                                                         <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
                                                     </button>
-                                                    <button type="button" onClick={() => updateVisualFields(visualFields.filter((_, i) => i !== idx))} className="tnl-btn tnl-btn-outline h-11 min-h-11 min-w-11 px-2 text-[var(--tnl-danger)]" aria-label="Remove field">
+                                                    <button type="button" onClick={() => updateVisualFields(visualFields.filter((_, i) => i !== idx))} className="tnl-btn tnl-btn-outline h-11 min-h-11 min-w-11 px-2 text-[var(--tnl-danger)]" aria-label={t("adminCollectionsRemoveField")}>
                                                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                                                     </button>
                                                 </div>
@@ -269,7 +270,7 @@ export function CollectionsManager() {
                                                             updateVisualFields(next);
                                                         }}
                                                     />
-                                                    Required
+                                                    {t("adminCollectionsRequired")}
                                                 </label>
                                                 {f.type === "select" ? (
                                                     <div className="flex-1 min-w-[200px]">
@@ -277,7 +278,7 @@ export function CollectionsManager() {
                                                             type="text"
                                                             className="tnl-field h-11 min-h-11 text-xs"
                                                             aria-label={`Options: ${f.label}`}
-                                                            placeholder="Dropdown options (comma-separated)"
+                                                            placeholder={t("adminCollectionsOptionsPlaceholder")}
                                                             value={optionDrafts[idx] ?? (f.options ?? []).join(", ")}
                                                             onChange={(e) => {
                                                                 setOptionDrafts((old) => ({ ...old, [idx]: e.target.value }));
@@ -296,7 +297,7 @@ export function CollectionsManager() {
 
                             <details className="pt-1">
                                 <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium text-[var(--tnl-tan-text)]">
-                                    Advanced: Edit schema as JSON
+                                    {t("adminCollectionsEditSchemaJson")}
                                 </summary>
                                 <div className="mt-2">
                                     <label htmlFor="collection-fields" className="mb-1 block text-xs font-medium">{t("adminCollectionFields")}</label>
@@ -440,7 +441,7 @@ export function CollectionsManager() {
                                             data-testid={`collection-value-${field.key}`}
                                             type="text"
                                             className="tnl-field"
-                                            placeholder="Comma-separated tags"
+                                            placeholder={t("adminCollectionsCommaTags")}
                                             value={tagDrafts[field.key] ?? (Array.isArray(values[field.key]) ? (values[field.key] as string[]).join(", ") : String(values[field.key] ?? ""))}
                                             onChange={(e) => { setTagDrafts((old) => ({ ...old, [field.key]: e.target.value })); setValues((old) => ({ ...old, [field.key]: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })); }}
                                         />

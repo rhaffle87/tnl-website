@@ -36,7 +36,8 @@ function useIsMobileSheet(): boolean {
     return matches;
 }
 import { ArrowRight, BookOpen, Briefcase, ExternalLink, FileText, Github, Instagram, Linkedin, Mail, Users, X } from "lucide-react";
-import { pick, useLocale } from "@/lib/i18n/i18n";
+import { pick, useLocale, type Locale, type StringKey } from "@/lib/i18n/i18n";
+import { localizeDivision } from "@/lib/i18n/categoryLabels";
 import { useMembers, usePublications } from "@/lib/api/hooks";
 import { EmptyState, FilterChip, SectionHeading, SignalStateSwap, Spinner } from "@/components/site/Primitives";
 import type { Member } from "@/lib/types/types";
@@ -51,27 +52,33 @@ function getInitials(name: string): string {
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-function normalizeRoleText(raw: string): string {
+function normalizeRoleText(raw: string, t: (key: StringKey) => string): string {
     const trimmed = raw.trim();
     if (!trimmed) return "";
     const coHeadOf = trimmed.match(/^co-?head\s+of\s+(.+)$/i);
-    if (coHeadOf) return `Expert Staff of ${coHeadOf[1]}`;
-    if (/^co-?head$/i.test(trimmed)) return "Expert Staff";
-    if (/^staff$/i.test(trimmed)) return "Staff";
-    if (/^vice$/i.test(trimmed)) return "Expert Staff";
-    if (/^head$/i.test(trimmed)) return "Head";
-    if (/^coordinator$/i.test(trimmed)) return "Coordinator";
+    if (coHeadOf) return `${t("role_expert_staff_of")} ${coHeadOf[1]}`;
+    if (/^co-?head$/i.test(trimmed)) return t("role_expert_staff");
+    if (/^staff$/i.test(trimmed)) return t("role_staff");
+    if (/^vice$/i.test(trimmed)) return t("role_expert_staff");
+    if (/^head$/i.test(trimmed)) return t("role_head");
+    if (/^coordinator$/i.test(trimmed)) return t("role_coordinator");
+    if (/^member$/i.test(trimmed)) return t("role_member");
+    if (/^assistant$/i.test(trimmed)) return t("role_assistant");
+    if (/^lecturer$/i.test(trimmed)) return t("role_lecturer");
     return trimmed;
 }
 
-function normalizeBioRole(text: string): string {
-    return text.replace(/\bco-?head\s+of\s+/gi, "Expert Staff of ");
+function normalizeBioRole(text: string, locale: Locale, t: (key: StringKey) => string): string {
+    if (locale === "id") return text;
+    return text.replace(/\bco-?head\s+of\s+/gi, `${t("role_expert_staff_of")} `);
 }
 
-function roleChip(member: Member): { label: string; bg: string; fg: string } {
+function roleChip(member: Member, locale: Locale, t: (key: StringKey) => string): { label: string; bg: string; fg: string } {
     const pos = (member.position || "").toLowerCase();
-    const rawLabel = member.position_label || member.position || (member.role === "assistant" ? "Assistant" : "");
-    const label = normalizeRoleText(rawLabel);
+    const rawLabel = pick(locale, member.position_label, member.position_label_id)
+        || member.position
+        || (member.role === "assistant" ? "Assistant" : "");
+    const label = normalizeRoleText(rawLabel, t);
     const labelLower = label.toLowerCase();
     const div = member.division || "";
 
@@ -92,7 +99,8 @@ function roleChip(member: Member): { label: string; bg: string; fg: string } {
         pos.includes("vice") ||
         pos.includes("kepala") ||
         pos.includes("wakil") ||
-        labelLower.includes("expert staff")
+        labelLower.includes("expert staff") ||
+        labelLower.includes("staf ahli")
     ) {
         return { label, bg: "var(--secondary)", fg: "var(--secondary-foreground)" };
     }
@@ -112,13 +120,14 @@ function formatInstagram(raw?: string | null): { handle: string; url: string } |
 }
 
 function LightPlaceholder({ member, isModal }: { member: Member; isModal?: boolean }) {
+    const { t } = useLocale();
     const initials = getInitials(member.name);
     return (
         <div
             className={`flex h-full w-full flex-col items-center justify-center member-photo-placeholder select-none ${
                 isModal ? "p-8 min-h-[260px]" : "p-4"
             }`}
-            aria-label={`Photo pending for ${member.name}`}
+            aria-label={`${t("photo_pending_for")} ${member.name}`}
         >
             <div
                 className={`flex items-center justify-center rounded-full border border-[var(--tnl-border)] font-bold ${
@@ -128,9 +137,9 @@ function LightPlaceholder({ member, isModal }: { member: Member; isModal?: boole
                 {initials}
             </div>
             <span className="mt-2.5 text-xs font-mono font-medium text-[var(--tnl-body)] tracking-wider uppercase">
-                {member.batch ? `Batch ${member.batch}` : "TNL"}
+                {member.batch ? `${t("batch")} ${member.batch}` : "TNL"}
             </span>
-            <span className="text-xs text-[var(--tnl-body)]">Photo Pending</span>
+            <span className="text-xs text-[var(--tnl-body)]">{t("photo_pending")}</span>
         </div>
     );
 }
@@ -186,7 +195,7 @@ function HeadBanner({ member, onOpen }: { member: Member; onOpen: (portrait: HTM
                             {member.photo_url ? (
                                 <img
                                     src={member.photo_url}
-                                    alt={member.photo_alt || `Portrait of ${member.name}`}
+                                    alt={member.photo_alt || `${t("portrait_of")} ${member.name}`}
                                     width="600"
                                     height="800"
                                     className="h-full w-full object-cover object-top"
@@ -247,7 +256,7 @@ function HeadBanner({ member, onOpen }: { member: Member; onOpen: (portrait: HTM
 function MemberCard({ member, onOpen, testId }: { member: Member; onOpen: (portrait: HTMLDivElement | null) => void; testId: string }) {
     const { locale, t } = useLocale();
     const portraitRef = useRef<HTMLDivElement>(null);
-    const chip = roleChip(member);
+    const chip = roleChip(member, locale, t);
     const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
     const ig = formatInstagram(member.social?.instagram);
     const hasContacts = Boolean(member.email_public || member.social?.linkedin || ig);
@@ -262,7 +271,7 @@ function MemberCard({ member, onOpen, testId }: { member: Member; onOpen: (portr
                     <img
                         src={member.photo_url}
                         onError={() => setFailedPhoto(member.photo_url!)}
-                        alt={member.photo_alt || `Portrait of ${member.name}`}
+                        alt={member.photo_alt || `${t("portrait_of")} ${member.name}`}
                         width="600"
                         height="800"
                         className="h-full w-full object-cover object-top"
@@ -283,11 +292,11 @@ function MemberCard({ member, onOpen, testId }: { member: Member; onOpen: (portr
                     <h3 className="text-base font-bold leading-snug">{member.name}</h3>
                     {member.batch ? (
                         <p className="mt-1 text-xs" style={{ color: "var(--tnl-tan-text)" }}>
-                            Batch {member.batch}
+                            {t("batch")} {member.batch}
                         </p>
-                    ) : member.division ? (
+                    ) : member.division || member.division_id ? (
                         <p className="mt-1 text-xs" style={{ color: "var(--tnl-tan-text)" }}>
-                            {member.division}
+                            {pick(locale, localizeDivision(member.division, locale), member.division_id)}
                         </p>
                     ) : null}
                     {member.projects && member.projects.length > 0 ? (
@@ -347,7 +356,7 @@ function MemberCard({ member, onOpen, testId }: { member: Member; onOpen: (portr
                     </button>
                 </div>
             </div>
-            <span className="sr-only">{normalizeBioRole(pick(locale, member.bio, member.bio_id))}</span>
+            <span className="sr-only">{normalizeBioRole(pick(locale, member.bio, member.bio_id), locale, t)}</span>
         </article>
     );
 }
@@ -356,20 +365,33 @@ function MemberModal({ member, onClose, portraitTransition, isMobileSheet }: { m
     const { locale, t } = useLocale();
     const reduceMotion = useReducedMotion();
     const instant = Boolean(reduceMotion || (portraitTransition && !isMobileSheet));
-    const chip = roleChip(member);
+    const chip = roleChip(member, locale, t);
     const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
     const { data: memberPubs } = usePublications({ member_id: member.id });
     const ig = formatInstagram(member.social?.instagram);
     const dialogRef = useRef<HTMLDivElement>(null);
+    const overlayRef = useRef<HTMLDivElement>(null);
     const closeRef = useRef(onClose);
     useLayoutEffect(() => { closeRef.current = onClose; });
     useEffect(() => {
         const previous = document.activeElement as HTMLElement | null;
         dialogRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+        const inertRestore: HTMLElement[] = [];
+        const overlayParent = overlayRef.current?.parentElement;
+        if (overlayParent) {
+            for (const sibling of Array.from(overlayParent.children)) {
+                if (sibling !== overlayRef.current && sibling instanceof HTMLElement && !sibling.hasAttribute("inert")) {
+                    sibling.setAttribute("inert", "");
+                    inertRestore.push(sibling);
+                }
+            }
+        }
         const handleKey = (event: KeyboardEvent) => {
             if (event.key === "Escape") closeRef.current();
             if (event.key === "Tab") {
-                const items = dialogRef.current?.querySelectorAll<HTMLElement>('button, a[href], [tabindex="0"]');
+                const items = dialogRef.current?.querySelectorAll<HTMLElement>(
+                    'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+                );
                 if (!items?.length) return;
                 const first = items[0], last = items[items.length - 1];
                 if (!dialogRef.current?.contains(document.activeElement)) { event.preventDefault(); (event.shiftKey ? last : first).focus(); }
@@ -380,11 +402,17 @@ function MemberModal({ member, onClose, portraitTransition, isMobileSheet }: { m
         window.addEventListener("keydown", handleKey);
         const overflow = document.body.style.overflow;
         document.body.style.overflow = "hidden";
-        return () => { window.removeEventListener("keydown", handleKey); document.body.style.overflow = overflow; previous?.focus(); };
+        return () => {
+            window.removeEventListener("keydown", handleKey);
+            document.body.style.overflow = overflow;
+            for (const sibling of inertRestore) sibling.removeAttribute("inert");
+            previous?.focus();
+        };
     }, []);
 
     return (
         <m.div
+            ref={overlayRef}
             initial={instant ? false : { opacity: 1 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 1, transition: { duration: instant ? 0 : SIGNAL_DUR_LEAVE } }}
@@ -427,13 +455,13 @@ function MemberModal({ member, onClose, portraitTransition, isMobileSheet }: { m
                             <img
                                 src={member.photo_url}
                                 onError={() => setFailedPhoto(member.photo_url!)}
-                                alt={member.photo_alt || `Portrait of ${member.name}`}
+                                alt={member.photo_alt || `${t("portrait_of")} ${member.name}`}
                                 width="600"
                                 height="800"
                                 className="h-full w-full object-cover object-top"
                             />
                         ) : (
-                            <div className="member-profile-initials" aria-label={`Photo pending for ${member.name}`}>
+                            <div className="member-profile-initials" aria-label={`${t("photo_pending_for")} ${member.name}`}>
                                 {getInitials(member.name)}
                             </div>
                         )}
@@ -455,7 +483,7 @@ function MemberModal({ member, onClose, portraitTransition, isMobileSheet }: { m
                 >
                     {member.division || member.batch || (member.show_nim && member.nim) ? (
                         <div className="member-profile-meta">
-                            {member.division ? <p>{t("division")}: {member.division}</p> : null}
+                            {member.division || member.division_id ? <p>{t("division")}: {pick(locale, localizeDivision(member.division, locale), member.division_id)}</p> : null}
                             {member.batch ? <p>{t("batch")}: {member.batch}</p> : null}
                             {member.show_nim && member.nim ? (
                                 <p className="font-mono">{member.role === "lecturer" ? "NIP" : "NRP"}: {member.nim}</p>
@@ -465,7 +493,7 @@ function MemberModal({ member, onClose, portraitTransition, isMobileSheet }: { m
                     <section className="member-profile-overview" aria-labelledby="member-profile-bio-title">
                         <h3 id="member-profile-bio-title" className="member-profile-section-title">{locale === "id" ? "Profil" : "Profile"}</h3>
                         <p className="member-profile-bio">
-                            {normalizeBioRole(pick(locale, member.bio, member.bio_id))}
+                            {normalizeBioRole(pick(locale, member.bio, member.bio_id), locale, t)}
                         </p>
                         {member.expertise?.length ? (
                             <div className="member-profile-expertise">
@@ -502,7 +530,7 @@ function MemberModal({ member, onClose, portraitTransition, isMobileSheet }: { m
                                     data-testid="member-modal-linkedin-link"
                                 >
                                     <Linkedin className="h-4 w-4" aria-hidden="true" />
-                                    LinkedIn Profile
+                                    {t("linkedin_profile")}
                                 </a>
                             ) : null}
                             {ig ? (
@@ -537,7 +565,7 @@ function MemberModal({ member, onClose, portraitTransition, isMobileSheet }: { m
                             <section className="member-profile-section" aria-labelledby="member-profile-publications-title" data-testid={`member-publications-${member.id}`}>
                                 <h3 id="member-profile-publications-title">
                                     <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                                    Selected Publications at TNL ({memberPubs.length})
+                                    {t("selected_publications")} ({memberPubs.length})
                                 </h3>
                                 <div className="member-profile-list">
                                     {memberPubs.map((pub) => (
@@ -610,7 +638,7 @@ function MemberModal({ member, onClose, portraitTransition, isMobileSheet }: { m
 }
 
 export function MemberSections() {
-    const { t } = useLocale();
+    const { locale, t } = useLocale();
     const [statusFilter, setStatusFilter] = useState<"active" | "alumni">("active");
     // Fetch all members so switching to alumni never removes lecturers or Head of Lab
     const { data: members, isLoading } = useMembers();
@@ -693,7 +721,7 @@ export function MemberSections() {
 
     // Group assistants by division with consistent 5-column grid
     const groups = useMemo(() => {
-        const out: { label: string; members: Member[] }[] = [];
+        const out: { label: string; displayLabel: string; members: Member[] }[] = [];
         const orderMap: Record<string, number> = { coordinator: 0, head: 1, vice: 2, staff: 3, member: 4 };
         const divisions = statusFilter === "active" ? ACTIVE_DIVISIONS : ALUMNI_DIVISIONS;
 
@@ -710,7 +738,8 @@ export function MemberSections() {
                 });
 
             if (inDiv.length > 0) {
-                out.push({ label: div, members: inDiv });
+                const divId = inDiv.find((m) => m.division_id?.trim())?.division_id;
+                out.push({ label: div, displayLabel: pick(locale, localizeDivision(div, locale), divId), members: inDiv });
             }
         }
 
@@ -719,11 +748,11 @@ export function MemberSections() {
             (m) => !divisions.some((d) => d.toLowerCase() === (m.division || "").toLowerCase())
         );
         if (remaining.length > 0) {
-            out.push({ label: "Other Members", members: remaining });
+            out.push({ label: "Other Members", displayLabel: t("other_members"), members: remaining });
         }
 
         return out;
-    }, [currentAssistants, statusFilter]);
+    }, [currentAssistants, statusFilter, locale, t]);
 
     return (
         <div className="member-editorial">
@@ -787,7 +816,7 @@ export function MemberSections() {
                                     style={{ background: "var(--primary)", color: "var(--primary-foreground)", borderColor: "var(--primary)" }}
                                     data-testid="member-active-batches-tab"
                                 >
-                                    {activeBatches.length ? `Batch ${activeBatches.join(" / ")}` : t("active")}
+                                    {activeBatches.length ? `${t("batch")} ${activeBatches.join(" / ")}` : t("active")}
                                 </button>
                             ) : (
                                 alumniBatches.map((b, index) => (
@@ -796,7 +825,7 @@ export function MemberSections() {
                                         role="tab"
                                         id={`${batchId}-${index}`}
                                         aria-controls={batchPanelId}
-                                        label={`Batch ${b}`}
+                                        label={`${t("batch")} ${b}`}
                                         active={activeAlumniBatch === b}
                                         onSelect={() => setAlumniBatch(b)}
                                         layoutId="member-alumni-batch-pill"
@@ -837,7 +866,7 @@ export function MemberSections() {
                             {groups.map((group) => (
                                 <div key={group.label} data-testid={`division-group-${group.label.toLowerCase().replace(/\s+/g, "-")}`}>
                                     <div className="mb-4 flex items-center gap-3">
-                                        <h3 className="text-[19px] font-bold">{group.label}</h3>
+                                        <h3 className="text-[19px] font-bold">{group.displayLabel}</h3>
                                         <span className="tnl-count-chip">
                                             {group.members.length} {t("members_count")}
                                         </span>

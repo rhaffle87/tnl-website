@@ -33,7 +33,7 @@ describe("ContactPage Component", () => {
   it("renders a compact contact introduction without a duplicate information strip", () => {
     renderWithProviders(<ContactPage />, { route: "/contact" });
 
-    expect(screen.getByText(/ROOM B-301 · SURABAYA/i)).toBeInTheDocument();
+    expect(screen.getByText(/RUANG B-301 · SURABAYA|ROOM B-301 · SURABAYA/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: /Hubungi Kami|Contact the Lab/i })).toBeInTheDocument();
     expect(screen.getAllByText(/Building B, Room B-301|Gedung B, Ruang B-301/i).length).toBeGreaterThan(0);
     expect(screen.queryByTestId("contact-quick-info-strip")).not.toBeInTheDocument();
@@ -73,10 +73,10 @@ describe("ContactPage Component", () => {
     });
   });
 
-  it("clicking quick topic pills populates the subject field", () => {
+  it("clicking quick topic pills populates the subject field", async () => {
     renderWithProviders(<ContactPage />, { route: "/contact" });
 
-    const subjectInput = screen.getByTestId("contact-subject-input") as HTMLInputElement;
+    const subjectInput = (await screen.findByTestId("contact-subject-input")) as HTMLInputElement;
     expect(subjectInput.value).toBe("");
 
     const researchPill = screen.getByTestId("topic-pill-research");
@@ -91,7 +91,7 @@ describe("ContactPage Component", () => {
   it("validates required fields including PDP consent", async () => {
     renderWithProviders(<ContactPage />, { route: "/contact" });
 
-    const submitBtn = screen.getByTestId("contact-submit-button");
+    const submitBtn = await screen.findByTestId("contact-submit-button");
     fireEvent.click(submitBtn);
 
     expect(await screen.findByTestId("contact-name-error")).toBeInTheDocument();
@@ -110,7 +110,7 @@ describe("ContactPage Component", () => {
 
     renderWithProviders(<ContactPage />, { route: "/contact" });
 
-    fireEvent.change(screen.getByTestId("contact-name-input"), { target: { value: "Ahmad Dahlan" } });
+    fireEvent.change(await screen.findByTestId("contact-name-input"), { target: { value: "Ahmad Dahlan" } });
     fireEvent.change(screen.getByTestId("contact-email-input"), { target: { value: "ahmad@example.com" } });
     fireEvent.change(screen.getByTestId("contact-subject-input"), { target: { value: "Inquiry on 5G lab facilities" } });
     fireEvent.change(screen.getByTestId("contact-message-input"), { target: { value: "We would like to visit the lab next month." } });
@@ -167,13 +167,15 @@ describe("ContactPage Component", () => {
     expect(screen.getByText("-7.285123, 112.796456")).toBeInTheDocument();
   });
 
-  it("does not use decorative pulsing status dots on contact surfaces", () => {
+  it("does not use decorative pulsing status dots on contact surfaces", async () => {
     const { container } = renderWithProviders(<ContactPage />, { route: "/contact" });
+    await screen.findByTestId("contact-form");
     expect(container.querySelectorAll(".animate-pulse")).toHaveLength(0);
   });
 
-  it("keeps contact metadata labels at least 12px", () => {
+  it("keeps contact metadata labels at least 12px", async () => {
     const { container } = renderWithProviders(<ContactPage />, { route: "/contact" });
+    await screen.findByTestId("contact-form");
     const tiny = Array.from(container.querySelectorAll<HTMLElement>("[class]")).filter((el) =>
       (el.getAttribute("class") ?? "").includes("text-[11px]"),
     );
@@ -206,6 +208,7 @@ describe("ContactPage Component", () => {
     const request = new Promise((_, fail) => { reject = fail; });
     const post = vi.spyOn(api, "apiPost").mockReturnValue(request as never);
     renderWithProviders(<ContactPage />, { route: "/contact" });
+    await screen.findByTestId("contact-form");
     for (const [id, value] of [["name", "Test visitor"], ["email", "visitor@example.test"], ["subject", "Research visit"], ["message", "May we arrange a laboratory visit?"]]) {
       fireEvent.change(screen.getByTestId(`contact-${id}-input`), { target: { value } });
     }
@@ -220,10 +223,10 @@ describe("ContactPage Component", () => {
     expect(screen.getByTestId("contact-submit-button")).toBeEnabled();
   });
 
-  it("requires acceptance again when the displayed consent language changes", () => {
+  it("requires acceptance again when the displayed consent language changes", async () => {
     window.localStorage.setItem("tnl-locale", "en");
     renderWithProviders(<><LocaleSwitcher /><ContactPage /></>, { route: "/contact" });
-    const consent = screen.getByTestId("contact-pdp-consent-checkbox");
+    const consent = await screen.findByTestId("contact-pdp-consent-checkbox");
     expect(consent).toBeRequired();
     fireEvent.click(consent);
     expect(consent).toBeChecked();

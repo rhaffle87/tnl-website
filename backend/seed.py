@@ -9,10 +9,13 @@ Never seeds lorem ipsum, fake phone numbers or copied social links.
 """
 
 import asyncio
+import json
 import os
 import shutil
 import sys
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 import httpx
@@ -22,7 +25,9 @@ from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 from lib.auth import hash_password  # noqa: E402
+from lib.cache import invalidate_public_cache  # noqa: E402
 from lib.db import db, ensure_indexes  # noqa: E402
+from lib.publishing import sanitize_html  # noqa: E402
 from data.equipment_inventory import build_cabinet_equipment  # noqa: E402
 from models.content import (  # noqa: E402
     Activity, Equipment, Event, MediaItem, Member, MemberProject, MemberSocial, Partner, Post, PracticumModule, PracticumResource, PracticumShift, Project, Publication,
@@ -60,76 +65,94 @@ HEAD_QUOTE_ID = (
 # department directory (its.ac.id/telektro). Public staff directory data only.
 # (photo file name on the lab site, used to pull the real portrait)
 LECTURERS = [
-    ("Prof. Eko Setijadi, S.T., M.T., Ph.D", "ekoset@ee.its.ac.id", "Professor Researcher",
+    ("Prof. Eko Setijadi, S.T., M.T., Ph.D", "ekoset@ee.its.ac.id", "Professor Researcher", "Guru Besar Peneliti",
      ["Antenna and propagation", "Wireless communication"], "2.png"),
-    ("Sri Rahayu, S.T., M.Kom.", "s.rahayu@its.ac.id", "Lecturer Researcher",
+    ("Sri Rahayu, S.T., M.Kom.", "s.rahayu@its.ac.id", "Lecturer Researcher", "Dosen Peneliti",
      ["Computer networks", "Information systems"], "3.png"),
-    ("Dr.techn. Prasetiyono Hari Mukti, S.T., M.T.", "prasetiyono@its.ac.id", "Lecturer Researcher",
+    ("Dr.techn. Prasetiyono Hari Mukti, S.T., M.T.", "prasetiyono@its.ac.id", "Lecturer Researcher", "Dosen Peneliti",
      ["Internet of Things", "Antenna and propagation"], "4-1.png"),
 ]
 
 AFFANDI_PROJECTS = [
     MemberProject(
-        title="Perancangan Intrusion Detection System (IDS) Berbasis Machine Learning pada Trafik SCADA Protokol IEC 60870-5-104",
+        title="Machine Learning-Based Intrusion Detection System (IDS) on IEC 60870-5-104 SCADA Traffic",
+        title_id="Perancangan Intrusion Detection System (IDS) Berbasis Machine Learning pada Trafik SCADA Protokol IEC 60870-5-104",
         year="2024-2025",
         funding="Hibah Riset Terapan ITS / DIKTI",
-        description="Pengembangan arsitektur deteksi anomali komunikasi telemetri dan kendali tenaga listrik menggunakan dataset trafik berlabel IEC104-IDS.",
+        description="Development of anomaly detection architecture for electric power telemetry and control traffic using the labeled IEC104-IDS dataset.",
+        description_id="Pengembangan arsitektur deteksi anomali komunikasi telemetri dan kendali tenaga listrik menggunakan dataset trafik berlabel IEC104-IDS.",
     ),
     MemberProject(
-        title="Studi Propagasi Kanal Nirkabel VHF/UHF Model Okumura-Hata untuk Komunikasi Maritim",
+        title="VHF/UHF Wireless Channel Propagation Study Using the Okumura-Hata Model for Maritime Communication",
+        title_id="Studi Propagasi Kanal Nirkabel VHF/UHF Model Okumura-Hata untuk Komunikasi Maritim",
         year="2023-2024",
         funding="Penelitian Fundamental ITS",
-        description="Analisis dampak elevasi antena dan kondisi clutter wilayah pesisir guna optimalisasi jangkauan transmisi data telekomunikasi.",
+        description="Analysis of antenna elevation and coastal clutter impact to optimize telecommunication data transmission range.",
+        description_id="Analisis dampak elevasi antena dan kondisi clutter wilayah pesisir guna optimalisasi jangkauan transmisi data telekomunikasi.",
     ),
     MemberProject(
-        title="Pengembangan Prototipe Gateway Akustik Bawah Air untuk Jaringan Sensor Bawah Laut (UASN)",
+        title="Prototype Underwater Acoustic Gateway for Underwater Wireless Sensor Networks (UASN)",
+        title_id="Pengembangan Prototipe Gateway Akustik Bawah Air untuk Jaringan Sensor Bawah Laut (UASN)",
         year="2022-2023",
         funding="Riset Unggulan Laboratorium TNL",
-        description="Integrasi modul komunikasi akustik nirkabel dengan mikrokontroler hemat daya untuk telemetri kualitas perairan laut.",
+        description="Integration of wireless acoustic communication modules with low-power microcontrollers for marine water-quality telemetry.",
+        description_id="Integrasi modul komunikasi akustik nirkabel dengan mikrokontroler hemat daya untuk telemetri kualitas perairan laut.",
     ),
 ]
 
 LECTURER_PROJECTS = {
     "Prof. Eko Setijadi, S.T., M.T., Ph.D": [
         MemberProject(
-            title="Rancang Bangun Antena Phased Array Reconfigurable Beamforming untuk Jaringan 5G/6G Millimeter-Wave",
+            title="Design of Reconfigurable Beamforming Phased Array Antenna for 5G/6G Millimeter-Wave Networks",
+            title_id="Rancang Bangun Antena Phased Array Reconfigurable Beamforming untuk Jaringan 5G/6G Millimeter-Wave",
             year="2024-2025",
             funding="Hibah Riset Kolaborasi Internasional / BOPTN ITS",
-            description="Pengembangan elemen antena mikrostrip multi-beam gain tinggi dengan efisiensi radiasi superior pada pita frekuensi 28 GHz.",
+            description="Development of high-gain multi-beam microstrip antenna elements with superior radiation efficiency in the 28 GHz band.",
+            description_id="Pengembangan elemen antena mikrostrip multi-beam gain tinggi dengan efisiensi radiasi superior pada pita frekuensi 28 GHz.",
         ),
         MemberProject(
-            title="Karakterisasi Kanal Propagasi dan Pengurangan Multipath Fading pada Komunikasi Antar-Wahana (V2X)",
+            title="Propagation Channel Characterization and Multipath Fading Mitigation in Vehicle-to-Everything (V2X) Communications",
+            title_id="Karakterisasi Kanal Propagasi dan Pengurangan Multipath Fading pada Komunikasi Antar-Wahana (V2X)",
             year="2023-2024",
             funding="Penelitian Terapan Keunggulan Perguruan Tinggi",
-            description="Pengukuran empiris dan pemodelan matematis lintasan sinyal nirkabel ultra-low latency untuk sistem transportasi cerdas.",
+            description="Empirical measurement and mathematical modeling of ultra-low-latency wireless signal paths for intelligent transportation systems.",
+            description_id="Pengukuran empiris dan pemodelan matematis lintasan sinyal nirkabel ultra-low latency untuk sistem transportasi cerdas.",
         ),
     ],
     "Sri Rahayu, S.T., M.Kom.": [
         MemberProject(
-            title="Optimasi Quality of Service (QoS) dan Rekayasa Trafik Jaringan Kampus ITS Berbasis SDN",
+            title="QoS Optimization and Traffic Engineering for the ITS Campus Network Using SDN",
+            title_id="Optimasi Quality of Service (QoS) dan Rekayasa Trafik Jaringan Kampus ITS Berbasis SDN",
             year="2024-2025",
             funding="Riset Terapan Departemen Teknik Elektro ITS",
-            description="Implementasi kontrol terpusat OpenFlow untuk dynamic bandwidth allocation dan perutean adaptif saat beban puncak jaringan akademik.",
+            description="Centralized OpenFlow control implementation for dynamic bandwidth allocation and adaptive routing during peak academic network loads.",
+            description_id="Implementasi kontrol terpusat OpenFlow untuk dynamic bandwidth allocation dan perutean adaptif saat beban puncak jaringan akademik.",
         ),
         MemberProject(
-            title="Analisis Ketahanan Arsitektur Jaringan Cloud Terdistribusi terhadap Serangan DDoS Skala Besar",
+            title="Resilience Analysis of Distributed Cloud Network Architectures Against Large-Scale DDoS Attacks",
+            title_id="Analisis Ketahanan Arsitektur Jaringan Cloud Terdistribusi terhadap Serangan DDoS Skala Besar",
             year="2023-2024",
             funding="Hibah Penelitian Pemula ITS",
-            description="Evaluasi performa packet-filtering dan load balancing cerdas pada lingkungan server virtualisasi berbasis OpenStack.",
+            description="Performance evaluation of packet filtering and intelligent load balancing on OpenStack virtualized server environments.",
+            description_id="Evaluasi performa packet-filtering dan load balancing cerdas pada lingkungan server virtualisasi berbasis OpenStack.",
         ),
     ],
     "Dr.techn. Prasetiyono Hari Mukti, S.T., M.T.": [
         MemberProject(
-            title="Pengembangan Jaringan Sensor Cerdas Berbasis LoRaWAN untuk Telemetri Pertanian Presisi dan Mitigasi Bencana",
+            title="LoRaWAN Smart Sensor Network for Precision Agriculture Telemetry and Disaster Mitigation",
+            title_id="Pengembangan Jaringan Sensor Cerdas Berbasis LoRaWAN untuk Telemetri Pertanian Presisi dan Mitigasi Bencana",
             year="2024-2025",
             funding="Hibah Riset Inovasi & Hilirisasi ITS",
-            description="Penerapan node sensor konsumsi daya mikro dengan jangkauan transmisi non-line-of-sight hingga 10 km untuk pemantauan parameter tanah real-time.",
+            description="Deployment of micro-power sensor nodes with non-line-of-sight transmission range up to 10 km for real-time soil monitoring.",
+            description_id="Penerapan node sensor konsumsi daya mikro dengan jangkauan transmisi non-line-of-sight hingga 10 km untuk pemantauan parameter tanah real-time.",
         ),
         MemberProject(
-            title="Perancangan Komunikasi Mesin-ke-Mesin (M2M) Hemat Energi pada Sistem Meter Air Cerdas Terdistribusi",
+            title="Energy-Efficient Machine-to-Machine (M2M) Communication Design for Distributed Smart Water Metering",
+            title_id="Perancangan Komunikasi Mesin-ke-Mesin (M2M) Hemat Energi pada Sistem Meter Air Cerdas Terdistribusi",
             year="2023-2024",
             funding="Kerjasama Riset Industri",
-            description="Desain protokol sleep-wake adaptif pada transceiver sub-GHz guna memperpanjang masa operasional baterai perangkat IoT lapangan.",
+            description="Adaptive sleep-wake protocol design on sub-GHz transceivers to extend field IoT device battery lifetimes.",
+            description_id="Desain protokol sleep-wake adaptif pada transceiver sub-GHz guna memperpanjang masa operasional baterai perangkat IoT lapangan.",
         ),
     ],
 }
@@ -481,16 +504,16 @@ ASSISTANT_ACTIVITIES = [
     ("Open Registration Assistants", "Open Recruitment Asisten", "internal",
      "The annual recruitment cycle for new laboratory assistants, covering administrative selection, interviews and technical assessment.",
      "Siklus rekrutmen tahunan untuk asisten laboratorium baru, meliputi seleksi administrasi, wawancara, dan penilaian teknis."),
-    ("Internalisasi & Welcome Party", "Internalisasi & Welcome Party", "internal",
+    ("Internalization & Welcome Party", "Internalisasi & Welcome Party", "internal",
      "An onboarding programme that welcomes newly accepted assistants and introduces the laboratory's working culture and responsibilities.",
      "Program pengenalan yang menyambut asisten baru serta memperkenalkan budaya kerja dan tanggung jawab di laboratorium."),
-    ("Bukber TNL", "Bukber TNL", "social",
+    ("TNL Ramadan Iftar Gathering", "Bukber TNL", "social",
      "A shared iftar gathering during Ramadan for current assistants, alumni and lecturers of the laboratory.",
      "Buka puasa bersama selama Ramadan bagi asisten aktif, alumni, dan dosen laboratorium."),
-    ("Malam Wisuda & Pelepasan Asisten", "Malam Wisuda & Pelepasan Asisten", "social",
+    ("Graduation & Assistant Farewell Night", "Malam Wisuda & Pelepasan Asisten", "social",
      "A farewell evening held for graduating assistants, marking the handover of responsibilities to the next batch.",
      "Malam perpisahan bagi asisten yang akan diwisuda, sekaligus menandai serah terima tanggung jawab kepada angkatan berikutnya."),
-    ("Binbarshow", "Binbarshow", "academic",
+    ("Binbarshow Showcase", "Binbarshow", "academic",
      "A showcase session where assistants present the results of their guided development and learning programme.",
      "Sesi pemaparan hasil program pembinaan dan pembelajaran terbimbing yang dijalani oleh para asisten."),
     ("Internal Training", "Pelatihan Internal", "internal",
@@ -504,45 +527,58 @@ ASSISTANT_ACTIVITIES = [
 DIVISIONS = ["BPH", "Academic", "Research", "Social", "Internal", "External"]
 
 # Active 2026 Assistant Roster (25 members: Batch 2023 & Batch 2024)
+# Personal NRPs and personal email addresses are intentionally omitted from version control.
+# Operators may supply private roster overrides via an untracked SEED_ASSISTANT_ROSTER_FILE JSON.
 # (name, nrp, batch, photo_file, position, position_label, division, email, ig)
 ACTIVE_ASSISTANTS_2026 = [
     # BPH (3 members, Batch 2023)
-    ("Dhika Wahyu Arfian Putra", "5048231005", "2023", "23.png", "coordinator", "Laboratory Coordinator", "BPH", "dhikawahyuarfianputra@gmail.com", "dhikaw__"),
-    ("Muhammad Rizqi Fadhlurrahman", "5048231009", "2023", "20.png", "coordinator", "Vice Coordinator", "BPH", "fhl.041231@gmail.com", "rizqifadlu"),
-    ("Widya Firdausi Ahla Samariansyah", "5048231059", "2023", "26.png", "coordinator", "Secretary & Treasurer", "BPH", "widyasamariansyah@gmail.com", "widyassf"),
+    ("Dhika Wahyu Arfian Putra", "", "2023", "23.png", "coordinator", "Laboratory Coordinator", "BPH", "", "dhikaw__"),
+    ("Muhammad Rizqi Fadhlurrahman", "", "2023", "20.png", "coordinator", "Vice Coordinator", "BPH", "", "rizqifadlu"),
+    ("Widya Firdausi Ahla Samariansyah", "", "2023", "26.png", "coordinator", "Secretary & Treasurer", "BPH", "", "widyassf"),
 
     # Academic Division (5 members: 3 Batch 2023, 2 Batch 2024)
-    ("Steffano Asian Budi Setyo", "5048231022", "2023", "15.png", "head", "Head of Academic", "Academic", "steffano.asianbudisetyo@gmail.com", "steffanobudisetyo"),
-    ("Rafli Alif Ihza Hartono", "5048231003", "2023", "14.png", "head", "Expert Staff of Academic", "Academic", "raflihartono87@gmail.com", "rhaffle87"),
-    ("Nathanael Tumpal Sianturi", "5048231066", "2023", "17.png", "head", "Expert Staff of Academic", "Academic", "natumpal2004@gmail.com", "nathanaell_ts"),
-    ("Darel Christianto Oktavian", "5048241037", "2024", None, "staff", "Staff", "Academic", "doktavian425@gmail.com", "dareloktvn"),
-    ("Muhammad Izzul Wafa", "5048241013", "2024", None, "staff", "Staff", "Academic", "muhamaizzul@gmail.com", "zzlwafaa"),
+    ("Steffano Asian Budi Setyo", "", "2023", "15.png", "head", "Head of Academic", "Academic", "", "steffanobudisetyo"),
+    ("Rafli Alif Ihza Hartono", "", "2023", "14.png", "head", "Expert Staff of Academic", "Academic", "", "rhaffle87"),
+    ("Nathanael Tumpal Sianturi", "", "2023", "17.png", "head", "Expert Staff of Academic", "Academic", "", "nathanaell_ts"),
+    ("Darel Christianto Oktavian", "", "2024", None, "staff", "Staff", "Academic", "", "dareloktvn"),
+    ("Muhammad Izzul Wafa", "", "2024", None, "staff", "Staff", "Academic", "", "zzlwafaa"),
 
     # Research Division (4 members: 2 Batch 2023, 2 Batch 2024)
-    ("Rafi Adin Maulvi Nazir Ahmad", "5048231011", "2023", "24.png", "head", "Head of Research", "Research", "rafiadin28@gmail.com", "rafiadin28"),
-    ("Raihan Muzhaffar Athallah", "5048231031", "2023", "25.png", "head", "Expert Staff of Research", "Research", "raihanmuzhaffar18@gmail.com", "rhnma.13"),
-    ("Nindita Putri Aisyah", "5048241003", "2024", None, "staff", "Staff", "Research", "ninditaaisyah@gmail.com", "ninditaaptr_"),
-    ("Zein Aditya Pasha", "5048241035", "2024", None, "staff", "Staff", "Research", "adityapashaaaa@gmail.com", "zeynnnaditt"),
+    ("Rafi Adin Maulvi Nazir Ahmad", "", "2023", "24.png", "head", "Head of Research", "Research", "", "rafiadin28"),
+    ("Raihan Muzhaffar Athallah", "", "2023", "25.png", "head", "Expert Staff of Research", "Research", "", "rhnma.13"),
+    ("Nindita Putri Aisyah", "", "2024", None, "staff", "Staff", "Research", "", "ninditaaptr_"),
+    ("Zein Aditya Pasha", "", "2024", None, "staff", "Staff", "Research", "", "zeynnnaditt"),
 
     # Social Division (5 members: 2 Batch 2023, 3 Batch 2024)
-    ("Muhammad Zidan Hifzhurrahman", "5038231007", "2023", "16.png", "head", "Head of Social", "Social", "zidanplatr@gmail.com", "mz_hifzhurrahman"),
-    ("Roy Wiranata", "5048231051", "2023", "18.png", "head", "Expert Staff of Social", "Social", "roywira8@gmail.com", "roywira8"),
-    ("Kreshna Kamaludin Kusnadi", "5048241029", "2024", None, "staff", "Staff", "Social", "kreshna.kusnadi@gmail.com", "kreshnakus"),
-    ("Annisa Fathinatuzzahra", "5048241030", "2024", None, "staff", "Staff", "Social", "annisaftzhr@gmail.com", "annisaafath"),
-    ("Nouval Ramadhan", "5048241012", "2024", None, "staff", "Staff", "Social", "nouvalrmdhn1@gmail.com", "nouval.ramadhan"),
+    ("Muhammad Zidan Hifzhurrahman", "", "2023", "16.png", "head", "Head of Social", "Social", "", "mz_hifzhurrahman"),
+    ("Roy Wiranata", "", "2023", "18.png", "head", "Expert Staff of Social", "Social", "", "roywira8"),
+    ("Kreshna Kamaludin Kusnadi", "", "2024", None, "staff", "Staff", "Social", "", "kreshnakus"),
+    ("Annisa Fathinatuzzahra", "", "2024", None, "staff", "Staff", "Social", "", "annisaafath"),
+    ("Nouval Ramadhan", "", "2024", None, "staff", "Staff", "Social", "", "nouval.ramadhan"),
 
     # Internal Division (4 members: 2 Batch 2023, 2 Batch 2024)
-    ("Lidya Melisa Ardeori Remindauw", "5048231002", "2023", "melisa.png", "head", "Head of Internal", "Internal", "lidya.melisa12@gmail.com", "lidya_melisa12"),
-    ("Sarah Sofhi Susanty", "5048231075", "2023", "19.png", "head", "Expert Staff of Internal", "Internal", "sarahssusanty@gmail.com", "sarahssnty"),
-    ("Ida Ayu Sayla Nadia Putri", "5048241009", "2024", None, "staff", "Staff", "Internal", "idaayusaylanadiaputri@gmail.com", "idaayusayla"),
-    ("Ryan Raditya Bagaskara", "5048241027", "2024", None, "staff", "Staff", "Internal", "rbagaskara70@gmail.com", "radityarb"),
+    ("Lidya Melisa Ardeori Remindauw", "", "2023", "melisa.png", "head", "Head of Internal", "Internal", "", "lidya_melisa12"),
+    ("Sarah Sofhi Susanty", "", "2023", "19.png", "head", "Expert Staff of Internal", "Internal", "", "sarahssnty"),
+    ("Ida Ayu Sayla Nadia Putri", "", "2024", None, "staff", "Staff", "Internal", "", "idaayusayla"),
+    ("Ryan Raditya Bagaskara", "", "2024", None, "staff", "Staff", "Internal", "", "radityarb"),
 
     # External Division (4 members: 2 Batch 2023, 2 Batch 2024)
-    ("Bulan Nurhaliza", "5048231073", "2023", "21.png", "head", "Head of External", "External", "bulannurh@gmail.com", "bulannhz"),
-    ("Janice Kayleen Eliana", "5048231070", "2023", "22.png", "head", "Expert Staff of External", "External", "janicekayleen@gmail.com", "janiceliana"),
-    ("Adelia Zahrasanti Bintoro", "5048241028", "2024", None, "staff", "Staff", "External", "zahrasanti.adelia@gmail.com", "adeliiazahraa"),
-    ("Nailah Puteri Maharani", "5048241018", "2024", None, "staff", "Staff", "External", "nailahputeri02@gmail.com", "nailahputerii"),
+    ("Bulan Nurhaliza", "", "2023", "21.png", "head", "Head of External", "External", "", "bulannhz"),
+    ("Janice Kayleen Eliana", "", "2023", "22.png", "head", "Expert Staff of External", "External", "", "janiceliana"),
+    ("Adelia Zahrasanti Bintoro", "", "2024", None, "staff", "Staff", "External", "", "adeliiazahraa"),
+    ("Nailah Puteri Maharani", "", "2024", None, "staff", "Staff", "External", "", "nailahputerii"),
 ]
+
+
+def _load_assistant_roster_overrides() -> dict[str, dict[str, str]]:
+    roster_path = os.environ.get("SEED_ASSISTANT_ROSTER_FILE", "").strip()
+    if not roster_path:
+        return {}
+    path = Path(roster_path)
+    if not path.is_file():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return data if isinstance(data, dict) else {}
 
 # Alumni Assistant Roster (Batch 2022 - 10 members, all with real portraits)
 # (name, photo_file, position, position_label, division)
@@ -713,10 +749,10 @@ SYSTEM_PAGES = [
     ]),
     ("terms", "Terms of Use", "Ketentuan Penggunaan", [
         inner_hero("Terms of Use", "Ketentuan Penggunaan",
-                   "Official legal terms governing website access, practicum modules, and verification portals (v2026.1).",
-                   "Ketentuan hukum resmi penggunaan situs, modul praktikum, dan portal verifikasi sertifikat (v2026.1).", "Legal", "Legal"),
+                   "Official legal terms governing website access, practicum modules, and verification portals (v2026.2).",
+                   "Ketentuan hukum resmi penggunaan situs, modul praktikum, dan portal verifikasi sertifikat (v2026.2).", "Legal", "Legal"),
         {"type": "rich_text", "props": {
-            "html": ("<h3>Terms of Use (v2026.1 — Effective: 20 November 2026)</h3>"
+            "html": ("<h3>Terms of Use (v2026.2 — Effective: 16 December 2026)</h3>"
                      "<p>This website is published and maintained by the Telecommunication Network Laboratory (TNL), "
                      "Department of Electrical Engineering, Faculty of Intelligent Electrical and Informatics Technology (FTEIC), "
                      "Institut Teknologi Sepuluh Nopember (ITS), Surabaya, Indonesia (Room B-301). By accessing or using this website, "
@@ -732,7 +768,7 @@ SYSTEM_PAGES = [
                      "Practicum modules (.pdf, .pkt) are licensed strictly for non-commercial educational use with mandatory attribution.</p>"
                      "<h3>Administrative Contact</h3>"
                      "<p>For legal or licensing inquiries, contact Room B-301 or email telconnetlab@gmail.com.</p>"),
-            "html_id": ("<h3>Ketentuan Penggunaan (v2026.1 — Berlaku: 20 November 2026)</h3>"
+            "html_id": ("<h3>Ketentuan Penggunaan (v2026.2 — Berlaku: 16 Desember 2026)</h3>"
                         "<p>Situs web ini diterbitkan dan dikelola oleh Laboratorium Jaringan Telekomunikasi (TNL), "
                         "Departemen Teknik Elektro, Fakultas Teknologi Elektro dan Informatika Cerdas (FTEIC), "
                         "Institut Teknologi Sepuluh Nopember (ITS) Surabaya (Ruang B-301). Dengan mengakses situs ini, "
@@ -752,31 +788,33 @@ SYSTEM_PAGES = [
     ]),
     ("privacy", "Privacy Policy", "Kebijakan Privasi", [
         inner_hero("Privacy Policy", "Kebijakan Privasi",
-                   "Comprehensive personal data protection policy under Indonesian Law No. 27/2022 (UU PDP, v2026.1).",
-                   "Kebijakan perlindungan data pribadi komprehensif berlandaskan amanat UU No. 27 Tahun 2022 (UU PDP, v2026.1).",
+                   "Comprehensive personal data protection policy under Indonesian Law No. 27/2022 (UU PDP, v2026.2).",
+                   "Kebijakan perlindungan data pribadi komprehensif berlandaskan amanat UU No. 27 Tahun 2022 (UU PDP, v2026.2).",
                    "Legal", "Legal"),
         {"type": "rich_text", "props": {
-            "html": ("<h3>Privacy Policy (v2026.1 — Effective: 20 November 2026)</h3>"
+            "html": ("<h3>Privacy Policy (v2026.2 — Effective: 16 December 2026)</h3>"
                      "<p>The Telecommunication Network Laboratory (TNL), Room B-301, Department of Electrical Engineering, "
                      "FTEIC, Institut Teknologi Sepuluh Nopember (ITS) Surabaya acts as the Data Controller under Law No. 27/2022 (UU PDP).</p>"
                      "<h3>Data Categories & Minimisation</h3>"
-                     "<p>We collect only necessary personal data: event registration records (name, NRP, motivation, Instagram follow screenshot, "
-                     "consent timestamp, policy version 2026.1), contact messages, and minimal public validation records for /verify (name, event, date, code). "
+                     "<p>We collect only necessary personal data: event registration records (name, NRP, motivation, proof upload, "
+                     "consent timestamp, policy version 2026.2), contact messages, and minimal public validation records for /verify (name, event, date, code). "
+                     "Registration PII is anonymised after 90 days while minimal certificate records remain active unless revoked on UU PDP erasure. "
                      "Zero ad tracking pixels or marketing cookies are deployed.</p>"
                      "<h3>Sub-processors & Backups</h3>"
-                     "<p>Data infrastructure utilizes Cloudflare (Edge CDN/WAF) and isolated on-premises Proxmox LXC server clusters. Compressed database and media backups undergo an automated 14-day safe rotation.</p>"
+                     "<p>Data infrastructure utilizes Cloudflare (Edge CDN/WAF & Turnstile), Google OIDC for admin sign-in, first-party cookieless Web Vitals (/api/public/performance, 31-day TTL), SMTP outbox (30-day erasure), and isolated on-premises Proxmox LXC server clusters. Compressed database and media backups undergo an automated 14-day safe rotation.</p>"
                      "<h3>Data Subject Rights & 3x24h SLA</h3>"
                      "<p>Under Articles 5–13 UU PDP, data subjects hold rights of access, rectification, erasure, and consent withdrawal. "
                      "Submit requests to telconnetlab@gmail.com with subject '[UU PDP Request]'. Verified requests are processed within a 3x24 working hour SLA.</p>"),
-            "html_id": ("<h3>Kebijakan Privasi (v2026.1 — Berlaku: 20 November 2026)</h3>"
+            "html_id": ("<h3>Kebijakan Privasi (v2026.2 — Berlaku: 16 Desember 2026)</h3>"
                         "<p>Laboratorium Jaringan Telekomunikasi (TNL), Ruang B-301, Departemen Teknik Elektro, "
                         "FTEIC, Institut Teknologi Sepuluh Nopember (ITS) Surabaya bertindak sebagai Pengendali Data Pribadi sesuai UU No. 27 Tahun 2022 (UU PDP).</p>"
                         "<h3>Kategori Data & Minimisasi</h3>"
-                        "<p>Kami hanya mengumpulkan data yang esensial: pendaftaran kegiatan (nama, NRP, motivasi, screenshot bukti follow, "
-                        "stempel persetujuan, versi kebijakan 2026.1), pesan formulir kontak, serta data verifikasi minimal di /verify (nama, acara, tanggal, kode). "
+                        "<p>Kami hanya mengumpulkan data yang esensial: pendaftaran kegiatan (nama, NRP, motivasi, unggahan bukti, "
+                        "stempel persetujuan, versi kebijakan 2026.2), pesan formulir kontak, serta data verifikasi minimal di /verify (nama, acara, tanggal, kode). "
+                        "Data PII pendaftaran dianonimkan otomatis setelah 90 hari sementara rekaman minimal verifikasi sertifikat tetap aktif kecuali dicabut atas permohonan penghapusan UU PDP. "
                         "Situs ini bebas dari cookie pelacak iklan komersial maupun pixel pemasaran lintas platform.</p>"
                         "<h3>Pemroses Pihak Ketiga & Cadangan Data</h3>"
-                        "<p>Layanan berinteraksi terbatas dengan Cloudflare (CDN/WAF tepi) dan klaster server Proxmox LXC internal ITS. "
+                        "<p>Layanan berinteraksi terbatas dengan Cloudflare (CDN/WAF & Turnstile), Google OIDC khusus login admin, telemetri Web Vitals pihak pertama (/api/public/performance, retensi 31 hari tanpa PII), antrean email keluar (dihapus 30 hari), dan klaster server Proxmox LXC internal ITS. "
                         "Arsip cadangan otomatis server diputar secara aman dengan rotasi 14 hari.</p>"
                         "<h3>Hak Subjek Data & SLA 3×24 Jam</h3>"
                         "<p>Sesuai Pasal 5–13 UU PDP, Anda berhak mengakses, memperbaiki, menghapus, atau menarik persetujuan data pribadi Anda. "
@@ -809,8 +847,11 @@ async def seed_settings() -> None:
                      "youtube": None, "linkedin": None, "github": None}
     doc["seo"] = {
         "title_template": "{title} — Telecommunication Network Laboratory ITS",
+        "title_template_id": "{title} — Laboratorium Jaringan Telekomunikasi ITS",
         "default_description": ("Telecommunication Network Laboratory (TNL), Department of Electrical "
                                 "Engineering, Institut Teknologi Sepuluh Nopember — Room B-301, Surabaya."),
+        "default_description_id": ("Laboratorium Jaringan Telekomunikasi (TNL), Departemen Teknik Elektro, "
+                                   "Institut Teknologi Sepuluh Nopember — Ruang B-301, Surabaya."),
         "og_image_url": "https://labtnl.site/assets/brand/tnl-logo-badge.png",
     }
     doc["announcement"] = {
@@ -962,9 +1003,48 @@ async def seed_members() -> None:
         "Portrait of Dr. Ir. Achmad Affandi, DEA., Head of Laboratory", "members",
     )
 
+    DIVISION_ID_MAP = {
+        "BPH": "BPH",
+        "Academic": "Divisi Akademik",
+        "Research": "Divisi Riset",
+        "Social": "Divisi Sosial",
+        "Internal": "Divisi Internal",
+        "External": "Divisi Eksternal",
+        "Coordinator": "Koordinator",
+        "Academics": "Akademik",
+        "Event": "Acara",
+        "Media": "Media",
+    }
+    POSITION_LABEL_ID_MAP = {
+        "Laboratory Coordinator": "Koordinator Laboratorium",
+        "Vice Coordinator": "Wakil Koordinator",
+        "Secretary & Treasurer": "Sekretaris & Bendahara",
+        "Head of Academic": "Kepala Divisi Akademik",
+        "Expert Staff of Academic": "Staf Ahli Divisi Akademik",
+        "Head of Research": "Kepala Divisi Riset",
+        "Expert Staff of Research": "Staf Ahli Divisi Riset",
+        "Head of Social": "Kepala Divisi Sosial",
+        "Expert Staff of Social": "Staf Ahli Divisi Sosial",
+        "Head of Internal": "Kepala Divisi Internal",
+        "Expert Staff of Internal": "Staf Ahli Divisi Internal",
+        "Head of External": "Kepala Divisi Eksternal",
+        "Expert Staff of External": "Staf Ahli Divisi Eksternal",
+        "Staff": "Staf",
+        "Coordinator — Lead": "Koordinator — Ketua",
+        "Coordinator — Vice": "Koordinator — Wakil",
+        "Secretary": "Sekretaris",
+        "Treasurer": "Bendahara",
+        "Academics — Lead": "Akademik — Ketua",
+        "Academics — Vice": "Akademik — Wakil",
+        "Event — Lead": "Acara — Ketua",
+        "Event — Vice": "Acara — Wakil",
+        "Media — Lead": "Media — Ketua",
+        "Research — Lead": "Riset — Ketua",
+    }
+
     members.append(Member(
         name="Achmad Affandi", title_prefix="Dr. Ir.", role="lecturer",
-        position="Head of Laboratory", division=None, is_head=True,
+        position="Head of Laboratory", position_label="Head of Laboratory", position_label_id="Kepala Laboratorium", division=None, is_head=True,
         bio=("Head of the Telecommunication Network Laboratory since March 2025 and a senior lecturer in the "
              "Department of Electrical Engineering, Institut Teknologi Sepuluh Nopember. He teaches wireless "
              "communications, ICT infrastructure and IT service management, and leads research and training "
@@ -984,13 +1064,13 @@ async def seed_members() -> None:
     ).model_dump())
     members[-1]["name"] = "Dr. Ir. Achmad Affandi, DEA."
 
-    for i, (full_name, email, position_label, expertise, photo_file) in enumerate(LECTURERS, start=1):
+    for i, (full_name, email, position_label, position_label_id, expertise, photo_file) in enumerate(LECTURERS, start=1):
         photo = await _store_remote_image(
             f"{LAB_SITE_UPLOADS}/{photo_file}", f"members/{photo_file}",
             f"Portrait of {full_name}", "members",
         )
         m = Member(
-            name=full_name, role="lecturer", position="Lecturer", email_public=email,
+            name=full_name, role="lecturer", position="Lecturer", position_label=position_label, position_label_id=position_label_id, email_public=email,
             bio=("Lecturer and researcher of the Telecommunication Network Laboratory, Department of "
                  "Electrical Engineering, Institut Teknologi Sepuluh Nopember."),
             bio_id=("Dosen dan peneliti Laboratorium Jaringan Telekomunikasi, Departemen Teknik Elektro, "
@@ -1001,12 +1081,17 @@ async def seed_members() -> None:
             projects=LECTURER_PROJECTS.get(full_name, []),
             order=i, status="active", published=True,
         ).model_dump()
-        m["position_label"] = position_label
         members.append(m)
 
     # Active 2026 Assistant team (25 members: Batch 2023 & Batch 2024)
+    roster_overrides = _load_assistant_roster_overrides()
     order = 10
     for name, nrp, batch, photo_file, position, label, division, email, ig in ACTIVE_ASSISTANTS_2026:
+        override = roster_overrides.get(name) if isinstance(roster_overrides.get(name), dict) else {}
+        resolved_nim = str(override.get("nim") or nrp or "")
+        resolved_personal_email = str(override.get("email_personal") or email or "")
+        div_id = DIVISION_ID_MAP.get(division, division)
+        label_id = POSITION_LABEL_ID_MAP.get(label, label)
         photo = None
         if photo_file:
             photo = await _store_remote_image(
@@ -1015,20 +1100,21 @@ async def seed_members() -> None:
             )
         social = MemberSocial(instagram=f"https://instagram.com/{ig.lstrip('@')}") if ig else MemberSocial()
         members.append(Member(
-            name=name, role="assistant", position=position, division=division,
-            batch=batch, nim=nrp, show_nim=False, email_public=email,
+            name=name, role="assistant", position=position, position_label=label, position_label_id=label_id, division=division, division_id=div_id,
+            batch=batch, nim=resolved_nim, show_nim=False, email_public="", email_personal=resolved_personal_email,
             social=social,
             bio=f"{label} ({division}) of the Telecommunication Network Laboratory assistant team.",
-            bio_id=f"{label} ({division}) tim asisten Laboratorium Jaringan Telekomunikasi.",
+            bio_id=f"{label_id} ({div_id}) tim asisten Laboratorium Jaringan Telekomunikasi.",
             photo_url=photo if photo else None,
             photo_alt=f"Portrait of {name}, {label}" if photo else None,
             expertise=[division, f"Batch {batch}"], order=order, status="active", published=True,
         ).model_dump())
-        members[-1]["position_label"] = label
         order += 1
 
     # Alumni Assistant team (Batch 2022 - 10 members)
     for name, photo_file, position, label, division in ALUMNI_ASSISTANTS_2022:
+        div_id = DIVISION_ID_MAP.get(division, division)
+        label_id = POSITION_LABEL_ID_MAP.get(label, label)
         photo = None
         if photo_file:
             photo = await _store_remote_image(
@@ -1036,19 +1122,19 @@ async def seed_members() -> None:
                 f"Portrait of {name}, {label}", "members",
             )
         members.append(Member(
-            name=name, role="assistant", position=position, division=division,
+            name=name, role="assistant", position=position, position_label=label, position_label_id=label_id, division=division, division_id=div_id,
             batch="2022",
             bio=f"{label} ({division}) of the Telecommunication Network Laboratory (Batch 2022).",
-            bio_id=f"{label} ({division}) Laboratorium Jaringan Telekomunikasi (Angkatan 2022).",
+            bio_id=f"{label_id} ({div_id}) Laboratorium Jaringan Telekomunikasi (Angkatan 2022).",
             photo_url=photo if photo else None,
             photo_alt=f"Portrait of {name}, {label}" if photo else None,
             expertise=[division, "Batch 2022", "Alumni"], order=order, status="alumni", published=True,
         ).model_dump())
-        members[-1]["position_label"] = label
         order += 1
 
     for m in members:
         m.setdefault("position_label", m.get("position"))
+        m.setdefault("position_label_id", m.get("position_label"))
     await db.members.insert_many(members)
     active_assistants = sum(1 for m in members if m["role"] == "assistant" and m["status"] == "active")
     alumni_assistants = sum(1 for m in members if m["role"] == "assistant" and m["status"] == "alumni")
@@ -1095,8 +1181,8 @@ async def seed_practicum() -> None:
          "Addressing, subnetting and the layered model that underpins every later module.",
          "Pengalamatan, subnetting, dan model berlapis yang menjadi dasar seluruh modul berikutnya.",
          [
-             PracticumResource(title="Modul 01: IPv4 Addressing & Subnetting Guide (PDF)", file_url="/api/media-files/academic/modul-01-fundamentals.pdf", file_type="pdf", size_bytes=1048576),
-             PracticumResource(title="Topology Lab 01: Subnetting Lab (PKT)", file_url="/api/media-files/academic/lab-01-topology.pkt", file_type="pkt", size_bytes=245760),
+             PracticumResource(title="Module 01: IPv4 Addressing & Subnetting Guide (PDF)", title_id="Modul 01: Panduan Pengalamatan IPv4 & Subnetting (PDF)", file_url="/api/media-files/academic/modul-01-fundamentals.pdf", file_type="pdf", size_bytes=1048576),
+             PracticumResource(title="Topology Lab 01: Subnetting Lab (PKT)", title_id="Topologi Lab 01: Simulasi Subnetting (PKT)", file_url="/api/media-files/academic/lab-01-topology.pkt", file_type="pkt", size_bytes=245760),
          ],
          [
              PracticumShift(day="Senin", time_slot="16:00 - 18:00 WIB", coordinator_name="Steffano & Darel", quota=24, room="Ruang B-301", notes="Sesi 1 — Harap membawa laptop dan Packet Tracer v8+"),
@@ -1106,8 +1192,8 @@ async def seed_practicum() -> None:
          "Switch configuration, VLAN segmentation and trunking in the laboratory testbed.",
          "Konfigurasi switch, segmentasi VLAN, dan trunking pada testbed laboratorium.",
          [
-             PracticumResource(title="Modul 02: Switch Configuration & 802.1Q Trunking (PDF)", file_url="/api/media-files/academic/modul-02-switching.pdf", file_type="pdf", size_bytes=1420000),
-             PracticumResource(title="Switch CLI Configuration Script (TXT)", file_url="/api/media-files/academic/switch-vlan-config.txt", file_type="txt", size_bytes=16384),
+             PracticumResource(title="Module 02: Switch Configuration & 802.1Q Trunking (PDF)", title_id="Modul 02: Konfigurasi Switch & Trunking 802.1Q (PDF)", file_url="/api/media-files/academic/modul-02-switching.pdf", file_type="pdf", size_bytes=1420000),
+             PracticumResource(title="Switch CLI Configuration Script (TXT)", title_id="Skrip Konfigurasi CLI Switch (TXT)", file_url="/api/media-files/academic/switch-vlan-config.txt", file_type="txt", size_bytes=16384),
          ],
          [
              PracticumShift(day="Selasa", time_slot="16:00 - 18:00 WIB", coordinator_name="Nathanael & Darel", quota=24, room="Ruang B-301", notes="Sesi 1 — Praktikum di rak switch B-301"),
@@ -1117,8 +1203,8 @@ async def seed_practicum() -> None:
          "Static and dynamic routing between networks, configured on laboratory equipment.",
          "Routing statis dan dinamis antar jaringan, dikonfigurasi pada perangkat laboratorium.",
          [
-             PracticumResource(title="Modul 03: OSPF & BGP Dynamic Routing Laboratory (PDF)", file_url="/api/media-files/academic/modul-03-routing.pdf", file_type="pdf", size_bytes=1840000),
-             PracticumResource(title="Dynamic Routing Packet Tracer Simulation (PKT)", file_url="/api/media-files/academic/lab-03-ospf.pkt", file_type="pkt", size_bytes=312000),
+             PracticumResource(title="Module 03: OSPF & BGP Dynamic Routing Laboratory (PDF)", title_id="Modul 03: Praktikum Routing Dinamis OSPF & BGP (PDF)", file_url="/api/media-files/academic/modul-03-routing.pdf", file_type="pdf", size_bytes=1840000),
+             PracticumResource(title="Dynamic Routing Packet Tracer Simulation (PKT)", title_id="Simulasi Packet Tracer Routing Dinamis (PKT)", file_url="/api/media-files/academic/lab-03-ospf.pkt", file_type="pkt", size_bytes=312000),
          ],
          [
              PracticumShift(day="Senin", time_slot="16:00 - 18:00 WIB", coordinator_name="Rafli & Nathanael", quota=24, room="Ruang B-301", notes="Sesi 1 — Eksperimen router Cisco & MikroTik"),
@@ -1128,8 +1214,8 @@ async def seed_practicum() -> None:
          "DHCP, DNS and address translation as deployed in a small campus network.",
          "DHCP, DNS, dan translasi alamat sebagaimana diterapkan pada jaringan kampus kecil.",
          [
-             PracticumResource(title="Modul 04: DNS, DHCP & NAT Enterprise Deployment (PDF)", file_url="/api/media-files/academic/modul-04-services.pdf", file_type="pdf", size_bytes=1250000),
-             PracticumResource(title="Automated DNS/DHCP Provisioning Script (PY)", file_url="/api/media-files/academic/services-setup.py", file_type="py", size_bytes=24500),
+             PracticumResource(title="Module 04: DNS, DHCP & NAT Enterprise Deployment (PDF)", title_id="Modul 04: Implementasi DNS, DHCP & NAT Skala Enterprise (PDF)", file_url="/api/media-files/academic/modul-04-services.pdf", file_type="pdf", size_bytes=1250000),
+             PracticumResource(title="Automated DNS/DHCP Provisioning Script (PY)", title_id="Skrip Otomasi Provisioning DNS/DHCP (PY)", file_url="/api/media-files/academic/services-setup.py", file_type="py", size_bytes=24500),
          ],
          [
              PracticumShift(day="Selasa", time_slot="16:00 - 18:00 WIB", coordinator_name="Raihan & Zein", quota=24, room="Ruang B-301", notes="Sesi 1 — Hands-on server Ubuntu Linux"),
@@ -1139,8 +1225,8 @@ async def seed_practicum() -> None:
          "Measuring throughput, delay and loss, and interpreting the results.",
          "Mengukur throughput, delay, dan loss, serta menafsirkan hasilnya.",
          [
-             PracticumResource(title="Modul 05: QoS Benchmarking with iperf3 & Wireshark (PDF)", file_url="/api/media-files/academic/modul-05-measurement.pdf", file_type="pdf", size_bytes=2100000),
-             PracticumResource(title="QoS Automated Log Analysis Script (PY)", file_url="/api/media-files/academic/measure-analyze.py", file_type="py", size_bytes=18000),
+             PracticumResource(title="Module 05: QoS Benchmarking with iperf3 & Wireshark (PDF)", title_id="Modul 05: Uji Performa QoS dengan iperf3 & Wireshark (PDF)", file_url="/api/media-files/academic/modul-05-measurement.pdf", file_type="pdf", size_bytes=2100000),
+             PracticumResource(title="QoS Automated Log Analysis Script (PY)", title_id="Skrip Analisis Log QoS Otomatis (PY)", file_url="/api/media-files/academic/measure-analyze.py", file_type="py", size_bytes=18000),
          ],
          [
              PracticumShift(day="Senin", time_slot="16:00 - 18:00 WIB", coordinator_name="Zidan & Roy", quota=24, room="Ruang B-301", notes="Sesi 1 — Pengukuran QoS dan Analisis Throughput"),
@@ -1154,7 +1240,7 @@ async def seed_practicum() -> None:
             code=c, name=n, name_id=ni, description=d, description_id=di,
             cover_image=cover, gallery_images=gallery,
             resources=res, shifts=sh,
-            semester="Odd semester", order=i, published=True
+            semester="Odd semester", semester_id="Semester Ganjil", order=i, published=True
         ).model_dump())
     await db.practicum.insert_many(docs)
     print(f"  practicum: {len(docs)} modules with resources and shifts")
@@ -1170,7 +1256,8 @@ async def seed_equipment() -> None:
             specs="3x Dell PowerEdge R640, Dual Intel Xeon Silver 4210 (20 Cores total per node), 128GB DDR4 ECC RAM, 2x 10GbE SFP+ uplinks, 2TB Enterprise NVMe SSD storage. High-availability virtualized testbed for Cloud Core Network & NFV experiments.",
             specs_id="3 unit Dell PowerEdge R640, Dual Intel Xeon Silver 4210, RAM 128GB DDR4 ECC, uplink 2x 10GbE SFP+, penyimpanan NVMe Enterprise 2TB. Testbed virtualisasi berkinerja tinggi untuk Cloud Core Network & eksperimen NFV.",
             quantity=3,
-            location="Ruang B-301 (Server Rack 1)",
+            location="Room B-301 (Server Rack 1)",
+            location_id="Ruang B-301 (Rak Server 1)",
             status="available",
             photo_url="/api/media-files/illustrative/hero-network-rack.jpg",
             gallery_images=[
@@ -1190,7 +1277,8 @@ async def seed_equipment() -> None:
             specs="Dual-channel transceiver RF coverage from 70 MHz to 6 GHz. Continuous streaming up to 56 MHz realtime bandwidth over USB 3.0. Integrated with GNU Radio, OpenAirInterface (OAI), and srsRAN for 4G/5G NR standalone base station research.",
             specs_id="Transceiver dual-channel cakupan frekuensi 70 MHz - 6 GHz. Realtime bandwidth hingga 56 MHz melalui USB 3.0. Digunakan untuk riset GNU Radio, OpenAirInterface (OAI), dan pemancar 4G/5G NR mandiri.",
             quantity=2,
-            location="Ruang B-301 (Meja Riset SDR)",
+            location="Room B-301 (SDR Research Bench)",
+            location_id="Ruang B-301 (Meja Riset SDR)",
             status="available",
             photo_url="/api/media-files/illustrative/sdr-spectrum-lab.jpg",
             gallery_images=[
@@ -1209,7 +1297,8 @@ async def seed_equipment() -> None:
             specs="Cisco Catalyst 3850 24-Port Gigabit PoE+ Enterprise Managed Switch with 10G uplink module, paired with 36-core MikroTik Cloud Core Router (CCR1036) for high-throughput edge routing, BGP peering, and practicum network topologies.",
             specs_id="Switch managed enterprise Cisco Catalyst 3850 24 port PoE+ dengan modul 10G, dipadukan router 36-core MikroTik Cloud Core CCR1036 untuk routing throughput tinggi, BGP, dan praktikum.",
             quantity=4,
-            location="Ruang B-301 (Network Rack 2)",
+            location="Room B-301 (Network Rack 2)",
+            location_id="Ruang B-301 (Rak Jaringan 2)",
             status="available",
             photo_url="/api/media-files/illustrative/switch-ports.jpg",
             gallery_images=[
@@ -1229,7 +1318,8 @@ async def seed_equipment() -> None:
             specs="Precision optical fiber test kit: Dual-wavelength (1310/1550nm) OTDR with integrated Visual Fault Locator (VFL) and Optical Power Meter (OPM), along with automated core-alignment fusion splicer for high-precision fiber splicing and attenuation analysis.",
             specs_id="Kit pengujian serat optik presisi: OTDR dual-wavelength (1310/1550nm) dilengkapi VFL dan Optical Power Meter, serta fusion splicer otomatis berteknologi core-alignment untuk penyambungan serat optik.",
             quantity=2,
-            location="Ruang B-301 (Lemari Instrumen Optik)",
+            location="Room B-301 (Optical Instrument Cabinet)",
+            location_id="Ruang B-301 (Lemari Instrumen Optik)",
             status="available",
             photo_url="/api/media-files/illustrative/fiber-patch-panel.jpg",
             gallery_images=[
@@ -1248,7 +1338,8 @@ async def seed_equipment() -> None:
             specs="High-precision RF spectrum analyzer operating from 9 kHz up to 6 GHz. Features low phase noise, tracking generator, and resolution bandwidth down to 1 Hz for wireless channel characterization and RF filter design validation.",
             specs_id="Penganalisis spektrum frekuensi radio 9 kHz hingga 6 GHz. Memiliki phase noise sangat rendah, tracking generator, dan filter RBW hingga 1 Hz untuk validasi filter RF dan karakterisasi kanal nirkabel.",
             quantity=1,
-            location="Ruang B-301 (Stasiun Pengukuran RF)",
+            location="Room B-301 (RF Measurement Station)",
+            location_id="Ruang B-301 (Stasiun Pengukuran RF)",
             status="in_use",
             photo_url="/api/media-files/illustrative/structured-cabling.jpg",
             gallery_images=[
@@ -1331,19 +1422,21 @@ async def seed_events() -> None:
         ],
         contacts=[{"name": "Training Division, TNL", "phone": None, "email": "telconnetlab@gmail.com"}],
         form_fields=[
-            {"type": "text", "label": "Full name", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
-            {"type": "email", "label": "Email", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
-            {"type": "tel", "label": "WhatsApp", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
-            {"type": "nim", "label": "NRP / NIM", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
-            {"type": "select", "label": "Department", "required": True,
+            {"type": "text", "label": "Full name", "label_id": "Nama lengkap", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
+            {"type": "email", "label": "Email", "label_id": "Email", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
+            {"type": "tel", "label": "WhatsApp", "label_id": "Nomor WhatsApp", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
+            {"type": "nim", "label": "NRP / NIM", "label_id": "NRP / NIM", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
+            {"type": "select", "label": "Department", "label_id": "Departemen", "required": True,
              "options": ["Electrical Engineering", "Computer Engineering", "Informatics", "Other"],
+             "options_id": ["Teknik Elektro", "Teknik Komputer", "Teknik Informatika", "Lainnya"],
              "show_if_field": None, "show_if_value": None},
-            {"type": "text", "label": "Please state your department", "required": False, "options": [],
+            {"type": "text", "label": "Please state your department", "label_id": "Sebutkan departemen Anda", "required": False, "options": [],
              "show_if_field": "Department", "show_if_value": "Other"},
-            {"type": "select", "label": "Experience level", "required": True,
+            {"type": "select", "label": "Experience level", "label_id": "Tingkat pengalaman", "required": True,
              "options": ["No experience", "Some coursework", "Hands-on experience"],
+             "options_id": ["Belum berpengalaman", "Dasar perkuliahan", "Sudah berpengalaman praktik"],
              "show_if_field": None, "show_if_value": None},
-            {"type": "textarea", "label": "What do you hope to learn?", "required": False, "options": [],
+            {"type": "textarea", "label": "What do you hope to learn?", "label_id": "Apa yang ingin Anda pelajari?", "required": False, "options": [],
              "show_if_field": None, "show_if_value": None},
         ],
         status="published",
@@ -1386,22 +1479,23 @@ async def seed_events() -> None:
         ],
         contacts=[{"name": "Human Resource Division, TNL", "phone": None, "email": "telconnetlab@gmail.com"}],
         form_fields=[
-            {"type": "text", "label": "Full name", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
-            {"type": "email", "label": "Email", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
-            {"type": "tel", "label": "WhatsApp", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
-            {"type": "nim", "label": "NRP / NIM", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
-            {"type": "select", "label": "Preferred division", "required": True,
-             "options": DIVISIONS, "show_if_field": None, "show_if_value": None},
-            {"type": "textarea", "label": "Why do you want to join the laboratory?", "required": True,
+            {"type": "text", "label": "Full name", "label_id": "Nama lengkap", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
+            {"type": "email", "label": "Email", "label_id": "Email", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
+            {"type": "tel", "label": "WhatsApp", "label_id": "Nomor WhatsApp", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
+            {"type": "nim", "label": "NRP / NIM", "label_id": "NRP / NIM", "required": True, "options": [], "show_if_field": None, "show_if_value": None},
+            {"type": "select", "label": "Preferred division", "label_id": "Divisi pilihan", "required": True,
+             "options": DIVISIONS, "options_id": ["BPH", "Akademik", "Riset", "Sosial", "Internal", "Eksternal"],
+             "show_if_field": None, "show_if_value": None},
+            {"type": "textarea", "label": "Why do you want to join the laboratory?", "label_id": "Mengapa Anda tertarik bergabung dengan laboratorium?", "required": True,
              "options": [], "show_if_field": None, "show_if_value": None},
-            {"type": "file", "label": "Curriculum vitae (PDF)", "required": False, "options": [],
+            {"type": "file", "label": "Curriculum vitae (PDF)", "label_id": "Daftar Riwayat Hidup / CV (PDF)", "required": False, "options": [],
              "show_if_field": None, "show_if_value": None},
         ],
         status="published",
     ).model_dump()
     await db.events.insert_one(recruitment)
     open_house = Event(
-        title="Open House Laboratorium TNL 2026",
+        title="TNL Laboratory Open House 2026",
         title_id="Open House Laboratorium Jaringan Telekomunikasi",
         slug="open-house-tnl",
         type="recruitment",
@@ -1424,19 +1518,20 @@ async def seed_events() -> None:
         registration_deadline="2026-11-27",
         capacity=30,
         price=0,
-        location="Ruang B-301, Gedung B, Departemen Teknik Elektro, ITS Surabaya",
+        location="Room B-301, Building B, Department of Electrical Engineering, ITS",
+        location_id="Ruang B-301, Gedung B, Departemen Teknik Elektro, ITS Surabaya",
         modules=[
-            {"title": "Tur Laboratorium B-301", "detail": "Live MikroTik routing & network firewall demonstration, plus a guided tour of Room B-301 facilities.", "detail_id": "Demo konfigurasi MikroTik dan keamanan firewall jaringan, serta tur langsung fasilitas Ruang B-301.", "date": "2026-11-28"},
-            {"title": "Sesi Pengenalan Divisi & Praktikum", "detail": "Paparan silabus praktikum jaringan dan divisi asisten lab.", "date": "2026-11-28"},
-            {"title": "Sharing Session & Q&A Asisten", "detail": "Tanya jawab persiapan karir jaringan telekomunikasi dan rekrutmen asisten.", "date": "2026-11-28"},
+            {"title": "Room B-301 Laboratory Tour", "title_id": "Tur Laboratorium B-301", "detail": "Live MikroTik routing & network firewall demonstration, plus a guided tour of Room B-301 facilities.", "detail_id": "Demo konfigurasi MikroTik dan keamanan firewall jaringan, serta tur langsung fasilitas Ruang B-301.", "date": "2026-11-28"},
+            {"title": "Division & Practicum Overview", "title_id": "Sesi Pengenalan Divisi & Praktikum", "detail": "Overview of undergraduate practicum syllabus and laboratory assistant divisions.", "detail_id": "Paparan silabus praktikum jaringan dan divisi asisten lab.", "date": "2026-11-28"},
+            {"title": "Assistant Sharing Session & Q&A", "title_id": "Sharing Session & Tanya Jawab Asisten", "detail": "Q&A on telecommunication engineering career paths and assistant recruitment.", "detail_id": "Tanya jawab persiapan karir jaringan telekomunikasi dan rekrutmen asisten.", "date": "2026-11-28"},
         ],
-        contacts=[{"name": "Panitia Open House TNL", "phone": None, "email": "telconnetlab@gmail.com"}],
+        contacts=[{"name": "TNL Open House Committee", "phone": None, "email": "telconnetlab@gmail.com"}],
         form_fields=[
-            {"type": "text", "label": "Nama Lengkap", "required": True, "options": []},
-            {"type": "nim", "label": "NRP (Nomor Registrasi Pokok)", "required": True, "options": []},
-            {"type": "select", "label": "Angkatan", "required": True, "options": ["2023", "2024", "2025", "2026"]},
-            {"type": "textarea", "label": "Mengapa kamu tertarik untuk ikut Open House TNL?", "required": True, "options": []},
-            {"type": "file", "label": "Bukti Follow Instagram @tnlab_its", "required": True, "options": []},
+            {"type": "text", "label": "Full name", "label_id": "Nama Lengkap", "required": True, "options": []},
+            {"type": "nim", "label": "NRP (Student ID)", "label_id": "NRP (Nomor Registrasi Pokok)", "required": True, "options": []},
+            {"type": "select", "label": "Batch", "label_id": "Angkatan", "required": True, "options": ["2023", "2024", "2025", "2026"]},
+            {"type": "textarea", "label": "Why are you interested in joining the TNL Open House?", "label_id": "Mengapa kamu tertarik untuk ikut Open House TNL?", "required": True, "options": []},
+            {"type": "file", "label": "Proof of following @tnlab_its on Instagram", "label_id": "Bukti Follow Instagram @tnlab_its", "required": True, "options": []},
         ],
         status="published",
     ).model_dump()
@@ -1468,8 +1563,9 @@ async def seed_unverified_drafts() -> None:
             description=desc_en,
             description_id=desc_id,
             background="Active laboratory research group under the Department of Electrical Engineering, ITS.",
+            background_id="Kelompok riset laboratorium aktif di bawah Departemen Teknik Elektro, ITS.",
             cluster=name, tags=tags, status="published", verified=True,
-            focus=name, year=str(datetime.now(timezone.utc).year),
+            focus=name, focus_id=name_id, year=str(datetime.now(timezone.utc).year),
         ).model_dump())
 
     testbeds = [
@@ -1486,7 +1582,8 @@ async def seed_unverified_drafts() -> None:
             description=desc_en,
             description_id=desc_id,
             background="High-performance laboratory testbed infrastructure in Room B-301.",
-            status="published", verified=True, location="Ruang B-301",
+            background_id="Infrastruktur testbed laboratorium berkinerja tinggi di Ruang B-301.",
+            status="published", verified=True, location="Room B-301", location_id="Ruang B-301",
         ).model_dump())
 
     docs.append(Project(
@@ -1495,6 +1592,8 @@ async def seed_unverified_drafts() -> None:
         description="Community outreach initiative deploying rural wireless network infrastructure and digital literacy workshops for vocational students.",
         description_id="Inisiatif pengabdian masyarakat dalam penggelaran infrastruktur jaringan nirkabel perdesaan dan pelatihan literasi digital untuk siswa vokasi.",
         background="Outreach initiative supported by ITS Department of Electrical Engineering.",
+        background_id="Inisiatif pengabdian masyarakat didukung oleh Departemen Teknik Elektro ITS.",
+        location="Pasuruan, East Java", location_id="Pasuruan, Jawa Timur",
         status="published", verified=True,
     ).model_dump())
 
@@ -1530,189 +1629,509 @@ async def seed_posts(photos: dict[str, str] | None = None) -> None:
         Post(
             title="Registration open: Cisco Packet Tracer networking training",
             title_id="Pendaftaran dibuka: pelatihan jaringan Cisco Packet Tracer",
+            subtitle="Practical simulation workshops on enterprise topologies, routing, and troubleshooting inside Room B-301.",
+            subtitle_id="Lokakarya simulasi praktis tentang perancangan topologi enterprise, routing, dan troubleshooting di Ruang B-301.",
             slug="cisco-packet-tracer-training-registration-open",
             category="Training",
             tags=["training", "Cisco Packet Tracer", "registration"],
             cover_url=photos.get("news-cisco-packet-tracer.jpg"),
             cover_alt="Telecommunication network infrastructure and routing hardware configuration",
+            source_url="/activity?tab=events",
             excerpt=("The laboratory has opened registration for its Cisco Packet Tracer training, "
                      "aimed at strengthening practical networking skills."),
             excerpt_id=("Laboratorium membuka pendaftaran pelatihan Cisco Packet Tracer untuk memperkuat "
                         "keterampilan praktis di bidang jaringan."),
-            body=("<p>The Telecommunication Network Laboratory has opened registration for its Cisco Packet "
-                  "Tracer training programme. Participants work through network topology design, device "
-                  "configuration and simulation-based troubleshooting, guided by laboratory assistants in "
-                  "Room B-301.</p><p>The programme is open to Electrical Engineering students and to "
-                  "participants from other departments. Seats are limited and allocated in registration "
-                  "order; applicants beyond the quota are placed on a waiting list.</p>"
-                  "<p>Register through the Activity page of this site.</p>"),
-            body_id=("<p>Laboratorium Jaringan Telekomunikasi membuka pendaftaran program pelatihan Cisco "
-                     "Packet Tracer. Peserta mempelajari perancangan topologi jaringan, konfigurasi perangkat, "
-                     "dan penelusuran gangguan berbasis simulasi, dengan bimbingan asisten laboratorium di "
-                     "Ruang B-301.</p><p>Program ini terbuka bagi mahasiswa Teknik Elektro maupun peserta dari "
-                     "departemen lain. Kuota terbatas dan dialokasikan sesuai urutan pendaftaran; pendaftar di "
-                     "luar kuota ditempatkan pada daftar tunggu.</p>"
-                     "<p>Pendaftaran dapat dilakukan melalui halaman Kegiatan pada situs ini.</p>"),
+            body=(
+                "<p>Hands-on networking fluency starts well before touching a production core switch. This semester, "
+                "the Telecommunication Network Laboratory (TNL) at Institut Teknologi Sepuluh Nopember is opening "
+                "registration for its structured <strong>Cisco Packet Tracer training programme</strong> in Room B-301, "
+                "bridging classroom protocol theory with repeatable lab simulation.</p>"
+                "<h2>What Participants Build in Room B-301</h2>"
+                "<p>Guided directly by TNL laboratory assistants, each session moves step by step from clean physical "
+                "and logical topology planning to live packet-level verification across multi-segment networks:</p>"
+                "<ul>"
+                "<li><strong>Structured network topology design:</strong> Subnetting, VLAN segmentation, and campus-scale addressing schemes engineered for clarity and resilience.</li>"
+                "<li><strong>Switch and router configuration:</strong> Practical CLI workflows covering inter-VLAN routing, static routes, dynamic routing protocols, and gateway redundancy.</li>"
+                "<li><strong>Simulation-based troubleshooting:</strong> Isolating misconfigurations, packet drops, and routing loops by inspecting PDU paths and protocol state tables.</li>"
+                "</ul>"
+                "<blockquote>Mastering protocol behavior in simulation gives students the confidence and diagnostic discipline needed when stepping up to physical Cisco and MikroTik racks.</blockquote>"
+                "<h2>Open Enrollment & Seat Allocation</h2>"
+                "<p>The training is open both to Electrical Engineering undergraduates and to participants from across ITS "
+                "departments looking to sharpen practical network engineering readiness before practicum or certification tracks. "
+                "Because lab seats in Room B-301 are paired with guided mentoring capacity, places are allocated strictly "
+                "in registration order, with applicants beyond initial capacity recorded on a waiting list.</p>"
+                "<h2>Schedule & Registration</h2>"
+                "<p>Interested students can inspect current seat availability, schedule details, and submit their "
+                "registration directly through the <a href=\"/activity?tab=events\">Events & Registration portal</a> "
+                "on the Activity page, or explore laboratory facilities on the <a href=\"/activity?tab=equipment\">Equipment overview</a>.</p>"
+            ),
+            body_id=(
+                "<p>Keterampilan rekayasa jaringan yang matang dimulai jauh sebelum menyentuh switch inti di lingkungan produksi. "
+                "Semester ini, Laboratorium Jaringan Telekomunikasi (TNL) Institut Teknologi Sepuluh Nopember membuka pendaftaran "
+                "<strong>program pelatihan Cisco Packet Tracer</strong> di Ruang B-301 untuk menjembatani teori protokol di kelas "
+                "dengan latihan simulasi jaringan yang terstruktur.</p>"
+                "<h2>Materi yang Dipraktikkan di Ruang B-301</h2>"
+                "<p>Dengan pendampingan langsung dari asisten Laboratorium TNL, setiap sesi membawa peserta dari tahap perancangan "
+                "topologi hingga verifikasi aliran paket lintas segmen jaringan:</p>"
+                "<ul>"
+                "<li><strong>Perancangan topologi jaringan terstruktur:</strong> Pembagian subnet, segmentasi VLAN, dan skema pengalamatan skala kampus yang rapi dan tahan gangguan.</li>"
+                "<li><strong>Konfigurasi switch dan router:</strong> Praktik CLI langsung mencakup inter-VLAN routing, static route, protokol routing dinamis, serta redundansi gateway.</li>"
+                "<li><strong>Penelusuran gangguan berbasis simulasi:</strong> Melacak kesalahan konfigurasi, packet drop, dan routing loop melalui inspeksi PDU serta tabel status protokol.</li>"
+                "</ul>"
+                "<blockquote>Memahami perilaku protokol secara mendalam di lingkungan simulasi membangun ketelitian diagnostik sebelum peserta berhadapan dengan rak perangkat Cisco dan MikroTik fisik.</blockquote>"
+                "<h2>Ketentuan Pendaftaran & Kuota Kursi</h2>"
+                "<p>Pelatihan ini terbuka bagi mahasiswa Teknik Elektro maupun peserta dari departemen lain di ITS yang ingin "
+                "memperkuat kesiapan teknis jaringan sebelum mengikuti praktikum atau jalur sertifikasi. Kuota kursi di Ruang B-301 "
+                "disesuaikan dengan rasio pendampingan asisten sehingga alokasi dilakukan berdasarkan urutan pendaftaran, sedangkan "
+                "pendaftar di luar kuota utama akan masuk ke daftar tunggu resmi.</p>"
+                "<h2>Jadwal & Cara Mendaftar</h2>"
+                "<p>Calon peserta dapat memeriksa ketersediaan kuota terbaru, jadwal pelaksanaan, dan mengisi formulir pendaftaran "
+                "melalui <a href=\"/activity?tab=events\">portal Acara & Pendaftaran</a> pada halaman Kegiatan, atau meninjau fasilitas "
+                "praktikum pada <a href=\"/activity?tab=equipment\">daftar peralatan B-301</a>.</p>"
+            ),
             author="Telecommunication Network Laboratory",
             status="published", published_at=NOW - timedelta(days=3),
         ),
         Post(
             title="Village internet network supports digital transformation in Sedaeng",
             title_id="Jaringan internet desa mendukung transformasi digital di Sedaeng",
+            subtitle="Field engineering in Tosari, Pasuruan delivers reliable point-to-point connectivity for local village public services.",
+            subtitle_id="Implementasi tautan point-to-point di Tosari, Pasuruan menghadirkan konektivitas andal bagi layanan administrasi Kantor Desa Sedaeng.",
             slug="village-internet-network-sedaeng",
             category="Community Service",
             tags=["community service", "rural connectivity", "digital transformation"],
             cover_url=photos.get("news-rural-telecom.jpg"),
             cover_alt="Rural telecommunication antenna and wireless connectivity tower",
+            source_url="https://doi.org/10.12962/j26139960.v9i2.2416",
             excerpt=("Laboratory staff reported the deployment of a village internet network at the Sedaeng "
                      "village office in the journal Sewagati."),
             excerpt_id=("Sivitas laboratorium melaporkan pembangunan jaringan internet desa di Kantor Desa "
                         "Sedaeng melalui jurnal Sewagati."),
-            body=("<p>A community service activity involving laboratory staff delivered an internet network for "
-                  "the Sedaeng village office, supporting the village administration's shift to digital "
-                  "services. The work is documented in the article <em>Implementasi Jaringan Internet Desa untuk "
-                  "Mendukung Transformasi Digital di Kantor Desa Sedaeng</em>, published in Sewagati (2025).</p>"
-                  "<p>The activity reflects one of the laboratory's standing aims: extending connectivity beyond "
-                  "the campus to rural areas, and studying what that connectivity makes possible once it is in "
-                  "place. The full record is listed on the Publications page.</p>"),
-            body_id=("<p>Kegiatan pengabdian masyarakat yang melibatkan sivitas laboratorium membangun jaringan "
-                     "internet untuk Kantor Desa Sedaeng guna mendukung peralihan layanan pemerintahan desa ke "
-                     "layanan digital. Kegiatan ini terdokumentasi dalam artikel <em>Implementasi Jaringan "
-                     "Internet Desa untuk Mendukung Transformasi Digital di Kantor Desa Sedaeng</em> yang terbit "
-                     "di Sewagati (2025).</p>"
-                     "<p>Kegiatan tersebut sejalan dengan salah satu tujuan laboratorium, yaitu memperluas "
-                     "konektivitas hingga ke wilayah perdesaan dan mengkaji manfaat yang muncul setelahnya. "
-                     "Catatan lengkapnya tersedia pada halaman Publikasi.</p>"),
+            body=(
+                "<p>Digital public administration depends on a prerequisite that urban campuses often take for granted: "
+                "steady, maintainable backhaul connectivity. In a community service deployment documented in <em>Sewagati</em> "
+                "(2025), researchers and staff from the Telecommunication Network Laboratory engineered and commissioned a "
+                "dedicated village internet network for <strong>Kantor Desa Sedaeng</strong> in Kecamatan Tosari, Kabupaten Pasuruan.</p>"
+                "<h2>Engineering Connectivity for Highland Administration</h2>"
+                "<p>Located in the mountainous Tosari subdistrict of Pasuruan, village offices frequently face terrain constraints "
+                "that complicate wired last-mile extensions. Rather than relying on fragile ad-hoc consumer links, the TNL team "
+                "— led by <strong>Dr.techn. Prasetiyono Hari Mukti</strong>, <strong>Dr. Ir. Achmad Affandi</strong>, "
+                "<strong>Prof. Eko Setijadi</strong>, and <strong>Sri Rahayu, S.T., M.Kom.</strong> alongside collaborators — "
+                "deployed dedicated <strong>MikroTik LHG point-to-point wireless links</strong> tailored to connect the village "
+                "administrative desk cleanly to upstream internet access.</p>"
+                "<ul>"
+                "<li><strong>Point-to-point directional backhaul:</strong> MikroTik LHG hardware engineered for focused wireless propagation across highland terrain.</li>"
+                "<li><strong>Administrative readiness:</strong> Stabilizing day-to-day village office connectivity required for digital population records, correspondence, and public service reporting.</li>"
+                "<li><strong>Field-grounded academic validation:</strong> Documenting planning, deployment lessons, and operational outcomes for replication across rural East Java communities.</li>"
+                "</ul>"
+                "<blockquote>Extending connectivity beyond campus walls turns network engineering principles into dependable daily infrastructure for village governance.</blockquote>"
+                "<h2>Sustaining Rural Digital Transformation</h2>"
+                "<p>Beyond turning on the link, the Sedaeng engagement reflects TNL's long-standing mission: combining applied "
+                "telecommunications engineering with measurable community benefit, and studying how rural institutions adapt once "
+                "reliable digital workflows become part of everyday operations.</p>"
+                "<h2>Publication Details & Further Reading</h2>"
+                "<ul>"
+                "<li><strong>Article:</strong> <em>Implementasi Jaringan Internet Desa untuk Mendukung Transformasi Digital di Kantor Desa Sedaeng, Kecamatan Tosari, Kabupaten Pasuruan</em> — Prasetiyono Hari Mukti, Achmad Affandi, Eko Setijadi, Sri Rahayu, et al., <em>Sewagati — Jurnal Pengabdian kepada Masyarakat</em>, vol. 9, no. 2, pp. 358–365 (2025). DOI: <a href=\"https://doi.org/10.12962/j26139960.v9i2.2416\" target=\"_blank\">10.12962/j26139960.v9i2.2416</a></li>"
+                "<li>Explore related faculty records on the <a href=\"/publications\">Publications archive</a> and <a href=\"/member\">Faculty Profiles</a>.</li>"
+                "</ul>"
+            ),
+            body_id=(
+                "<p>Transformasi layanan administrasi publik digital bertumpu pada prasyarat mendasar: ketersediaan jaringan backhaul "
+                "yang stabil dan mudah dirawat. Melalui kegiatan pengabdian kepada masyarakat yang terdokumentasi di jurnal <em>Sewagati</em> "
+                "(2025), tim dosen Laboratorium Jaringan Telekomunikasi merancang dan mengimplementasikan jaringan internet desa untuk "
+                "<strong>Kantor Desa Sedaeng</strong>, Kecamatan Tosari, Kabupaten Pasuruan.</p>"
+                "<h2>Menghadirkan Konektivitas di Wilayah Pegunungan Tosari</h2>"
+                "<p>Kontur wilayah dataran tinggi di Kecamatan Tosari sering menjadi tantangan tersendiri bagi penarikan jaringan kabel "
+                "konvensional. Tim TNL — melibatkan <strong>Dr.techn. Prasetiyono Hari Mukti</strong>, <strong>Dr. Ir. Achmad Affandi</strong>, "
+                "<strong>Prof. Eko Setijadi</strong>, serta <strong>Sri Rahayu, S.T., M.Kom.</strong> bersama kolaborator — merancang "
+                "tautan nirkabel <strong>MikroTik LHG point-to-point</strong> terarah agar perangkat kerja di kantor desa memperoleh akses "
+                "internet yang konsisten untuk melayani masyarakat.</p>"
+                "<ul>"
+                "<li><strong>Backhaul nirkabel point-to-point:</strong> Penerapan perangkat MikroTik LHG untuk menjaga keandalan tautan antar-titik pada topografi perbukitan.</li>"
+                "<li><strong>Dukungan operasional layanan desa:</strong> Memastikan konektivitas memadai untuk pengarsipan kependudukan, surat-menyurat, dan pelaporan pemerintahan berbasis digital.</li>"
+                "<li><strong>Dokumentasi ilmiah lapangan:</strong> Mencatat tahapan perencanaan, implementasi, dan evaluasi lapangan agar dapat direplikasi di desa lain.</li>"
+                "</ul>"
+                "<blockquote>Membawa ilmu rekayasa jaringan keluar dari ruang laboratorium menjadikan konektivitas sebagai fondasi nyata bagi pelayanan publik masyarakat desa.</blockquote>"
+                "<h2>Komitmen Berkelanjutan untuk Konektivitas Perdesaan</h2>"
+                "<p>Inisiatif di Desa Sedaeng mencerminkan komitmen berkelanjutan Laboratorium TNL dalam menjembatani riset telekomunikasi "
+                "terapan dengan kebutuhan langsung masyarakat, sekaligus mempelajari dampak jangka panjang ketika infrastruktur digital "
+                "hadir secara andal di tingkat pemerintahan desa.</p>"
+                "<h2>Rincian Publikasi & Bacaan Lanjutan</h2>"
+                "<ul>"
+                "<li><strong>Artikel:</strong> <em>Implementasi Jaringan Internet Desa untuk Mendukung Transformasi Digital di Kantor Desa Sedaeng, Kecamatan Tosari, Kabupaten Pasuruan</em> — Prasetiyono Hari Mukti, Achmad Affandi, Eko Setijadi, Sri Rahayu, et al., <em>Sewagati — Jurnal Pengabdian kepada Masyarakat</em>, vol. 9, no. 2, hlm. 358–365 (2025). DOI: <a href=\"https://doi.org/10.12962/j26139960.v9i2.2416\" target=\"_blank\">10.12962/j26139960.v9i2.2416</a></li>"
+                "<li>Lihat arsip sitasi lengkap pada halaman <a href=\"/publications\">Publikasi</a> dan <a href=\"/member\">Profil Dosen</a>.</li>"
+                "</ul>"
+            ),
             author="Telecommunication Network Laboratory",
             status="published", published_at=NOW - timedelta(days=24),
         ),
         Post(
             title="Laboratory research presented at ISITIA 2025",
             title_id="Penelitian laboratorium dipresentasikan pada ISITIA 2025",
+            subtitle="Three peer-reviewed papers span terrestrial–underwater acoustic modems, public Wi-Fi governance, and institutional decision systems.",
+            subtitle_id="Tiga makalah konferensi membahas modem akustik bawah air, evaluasi layanan pemerintahan lewat Wi-Fi publik, dan sistem pendukung keputusan.",
             slug="laboratory-research-at-isitia-2025",
             category="Research",
             tags=["research", "ISITIA", "conference"],
             cover_url=photos.get("news-scientific-conference.jpg"),
             cover_alt="Academic conference presentation hall and research symposium",
+            source_url="https://doi.org/10.1109/ISITIA66279.2025.11137541",
             excerpt=("Several studies involving laboratory staff were presented at the International Seminar "
                      "on Intelligent Technology and Its Applications."),
             excerpt_id=("Sejumlah penelitian yang melibatkan sivitas laboratorium dipresentasikan pada "
                         "International Seminar on Intelligent Technology and Its Applications."),
-            body=("<p>Research involving laboratory staff was presented at the 2025 International Seminar on "
-                  "Intelligent Technology and Its Applications (ISITIA). The papers covered a software defined "
-                  "modem interconnecting terrestrial and underwater acoustic networks, an impact analysis of "
-                  "electronic-based government services delivered over public Wi-Fi, and a decision support "
-                  "system for personnel transfer recommendations.</p>"
-                  "<p>Each paper is listed with its venue and year on the Publications page of this site.</p>"),
-            body_id=("<p>Penelitian yang melibatkan sivitas laboratorium dipresentasikan pada International "
-                     "Seminar on Intelligent Technology and Its Applications (ISITIA) 2025. Makalah yang "
-                     "dipresentasikan mencakup software defined modem untuk interkoneksi jaringan terestrial dan "
-                     "akustik bawah air, analisis dampak layanan pemerintahan berbasis elektronik melalui Wi-Fi "
-                     "publik, serta sistem pendukung keputusan untuk rekomendasi mutasi personel.</p>"
-                     "<p>Setiap makalah tercantum beserta forum dan tahun terbitnya pada halaman Publikasi "
-                     "situs ini.</p>"),
+            body=(
+                "<p>At the <strong>26th International Seminar on Intelligent Technology and Its Applications (ISITIA 2025)</strong>, "
+                "faculty researchers from the Telecommunication Network Laboratory presented three peer-reviewed studies co-authored "
+                "with <strong>Dr. Ir. Achmad Affandi, DEA.</strong> and ITS colleagues — illustrating how core communications engineering "
+                "connects seamlessly with public-sector digital infrastructure and institutional software systems.</p>"
+                "<h2>Three Research Tracks Presented at ISITIA 2025</h2>"
+                "<ul>"
+                "<li><strong>Interconnecting Terrestrial and Underwater Networks:</strong> Co-authored with Maulidya Nurrafifah, Prof. Wirawan, and Endang Widjiati, the team presented a <em>Software Defined Modem</em> architecture designed to bridge terrestrial radio/IP links with underwater acoustic communication channels.</li>"
+                "<li><strong>Measuring Public Wi-Fi E-Government Impact:</strong> Together with Petrus Pedro Baga and Reza Fuad Rachmadi, researchers evaluated the real-world service impact of local-government electronic administrative systems delivered directly to citizens over public Wi-Fi infrastructure.</li>"
+                "<li><strong>Decision Support for Organizational Mobility:</strong> Collaborating with Dhenika Wulansari and Reza Fuad Rachmadi, a structured decision support system was formulated to guide transparent personnel transfer recommendations.</li>"
+                "</ul>"
+                "<blockquote>From acoustic waves beneath the water surface to civic Wi-Fi portals, resilient communication systems depend equally on physical-layer flexibility and sound service governance.</blockquote>"
+                "<h2>Linking Signal Processing with Applied ICT Governance</h2>"
+                "<p>Taken together, these three conference papers reflect the breadth of supervision inside TNL: hardware-flexible "
+                "software-defined networking and signal translation on one hand, and accountable digital public services on the other. "
+                "The lab's ISITIA trajectory has continued into 2026 with further publications covering Urban Smart Metering (AMI), "
+                "Okumura-Hata VHF/UHF propagation modeling, and open SCADA security datasets.</p>"
+                "<h2>Publication Details & Further Reading</h2>"
+                "<ul>"
+                "<li><strong>Software Defined Modem for Interconnection of Terrestrial and Underwater Acoustics Network</strong> — Maulidya Nurrafifah, Wirawan, Endang Widjiati, Achmad Affandi, et al., ISITIA 2025. DOI: <a href=\"https://doi.org/10.1109/ISITIA66279.2025.11137541\" target=\"_blank\">10.1109/ISITIA66279.2025.11137541</a></li>"
+                "<li><strong>Impact Analysis of Electronic-Based Government System Implementation by the Local Government Through Public Wi-Fi Services</strong> — Petrus Pedro Baga, Achmad Affandi, Reza Fuad Rachmadi, ISITIA 2025. DOI: <a href=\"https://doi.org/10.1109/isitia66279.2025.11137480\" target=\"_blank\">10.1109/isitia66279.2025.11137480</a></li>"
+                "<li><strong>Decision Support System for Personnel Transfer Recommendation</strong> — Dhenika Wulansari, Achmad Affandi, Reza Fuad Rachmadi, ISITIA 2025. DOI: <a href=\"https://doi.org/10.1109/isitia66279.2025.11137444\" target=\"_blank\">10.1109/isitia66279.2025.11137444</a></li>"
+                "<li>Browse the full indexed archive on the <a href=\"/publications\">Publications page</a>.</li>"
+                "</ul>"
+            ),
+            body_id=(
+                "<p>Pada ajang <strong>26th International Seminar on Intelligent Technology and Its Applications (ISITIA 2025)</strong>, "
+                "peneliti Laboratorium Jaringan Telekomunikasi mempresentasikan tiga makalah ilmiah bersama <strong>Dr. Ir. Achmad Affandi, DEA.</strong> "
+                "dan koleganya di ITS — menunjukkan keterkaitan erat antara rekayasa lapisan fisik komunikasi, infrastruktur Wi-Fi publik, "
+                "dan tata kelola sistem informasi institusional.</p>"
+                "<h2>Tiga Topik Riset di Forum ISITIA 2025</h2>"
+                "<ul>"
+                "<li><strong>Interkoneksi Jaringan Terestrial dan Akustik Bawah Air:</strong> Bersama Maulidya Nurrafifah, Prof. Wirawan, dan Endang Widjiati, tim memperkenalkan arsitektur <em>Software Defined Modem</em> untuk menjembatani komunikasi jaringan darat dan kanal akustik bawah air.</li>"
+                "<li><strong>Analisis Dampak Layanan SPBE melalui Wi-Fi Publik:</strong> Bersama Petrus Pedro Baga dan Reza Fuad Rachmadi, peneliti mengevaluasi dampak pemanfaatan layanan pemerintahan berbasis elektronik pemerintah daerah yang diakses warga lewat Wi-Fi publik.</li>"
+                "<li><strong>Sistem Pendukung Keputusan Rekomendasi Mutasi:</strong> Bekerja sama dengan Dhenika Wulansari dan Reza Fuad Rachmadi, dikembangkan sistem pendukung keputusan terstruktur untuk membantu rekomendasi perpindahan personel secara objektif.</li>"
+                "</ul>"
+                "<blockquote>Dari gelombang akustik di bawah permukaan air hingga portal Wi-Fi layanan publik, keandalan sistem telekomunikasi menuntut fleksibilitas perangkat lunak sekaligus tata kelola layanan yang terukur.</blockquote>"
+                "<h2>Kesinambungan Riset hingga Siklus 2026</h2>"
+                "<p>Ketiga karya ilmiah tersebut mencerminkan spektrum pembimbingan riset di Laboratorium TNL — memadukan fleksibilitas "
+                "modem terdefinisi perangkat lunak dengan kajian dampak teknologi informasi di masyarakat. Rekam jejak ISITIA laboratorium "
+                "berlanjut pada 2026 lewat riset ekosistem AMI perkotaan, evaluasi propagasi VHF/UHF, serta dataset keamanan jaringan SCADA.</p>"
+                "<h2>Rincian Publikasi & Bacaan Lanjutan</h2>"
+                "<ul>"
+                "<li><strong>Software Defined Modem for Interconnection of Terrestrial and Underwater Acoustics Network</strong> — Maulidya Nurrafifah, Wirawan, Endang Widjiati, Achmad Affandi, et al., ISITIA 2025. DOI: <a href=\"https://doi.org/10.1109/ISITIA66279.2025.11137541\" target=\"_blank\">10.1109/ISITIA66279.2025.11137541</a></li>"
+                "<li><strong>Impact Analysis of Electronic-Based Government System Implementation by the Local Government Through Public Wi-Fi Services</strong> — Petrus Pedro Baga, Achmad Affandi, Reza Fuad Rachmadi, ISITIA 2025. DOI: <a href=\"https://doi.org/10.1109/isitia66279.2025.11137480\" target=\"_blank\">10.1109/isitia66279.2025.11137480</a></li>"
+                "<li><strong>Decision Support System for Personnel Transfer Recommendation</strong> — Dhenika Wulansari, Achmad Affandi, Reza Fuad Rachmadi, ISITIA 2025. DOI: <a href=\"https://doi.org/10.1109/isitia66279.2025.11137444\" target=\"_blank\">10.1109/isitia66279.2025.11137444</a></li>"
+                "<li>Telusuri seluruh daftar publikasi terindeks di <a href=\"/publications\">halaman Publikasi</a>.</li>"
+                "</ul>"
+            ),
             author="Telecommunication Network Laboratory",
             status="published", published_at=NOW - timedelta(days=58),
         ),
         Post(
             title="26 GHz 5G antenna and Vivaldi GPR research published by TNL lecturers",
             title_id="Riset antena 5G 26 GHz dan antena Vivaldi GPR diterbitkan dosen TNL",
+            subtitle="From millimeter-wave 5G gain enhancement to super-wideband Vivaldi subsurface radar across IEEE AWPL, IEEE Access, and PIER C.",
+            subtitle_id="Dari peningkatan penguatan antena 5G gelombang milimeter hingga antena Vivaldi super-wideband GPR di IEEE AWPL, IEEE Access, dan PIER C.",
             slug="5g-26ghz-antenna-vivaldi-research",
             category="Research",
             tags=["5G", "26 GHz", "Vivaldi antenna", "IEEE Access"],
             cover_url=photos.get("news-rural-telecom.jpg"),
             cover_alt="Telecommunication antenna and wireless propagation testbed",
+            source_url="https://doi.org/10.1109/ACCESS.2024.3359168",
             excerpt=("Prof. Eko Setijadi and Dr. Prasetiyono Hari Mukti published millimeter-wave 5G antenna "
                      "research in PIER C, alongside Prof. Setijadi's super-wideband Vivaldi GPR studies in IEEE AWPL and IEEE Access."),
             excerpt_id=("Prof. Eko Setijadi dan Dr. Prasetiyono Hari Mukti menerbitkan riset antena gelombang "
                         "milimeter 5G pada PIER C, bersama kajian antena Vivaldi super-wideband oleh Prof. Setijadi di IEEE AWPL dan IEEE Access."),
-            body=("<p>Faculty researchers at the Telecommunication Network Laboratory — Prof. Eko Setijadi and "
-                  "Dr.techn. Prasetiyono Hari Mukti — authored peer-reviewed studies advancing high-gain 26 GHz "
-                  "antennas for 5G links (Progress In Electromagnetics Research C, vol. 139) alongside "
-                  "dual-aperture and CSRR notched-band Vivaldi antennas (IEEE AWPL and IEEE Access).</p>"
-                  "<p>Full bibliographic citations and DOIs are linked to the respective faculty profiles on the "
-                  "Publications page.</p>"),
-            body_id=("<p>Peneliti dosen di Laboratorium Jaringan Telekomunikasi — Prof. Eko Setijadi dan "
-                     "Dr.techn. Prasetiyono Hari Mukti — menerbitkan riset tentang peningkatan penguatan antena "
-                     "26 GHz untuk sistem komunikasi 5G (PIER C, vol. 139) serta desain antena Vivaldi "
-                     "dual-aperture dan notched-band CSRR (IEEE AWPL dan IEEE Access).</p>"
-                     "<p>Sitasi lengkap dan tautan DOI tersedia pada halaman Publikasi serta profil masing-masing "
-                     "dosen.</p>"),
+            body=(
+                "<p>High-frequency wireless links and subsurface sensing impose demanding electromagnetic trade-offs: "
+                "5G millimeter-wave channels suffer elevated path loss at 26 GHz, while ground-penetrating radar (GPR) must maintain "
+                "clean radiation behavior across ultra-wide spectra and arbitrary target orientations. Across three peer-reviewed "
+                "journal articles, TNL faculty researchers <strong>Prof. Eko Setijadi</strong> and "
+                "<strong>Dr.techn. Prasetiyono Hari Mukti</strong> advance antenna architectures tackling both frontiers.</p>"
+                "<h2>Gain Enhancement at 26 GHz for Millimeter-Wave 5G</h2>"
+                "<p>Collaborating internationally with Wolfgang Bosch, <strong>Prof. Eko Setijadi</strong> and "
+                "<strong>Dr.techn. Prasetiyono Hari Mukti</strong> published <em>Gain Enhanced 26 GHz Antenna for 5G Communication "
+                "Technology</em> in <em>Progress In Electromagnetics Research C</em> (PIER C, vol. 139, pp. 187–195, 2024). The study "
+                "focuses on boosting directional antenna gain in the 26 GHz band to counteract propagation attenuation in high-capacity "
+                "millimeter-wave 5G links.</p>"
+                "<h2>Super-Wideband & Dual-Aperture Vivaldi Antennas for GPR</h2>"
+                "<p>Complementing millimeter-wave 5G design, Prof. Setijadi also co-authored two landmark Vivaldi antenna papers "
+                "published in <em>IEEE Access</em> (2024) and <em>IEEE Antennas and Wireless Propagation Letters</em> (2026):</p>"
+                "<ul>"
+                "<li><strong>Single-feed dual-aperture GPR detection (IEEE AWPL, 2026):</strong> Co-authored with Kurnia P. K. Riyanti, Gamantyo Hendrantoro, and Nurhayati Nurhayati, a single-feed dual-aperture Vivaldi geometry engineered to improve subsurface ground-penetrating radar detection of arbitrarily oriented objects.</li>"
+                "<li><strong>Notched-band SWB coplanar Vivaldi design (IEEE Access, vol. 12, 2024):</strong> Integrating complementary split-ring resonators (CSRR) on a super-wideband coplanar Vivaldi structure to widen impedance bandwidth and realized gain while notching interfering frequency bands.</li>"
+                "</ul>"
+                "<blockquote>Shaping aperture geometry and planar resonators lets a single antenna family serve both focused 5G millimeter-wave links and wideband subsurface sensing.</blockquote>"
+                "<h2>Publication Details & Further Reading</h2>"
+                "<ul>"
+                "<li><strong>Single-Feed Dual-Aperture Vivaldi Antenna for GPR Detection of Arbitrarily-Oriented Objects</strong> — K. P. K. Riyanti, Eko Setijadi, Gamantyo Hendrantoro, Nurhayati Nurhayati, <em>IEEE Antennas and Wireless Propagation Letters</em> (2026). DOI: <a href=\"https://doi.org/10.1109/lawp.2026.3681979\" target=\"_blank\">10.1109/lawp.2026.3681979</a></li>"
+                "<li><strong>Bandwidth, Gain Improvement, and Notched-Band Frequency of SWB Wave Coplanar Vivaldi Antenna Using CSRR</strong> — N. Nurhayati, F. Y. Zulkifli, Eko Setijadi, B. E. Sukoco, M. N. M. Yasin, A. M. de Oliveira, <em>IEEE Access</em>, vol. 12, pp. 16926–16938 (2024). DOI: <a href=\"https://doi.org/10.1109/ACCESS.2024.3359168\" target=\"_blank\">10.1109/ACCESS.2024.3359168</a></li>"
+                "<li><strong>Gain Enhanced 26 GHz Antenna for 5G Communication Technology</strong> — Eko Setijadi, Prasetiyono Hari Mukti, Wolfgang Bosch, <em>PIER C</em>, vol. 139, pp. 187–195 (2024). DOI: <a href=\"https://www.jpier.org/issues/volume.html?paper=23102602\" target=\"_blank\">10.2528/PIERC23102602</a></li>"
+                "<li>View full bibliographic records on the <a href=\"/publications\">Publications page</a> and <a href=\"/member\">Faculty Profiles</a>.</li>"
+                "</ul>"
+            ),
+            body_id=(
+                "<p>Komunikasi nirkabel frekuensi tinggi dan penginderaan bawah permukaan sama-sama menuntut kompromi elektromagnetik yang "
+                "presisi: kanal 5G gelombang milimeter pada 26 GHz menghadapi redaman lintasan yang besar, sedangkan radar penembus tanah "
+                "(GPR) harus menjaga karakteristik radiasi di rentang spektrum super-lebar untuk berbagai orientasi objek. Tiga publikasi "
+                "jurnal bereputasi oleh dosen TNL <strong>Prof. Eko Setijadi</strong> dan <strong>Dr.techn. Prasetiyono Hari Mukti</strong> "
+                "menjawab kedua tantangan tersebut.</p>"
+                "<h2>Peningkatan Penguatan Antena 26 GHz untuk 5G</h2>"
+                "<p>Bekerja sama dengan Wolfgang Bosch, <strong>Prof. Eko Setijadi</strong> dan <strong>Dr.techn. Prasetiyono Hari Mukti</strong> "
+                "menerbitkan kajian <em>Gain Enhanced 26 GHz Antenna for 5G Communication Technology</em> di <em>Progress In Electromagnetics "
+                "Research C</em> (PIER C, vol. 139, hlm. 187–195, 2024). Riset ini memfokuskan peningkatan gain antena berarah pada pita "
+                "26 GHz guna mengompensasi atenuasi propagasi pada tautan komunikasi 5G gelombang milimeter.</p>"
+                "<h2>Antena Vivaldi Super-Wideband & Dual-Aperture untuk GPR</h2>"
+                "<p>Selain riset 5G, Prof. Setijadi bersama tim peneliti ITS dan mitra menerbitkan dua studi antena Vivaldi pada "
+                "<em>IEEE Access</em> (2024) dan <em>IEEE Antennas and Wireless Propagation Letters</em> (2026):</p>"
+                "<ul>"
+                "<li><strong>Deteksi GPR dual-aperture catuan tunggal (IEEE AWPL, 2026):</strong> Bersama Kurnia P. K. Riyanti, Gamantyo Hendrantoro, dan Nurhayati Nurhayati, dirancang geometri antena Vivaldi dual-aperture bercatuan tunggal untuk mendeteksi target bawah tanah dengan orientasi acak.</li>"
+                "<li><strong>Antena Vivaldi koplanar SWB dengan takik pita CSRR (IEEE Access, vol. 12, 2024):</strong> Integrasi resonator <em>complementary split-ring</em> (CSRR) guna memperlebar bandwidth impedansi, meningkatkan gain terealisasi, serta menolak pita interferensi.</li>"
+                "</ul>"
+                "<blockquote>Rekayasa geometri bukaan radiasi dan resonator planar memungkinkan satu keluarga desain antena menjangkau komunikasi 5G berkecepatan tinggi sekaligus aplikasi radar bawah tanah.</blockquote>"
+                "<h2>Rincian Publikasi & Bacaan Lanjutan</h2>"
+                "<ul>"
+                "<li><strong>Single-Feed Dual-Aperture Vivaldi Antenna for GPR Detection of Arbitrarily-Oriented Objects</strong> — K. P. K. Riyanti, Eko Setijadi, Gamantyo Hendrantoro, Nurhayati Nurhayati, <em>IEEE AWPL</em> (2026). DOI: <a href=\"https://doi.org/10.1109/lawp.2026.3681979\" target=\"_blank\">10.1109/lawp.2026.3681979</a></li>"
+                "<li><strong>Bandwidth, Gain Improvement, and Notched-Band Frequency of SWB Wave Coplanar Vivaldi Antenna Using CSRR</strong> — N. Nurhayati, F. Y. Zulkifli, Eko Setijadi, B. E. Sukoco, M. N. M. Yasin, A. M. de Oliveira, <em>IEEE Access</em>, vol. 12, hlm. 16926–16938 (2024). DOI: <a href=\"https://doi.org/10.1109/ACCESS.2024.3359168\" target=\"_blank\">10.1109/ACCESS.2024.3359168</a></li>"
+                "<li><strong>Gain Enhanced 26 GHz Antenna for 5G Communication Technology</strong> — Eko Setijadi, Prasetiyono Hari Mukti, Wolfgang Bosch, <em>PIER C</em>, vol. 139, hlm. 187–195 (2024). DOI: <a href=\"https://www.jpier.org/issues/volume.html?paper=23102602\" target=\"_blank\">10.2528/PIERC23102602</a></li>"
+                "<li>Daftar sitasi lengkap tersedia pada halaman <a href=\"/publications\">Publikasi</a> dan <a href=\"/member\">Profil Dosen</a>.</li>"
+                "</ul>"
+            ),
             author="Telecommunication Network Laboratory",
             status="published", published_at=NOW - timedelta(days=10),
         ),
         Post(
             title="Multibeam CC-OFDM-MIMO radar and Hadamard array research in IEEE Access",
             title_id="Riset radar multibeam CC-OFDM-MIMO dan array Hadamard terbit di IEEE Access",
+            subtitle="Advancing wide-sector multibeam radar receiver signal processing alongside thinned array sidelobe suppression.",
+            subtitle_id="Mengembangkan pemrosesan sinyal penerima radar multibeam sektor lebar sekaligus penekanan sidelobe antena larik terpangkas.",
             slug="cc-ofdm-mimo-radar-and-array-research",
             category="Research",
             tags=["MIMO radar", "OFDM", "array antenna", "IEEE Access"],
             cover_url=photos.get("news-cisco-packet-tracer.jpg"),
             cover_alt="RF signal processing and telecommunication laboratory workbench",
+            source_url="https://doi.org/10.1109/access.2025.3581842",
             excerpt=("Dr. Prasetiyono Hari Mukti co-authored IEEE Access and IEEE ICARES studies on multibeam "
                      "CC-OFDM-MIMO radar receiver processing and Hadamard difference-set array synthesis."),
             excerpt_id=("Dr. Prasetiyono Hari Mukti bersama tim riset mempublikasikan pemrosesan sinyal penerima "
                         "radar CC-OFDM-MIMO multibeam di IEEE Access dan sintesis array Hadamard di IEEE ICARES."),
-            body=("<p>Research co-authored by Dr.techn. Prasetiyono Hari Mukti on multibeam azimuth-scanning "
-                  "CC-OFDM-MIMO radar receiver processing was published in IEEE Access (vol. 13, 2025), building on "
-                  "array pattern sidelobe control presented at IEEE ICARES 2024.</p>"
-                  "<p>All indexed DOI references are browsable in the Publications archive.</p>"),
-            body_id=("<p>Penelitian bersama Dr.techn. Prasetiyono Hari Mukti mengenai arsitektur pemrosesan "
-                     "penerima radar CC-OFDM-MIMO pemindaian azimut multibeam terbit di IEEE Access (vol. 13, 2025), "
-                     "melengkapi studi pengendalian sidelobe antena array menggunakan himpunan beda Hadamard pada "
-                     "IEEE ICARES 2024.</p><p>Referensi DOI lengkap tersedia pada arsip Publikasi.</p>"),
+            body=(
+                "<p>Modern radar and aerospace remote-sensing platforms increasingly ask a single RF aperture to scan wide "
+                "azimuth sectors simultaneously without bloating hardware weight or sidelobe clutter. Two complementary studies "
+                "co-authored by <strong>Dr.techn. Prasetiyono Hari Mukti</strong> with colleagues from ITS and international radar "
+                "partners address both the digital receiver pipeline and the spatial array geometry behind that capability.</p>"
+                "<h2>Multibeam Azimuth-Scanning CC-OFDM-MIMO Receiver Architecture</h2>"
+                "<p>Published in <em>IEEE Access</em> (vol. 13, pp. 109894–109906, 2025), <em>Receiver Processing of the Multibeam "
+                "Azimuth Scanning CC-OFDM-MIMO Radar</em> — co-authored by Devy Kuswidiastuti, L. P. Ligthart, Gamantyo Hendrantoro, "
+                "Titiek Suryani, Prasetiyono Hari Mukti, and Yuyu Wahyu — examines the signal-processing pipeline required to isolate "
+                "and process simultaneous radar beams across wide angular coverage.</p>"
+                "<h2>Controlling Sidelobes with Hadamard Difference Sets</h2>"
+                "<p>Hardware signal processing performs best when paired with a disciplined radiation pattern. At <em>IEEE ICARES 2024</em>, "
+                "Nayla Najati, Gamantyo Hendrantoro, Wahyudi Hasbi, and Prasetiyono Hari Mukti investigated how combining combinatorial "
+                "<strong>Hadamard difference sets</strong> with spatial windowing functions reduces unwanted sidelobes and refines beam "
+                "shaping in thinned antenna arrays.</p>"
+                "<ul>"
+                "<li><strong>Receiver-side precision:</strong> Multibeam CC-OFDM-MIMO processing enables concurrent azimuth surveillance across wide angular sectors.</li>"
+                "<li><strong>Combinatorial array thinning:</strong> Hadamard difference-set placement lowers element counts while curbing sidelobe leakage through windowing.</li>"
+                "</ul>"
+                "<blockquote>Pairing mathematical array synthesis with multibeam OFDM-MIMO receiver processing bridges electromagnetic aperture design and real-time digital radar sensing.</blockquote>"
+                "<h2>Publication Details & Further Reading</h2>"
+                "<ul>"
+                "<li><strong>Receiver Processing of the Multibeam Azimuth Scanning CC-OFDM-MIMO Radar</strong> — Devy Kuswidiastuti, L. P. Ligthart, Gamantyo Hendrantoro, Titiek Suryani, Prasetiyono Hari Mukti, Yuyu Wahyu, <em>IEEE Access</em>, vol. 13, pp. 109894–109906 (2025). DOI: <a href=\"https://doi.org/10.1109/access.2025.3581842\" target=\"_blank\">10.1109/access.2025.3581842</a></li>"
+                "<li><strong>Enhancing Array Antenna Radiation Patterns Using Hadamard Difference Sets and Windowing Functions</strong> — Nayla Najati, Gamantyo Hendrantoro, Wahyudi Hasbi, Prasetiyono Hari Mukti, <em>IEEE ICARES</em> (2024). DOI: <a href=\"https://doi.org/10.1109/ICARES64249.2024.10768058\" target=\"_blank\">10.1109/ICARES64249.2024.10768058</a></li>"
+                "<li>Explore complete citations on the <a href=\"/publications\">Publications archive</a> and <a href=\"/member\">Faculty Profiles</a>.</li>"
+                "</ul>"
+            ),
+            body_id=(
+                "<p>Sistem radar modern dan penginderaan dirgantara dituntut memindai sektor azimut yang lebar secara simultan tanpa "
+                "menambah bobot perangkat keras maupun gangguan sidelobe. Dua publikasi ilmiah yang ditulis bersama "
+                "<strong>Dr.techn. Prasetiyono Hari Mukti</strong> membahas sisi pemrosesan sinyal penerima digital maupun sintesis "
+                "geometri antena array-nya secara saling melengkapi.</p>"
+                "<h2>Pemrosesan Penerima Radar CC-OFDM-MIMO Multibeam</h2>"
+                "<p>Terbit di <em>IEEE Access</em> (vol. 13, hlm. 109894–109906, 2025), makalah <em>Receiver Processing of the Multibeam "
+                "Azimuth Scanning CC-OFDM-MIMO Radar</em> oleh Devy Kuswidiastuti, L. P. Ligthart, Gamantyo Hendrantoro, Titiek Suryani, "
+                "Prasetiyono Hari Mukti, dan Yuyu Wahyu merancang alur pemrosesan sinyal penerima untuk memisahkan serta mengolah banyak "
+                "berkas radar sekaligus pada cakupan sudut azimut yang luas.</p>"
+                "<h2>Penekanan Sidelobe Array lewat Himpunan Beda Hadamard</h2>"
+                "<p>Di sisi perangkat antena, studi pada konferensi <em>IEEE ICARES 2024</em> oleh Nayla Najati, Gamantyo Hendrantoro, "
+                "Wahyudi Hasbi, dan Prasetiyono Hari Mukti mengombinasikan konsep kombinatorial <strong>Hadamard difference sets</strong> "
+                "dengan fungsi windowing spasial untuk menekan sidelobe dan membentuk pola radiasi array terpangkas secara lebih bersih.</p>"
+                "<ul>"
+                "<li><strong>Ketelitian sisi penerima:</strong> Arsitektur CC-OFDM-MIMO mendukung pemantauan azimut multibeam secara paralel.</li>"
+                "<li><strong>Efisiensi elemen array:</strong> Penempatan elemen berbasis himpunan beda Hadamard menjaga performa pola radiasi sekaligus meredam sidelobe.</li>"
+                "</ul>"
+                "<blockquote>Memadukan sintesis matematis antena array dengan pemrosesan penerima OFDM-MIMO menjembatani desain apertur gelombang mikro dan radar digital waktu nyata.</blockquote>"
+                "<h2>Rincian Publikasi & Bacaan Lanjutan</h2>"
+                "<ul>"
+                "<li><strong>Receiver Processing of the Multibeam Azimuth Scanning CC-OFDM-MIMO Radar</strong> — Devy Kuswidiastuti, L. P. Ligthart, Gamantyo Hendrantoro, Titiek Suryani, Prasetiyono Hari Mukti, Yuyu Wahyu, <em>IEEE Access</em>, vol. 13, hlm. 109894–109906 (2025). DOI: <a href=\"https://doi.org/10.1109/access.2025.3581842\" target=\"_blank\">10.1109/access.2025.3581842</a></li>"
+                "<li><strong>Enhancing Array Antenna Radiation Patterns Using Hadamard Difference Sets and Windowing Functions</strong> — Nayla Najati, Gamantyo Hendrantoro, Wahyudi Hasbi, Prasetiyono Hari Mukti, <em>IEEE ICARES</em> (2024). DOI: <a href=\"https://doi.org/10.1109/ICARES64249.2024.10768058\" target=\"_blank\">10.1109/ICARES64249.2024.10768058</a></li>"
+                "<li>Lihat indeks sitasi lengkap di <a href=\"/publications\">halaman Publikasi</a> dan <a href=\"/member\">Profil Dosen</a>.</li>"
+                "</ul>"
+            ),
             author="Telecommunication Network Laboratory",
             status="published", published_at=NOW - timedelta(days=18),
         ),
         Post(
             title="Surrogate antenna optimization and smart metering ecosystem studies (2026)",
             title_id="Optimasi antena berbasis surrogate dan prioritisasi AMI perkotaan (2026)",
+            subtitle="2026 TNL publications connect surrogate-assisted RF design, urban smart-grid prioritization, VHF/UHF propagation, and SCADA security datasets.",
+            subtitle_id="Rangkaian publikasi 2026 memadukan optimasi antena RF berbasis surrogate, prioritisasi AMI perkotaan, model propagasi VHF/UHF, dan dataset keamanan SCADA.",
             slug="surrogate-antenna-ami-scada-research-2026",
             category="Research",
             tags=["smart grid", "microstrip antenna", "ISITIA", "ETASR"],
             cover_url=photos.get("news-scientific-conference.jpg"),
             cover_alt="Engineering research presentation and laboratory symposium",
+            source_url="https://doi.org/10.48084/etasr.18616",
             excerpt=("Dr. Ir. Achmad Affandi and Prof. Eko Setijadi published surrogate-assisted microstrip "
                      "antenna optimization alongside Fuzzy AHP smart-metering studies at ISITIA 2026."),
             excerpt_id=("Dr. Ir. Achmad Affandi dan Prof. Eko Setijadi menerbitkan kerangka optimasi antena "
                         "mikrostrip berbasis surrogate serta studi ekosistem AMI perkotaan pada ISITIA 2026."),
-            body=("<p>Recent 2026 publications led with Dr. Ir. Achmad Affandi, DEA. cover multi-parameter "
-                  "surrogate-assisted microstrip antenna optimization (with Prof. Eko Setijadi in ETASR) and "
-                  "Fuzzy AHP prioritization for urban Advanced Metering Infrastructure presented at the 27th ISITIA "
-                  "conference.</p><p>Explore both papers directly from the faculty profiles and Publications page.</p>"),
-            body_id=("<p>Publikasi tahun 2026 yang melibatkan Dr. Ir. Achmad Affandi, DEA. mencakup kerangka optimasi "
-                     "multi-parameter antena mikrostrip berbasis surrogate (bersama Prof. Eko Setijadi di ETASR) "
-                     "serta prioritisasi ekosistem Advanced Metering Infrastructure di kawasan perkotaan pada "
-                     "konferensi ISITIA ke-27.</p><p>Tautan DOI kedua makalah tersedia di halaman Publikasi dan "
-                     "profil dosen.</p>"),
+            body=(
+                "<p>Across the 2026 publication cycle, faculty researchers at the Telecommunication Network Laboratory — "
+                "notably <strong>Dr. Ir. Achmad Affandi, DEA.</strong>, <strong>Prof. Eko Setijadi</strong>, and "
+                "<strong>Dr.techn. Prasetiyono Hari Mukti</strong> — span both ends of critical infrastructure engineering: "
+                "accelerating high-precision RF geometry tuning on one hand, and strengthening urban utility grids and "
+                "industrial network defense on the other.</p>"
+                "<h2>Accelerating Microstrip Antenna Design via Surrogate Optimization</h2>"
+                "<p>Conventional full-wave electromagnetic sweeps quickly become a bottleneck when multiple radiating-patch "
+                "dimensions must be tuned simultaneously. Published in <em>Engineering, Technology & Applied Science Research (ETASR)</em>, "
+                "Agusriandi, Dr. Ir. Achmad Affandi, and Prof. Eko Setijadi introduced a <strong>surrogate-assisted multi-parameter "
+                "optimization framework</strong> that navigates simultaneous design constraints efficiently without running exhaustive "
+                "brute-force EM sweeps at every iteration.</p>"
+                "<h2>Decision Modeling & Critical Infrastructure Readiness at ISITIA 2026</h2>"
+                "<p>Alongside RF design, TNL's 2026 output addresses how cities and utility networks roll out and secure distributed "
+                "telemetry infrastructure:</p>"
+                "<ul>"
+                "<li><strong>Urban Smart Metering Prioritization (ISITIA 2026):</strong> Lutfi Nur Rachmad, Heri Suryoatmojo, and Achmad Affandi formulated a <em>Fuzzy Analytical Hierarchy Process (FAHP)</em> model weighing technical, security, and operational factors for urban Advanced Metering Infrastructure (AMI).</li>"
+                "<li><strong>VHF/UHF Propagation Benchmarking in Mataram City (ISITIA 2026):</strong> Prasetiyono Hari Mukti, Achmad Affandi, and co-authors analyzed how antenna elevation shapes Okumura-Hata path-loss predictions across Mataram City.</li>"
+                "<li><strong>Open SCADA Intrusion Detection Dataset (Zenodo, 2026):</strong> Releasing <em>IEC104-IDS-2025</em>, a labelled traffic dataset supporting intrusion-detection research for IEC 60870-5-104 SCADA networks.</li>"
+                "</ul>"
+                "<blockquote>Bridging surrogate EM optimization with utility-grade AMI governance and open SCADA benchmarks reflects TNL's dual focus on physical RF precision and resilient digital infrastructure.</blockquote>"
+                "<h2>Publication Details & Further Reading</h2>"
+                "<ul>"
+                "<li><strong>A Robust Surrogate-Assisted Framework for Simultaneous Multi-Parameter Optimization in Microstrip Antenna Design</strong> — Agusriandi, Achmad Affandi, Eko Setijadi, <em>ETASR</em> (2026). DOI: <a href=\"https://doi.org/10.48084/etasr.18616\" target=\"_blank\">10.48084/etasr.18616</a></li>"
+                "<li><strong>Multi Criteria Prioritization of Advanced Metering Infrastructure Ecosystem in Urban Areas Based on Fuzzy Analytical Hierarchy Process</strong> — Lutfi Nur Rachmad, Heri Suryoatmojo, Achmad Affandi, <em>ISITIA 2026</em>. DOI: <a href=\"https://doi.org/10.1109/ISITIA71267.2026.11642259\" target=\"_blank\">10.1109/ISITIA71267.2026.11642259</a></li>"
+                "<li><strong>A Comparative Study on the Impact of Antenna Height in Okumura-Hata Propagation Model for VHF/UHF in Mataram City</strong> — ISITIA 2026. DOI: <a href=\"https://doi.org/10.1109/isitia71267.2026.11642240\" target=\"_blank\">10.1109/isitia71267.2026.11642240</a></li>"
+                "<li><strong>IEC104-IDS-2025 Open SCADA Traffic Dataset</strong> — Zenodo (2026). DOI: <a href=\"https://doi.org/10.5281/zenodo.19705348\" target=\"_blank\">10.5281/zenodo.19705348</a></li>"
+                "<li>Browse all laboratory outputs on the <a href=\"/publications\">Publications archive</a> or visit <a href=\"/member\">Faculty Profiles</a>.</li>"
+                "</ul>"
+            ),
+            body_id=(
+                "<p>Pada siklus publikasi tahun 2026, peneliti dosen Laboratorium Jaringan Telekomunikasi — termasuk "
+                "<strong>Dr. Ir. Achmad Affandi, DEA.</strong>, <strong>Prof. Eko Setijadi</strong>, dan "
+                "<strong>Dr.techn. Prasetiyono Hari Mukti</strong> — menembus dua kutub rekayasa infrastruktur modern: mempercepat "
+                "penalaan geometri antena RF secara komputasional sekaligus memperkuat kesiapan tata kelola utilitas pintar dan "
+                "keamanan jaringan industri.</p>"
+                "<h2>Mempercepat Desain Antena Mikrostrip dengan Optimasi Surrogate</h2>"
+                "<p>Simulasi elektromagnetik gelombang penuh secara iteratif sering memakan waktu lama ketika banyak parameter "
+                "geometri harus dioptimalkan bersamaan. Melalui artikel di <em>Engineering, Technology & Applied Science Research (ETASR)</em>, "
+                "Agusriandi, Dr. Ir. Achmad Affandi, dan Prof. Eko Setijadi merumuskan <strong>kerangka optimasi multi-parameter berbasis "
+                "surrogate</strong> untuk mencapai target performa antena secara lebih efisien tanpa eksplorasi brute-force berulang.</p>"
+                "<h2>Model Keputusan AMI Perkotaan, Propagasi Kota Mataram, & Dataset SCADA</h2>"
+                "<p>Sejalan dengan riset antena, karya ilmiah 2026 dari TNL turut menyentuh keandalan jaringan utilitas dan keamanan telemetri:</p>"
+                "<ul>"
+                "<li><strong>Prioritisasi Ekosistem AMI Perkotaan (ISITIA 2026):</strong> Lutfi Nur Rachmad, Heri Suryoatmojo, dan Achmad Affandi menyusun model <em>Fuzzy Analytical Hierarchy Process (FAHP)</em> untuk menimbang kriteria teknis, keamanan, dan operasional adopsi Advanced Metering Infrastructure.</li>"
+                "<li><strong>Evaluasi Tinggi Antena pada Model Okumura-Hata di Kota Mataram (ISITIA 2026):</strong> Prasetiyono Hari Mukti, Achmad Affandi, dan tim mengkaji sensitivitas prediksi rugi lintasan VHF/UHF terhadap variasi tinggi antena.</li>"
+                "<li><strong>Dataset Terbuka Keamanan SCADA (Zenodo, 2026):</strong> Rilis dataset lalu lintas berlabel <em>IEC104-IDS-2025</em> untuk mendukung riset deteksi intrusi pada komunikasi SCADA IEC 60870-5-104.</li>"
+                "</ul>"
+                "<blockquote>Mempertemukan efisiensi komputasi desain antena RF dengan tata kelola AMI perkotaan dan riset keamanan SCADA mencerminkan komitmen riset menyeluruh di Laboratorium TNL.</blockquote>"
+                "<h2>Rincian Publikasi & Bacaan Lanjutan</h2>"
+                "<ul>"
+                "<li><strong>A Robust Surrogate-Assisted Framework for Simultaneous Multi-Parameter Optimization in Microstrip Antenna Design</strong> — Agusriandi, Achmad Affandi, Eko Setijadi, <em>ETASR</em> (2026). DOI: <a href=\"https://doi.org/10.48084/etasr.18616\" target=\"_blank\">10.48084/etasr.18616</a></li>"
+                "<li><strong>Multi Criteria Prioritization of Advanced Metering Infrastructure Ecosystem in Urban Areas Based on Fuzzy Analytical Hierarchy Process</strong> — Lutfi Nur Rachmad, Heri Suryoatmojo, Achmad Affandi, <em>ISITIA 2026</em>. DOI: <a href=\"https://doi.org/10.1109/ISITIA71267.2026.11642259\" target=\"_blank\">10.1109/ISITIA71267.2026.11642259</a></li>"
+                "<li><strong>A Comparative Study on the Impact of Antenna Height in Okumura-Hata Propagation Model for VHF/UHF in Mataram City</strong> — ISITIA 2026. DOI: <a href=\"https://doi.org/10.1109/isitia71267.2026.11642240\" target=\"_blank\">10.1109/isitia71267.2026.11642240</a></li>"
+                "<li><strong>IEC104-IDS-2025 Open SCADA Traffic Dataset</strong> — Zenodo (2026). DOI: <a href=\"https://doi.org/10.5281/zenodo.19705348\" target=\"_blank\">10.5281/zenodo.19705348</a></li>"
+                "<li>Seluruh publikasi dapat ditelusuri lebih lanjut pada <a href=\"/publications\">halaman Publikasi</a> dan <a href=\"/member\">Profil Dosen</a>.</li>"
+                "</ul>"
+            ),
             author="Telecommunication Network Laboratory",
             status="published", published_at=NOW - timedelta(days=6),
         ),
         Post(
             title="RF wireless power transfer efficiency and 16x16 DWDM optical network studies",
             title_id="Riset efisiensi transfer daya nirkabel RF dan jaringan optik DWDM 16x16",
+            subtitle="Cross-medium transmission research linking RF energy harvesting waveforms with dense wavelength-division optical planning.",
+            subtitle_id="Kajian lintas medium dari modulasi bentuk gelombang transfer daya nirkabel RF hingga perencanaan jaringan optik DWDM 16x16 kanal.",
             slug="rf-wireless-power-transfer-and-dwdm-optical-networks",
             category="Research",
             tags=["wireless power transfer", "DWDM", "optical fiber", "IEEE ISRITI"],
             cover_url=photos.get("news-rural-telecom.jpg"),
             cover_alt="Optical transmission and wireless radio research equipment",
+            source_url="https://doi.org/10.1109/ISRITI56927.2022.10053024",
             excerpt=("Sri Rahayu, Prof. Eko Setijadi, and Dr. Achmad Affandi investigated RF waveform modulation "
                      "for wireless power transfer alongside 16x16 AWG DWDM optical transmission planning."),
             excerpt_id=("Sri Rahayu, Prof. Eko Setijadi, dan Dr. Achmad Affandi meneliti modulasi sinyal transfer "
                         "daya nirkabel RF serta perencanaan sistem transmisi optik DWDM 16x16 kanal."),
-            body=("<p>Cross-faculty work by Sri Rahayu, S.T., M.Kom., Prof. Eko Setijadi, and Dr. Ir. Achmad "
-                  "Affandi at IEEE ISRITI examined how RF signal shape modulation impacts wireless power transfer "
-                  "received efficiency, complementing optical transmission studies on 16x16 Arrayed Waveguide "
-                  "Grating (AWG) DWDM networks published in JAREE.</p>"),
-            body_id=("<p>Kolaborasi riset Sri Rahayu, S.T., M.Kom., Prof. Eko Setijadi, dan Dr. Ir. Achmad Affandi "
-                     "pada IEEE ISRITI mengkaji pengaruh modulasi bentuk sinyal RF terhadap efisiensi daya terima "
-                     "wireless power transfer, melengkapi kajian perencanaan jaringan optik DWDM 16x16 berbasis "
-                     "AWG di jurnal JAREE.</p>"),
+            body=(
+                "<p>Whether delivering milli-watt energy across open air or multiplexing sixteen dense optical channels down "
+                "a single strand of glass, transmission efficiency hinges on how signals are shaped, allocated, and converted. "
+                "Cross-faculty research involving <strong>Sri Rahayu, S.T., M.Kom.</strong>, <strong>Prof. Eko Setijadi</strong>, "
+                "and <strong>Dr. Ir. Achmad Affandi</strong> bridges both wireless energy delivery and high-capacity optical backbones.</p>"
+                "<h2>Waveform Shaping in RF Wireless Power Transfer</h2>"
+                "<p>At the <em>5th International Seminar on Research of Information Technology and Intelligent Systems (ISRITI)</em>, "
+                "the joint team examined how <strong>signal shape modulation</strong> affects RF-to-DC conversion behavior and received "
+                "power efficiency across wireless power transfer (WPT) testbeds. That work later continued into experimental evaluation "
+                "of 500 MHz low-power radiative WPT for domestic electronic appliances presented at <em>IEEE COMNETSAT 2023</em>.</p>"
+                "<h2>Channel Planning for 16×16 AWG DWDM Optical Backbones</h2>"
+                "<p>On the wired transport front, Sri Rahayu and Harris Pirngadi documented the planning and channel allocation of a "
+                "<strong>16×16 Arrayed Waveguide Grating (AWG)</strong> for Dense Wavelength Division Multiplexing (DWDM) transmission "
+                "systems in the <em>Journal on Advanced Research in Electrical Engineering (JAREE)</em>, laying core reference work for "
+                "optical transport instruction inside TNL.</p>"
+                "<ul>"
+                "<li><strong>RF energy optimization:</strong> Studying waveform modulation influence on harvested DC power efficiency in WPT setups.</li>"
+                "<li><strong>Optical multiplexing rigor:</strong> Multi-channel 16×16 AWG DWDM allocation for scalable fiber transport.</li>"
+                "</ul>"
+                "<blockquote>From wireless RF power links to sixteen-channel DWDM fiber networks, laboratory research treats energy efficiency and spectral discipline as shared foundations.</blockquote>"
+                "<h2>Publication Details & Further Reading</h2>"
+                "<ul>"
+                "<li><strong>Effect of Signal Shape Modulation on Received Power Efficiency in Wireless Power Transfer Systems Using Radio Frequency</strong> — Eko Setijadi, Hadiawan W. Aditama, Achmad Mauludiyanto, Achmad Affandi, Endroyono, Gatot Kusrahardjo, Sri Rahayu, <em>IEEE ISRITI</em> (2022). DOI: <a href=\"https://doi.org/10.1109/ISRITI56927.2022.10053024\" target=\"_blank\">10.1109/ISRITI56927.2022.10053024</a></li>"
+                "<li><strong>Experimental Study of 500 MHz Low-Power Radiative WPT for Low-Power Home Electronic Appliances</strong> — Dwi Edi Setyawan, Wirawan, Eko Setijadi, <em>IEEE COMNETSAT</em> (2023). DOI: <a href=\"https://doi.org/10.1109/COMNETSAT59769.2023.10420775\" target=\"_blank\">10.1109/COMNETSAT59769.2023.10420775</a></li>"
+                "<li><strong>Planning of Arrayed Waveguide Grating (AWG) for 16×16 Channels Transmission System of Dense Wavelength Division Multiplexing (DWDM)</strong> — Sri Rahayu, Harris Pirngadi, <em>JAREE</em>, vol. 2, no. 1 (2018). DOI: <a href=\"https://doi.org/10.12962/j25796216.v2.i1.41\" target=\"_blank\">10.12962/j25796216.v2.i1.41</a></li>"
+                "<li>Inspect full records on the <a href=\"/publications\">Publications page</a>.</li>"
+                "</ul>"
+            ),
+            body_id=(
+                "<p>Baik saat mengirimkan daya radio skala kecil di ruang bebas maupun menggandakan enam belas kanal optik dalam sehelai "
+                "serat kaca, efisiensi transmisi bergantung pada cara sinyal dibentuk, dialokasikan, dan dikonversi. Kolaborasi dosen "
+                "<strong>Sri Rahayu, S.T., M.Kom.</strong>, <strong>Prof. Eko Setijadi</strong>, dan <strong>Dr. Ir. Achmad Affandi</strong> "
+                "memadukan kedua ranah tersebut.</p>"
+                "<h2>Modulasi Bentuk Gelombang pada Wireless Power Transfer RF</h2>"
+                "<p>Pada seminar internasional <em>IEEE ISRITI</em>, tim peneliti mengkaji pengaruh <strong>modulasi bentuk sinyal</strong> "
+                "terhadap konversi RF-ke-DC serta efisiensi daya terima pada testbed wireless power transfer (WPT). Garis riset ini berlanjut "
+                "melalui studi eksperimental WPT radiatif berdaya rendah pada frekuensi 500 MHz untuk perangkat rumah tangga yang terbit di "
+                "<em>IEEE COMNETSAT 2023</em>.</p>"
+                "<h2>Perencanaan Kanal Jaringan Optik DWDM 16×16 Berbasis AWG</h2>"
+                "<p>Di sisi transport optik, Sri Rahayu dan Harris Pirngadi merumuskan perencanaan dan alokasi kanal <strong>Arrayed Waveguide "
+                "Grating (AWG) 16×16</strong> untuk sistem transmisi Dense Wavelength Division Multiplexing (DWDM) pada jurnal <em>JAREE</em>, "
+                "yang turut memperkaya rujukan praktikum transport optik di TNL.</p>"
+                "<ul>"
+                "<li><strong>Efisiensi energi RF:</strong> Menguji respons konversi daya DC terhadap variasi bentuk modulasi gelombang pembawa.</li>"
+                "<li><strong>Perencanaan kanal optik:</strong> Alokasi spektral terukur pada arsitektur DWDM 16×16 kanal berbasis AWG.</li>"
+                "</ul>"
+                "<blockquote>Dari tautan daya nirkabel berbasis RF hingga jaringan serat optik DWDM enam belas kanal, efisiensi energi dan kerapian alokasi spektrum menjadi benang merah riset laboratorium.</blockquote>"
+                "<h2>Rincian Publikasi & Bacaan Lanjutan</h2>"
+                "<ul>"
+                "<li><strong>Effect of Signal Shape Modulation on Received Power Efficiency in Wireless Power Transfer Systems Using Radio Frequency</strong> — Eko Setijadi, Hadiawan W. Aditama, Achmad Mauludiyanto, Achmad Affandi, Endroyono, Gatot Kusrahardjo, Sri Rahayu, <em>IEEE ISRITI</em> (2022). DOI: <a href=\"https://doi.org/10.1109/ISRITI56927.2022.10053024\" target=\"_blank\">10.1109/ISRITI56927.2022.10053024</a></li>"
+                "<li><strong>Experimental Study of 500 MHz Low-Power Radiative WPT for Low-Power Home Electronic Appliances</strong> — Dwi Edi Setyawan, Wirawan, Eko Setijadi, <em>IEEE COMNETSAT</em> (2023). DOI: <a href=\"https://doi.org/10.1109/COMNETSAT59769.2023.10420775\" target=\"_blank\">10.1109/COMNETSAT59769.2023.10420775</a></li>"
+                "<li><strong>Planning of Arrayed Waveguide Grating (AWG) for 16×16 Channels Transmission System of Dense Wavelength Division Multiplexing (DWDM)</strong> — Sri Rahayu, Harris Pirngadi, <em>JAREE</em>, vol. 2, no. 1 (2018). DOI: <a href=\"https://doi.org/10.12962/j25796216.v2.i1.41\" target=\"_blank\">10.12962/j25796216.v2.i1.41</a></li>"
+                "<li>Jelajahi arsip publikasi lengkap pada <a href=\"/publications\">halaman Publikasi</a>.</li>"
+                "</ul>"
+            ),
             author="Telecommunication Network Laboratory",
             status="published", published_at=NOW - timedelta(days=36),
         ),
     ]
+    for post in posts:
+        post.body = sanitize_html(post.body)
+        if post.body_id:
+            post.body_id = sanitize_html(post.body_id)
     await db.posts.insert_many([p.model_dump() for p in posts])
+    await invalidate_public_cache("posts")
     print(f"  posts: {len(posts)} published, each grounded in a citable activity (no placeholder articles)")
 
 
@@ -1746,8 +2165,9 @@ async def main() -> None:
     # Every run replaces CMS content (members, events, posts, ...) and refreshes the admin
     # password; --reset also drops registrations (personal data), messages, the audit log and
     # API keys. Refuse both against a non-local site unless explicitly forced.
-    site = (os.environ.get("PUBLIC_SITE_URL") or "").lower()
-    local = any(h in site for h in ("localhost", "127.0.0.1", "0.0.0.0")) or not site
+    site = (os.environ.get("PUBLIC_SITE_URL") or "").strip().lower()
+    host = (urlsplit(site).hostname or "").lower()
+    local = bool(site) and host in ("localhost", "127.0.0.1", "0.0.0.0", "::1")
     if not local and "--force" not in sys.argv:
         sys.exit(f"Refusing to seed: PUBLIC_SITE_URL={site!r} is not local. Re-run with --force if you really mean it.")
     if not local and not os.environ.get("SEED_ADMIN_PASSWORD"):

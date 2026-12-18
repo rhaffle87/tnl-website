@@ -30,18 +30,24 @@ export function PasswordRecoveryForm({ token, onBack }: { token?: string | null;
         finally { setBusy(false); }
     };
     return <div className="space-y-4">
-        {isConfirm && !token ? <p role="alert">{t("adminRecoveryMissing")}</p> : message ? <p role="status" className="text-sm">{message}</p> : <form onSubmit={(e) => void submit(e)} className="space-y-4" aria-label={t("adminRecoveryTitle")} aria-busy={busy}>
+        {isConfirm && !token ? <p role="alert" className="text-sm text-[var(--tnl-danger)]">{t("adminRecoveryMissing")}</p> : message ? <p role="status" className="text-sm">{message}</p> : <form onSubmit={(e) => void submit(e)} className="space-y-4" aria-label={t("adminRecoveryTitle")} aria-busy={busy}>
             {isConfirm ? <>
-                <label htmlFor="reset-password" className="block text-sm">{t("adminSecurityNewPassword")}</label>
-                <input id="reset-password" name="password" type="password" required minLength={8} autoComplete="new-password" className="tnl-field" />
-                <label htmlFor="reset-confirm" className="block text-sm">{t("adminAuthRepeatPassword")}</label>
-                <input id="reset-confirm" ref={confirmRef} name="confirm" type="password" required minLength={8} autoComplete="new-password" className="tnl-field" />
+                <div>
+                    <label htmlFor="reset-password" className="mb-1.5 block text-sm font-medium">{t("adminSecurityNewPassword")}</label>
+                    <input id="reset-password" name="password" type="password" required minLength={8} autoComplete="new-password" className="tnl-field" />
+                </div>
+                <div>
+                    <label htmlFor="reset-confirm" className="mb-1.5 block text-sm font-medium">{t("adminAuthRepeatPassword")}</label>
+                    <input id="reset-confirm" ref={confirmRef} name="confirm" type="password" required minLength={8} autoComplete="new-password" className="tnl-field" />
+                </div>
             </> : <>
-                <label htmlFor="reset-email" className="block text-sm">{t("adminAuthEmail")}</label>
-                <input id="reset-email" name="email" type="email" required autoComplete="email" autoCapitalize="none" spellCheck={false} className="tnl-field" />
+                <div>
+                    <label htmlFor="reset-email" className="mb-1.5 block text-sm font-medium">{t("adminAuthEmail")}</label>
+                    <input id="reset-email" name="email" type="email" required autoComplete="email" autoCapitalize="none" spellCheck={false} className="tnl-field" />
+                </div>
             </>}
             {error ? <p role="alert" className="text-sm text-[var(--tnl-danger)]">{error}</p> : null}
-            <button type="submit" className="tnl-btn tnl-btn-primary w-full" disabled={busy}>{t(busy ? "adminWorking" : isConfirm ? "adminRecoveryConfirm" : "adminRecoveryRequest")}</button>
+            <button type="submit" className="tnl-btn tnl-btn-primary h-11 min-h-11 w-full" disabled={busy}>{t(busy ? "adminWorking" : isConfirm ? "adminRecoveryConfirm" : "adminRecoveryRequest")}</button>
         </form>}
         {onBack ? <button type="button" className="inline-flex min-h-11 items-center text-sm text-[var(--tnl-link)] underline" onClick={onBack}>{t("adminRecoveryBack")}</button> : <Link to="/admin/login" className="inline-flex min-h-11 items-center text-sm text-[var(--tnl-link)] underline">{t("adminRecoveryBack")}</Link>}
     </div>;

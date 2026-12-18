@@ -95,9 +95,14 @@ describe("Event Selection Announcement Portal", () => {
         expect(screen.getByTestId("announcement-gate")).toBeInTheDocument();
 
         fireEvent.change(screen.getByTestId("announcement-nrp-input"), { target: { value: "5028241051" } });
+        fireEvent.change(screen.getByTestId("announcement-name-input"), { target: { value: "Maesiela P" } });
         fireEvent.submit(screen.getByTestId("announcement-check-form"));
 
         expect(await screen.findByTestId("announcement-result-accepted")).toBeInTheDocument();
+        expect(mocks.post).toHaveBeenCalledWith(
+            "/public/events/tnl-pkm-project-2027/announcement/check",
+            { nrp: "5028241051", name: "Maesiela P" },
+        );
         expect(screen.getByTestId("announcement-result-headline")).toHaveTextContent("SELAMAT!");
         expect(screen.getByTestId("announcement-result-subtitle")).toHaveTextContent("Kamu Dinyatakan Lolos Seleksi");
         expect(screen.getByTestId("announcement-result-name")).toHaveTextContent("Maesiela P");
@@ -127,6 +132,7 @@ describe("Event Selection Announcement Portal", () => {
 
         renderAnnouncement("/announcement/tnl-pkm-project-2027");
         fireEvent.change(screen.getByTestId("announcement-nrp-input"), { target: { value: "5099999999" } });
+        fireEvent.change(screen.getByTestId("announcement-name-input"), { target: { value: "Unknown Student" } });
         fireEvent.submit(screen.getByTestId("announcement-check-form"));
 
         expect(await screen.findByTestId("announcement-result-not_selected")).toBeInTheDocument();

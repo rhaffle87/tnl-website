@@ -467,3 +467,44 @@ async def test_dashboard_counts_the_same_business_registration_window(
         assert closed.json()["open_events"] == baseline
     finally:
         await mock_db.events.delete_one({"id": ev["id"]})
+
+
+@pytest.mark.asyncio
+async def test_anonymizing_attended_registrant_keeps_attended_and_does_not_promote_waitlist(
+        async_client, mock_db, admin_cookies, policy_fields):
+    from lib import privacy
+
+    ev = _event("keep-attended-" + uuid4().hex[:6], [NAME_FIELD, EMAIL_FIELD])
+    ev["capacity"] = 1
+    await mock_db.events.insert_one(ev)
+    try:
+        r1 = await async_client.post(f"/registrations/{ev['id']}", data={
+            **policy_fields, "consent": "1", "f_full-name": "First Attendee", "f_email": "first@example.com"})
+        assert r1.status_code == 200, r1.text
+        first_id = r1.json()["id"]
+
+        r2 = await async_client.post(f"/registrations/{ev['id']}", data={
+            **policy_fields, "consent": "1", "f_full-name": "Waitlisted Applicant", "f_email": "wait@example.com"})
+        assert r2.status_code == 200, r2.text
+        assert r2.json()["status"] == "waitlisted"
+        second_id = r2.json()["id"]
+
+        mark = await async_client.patch(
+            f"/admin/registrations/{first_id}",
+            json={"status": "attended"},
+            cookies=admin_cookies,
+        )
+        assert mark.status_code == 200, mark.text
+
+        erasure = await privacy.request_erasure(first_id, delete=False)
+        assert erasure["privacy_status"] == "completed"
+
+        first_doc = await mock_db.registrations.find_one({"id": first_id})
+        second_doc = await mock_db.registrations.find_one({"id": second_id})
+        assert first_doc and first_doc["status"] == "attended" and first_doc["anonymized"] is True
+        assert second_doc and second_doc["status"] == "waitlisted"
+    finally:
+        await mock_db.events.delete_one({"id": ev["id"]})
+        await mock_db.registrations.delete_many({"event_id": ev["id"]})
+        await mock_db.workflow_events.delete_one({"_id": ev["id"]})
+        await mock_db.privacy_jobs.delete_many({})

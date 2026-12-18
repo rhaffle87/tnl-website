@@ -237,7 +237,7 @@ export function MultiMediaField({
                     {urlList.map((url, idx) => (
                         <div
                             key={`${url}-${idx}`}
-                            className="relative min-w-0 rounded-lg overflow-hidden border border-[var(--tnl-border)] bg-black/10 flex flex-col"
+                            className="relative min-w-0 rounded-lg overflow-hidden border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] flex flex-col"
                             data-testid={`${testId}-item-${idx}`}
                         >
                             <img

@@ -3,23 +3,39 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Shield, UserPlus, Users } from "lucide-react";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api";
-import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { useAdminLocale, useAdminT } from "@/lib/i18n/admin-i18n";
 import { useFocusTrap } from "@/lib/a11y/useFocusTrap";
 import { AdminActionMenu } from "@/components/admin/AdminActions";
-import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, AdminSectionHeader, AdminSelect, AdminStatusBadge, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, AdminSectionHeader, AdminSelect, AdminStatusBadge, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
 import { DivisionSelector } from "@/components/admin/DivisionSelector";
 import type { AuthUser, ListResponse } from "@/lib/types/types";
 
 const ROLES = ["super_admin", "editor", "contributor", "registrar", "viewer"] as const;
 
-const ROLE_SUMMARIES: Record<string, string> = {
-    super_admin: "Full system, user management, API keys, and audit deletion",
-    editor: "Publish pages, content, theme colours, and site settings",
-    contributor: "Create and submit draft content without live publishing",
-    registrar: "Manage registrations, participant answers, emails, and inbox",
-    viewer: "Read-only CMS inspection and activity log viewing",
-};
+type AdminT = ReturnType<typeof useAdminT>;
+
+function roleLabel(r: string, t: AdminT): string {
+    switch (r) {
+        case "super_admin": return t("adminRoleSuperAdmin");
+        case "editor": return t("adminRoleEditor");
+        case "contributor": return t("adminRoleContributor");
+        case "registrar": return t("adminRoleRegistrar");
+        case "viewer": return t("adminRoleViewer");
+        default: return r.replace("_", " ");
+    }
+}
+
+function roleSummary(r: string, t: AdminT): string {
+    switch (r) {
+        case "super_admin": return t("adminUsersRoleDescSuperAdmin");
+        case "editor": return t("adminUsersRoleDescEditor");
+        case "contributor": return t("adminUsersRoleDescContributor");
+        case "registrar": return t("adminUsersRoleDescRegistrar");
+        case "viewer": return t("adminUsersRoleDescViewer");
+        default: return "";
+    }
+}
 
 function UsersConfirmDialog({
     title,
@@ -49,18 +65,10 @@ function UsersConfirmDialog({
             aria-describedby={descriptionId}
             data-testid="confirm-dialog"
         >
-            <div className="w-full max-w-md rounded-xl border p-5 shadow-xl" style={{ borderColor: "var(--tnl-border)", background: "var(--tnl-surface)" }}>
-                <h2 id="users-confirm-title" className="text-base font-semibold text-[var(--tnl-heading)]">{title}</h2>
+            <div className="w-full max-w-md rounded-xl border border-[var(--tnl-border)] bg-[var(--card)] p-6 shadow-xl">
+                <h2 id="users-confirm-title" className="text-lg font-semibold text-[var(--tnl-heading)]">{title}</h2>
                 <p id={descriptionId} className="mt-2 text-sm text-[var(--tnl-body)]">{message}</p>
-                <div className="mt-5 flex justify-end gap-2">
-                    <button
-                        type="button"
-                        onClick={onAccept}
-                        className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm"
-                        data-testid="confirm-accept"
-                    >
-                        {t("adminConfirm")}
-                    </button>
+                <div className="mt-5 flex flex-wrap justify-end gap-2">
                     <button
                         ref={cancelRef}
                         type="button"
@@ -70,6 +78,14 @@ function UsersConfirmDialog({
                     >
                         {t("adminCancel")}
                     </button>
+                    <button
+                        type="button"
+                        onClick={onAccept}
+                        className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm"
+                        data-testid="confirm-accept"
+                    >
+                        {t("adminConfirm")}
+                    </button>
                 </div>
             </div>
         </div>
@@ -77,6 +93,8 @@ function UsersConfirmDialog({
 }
 
 export function UsersPage() {
+    const { locale } = useAdminLocale();
+    const loc = locale === "id" ? "id-ID" : "en-GB";
     const t = useAdminT();
     const qc = useQueryClient();
     const { data, isLoading, error, refetch } = useQuery({
@@ -155,7 +173,7 @@ export function UsersPage() {
     };
 
     return (
-        <div data-testid="users-page" className="space-y-6">
+        <div data-testid="users-page" className="space-y-4">
             <AdminPageHeader
                 title={t("adminUsersTitle")}
                 description={t("adminUsersDescription")}
@@ -164,19 +182,19 @@ export function UsersPage() {
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <AdminCard>
-                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--tnl-tan-text)]">Accounts</p>
+                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--tnl-tan-text)]">{t("adminUsersTotalAccounts")}</p>
                     <p className="mt-1 text-2xl font-bold tabular-nums">{users.length}</p>
                 </AdminCard>
                 <AdminCard>
-                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--tnl-tan-text)]">Active</p>
+                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--tnl-tan-text)]">{t("adminUsersActiveAccounts")}</p>
                     <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--tnl-emerald-text)]">{activeCount}</p>
                 </AdminCard>
                 <AdminCard>
-                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--tnl-tan-text)]">Pending invites</p>
+                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--tnl-tan-text)]">{t("adminInvitePending")}</p>
                     <p className="mt-1 text-2xl font-bold tabular-nums">{pendingCount}</p>
                 </AdminCard>
                 <AdminCard>
-                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--tnl-tan-text)]">Super Admins</p>
+                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--tnl-tan-text)]">{t("adminUsersAdministrators")}</p>
                     <p className="mt-1 flex items-center gap-1.5 text-2xl font-bold tabular-nums">
                         <Shield className="h-5 w-5 text-[var(--tnl-tan-text)]" aria-hidden="true" />
                         {superAdminCount}
@@ -184,10 +202,10 @@ export function UsersPage() {
                 </AdminCard>
             </div>
 
-            <Panel>
+            <AdminCard>
                 <div className="flex items-center gap-2">
                     <UserPlus className="h-4 w-4 text-[var(--tnl-tan-text)]" aria-hidden="true" />
-                    <AdminSectionHeader title={t("adminUsersInviteHeading")} description={ROLE_SUMMARIES[role]} />
+                    <AdminSectionHeader title={t("adminUsersInviteHeading")} description={roleSummary(role, t)} />
                 </div>
                 <div className="mt-4 grid gap-3 lg:grid-cols-4">
                     <input className="tnl-field" placeholder={t("adminUsersNamePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} aria-label={t("adminUsersColName")} data-testid="invite-name-input" />
@@ -195,7 +213,7 @@ export function UsersPage() {
                     <AdminSelect className="h-11 min-h-11" value={role} onChange={(e) => setRole(e.target.value)} aria-label={t("adminUsersColRole")} data-testid="invite-role-select">
                         {ROLES.map((r) => (
                             <option key={r} value={r}>
-                                {r.replace("_", " ")}
+                                {roleLabel(r, t)}
                             </option>
                         ))}
                     </AdminSelect>
@@ -206,7 +224,7 @@ export function UsersPage() {
                 <div className="mt-4 border-t border-[var(--tnl-border)] pt-4">
                     <DivisionSelector value={divisions} onChange={setDivisions} />
                 </div>
-            </Panel>
+            </AdminCard>
 
             {error ? (
                 <AdminErrorBanner
@@ -217,49 +235,58 @@ export function UsersPage() {
             ) : isLoading ? (
                 <Spinner label={t("adminLoading")} />
             ) : users.length === 0 ? (
-                <Panel>
+                <AdminCard>
                     <p className="text-sm text-[var(--tnl-body)]">{t("adminAccountsEmpty")}</p>
-                </Panel>
+                </AdminCard>
             ) : (
-                <Panel className="space-y-4">
+                <AdminCard className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--tnl-border)] pb-4">
-                        <div className="flex items-center gap-2">
-                            <Users className="h-4 w-4 text-[var(--tnl-tan-text)]" aria-hidden="true" />
+                        <div className="flex w-full items-center gap-2 sm:w-auto">
+                            <Users className="h-4 w-4 shrink-0 text-[var(--tnl-tan-text)]" aria-hidden="true" />
                             <input
                                 type="search"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="Filter accounts by name or email..."
-                                aria-label="Filter accounts"
-                                className="tnl-field h-11 min-h-11 w-64 text-sm"
+                                placeholder={t("adminUsersFilterPlaceholder")}
+                                aria-label={t("adminUsersFilterAria")}
+                                className="tnl-field h-11 min-h-11 w-full text-sm sm:w-64"
                             />
                         </div>
-                        <div className="flex flex-wrap gap-1.5">
-                            {["all", ...ROLES].map((r) => (
-                                <button
-                                    key={r}
-                                    type="button"
-                                    onClick={() => setRoleFilter(r)}
-                                    className={`inline-flex min-h-11 items-center rounded-full border px-3.5 text-xs font-medium capitalize transition-colors ${
-                                        roleFilter === r
-                                            ? "border-[var(--gsm-primary)] bg-[var(--gsm-primary)] text-white"
-                                            : "border-[var(--tnl-border)] text-[var(--tnl-body)] hover:bg-[var(--tnl-surface-2)]"
-                                    }`}
-                                >
-                                    {r.replace("_", " ")}
-                                </button>
-                            ))}
+                        <div className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1">
+                            {["all", ...ROLES].map((r) => {
+                                const active = roleFilter === r;
+                                return (
+                                    <button
+                                        key={r}
+                                        type="button"
+                                        onClick={() => setRoleFilter(r)}
+                                        aria-pressed={active}
+                                        className={`inline-flex min-h-11 items-center rounded-md px-3 py-2 text-xs font-medium capitalize transition-colors ${
+                                            active
+                                                ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]"
+                                                : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
+                                        }`}
+                                    >
+                                        {r === "all" ? t("adminAll") : roleLabel(r, t)}
+                                    </button>
+                                );
+                            })}
                         </div>
                     </div>
 
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm" data-testid="users-table">
+                    {shownUsers.length === 0 ? (
+                        <p className="py-4 text-sm text-[var(--tnl-body)]" data-testid="users-empty-filter">
+                            {t("adminAccountsNoMatch")}
+                        </p>
+                    ) : (
+                    <div className="cms-content-table-region overflow-x-auto">
+                        <table className="cms-content-table w-full min-w-[44rem] text-sm" data-testid="users-table">
                             <thead>
-                                <tr className="text-left" style={{ color: "var(--tnl-tan-text)" }}>
-                                    <th className="pb-2 pr-4 font-semibold">{t("adminUsersColName")}</th>
-                                    <th className="pb-2 pr-4 font-semibold">{t("adminUsersColRole")}</th>
-                                    <th className="pb-2 pr-4 font-semibold">{t("adminUsersColActive")}</th>
-                                    <th className="pb-2 font-semibold">{t("adminUsersColChange")}</th>
+                                <tr className="text-left text-[var(--tnl-tan-text)]">
+                                    <th scope="col" className="pr-4 font-semibold">{t("adminUsersColName")}</th>
+                                    <th scope="col" className="pr-4 font-semibold">{t("adminUsersColRole")}</th>
+                                    <th scope="col" className="pr-4 font-semibold">{t("adminUsersColActive")}</th>
+                                    <th scope="col" className="font-semibold">{t("adminUsersColChange")}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -268,8 +295,8 @@ export function UsersPage() {
                                     const currentDivs = divisionEdits[user.id] ?? user.divisions ?? [];
                                     const dirtyDivs = Boolean(divisionEdits[user.id]);
                                     return (
-                                    <tr key={user.id} className="border-t align-top" style={{ borderColor: "var(--tnl-border)" }} data-testid={`user-row-${user.id}`}>
-                                        <td className="py-4 pr-4">
+                                    <tr key={user.id} className="align-top" data-testid={`user-row-${user.id}`}>
+                                        <td className="pr-4">
                                             <div className="flex items-start gap-3">
                                                 <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] text-xs font-bold text-[var(--tnl-heading)]">
                                                     {initials}
@@ -279,23 +306,23 @@ export function UsersPage() {
                                                     <span className="block text-xs" style={{ color: "var(--tnl-tan-text)" }}>{user.email}</span>
                                                     {user.invite_pending ? (
                                                         <AdminStatusBadge variant="warning" className="mt-1">
-                                                            {t("adminInvitePending")}{user.invite_expires_at ? ` · ${new Date(user.invite_expires_at).toLocaleString()}` : ""}
+                                                            {t("adminInvitePending")}{user.invite_expires_at ? ` · ${new Date(user.invite_expires_at).toLocaleString(loc)}` : ""}
                                                         </AdminStatusBadge>
                                                     ) : null}
                                                 </div>
                                             </div>
                                         </td>
-                                        <td className="py-4 pr-4 capitalize whitespace-nowrap">
+                                        <td className="pr-4 whitespace-nowrap">
                                             <AdminStatusBadge variant={user.role === "super_admin" ? "published" : "neutral"}>
-                                                {user.role.replace("_", " ")}
+                                                {roleLabel(user.role, t)}
                                             </AdminStatusBadge>
                                         </td>
-                                        <td className="py-4 pr-4">
+                                        <td className="pr-4">
                                             <AdminStatusBadge variant={user.active ? "published" : "warning"}>
                                                 {user.active ? t("adminYes") : t("adminNo")}
                                             </AdminStatusBadge>
                                         </td>
-                                        <td className="py-4">
+                                        <td>
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <AdminSelect
                                                     className="h-11 min-h-11"
@@ -307,7 +334,7 @@ export function UsersPage() {
                                                             name: user.name,
                                                             label: t("adminUsersConfirmRole")
                                                                 .replace("{name}", user.name)
-                                                                .replace("{role}", e.target.value.replace("_", " ")),
+                                                                .replace("{role}", roleLabel(e.target.value, t)),
                                                             patch: { role: e.target.value },
                                                         });
                                                     }}
@@ -316,7 +343,7 @@ export function UsersPage() {
                                                 >
                                                     {ROLES.map((r) => (
                                                         <option key={r} value={r}>
-                                                            {r.replace("_", " ")}
+                                                            {roleLabel(r, t)}
                                                         </option>
                                                     ))}
                                                 </AdminSelect>
@@ -386,7 +413,8 @@ export function UsersPage() {
                             </tbody>
                         </table>
                     </div>
-                </Panel>
+                    )}
+                </AdminCard>
             )}
             {!error && !isLoading && filteredUsers.length > 0 ? (
                 <AdminLoadMore

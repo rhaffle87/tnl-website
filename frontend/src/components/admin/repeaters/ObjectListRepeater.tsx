@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
     ChevronDown,
     ChevronUp,
@@ -60,6 +60,7 @@ export function ObjectListRepeater({
     defaultFolder = "general",
 }: ObjectListRepeaterProps) {
     const t = useAdminT();
+    const repeaterId = useId();
     const resolveCopy = (text: string): string => {
         const key = Object.prototype.hasOwnProperty.call(ADMIN_BUILDER_DEFAULT_KEYS, text)
             ? ADMIN_BUILDER_DEFAULT_KEYS[text as keyof typeof ADMIN_BUILDER_DEFAULT_KEYS]
@@ -232,7 +233,7 @@ export function ObjectListRepeater({
                         <button
                             type="button"
                             onClick={toggleAllCollapse}
-                            className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-[var(--tnl-muted)] hover:text-[var(--foreground)]"
+                            className="inline-flex min-h-11 items-center gap-1 rounded-md px-2.5 text-xs text-[var(--tnl-muted)] hover:text-[var(--foreground)]"
                             title={t("adminBuilderToggleCollapseAll")}
                         >
                             {items.some((_, idx) => !collapsedMap[idx]) ? (
@@ -251,8 +252,7 @@ export function ObjectListRepeater({
                     <button
                         type="button"
                         onClick={toggleRawMode}
-                        className="inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-mono font-medium transition-colors hover:bg-[var(--tnl-surface-2)]"
-                        style={{ color: rawMode ? "var(--tnl-tan-text)" : "var(--tnl-tan-text)" }}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2.5 text-xs font-mono font-medium text-[var(--tnl-tan-text)] transition-colors hover:bg-[var(--tnl-surface-2)]"
                         data-testid={`${testId}-raw-toggle`}
                     >
                         <Code className="h-3.5 w-3.5" aria-hidden="true" />
@@ -310,16 +310,16 @@ export function ObjectListRepeater({
                                      <div className="flex items-center justify-between px-3.5 py-2.5 select-none bg-[var(--tnl-surface-2)] rounded-t-lg">
                                          <button
                                              type="button"
-                                             className="flex min-h-11 flex-1 items-center gap-2.5 text-left"
+                                             className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 text-left"
                                              onClick={() => toggleCollapse(itemIdx)}
                                              aria-expanded={!isCollapsed}
                                              aria-controls={`${testId}-card-body-${itemIdx}`}
                                              data-testid={`${testId}-card-toggle-${itemIdx}`}
                                          >
-                                             <span className="font-mono text-xs font-bold text-[var(--tnl-tan-text)] dark:text-[var(--gsm-accent)]">
+                                             <span className="font-mono text-xs font-bold text-[var(--tnl-tan-text)]">
                                                  {String(itemIdx + 1).padStart(2, "0")}
                                              </span>
-                                            <span className="text-xs font-semibold truncate max-w-[280px] md:max-w-[420px]" data-testid={`${testId}-card-title-${itemIdx}`}>
+                                            <span className="text-xs font-semibold truncate min-w-0" data-testid={`${testId}-card-title-${itemIdx}`}>
                                                 {titleValue}
                                             </span>
                                             {subtitleValue && (
@@ -334,7 +334,7 @@ export function ObjectListRepeater({
                                                 type="button"
                                                 onClick={() => moveItem(itemIdx, "up")}
                                                 disabled={itemIdx === 0}
-                                                className="rounded p-1 text-[var(--tnl-muted)] hover:text-[var(--foreground)] disabled:opacity-20"
+                                                className="inline-flex h-11 w-11 items-center justify-center rounded-md text-[var(--tnl-muted)] hover:text-[var(--foreground)] disabled:opacity-20"
                                                 title={t("adminBuilderMoveUp")}
                                                 aria-label={t("adminBuilderMoveItemUp")}
                                                 data-testid={`${testId}-card-up-${itemIdx}`}
@@ -345,7 +345,7 @@ export function ObjectListRepeater({
                                                 type="button"
                                                 onClick={() => moveItem(itemIdx, "down")}
                                                 disabled={itemIdx === items.length - 1}
-                                                className="rounded p-1 text-[var(--tnl-muted)] hover:text-[var(--foreground)] disabled:opacity-20"
+                                                className="inline-flex h-11 w-11 items-center justify-center rounded-md text-[var(--tnl-muted)] hover:text-[var(--foreground)] disabled:opacity-20"
                                                 title={t("adminBuilderMoveDown")}
                                                 aria-label={t("adminBuilderMoveItemDown")}
                                                 data-testid={`${testId}-card-down-${itemIdx}`}
@@ -384,25 +384,27 @@ export function ObjectListRepeater({
                                             {fields.map((f) => {
                                                 const val = item[f.key];
                                                 const isWide = f.width === "full" || f.type === "textarea" || f.type === "media" || f.type === "tags";
+                                                const fieldId = `${repeaterId}-${itemIdx}-${f.key}`;
 
                                                 return (
                                                     <div key={f.key} className={isWide ? "md:col-span-2 space-y-1" : "space-y-1"}>
-                                                        <label className="block text-xs font-medium">
+                                                        <label htmlFor={f.type === "checkbox" || f.type === "media" || f.type === "tags" ? undefined : fieldId} className="block text-xs font-medium">
                                                             {resolveCopy(f.label)}
                                                         </label>
 
                                                         {f.type === "textarea" ? (
                                                             <textarea
+                                                                id={fieldId}
                                                                 rows={3}
                                                                 value={String(val ?? "")}
                                                                 onChange={(e) => updateItemField(itemIdx, f.key, e.target.value)}
                                                                 placeholder={f.placeholder === undefined ? undefined : resolveCopy(f.placeholder)}
-                                                                className="w-full rounded-lg border px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-[var(--gsm-emerald)]/30 focus:border-[var(--gsm-emerald)]"
-                                                                style={{ backgroundColor: "var(--card)", borderColor: "var(--tnl-border)" }}
+                                                                className="tnl-field bg-[var(--card)] text-xs"
                                                                 data-testid={`${testId}-item-${itemIdx}-${f.key}`}
                                                             />
                                                         ) : f.type === "select" ? (
                                                             <AdminSelect
+                                                                id={fieldId}
                                                                 value={String(val ?? "")}
                                                                 onChange={(e) => updateItemField(itemIdx, f.key, e.target.value)}
                                                                 className="text-xs"
@@ -439,6 +441,7 @@ export function ObjectListRepeater({
                                                             />
                                                         ) : (
                                                             <input
+                                                                id={fieldId}
                                                                 type={f.type === "number" ? "number" : "text"}
                                                                 value={f.type === "number" ? (typeof val === "number" ? val : Number(val) || 0) : String(val ?? "")}
                                                                 onChange={(e) =>
@@ -449,8 +452,7 @@ export function ObjectListRepeater({
                                                                     )
                                                                 }
                                                                 placeholder={f.placeholder === undefined ? undefined : resolveCopy(f.placeholder)}
-                                                                className="w-full rounded-lg border px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-[var(--gsm-emerald)]/30 focus:border-[var(--gsm-emerald)]"
-                                                                style={{ backgroundColor: "var(--card)", borderColor: "var(--tnl-border)" }}
+                                                                className="tnl-field h-11 min-h-11 bg-[var(--card)] text-xs"
                                                                 data-testid={`${testId}-item-${itemIdx}-${f.key}`}
                                                             />
                                                         )}
@@ -474,8 +476,7 @@ export function ObjectListRepeater({
                     <button
                         type="button"
                         onClick={addItem}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-dashed px-3 py-2 text-xs font-medium transition-colors hover:border-[var(--gsm-emerald)] hover:text-[var(--tnl-link)] w-full justify-center"
-                        style={{ borderColor: "var(--tnl-border)", color: "var(--foreground)" }}
+                        className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-[var(--tnl-border)] px-3 py-2 text-xs font-medium text-[var(--foreground)] transition-colors hover:border-[var(--gsm-emerald)] hover:text-[var(--tnl-link)]"
                         data-testid={`${testId}-add`}
                     >
                         <Plus className="h-4 w-4" aria-hidden="true" />

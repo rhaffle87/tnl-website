@@ -5,15 +5,24 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { CheckCircle2 } from "lucide-react";
-import { useLocale } from "@/lib/i18n/i18n";
+import { pick, useLocale } from "@/lib/i18n/i18n";
 import { submitRegistrationRequest } from "@/lib/api/api";
 import type { FormField, LabEvent } from "@/lib/types/types";
 import { WhatsAppInviteCard } from "@/components/site/WhatsAppInviteCard";
-import { formatDate, SignalStateSwap } from "@/components/site/Primitives";
+import { SignalStateSwap } from "@/components/site/Primitives";
+import { getRegistrationCopy, getRegistrationState } from "@/lib/utils/registration-state";
+
+export { getRegistrationCopy, getRegistrationState };
 
 function fieldKey(label: string): string {
     const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     return `f_${slug || "field"}`;
+}
+
+const TRUE_VALUES = new Set(["1", "true", "on", "yes"]);
+
+function normalizeCheckboxValue(raw: string | null | undefined): string {
+    return TRUE_VALUES.has((raw ?? "").trim().toLowerCase()) ? "true" : "false";
 }
 
 interface SubmitResult {
@@ -23,60 +32,8 @@ interface SubmitResult {
     whatsapp_group_url?: string;
 }
 
-async function submitRegistrationDirect(eventId: string, data: FormData): Promise<SubmitResult> {
-    return submitRegistrationRequest<SubmitResult>(eventId, data, "Registration failed.");
-}
-
-export function getRegistrationState(event: Pick<LabEvent, "registration_unavailable" | "registration_state" | "is_full" | "reg_status" | "closed_reason" | "waitlist_open" | "is_deadline_passed" | "registration_closed">) {
-    if (event.registration_unavailable) return { full: false, closed: true, waitlist: false };
-    if (event.registration_state) {
-        const full = event.registration_state === "full";
-        const waitlist = full && event.waitlist_open === true;
-        return { full, closed: event.registration_state !== "open" && !waitlist, waitlist };
-    }
-    const full = Boolean(event.is_full || event.reg_status === "full" || event.closed_reason === "full");
-    const explicitlyClosed = Boolean(
-        event.is_deadline_passed ||
-        ["deadline", "closed", "past", "upcoming"].includes(event.closed_reason ?? "") ||
-        ["closed", "past", "upcoming"].includes(event.reg_status ?? "")
-    );
-    const waitlistAllowed = full && event.waitlist_open === true && !explicitlyClosed;
-    const closed = explicitlyClosed || (Boolean(event.registration_closed) && !waitlistAllowed) || (full && event.waitlist_open === false);
-    return { full, closed, waitlist: full && !closed };
-}
-
-export function getRegistrationCopy(event: LabEvent, locale: "en" | "id") {
-    if (event.registration_unavailable) return {
-        label: locale === "id" ? "Pendaftaran Sementara Tidak Tersedia" : "Registration Temporarily Unavailable",
-        note: locale === "id" ? "Silakan coba lagi beberapa saat lagi." : "Please try again shortly.",
-    };
-    const { full, closed, waitlist } = getRegistrationState(event);
-    const legacyClosure = !event.registration_state && Boolean(event.is_deadline_passed ||
-        ["closed", "past"].includes(event.reg_status ?? "") ||
-        ["deadline", "closed", "past"].includes(event.closed_reason ?? ""));
-    const notYetOpen = event.registration_state === "not_yet_open" || (!event.registration_state && !legacyClosure &&
-        (event.reg_status === "upcoming" || event.closed_reason === "upcoming"));
-    if (notYetOpen) {
-        const date = formatDate(event.reg_open_date, locale);
-        return {
-            label: locale === "id" ? "Pendaftaran Belum Dibuka" : "Registration Not Yet Open",
-            note: date ? (locale === "id" ? `Pendaftaran dibuka pada ${date}.` : `Registration opens on ${date}.`)
-                : (locale === "id" ? "Pendaftaran akan segera dibuka." : "Registration opens soon."),
-        };
-    }
-    if (waitlist) return {
-        label: locale === "id" ? "Daftar Tunggu" : "Join Waitlist",
-        note: locale === "id" ? "Kuota penuh; pendaftaran daftar tunggu dibuka." : "The event is full, but the waitlist is open.",
-    };
-    if (closed && full && !legacyClosure) return {
-        label: locale === "id" ? "Kuota Penuh" : "Capacity Full",
-        note: locale === "id" ? "Kuota peserta telah terpenuhi." : "Capacity is full.",
-    };
-    if (closed) return {
-        label: locale === "id" ? "Pendaftaran Ditutup" : "Registration Closed",
-        note: locale === "id" ? "Pendaftaran untuk program ini telah ditutup." : "Registration for this programme has closed.",
-    };
-    return { label: locale === "id" ? "Daftar sekarang" : "Register now", note: "" };
+async function submitRegistrationDirect(eventId: string, data: FormData, fallbackMessage: string): Promise<SubmitResult> {
+    return submitRegistrationRequest<SubmitResult>(eventId, data, fallbackMessage);
 }
 
 export function RegistrationForm({
@@ -111,20 +68,56 @@ export function RegistrationForm({
 
     const fields = useMemo(() => Array.isArray(event.form_fields) ? event.form_fields : [], [event.form_fields]);
 
-    const visible = fields.filter((f) => {
-        if (!f.show_if_field) return true;
-        return values[fieldKey(f.show_if_field)] === f.show_if_value;
-    });
+    const visible = useMemo(() => {
+        const definitions = new Map<string, FormField>();
+        for (const f of fields) definitions.set(fieldKey(f.label), f);
+        const resolved = new Map<string, boolean>();
+
+        const isVisible = (key: string, path: Set<string>): boolean => {
+            if (resolved.has(key)) return resolved.get(key) as boolean;
+            if (path.has(key)) return false;
+            const field = definitions.get(key);
+            if (!field) return false;
+            let show = true;
+            if (field.show_if_field) {
+                const controlKey = fieldKey(field.show_if_field);
+                const controller = definitions.get(controlKey);
+                if (!controller) {
+                    show = false;
+                } else {
+                    const actual = controller.type === "checkbox"
+                        ? normalizeCheckboxValue(values[controlKey])
+                        : (values[controlKey] ?? "").trim();
+                    const expected = controller.type === "checkbox"
+                        ? normalizeCheckboxValue(field.show_if_value)
+                        : (field.show_if_value ?? "").trim();
+                    const nextPath = new Set(path);
+                    nextPath.add(key);
+                    show = isVisible(controlKey, nextPath) && actual === expected;
+                }
+            }
+            resolved.set(key, show);
+            return show;
+        };
+
+        return fields.filter((f) => isVisible(fieldKey(f.label), new Set()));
+    }, [fields, values]);
 
     // Backend validation reports missing fields as "Label: This field is required".
     // Map those back onto the individual controls so screen readers get field-level
     // errors instead of only a detached summary.
-    const fieldError = (label: string) => {
+    const fieldError = (label: string, labelId?: string | null) => {
         const prefix = `${label}:`;
         const match = errors.find((error) => error.startsWith(prefix));
-        return match ? match.slice(prefix.length).trim() : undefined;
+        if (match) return match.slice(prefix.length).trim();
+        if (labelId) {
+            const idPrefix = `${labelId}:`;
+            const idMatch = errors.find((error) => error.startsWith(idPrefix));
+            if (idMatch) return idMatch.slice(idPrefix.length).trim();
+        }
+        return undefined;
     };
-    const consentError = errors.find((error) => !fields.some((f) => error.startsWith(`${f.label}:`)) && /consent|persetujuan/i.test(error));
+    const consentError = errors.find((error) => !fields.some((f) => error.startsWith(`${f.label}:`) || (f.label_id && error.startsWith(`${f.label_id}:`))) && /consent|persetujuan/i.test(error));
 
     const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -168,7 +161,7 @@ export function RegistrationForm({
         try {
             const body = submitRegistration
                 ? await submitRegistration.mutateAsync(data) as SubmitResult
-                : await submitRegistrationDirect(event.id, data);
+                : await submitRegistrationDirect(event.id, data, t("registration_failed_fallback"));
             setResult(body);
             toast.success(body.message);
         } catch (error) {
@@ -193,7 +186,8 @@ export function RegistrationForm({
         const id = `reg-${key}`;
         const errorId = `${id}-error`;
         const testId = `registration-field-${key}`;
-        const error = fieldError(f.label);
+        const displayLabel = pick(locale, f.label, f.label_id);
+        const error = fieldError(f.label, f.label_id);
         const invalidProps = {
             "aria-invalid": Boolean(error),
             "aria-describedby": error ? errorId : undefined,
@@ -201,7 +195,7 @@ export function RegistrationForm({
         return (
             <div key={key} className="registration-question">
                 <label htmlFor={id} className="mb-1.5 block text-sm font-medium">
-                    {f.label}
+                    {displayLabel}
                     {f.required ? <span style={{ color: "var(--tnl-danger)" }}> *</span> : null}
                 </label>
                 {f.type === "select" ? (
@@ -216,9 +210,9 @@ export function RegistrationForm({
                         data-testid={testId}
                     >
                         <option value="">—</option>
-                        {f.options.map((opt) => (
+                        {f.options.map((opt, optIdx) => (
                             <option key={opt} value={opt}>
-                                {opt}
+                                {locale === "id" && f.options_id?.[optIdx] ? f.options_id[optIdx] : opt}
                             </option>
                         ))}
                     </select>
@@ -241,8 +235,10 @@ export function RegistrationForm({
                         id={id}
                         name={key}
                         type="checkbox"
+                        value="yes"
                         className="h-5 w-5"
                         required={f.required}
+                        checked={normalizeCheckboxValue(values[key]) === "true"}
                         onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.checked ? "yes" : "" }))}
                         {...invalidProps}
                         data-testid={testId}
@@ -256,8 +252,16 @@ export function RegistrationForm({
                         required={f.required}
                         value={values[key] ?? ""}
                         inputMode={f.type === "nim" ? "numeric" : undefined}
-                        autoComplete={f.type === "email" ? "email" : f.type === "tel" ? "tel" : undefined}
-                        placeholder={f.type === "nim" ? "cth. 5022201045" : f.type === "email" ? (locale === "id" ? "nama@gmail.com" : "name@gmail.com") : undefined}
+                        autoComplete={
+                            f.type === "email"
+                                ? "email"
+                                : f.type === "tel"
+                                  ? "tel"
+                                  : /(?:name|nama)/i.test(key)
+                                    ? "name"
+                                    : undefined
+                        }
+                        placeholder={f.type === "nim" ? (locale === "id" ? "cth. 5022201045" : "e.g. 5022201045") : f.type === "email" ? (locale === "id" ? "nama@gmail.com" : "name@gmail.com") : undefined}
                         onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.value }))}
                         {...invalidProps}
                         data-testid={testId}

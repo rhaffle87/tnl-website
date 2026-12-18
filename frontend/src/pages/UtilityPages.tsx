@@ -6,8 +6,8 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from "react-route
 import { BadgeCheck, Download, QrCode, RotateCcw, Search, ShieldAlert, ShieldCheck } from "lucide-react";
 import { apiGet, apiUrl, ApiError } from "@/lib/api/api";
 import { PublicRequestError } from "@/components/site/PublicRequestError";
-import { useLocale } from "@/lib/i18n/i18n";
-import { SignalStateSwap, Spinner } from "@/components/site/Primitives";
+import { pick, useLocale } from "@/lib/i18n/i18n";
+import { SignalStateSwap, Spinner, formatDate } from "@/components/site/Primitives";
 import { TnlLogo } from "@/components/site/TnlLogo";
 import { CmsPage } from "@/pages/Home";
 export { TermsPage, PrivacyPage } from "@/pages/LegalPages";
@@ -38,6 +38,7 @@ interface VerifyResponse {
     valid: boolean;
     name?: string;
     event_title?: string;
+    event_title_id?: string | null;
     event_date?: string;
     status?: string;
     code?: string;
@@ -57,13 +58,20 @@ export function VerifyPage() {
     const [request, setRequest] = useState({ code: code || "", attempt: 0 });
     const [previousRoute, setPreviousRoute] = useState({ code, locale });
     if (previousRoute.code !== code || previousRoute.locale !== locale) {
+        const codeChanged = previousRoute.code !== code;
         setPreviousRoute({ code, locale });
-        setInputCode(code || "");
-        setRequest({ code: code || "", attempt: 0 });
-        setData(null);
-        setLoading(Boolean(code));
-        setSearched(Boolean(code));
-        setRequestFailed(false);
+        if (codeChanged) {
+            setInputCode(code || "");
+            setRequest({ code: code || "", attempt: 0 });
+            setData(null);
+            setLoading(Boolean(code));
+            setSearched(Boolean(code));
+            setRequestFailed(false);
+        } else if (request.code) {
+            setData(null);
+            setLoading(true);
+            setRequestFailed(false);
+        }
     }
 
     const runVerification = useCallback((targetCode: string) => {
@@ -79,7 +87,7 @@ export function VerifyPage() {
     useEffect(() => {
         if (!request.code) return;
         let active = true;
-        apiGet<VerifyResponse>(`/verify/${encodeURIComponent(request.code)}`)
+        apiGet<VerifyResponse>(`/verify/${encodeURIComponent(request.code)}?lang=${locale}`)
             .then((res) => {
                 if (active) setData(res);
             })
@@ -146,7 +154,7 @@ export function VerifyPage() {
                         <form onSubmit={handleSubmit} className="space-y-4">
                             <div>
                                 <label htmlFor="verify-code" className="block font-bold uppercase mb-2">
-                                    {locale === "id" ? "Masukkan Kode Sertifikat / Hasil Scan QR" : "Enter Certificate Code / QR Scan"}
+                                    {locale === "id" ? "Masukkan Kode Sertifikat / Hasil Pindai QR" : "Enter Certificate Code / QR Scan"}
                                 </label>
                                 <div className="relative">
                                     <input
@@ -158,7 +166,7 @@ export function VerifyPage() {
                                         spellCheck={false}
                                         value={inputCode}
                                         onChange={(e) => setInputCode(e.target.value)}
-                                        placeholder="cth: TNL-2026-A1B2C3D4"
+                                        placeholder={locale === "id" ? "cth: TNL-2026-A1B2C3D4" : "e.g. TNL-2026-A1B2C3D4"}
                                         className="tnl-field pr-10 font-mono text-sm uppercase"
                                         data-testid="verify-input-code"
                                     />
@@ -199,15 +207,15 @@ export function VerifyPage() {
                         data.valid ? (
                             <div role="status" aria-live="polite" className="verify-result" data-testid="verify-valid">
                                 <TnlLogo variant="auto" className="mb-4 h-12 w-12" />
-                                <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--gsm-emerald)]/15 px-3 py-1 text-xs font-semibold text-[var(--tnl-body)]">
+                                <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold" style={{ background: "var(--tnl-status-open-bg)", color: "var(--tnl-status-open-fg)" }}>
                                     <BadgeCheck className="h-4 w-4" aria-hidden="true" />
                                     <span>{t("certificate_valid")}</span>
                                 </div>
                                 <p className="utility-record-name mt-4">{data.name}</p>
-                                <p className="mt-1 text-sm font-medium text-[var(--tnl-body)]">{data.event_title}</p>
+                                <p className="mt-1 text-sm font-medium text-[var(--tnl-body)]">{pick(locale, data.event_title, data.event_title_id)}</p>
                                 {data.event_date && (
                                     <p className="mt-1 text-xs" style={{ color: "var(--tnl-tan-text)" }}>
-                                        {locale === "id" ? "Tanggal Kegiatan:" : "Event Date:"} {data.event_date}
+                                        {locale === "id" ? "Tanggal Kegiatan:" : "Event Date:"} {formatDate(data.event_date, locale)}
                                     </p>
                                 )}
                                 <div className="my-4 border-t border-dashed" style={{ borderColor: "var(--tnl-border)" }} />
@@ -215,7 +223,7 @@ export function VerifyPage() {
                                 <div className="mt-6 flex flex-col flex-wrap items-start justify-start gap-3 sm:flex-row sm:items-center">
                                     {data.code ? (
                                         <a
-                                            href={apiUrl(`/certificates/${encodeURIComponent(data.code)}/pdf`)}
+                                            href={apiUrl(`/certificates/${encodeURIComponent(data.code)}/pdf?lang=${locale}`)}
                                             download
                                             className="utility-button utility-button-primary"
                                             data-testid="download-certificate-btn"
@@ -240,7 +248,11 @@ export function VerifyPage() {
                                 <h2 className="utility-title mt-4">
                                     {t("certificate_invalid")}
                                 </h2>
-                                <p className="mt-2 text-sm text-[var(--tnl-body)]">{data.message}</p>
+                                <p className="mt-2 text-sm text-[var(--tnl-body)]">
+                                    {data.message || (locale === "id"
+                                        ? "Sertifikat dengan kode tersebut tidak ditemukan dalam sistem validasi resmi Lab TNL ITS."
+                                        : "No certificate matched that verification code in our records.")}
+                                </p>
                                 <div className="mt-6">
                                     <button
                                         type="button"

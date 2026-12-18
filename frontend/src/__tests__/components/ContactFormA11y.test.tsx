@@ -85,4 +85,10 @@ describe("ContactForm accessibility", () => {
     const required = screen.getByText("Your name").querySelector("span") as HTMLElement;
     expect(required.getAttribute("style")).toContain("var(--tnl-danger)");
   });
+
+  it("does not mislabel the subject field with autoComplete='name'", () => {
+    setLocale("en");
+    renderWithProviders(<ContactForm />);
+    expect(screen.getByTestId("contact-subject-input")).toHaveAttribute("autocomplete", "off");
+  });
 });

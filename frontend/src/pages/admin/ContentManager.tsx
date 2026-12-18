@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { Download, Link2, Plus, Search } from "lucide-react";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api/api";
 import { useMe } from "@/lib/api/hooks";
-import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { useAdminLocale, useAdminT } from "@/lib/i18n/admin-i18n";
 import { apiHref } from "@/lib/utils/utils";
 import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, adminError } from "@/pages/admin/AdminUI";
 import { ADMIN_ACTION_BUTTON_CLASS, AdminActionMenu } from "@/components/admin/AdminActions";
@@ -58,7 +58,9 @@ export interface FieldSpec {
 
 export interface ResourceSpec {
     label: string;
+    labelId?: string;
     help: string;
+    helpId?: string;
     titleField: string;
     publishField: "status" | "published";
     fields: FieldSpec[];
@@ -121,7 +123,9 @@ const PRACTICUM_SHIFT_FIELDS: RepeaterFieldSpec[] = [
 export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
     posts: {
         label: "News",
+        labelId: "Berita",
         help: "News dispatches, publications, and blog articles. Cover images automatically drive the grandeur hero; fill both languages for the site switcher.",
+        helpId: "Kabar berita, publikasi, dan artikel blog. Gambar sampul otomatis mengisi bagian utama; lengkapi kedua bahasa untuk pengalih bahasa.",
         titleField: "title",
         publishField: "status",
         fields: [
@@ -156,7 +160,9 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
     },
     members: {
         label: "Members",
+        labelId: "Anggota",
         help: "Lecturers, researchers and the assistant team. Personal details stay private unless you allow them.",
+        helpId: "Dosen pembina, peneliti, dan tim asisten. Data pribadi tetap terjaga kerahasiaannya kecuali Anda mengizinkannya tampil.",
         titleField: "name",
         publishField: "published",
         fields: [
@@ -186,7 +192,9 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
     },
     events: {
         label: "Events & Programs",
+        labelId: "Acara & Program",
         help: "Training, recruitment and workshops. Set the dates, media carousel, and the registration form here.",
+        helpId: "Pelatihan, rekrutmen, dan lokakarya. Atur jadwal, galeri media, serta formulir pendaftaran di sini.",
         titleField: "title",
         publishField: "status",
         fields: [
@@ -198,11 +206,11 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
             { key: "hero_position", label: "Hero image focus", type: "select", options: ["center", "top", "bottom"] },
             { key: "portal_accent", label: "Portal accent", type: "select", options: ["sand", "sage", "pearl"] },
             { key: "gallery_images", label: "Gallery images", type: "media_list", folder: "events", help: "Posters and documentation photos. Several images become a carousel." },
-            { key: "whatsapp_group_url", label: "Link Grup WhatsApp Pasca-Registrasi", type: "text", help: "Tautan undangan grup WhatsApp resmi (https://chat.whatsapp.com/...) yang hanya muncul di layar sukses dan email setelah pendaftaran berhasil." },
+            { key: "whatsapp_group_url", label: "Post-registration WhatsApp group URL", type: "text", help: "Official WhatsApp group invite link (https://chat.whatsapp.com/...) shown only in the confirmation screen and email after a successful registration." },
             { key: "start_date", label: "Starts on", type: "date" },
             { key: "end_date", label: "Ends on", type: "date" },
             { key: "reg_open_date", label: "Registration opens", type: "date" },
-            { key: "registration_deadline", label: "Registration deadline", type: "date", help: "After this date the Register button closes itself. Kosongkan agar pendaftaran ditutup otomatis berdasarkan kuota saja." },
+            { key: "registration_deadline", label: "Registration deadline", type: "date", help: "After this date the Register button closes automatically. Leave empty to close by capacity only." },
             { key: "registration_extended_deadline", label: "Extended registration deadline", type: "date" },
             ...BILINGUAL("registration_extended_note", "Extended registration note"),
             { key: "registration_open", label: "Registration open", type: "checkbox", help: "Untick to close registration manually, regardless of dates and capacity." },
@@ -229,7 +237,9 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
     },
     activities: {
         label: "Activities",
+        labelId: "Kegiatan",
         help: "The assistant team's recurring activities, shown as alternating rows.",
+        helpId: "Kegiatan rutin tim asisten laboratorium yang ditampilkan secara bergantian.",
         titleField: "title",
         publishField: "published",
         fields: [
@@ -245,7 +255,9 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
     },
     projects: {
         label: "Projects",
+        labelId: "Proyek & Riset",
         help: "Research and community projects. Statistics and funding claims must be verified before publishing.",
+        helpId: "Proyek riset dan pengabdian masyarakat. Statistik dan klaim pendanaan wajib diverifikasi sebelum diterbitkan.",
         titleField: "title",
         publishField: "status",
         fields: [
@@ -271,7 +283,9 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
     },
     publications: {
         label: "Publications",
+        labelId: "Publikasi",
         help: "Journal articles and conference papers from the laboratory.",
+        helpId: "Artikel jurnal dan makalah konferensi ilmiah dari laboratorium.",
         titleField: "title",
         publishField: "status",
         fields: [
@@ -290,7 +304,9 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
     },
     partners: {
         label: "Partners",
+        labelId: "Mitra",
         help: "Organisations shown in the partner strip.",
+        helpId: "Institusi dan organisasi yang ditampilkan pada deretan mitra laboratorium.",
         titleField: "name",
         publishField: "published",
         fields: [
@@ -304,7 +320,9 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
     },
     practicum: {
         label: "Training",
+        labelId: "Pelatihan & Praktikum",
         help: "The laboratory training modules students follow, with downloadable resources and shift schedules.",
+        helpId: "Modul praktikum dan pelatihan laboratorium lengkap dengan berkas unduhan serta jadwal shift.",
         titleField: "name",
         publishField: "published",
         fields: [
@@ -347,7 +365,9 @@ export const RESOURCE_SPECS: Record<string, ResourceSpec> = {
     },
     equipment: {
         label: "Lab Equipment",
+        labelId: "Peralatan Lab",
         help: "Hardware, server clusters, SDRs and testing equipment in Room B-301.",
+        helpId: "Perangkat keras, klaster server, SDR, dan alat ukur di Ruang B-301.",
         titleField: "name",
         publishField: "published",
         fields: [
@@ -468,7 +488,11 @@ export function toForm(row: Row, spec: ResourceSpec): Record<string, unknown> {
     return out;
 }
 
-export function toPayload(form: Record<string, unknown>, spec: ResourceSpec): Record<string, unknown> {
+export function toPayload(
+    form: Record<string, unknown>,
+    spec: ResourceSpec,
+    invalidJsonMessage?: (fieldLabel: string) => string,
+): Record<string, unknown> {
     const out: Record<string, unknown> = {};
     for (const field of spec.fields) {
         if (!Object.hasOwn(form, field.key)) continue;
@@ -514,7 +538,7 @@ export function toPayload(form: Record<string, unknown>, spec: ResourceSpec): Re
             try {
                 out[field.key] = JSON.parse(text);
             } catch {
-                throw new Error(`“${field.label}” is not valid. Check the brackets and commas.`);
+                throw new Error(invalidJsonMessage ? invalidJsonMessage(field.label) : `“${field.label}” is not valid. Check the brackets and commas.`);
             }
         } else if (field.type === "checkbox") {
             out[field.key] = Boolean(value);
@@ -557,6 +581,7 @@ export default function ContentManager() {
 
 function ContentList({ resource }: { resource: string }) {
     const spec = RESOURCE_SPECS[resource];
+    const { locale } = useAdminLocale();
     const t = useAdminT();
     const qc = useQueryClient();
     const navigate = useNavigate();
@@ -584,9 +609,13 @@ function ContentList({ resource }: { resource: string }) {
         mutationFn: () => apiPost<{ ok: boolean; updated: number; total_with_links: number; total: number }>("/admin/publications/relink-authors"),
         onSuccess: (res) => {
             invalidate();
-            toast.success(`Matched & updated ${res.updated} publication(s). Total with links: ${res.total_with_links}`);
+            toast.success(
+                t("adminContentRelinkSuccess")
+                    .replace("{scanned}", String(res.total))
+                    .replace("{updated}", String(res.updated)),
+            );
         },
-        onError: (err) => toast.error(adminError(err, "Could not relink authors.")),
+        onError: (err) => toast.error(adminError(err, t("adminContentRelinkError"))),
     });
 
     const activeLocation = resource === "equipment" ? locationFilter : "";
@@ -651,10 +680,10 @@ function ContentList({ resource }: { resource: string }) {
             .map((v) => String(v))
             .slice(0, 3);
         if (resource === "equipment" && typeof row.quantity === "number" && row.quantity > 0) {
-            parts.push(`${row.quantity} ${row.quantity === 1 ? "unit" : "units"}`);
+            parts.push(`${row.quantity} ${t(row.quantity === 1 ? "adminContentUnitSingular" : "adminContentUnitPlural")}`);
         }
         return parts.join(" · ");
-    }, [resource]);
+    }, [resource, t]);
 
     const statusPatch = (willPublish: boolean): Partial<Row> =>
         spec?.publishField === "published"
@@ -691,22 +720,22 @@ function ContentList({ resource }: { resource: string }) {
             resetContentPages();
             setSelected((prev) => prev.filter((selectedId) => selectedId !== id));
             invalidate();
-            toast.success("Deleted.", {
+            toast.success(t("adminContentDeletedToast"), {
                 action: {
-                    label: "Undo",
+                    label: t("adminContentUndo"),
                     onClick: () => {
                         void apiPost(`/admin/content/${resource}/${id}/undo-delete`)
                             .then(() => {
                                 resetContentPages();
                                 invalidate();
-                                toast.success("Restored.");
+                                toast.success(t("adminContentRestoredToast"));
                             })
-                            .catch((e) => toast.error(adminError(e, "Could not restore the item.")));
+                            .catch((e) => toast.error(adminError(e, t("adminContentRestoreError"))));
                     },
                 },
             });
         },
-        onError: (err) => toast.error(adminError(err, "Could not delete this item.")),
+        onError: (err) => toast.error(adminError(err, t("adminContentDeleteError"))),
     });
 
     const togglePublishMutation = useMutation({
@@ -724,13 +753,13 @@ function ContentList({ resource }: { resource: string }) {
         onSuccess: (saved, variables) => {
             updateCachedRow(variables.id, (row) => ({ ...row, ...saved }));
             invalidateMeta();
-            toast.success(variables.willPublish ? "Published." : "Moved to draft / Hidden.");
+            toast.success(t(variables.willPublish ? "adminContentPublishedToast" : "adminContentDraftToast"));
         },
         onError: (err, variables, context) => {
             for (const [queryKey, previous] of context?.previous ?? []) {
                 if (previous) updateCachedRow(variables.id, () => previous, queryKey);
             }
-            toast.error(adminError(err, "Could not update status."));
+            toast.error(adminError(err, t("adminContentStatusError")));
         },
         onSettled: async (_res, _err, variables) => {
             pendingToggles.current.delete(variables.id);
@@ -748,10 +777,10 @@ function ContentList({ resource }: { resource: string }) {
             resetContentPages();
             invalidate();
             setSelected([]);
-            toast.success(`${res.updated} item(s) updated.`);
+            toast.success(t("adminContentBulkUpdated").replace("{count}", String(res.updated)));
             for (const skip of res.skipped ?? []) toast.error(`${skip.title}: ${skip.reason}`);
         },
-        onError: (err) => toast.error(adminError(err, "Could not complete that action.")),
+        onError: (err) => toast.error(adminError(err, t("adminContentBulkError"))),
     });
 
     const duplicateMutation = useMutation({
@@ -806,7 +835,10 @@ function ContentList({ resource }: { resource: string }) {
     if (!spec) {
         return (
             <div data-testid="content-unknown">
-                <AdminPageHeader title="Unknown content type" description="Pick a content type from the menu on the left." />
+                <AdminPageHeader
+                    title={t("adminContentUnknownType").replace(": {resource}", "")}
+                    description={locale === "id" ? "Pilih tipe konten dari menu di sebelah kiri." : "Pick a content type from the menu on the left."}
+                />
             </div>
         );
     }
@@ -820,11 +852,16 @@ function ContentList({ resource }: { resource: string }) {
         { id: "needs_review", label: t("adminContentNeedsReview") },
     ];
 
+    const resourceLabel = locale === "id" && spec.labelId ? spec.labelId : spec.label;
+    const resourceHelp = resource === "events"
+        ? t("adminEventPortalAutomatic")
+        : (locale === "id" && spec.helpId ? spec.helpId : spec.help);
+
     return (
-        <div data-testid={`content-manager-${resource}`}>
+        <div className="space-y-4" data-testid={`content-manager-${resource}`}>
             <AdminPageHeader
-                title={spec.label}
-                description={resource === "events" ? t("adminEventPortalAutomatic") : spec.help}
+                title={resourceLabel}
+                description={resourceHelp}
                 actions={
                     <>
                         {resource === "publications" ? (
@@ -834,7 +871,7 @@ function ContentList({ resource }: { resource: string }) {
                                 items={[
                                     ...(canPublishContent ? [{
                                         id: "relink",
-                                        label: relinkMutation.isPending ? "Matching..." : "Re-link Authors",
+                                        label: relinkMutation.isPending ? t("adminContentRelinkRunning") : t("adminContentRelinkButton"),
                                         icon: Link2,
                                         disabled: relinkMutation.isPending,
                                         onSelect: () => relinkMutation.mutate(),
@@ -842,7 +879,7 @@ function ContentList({ resource }: { resource: string }) {
                                     }] : []),
                                     ...(canCreateContent ? [{
                                         id: "import",
-                                        label: "Import from Crossref",
+                                        label: t("adminContentImportPapers"),
                                         icon: Download,
                                         to: "/admin/publications/import",
                                         testId: "publications-import-link",
@@ -867,7 +904,7 @@ function ContentList({ resource }: { resource: string }) {
                                 data-testid="content-add-button"
                             >
                                 <Plus className="h-4 w-4" aria-hidden="true" />
-                                Add new
+                                {t("adminContentAddNew")}
                             </Link>
                         ) : null}
                     </>
@@ -876,7 +913,7 @@ function ContentList({ resource }: { resource: string }) {
             />
 
             {/* One-row filter bar: status tabs + search + bulk actions */}
-            <div className="mb-4 flex flex-wrap items-center gap-3" data-testid="content-filter-bar">
+            <div className="flex flex-wrap items-center gap-3" data-testid="content-filter-bar">
                 <div
                     className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1"
                 >
@@ -891,8 +928,11 @@ function ContentList({ resource }: { resource: string }) {
                                     setSelected([]); // a hidden row must never survive a filter switch
                                 }}
                                 aria-pressed={active}
-                                className="min-h-11 min-w-11 rounded-md px-3 py-2 text-sm font-medium transition-colors"
-                                style={active ? { background: "var(--tnl-green)", color: "var(--primary-foreground)" } : { color: "var(--tnl-body)" }}
+                                className={`min-h-11 min-w-11 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                                    active
+                                        ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]"
+                                        : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
+                                }`}
                                 data-testid={`content-tab-${t.id}`}
                             >
                                 {t.label}{active && totalRows !== undefined && !error ? ` (${totalRows})` : ""}
@@ -901,8 +941,8 @@ function ContentList({ resource }: { resource: string }) {
                     })}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                    <div className="relative">
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                    <div className="relative flex-1 sm:flex-none">
                         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--tnl-body)]" aria-hidden="true" />
                         <input
                             type="search"
@@ -911,8 +951,8 @@ function ContentList({ resource }: { resource: string }) {
                                 setSearchInput(e.target.value);
                                 setSelected([]);
                             }}
-                            placeholder={`${t("adminSearch")} ${resource.toLowerCase()}...`}
-                            className="tnl-field pl-9 sm:w-72"
+                            placeholder={`${t("adminSearch")} ${resourceLabel.toLowerCase()}...`}
+                            className="tnl-field w-full pl-9 sm:w-72"
                             aria-label={t("adminSearch")}
                             data-testid="content-search-input"
                         />
@@ -939,7 +979,7 @@ function ContentList({ resource }: { resource: string }) {
                     <div
                         className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1"
                         role="group"
-                        aria-label="Filter by cabinet location"
+                        aria-label={t("adminContentFilterLocationAria")}
                         data-testid="content-location-filters"
                     >
                         {EQUIPMENT_LOCATIONS.map((loc) => {
@@ -953,11 +993,14 @@ function ContentList({ resource }: { resource: string }) {
                                         setSelected([]);
                                     }}
                                     aria-pressed={active}
-                                    className="min-h-11 rounded-md px-3 py-2 text-xs font-medium transition-colors"
-                                    style={active ? { background: "var(--tnl-green)", color: "var(--primary-foreground)" } : { color: "var(--tnl-body)" }}
+                                    className={`min-h-11 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                                        active
+                                            ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]"
+                                            : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
+                                    }`}
                                     data-testid={`content-location-filter-${loc.testId}`}
                                 >
-                                    {loc.label}
+                                    {loc.value === "" ? t("adminContentAllLocations") : loc.label}
                                 </button>
                             );
                         })}
@@ -966,11 +1009,10 @@ function ContentList({ resource }: { resource: string }) {
 
                 {selectedIds.size && (canPublishContent || canDeleteContent) ? (
                     <div
-                        className="flex flex-wrap items-center gap-2 rounded-[10px] border px-3 py-1.5"
-                        style={{ borderColor: "var(--tnl-border)", background: "var(--tnl-surface)" }}
+                        className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--tnl-border)] bg-[var(--tnl-surface)] px-3 py-2"
                         data-testid="content-bulk-bar"
                     >
-                        <span className="text-sm" style={{ color: "var(--tnl-tan-text)" }}>
+                        <span className="text-sm text-[var(--tnl-tan-text)]">
                             {selectedIds.size} {t("adminSelected")}
                         </span>
                         {canPublishContent ? (
@@ -1006,35 +1048,35 @@ function ContentList({ resource }: { resource: string }) {
                 ) : null}
             </div>
 
-            {tab === "draft" ? <p className="mb-3 text-xs text-[var(--tnl-body)]">{t("adminContentDraftFilterHelp")}</p> : null}
+            {tab === "draft" ? <p className="text-xs text-[var(--tnl-body)]">{t("adminContentDraftFilterHelp")}</p> : null}
             {error ? (
                 <AdminErrorBanner
                     testId="content-list-error"
-                    message={adminError(error, "Could not load this content. Please try again.")}
+                    message={adminError(error, t("adminContentLoadError"))}
                     onRetry={() => void (isFetchNextPageError ? fetchNextPage() : refetch())}
                 />
             ) : null}
             {isLoading ? (
-                <Spinner label="Loading..." />
+                <Spinner label={t("adminLoading")} />
             ) : rows.length === 0 ? (
                 !error ? <AdminCard>
                     <p className="text-sm text-[var(--tnl-body)]" data-testid="content-empty">
-                        {tab !== "all" || search
-                            ? "No items match this filter."
-                            : "Nothing here yet. Click “Add new” to create the first one."}
+                        {tab !== "all" || search || Boolean(locationFilter)
+                            ? t("adminContentNoFilterMatch")
+                            : t("adminContentEmptyCreate")}
                     </p>
                 </AdminCard> : null
             ) : (
                 <AdminCard>
                     <div className="cms-content-table-region overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-link)]" role="region" aria-label={spec.label} tabIndex={0}>
-                    <table className="cms-content-table w-full min-w-[40rem] text-sm" data-testid="content-table" aria-busy={isFetching}>
+                    <table className="cms-content-table w-full min-w-[40rem] text-sm" data-sticky-actions="" data-testid="content-table" aria-busy={isFetching}>
                         <thead>
-                            <tr className="text-left text-[var(--tnl-muted)]">
-                                <th className="w-px pb-2 pr-3 font-medium">
+                            <tr className="text-left text-[var(--tnl-tan-text)]">
+                                <th scope="col" className="w-12 pr-3 font-semibold">
                                     <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
                                         <input
                                             type="checkbox"
-                                            aria-label="Select all"
+                                            aria-label={t("adminContentSelectAll")}
                                             checked={allVisibleSelected}
                                             onChange={(e) => {
                                                 if (e.target.checked) {
@@ -1048,10 +1090,10 @@ function ContentList({ resource }: { resource: string }) {
                                         />
                                     </label>
                                 </th>
-                                {photoKey ? <th scope="col" className="cms-media-column w-20 pb-2 pr-4 font-medium">Preview</th> : null}
-                                <th className="pb-2 pr-4 font-medium">Title</th>
-                                <th className="w-36 pb-2 pr-4 font-medium">Status</th>
-                                <th className="w-px whitespace-nowrap pb-2 text-right font-medium">Actions</th>
+                                {photoKey ? <th scope="col" className="cms-media-column w-16 pr-4 font-semibold">{t("adminContentColPreview")}</th> : null}
+                                <th scope="col" className="pr-4 font-semibold">{t("adminContentColTitle")}</th>
+                                <th scope="col" className="w-40 pr-4 font-semibold">{t("adminContentColStatus")}</th>
+                                <th scope="col" className="w-px whitespace-nowrap text-right font-semibold">{t("adminContentColActions")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -1060,7 +1102,7 @@ function ContentList({ resource }: { resource: string }) {
                                     key={row.id}
                                     row={row}
                                     resource={resource}
-                                    title={String(row[spec.titleField] ?? "(untitled)")}
+                                    title={String(row[spec.titleField] ?? t("adminContentUntitled"))}
                                     meta={metaFor(row)}
                                     photoKey={photoKey}
                                     thumb={photoKey ? String(row[photoKey] ?? "") : ""}

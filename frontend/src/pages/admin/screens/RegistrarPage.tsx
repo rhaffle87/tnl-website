@@ -4,11 +4,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Award, Download, ExternalLink, Eye, FileSpreadsheet, FileText, Mail, X } from "lucide-react";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api";
-import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { useAdminLocale, useAdminT } from "@/lib/i18n/admin-i18n";
 import { apiHref } from "@/lib/utils/utils";
 import { FEATURES } from "@/lib/utils/features";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { AdminCard, AdminErrorBanner, AdminPageHeader, AdminSelect, AdminStatusBadge, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminCard, AdminErrorBanner, AdminPageHeader, AdminSelect, AdminStatusBadge, adminError } from "@/pages/admin/AdminUI";
 import { useMe } from "@/lib/api/hooks";
 import { Spinner } from "@/components/site/Primitives";
 import { AdminActionMenu, type AdminAction } from "@/components/admin/AdminActions";
@@ -52,7 +52,7 @@ function asAttachment(value: unknown): AttachmentValue | null {
     return null;
 }
 
-function displayNameFor(reg: Registration): string {
+function displayNameFor(reg: Registration, fallback = "Participant"): string {
     if (reg.display_name && reg.display_name !== reg.email) return reg.display_name;
     const data = reg.data ?? {};
     for (const [k, v] of Object.entries(data)) {
@@ -60,7 +60,7 @@ function displayNameFor(reg: Registration): string {
             return v.trim();
         }
     }
-    return reg.email || (reg.nim ? `NRP ${reg.nim}` : "Participant");
+    return reg.email || (reg.nim ? `NRP ${reg.nim}` : fallback);
 }
 
 function answerEntriesFor(reg: Registration, event?: LabEvent): { key: string; label: string; value: unknown }[] {
@@ -133,7 +133,7 @@ export function RegistrationTimelineChart({ event, items }: { event: LabEvent; i
     const maxCount = Math.max(1, peakCount);
 
     return (
-        <AdminCard className="mb-5 !p-4" testId="registration-timeline-chart">
+        <AdminCard testId="registration-timeline-chart">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--tnl-border)]">
                 <div>
                     <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--tnl-tan-text)" }}>
@@ -177,8 +177,20 @@ export function RegistrationTimelineChart({ event, items }: { event: LabEvent; i
 }
 
 export function RegistrarPage() {
+    const { locale } = useAdminLocale();
+    const loc = locale === "id" ? "id-ID" : "en-GB";
     const t = useAdminT();
     const qc = useQueryClient();
+    const statusLabel = (s: string) => {
+        switch (s) {
+            case "pending": return t("adminRegistrarStatusPending");
+            case "accepted": return t("adminRegistrarStatusAccepted");
+            case "rejected": return t("adminRegistrarStatusRejected");
+            case "attended": return t("adminRegistrarStatusAttended");
+            case "waitlisted": return t("adminRegistrarStatusWaitlisted");
+            default: return s;
+        }
+    };
     const { data: me } = useMe();
     const canManage = ["super_admin", "registrar"].includes(me?.role ?? "");
     const [searchParams, setSearchParams] = useSearchParams();
@@ -311,7 +323,7 @@ export function RegistrarPage() {
         onSuccess: (res) => {
             refresh();
             setCheckinCode("");
-            const when = res.time || new Date().toLocaleTimeString();
+            const when = res.time || new Date().toLocaleTimeString(loc);
             const who = res.nim ? `${res.name} · NRP ${res.nim}` : res.name;
             setCheckinResult({ ok: true, text: `${who} · ${when} · ${res.message}` });
             toast.success(`${res.name}: ${res.message}`);
@@ -352,7 +364,10 @@ export function RegistrarPage() {
     if (status) exportParams.set("status", status);
     const exportQuery = exportParams.toString();
     const exportCsvUrl = apiHref(`/admin/registrations/export${exportQuery ? `?${exportQuery}` : ""}`);
-    const exportExcelUrl = apiHref(`/admin/registrations/export-excel${exportQuery ? `?${exportQuery}` : ""}`);
+    const excelParams = new URLSearchParams(exportParams);
+    if (locale === "id") excelParams.set("lang", "id");
+    const excelQuery = excelParams.toString();
+    const exportExcelUrl = apiHref(`/admin/registrations/export-excel${excelQuery ? `?${excelQuery}` : ""}`);
     const exportScope = `${selectedEvent?.title || t("adminRegistrarAllEvents")}${status ? ` · ${status}` : ""} (${registered})`;
 
     const maintenanceActions: AdminAction[] = [];
@@ -388,11 +403,11 @@ export function RegistrarPage() {
                 <button
                     type="button"
                     onClick={() => setPreviewFile(attachment)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--tnl-border)] px-2.5 py-1 text-xs font-medium text-[var(--tnl-link)] hover:bg-[var(--tnl-surface-2)]"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--tnl-border)] px-3 py-1.5 text-xs font-medium text-[var(--tnl-link)] hover:bg-[var(--tnl-surface-2)]"
                     data-testid={`registration-attachment-${regId}-${colKey}`}
                 >
                     <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span className="max-w-[140px] truncate">{attachment.name || "Attachment"}</span>
+                    <span className="max-w-[140px] truncate">{attachment.name || t("adminRegistrarAttachment")}</span>
                 </button>
             );
         }
@@ -405,8 +420,8 @@ export function RegistrarPage() {
                 <button
                     type="button"
                     onClick={() => setExpandedCell({ label: label ?? formatKeyLabel(colKey), value: text, reg })}
-                    className="group -mx-1.5 -my-1 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-[var(--tnl-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tnl-focus)]"
-                    title="Click to read full answer"
+                    className="group -mx-1.5 inline-flex min-h-11 items-center rounded-md px-1.5 py-1 text-left transition-colors hover:bg-[var(--tnl-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gsm-border-focus)]"
+                    title={t("adminRegistrarExpandAnswer")}
                 >
                     <span className="line-clamp-3 max-w-[200px] whitespace-normal break-words text-xs leading-relaxed text-[var(--tnl-body)] group-hover:text-[var(--tnl-heading)]">
                         {text}
@@ -482,7 +497,7 @@ export function RegistrarPage() {
                     data-testid={`registration-answers${suffix}`}
                 >
                     <Eye className="h-4 w-4" aria-hidden="true" />
-                    <span>Answers</span>
+                    <span>{t("adminRegistrarAnswers")}</span>
                 </button>
                 <AdminActionMenu
                     label={t("adminRegistrarActionsFor").replace("{email}", reg.email || displayNameFor(reg))}
@@ -499,7 +514,7 @@ export function RegistrarPage() {
     const inspectEntries = inspectReg ? answerEntriesFor(inspectReg, inspectEvent) : [];
 
     return (
-        <div data-testid="registrar-page">
+        <div className="space-y-4" data-testid="registrar-page">
             <AdminPageHeader
                 title={t("adminRegistrarTitle")}
                 description={t(FEATURES.doorCheckIn || FEATURES.certificates ? "adminRegistrarDescEnabled" : "adminRegistrarDescLimited")}
@@ -536,7 +551,7 @@ export function RegistrarPage() {
                 testId="registrar-header"
             />
 
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2" data-testid="registrations-live-status">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2" data-testid="registrations-live-status">
                 <div className="flex flex-wrap items-center gap-3" data-testid="registrations-live-badge">
                     <span className="inline-flex items-center gap-2 text-xs font-medium">
                         <span className={`tnl-admin-live-badge-dot${isLive ? "" : " is-paused"}`} aria-hidden="true" />
@@ -553,12 +568,12 @@ export function RegistrarPage() {
                     </button>
                 </div>
                 <p className="text-xs text-[var(--tnl-tan-text)]" data-testid="registrations-last-updated">
-                    {dataUpdatedAt ? t("adminRegistrarUpdatedAt").replace("{time}", new Date(dataUpdatedAt).toLocaleTimeString()) : t("adminRegistrarWaiting")}
+                    {dataUpdatedAt ? t("adminRegistrarUpdatedAt").replace("{time}", new Date(dataUpdatedAt).toLocaleTimeString(loc)) : t("adminRegistrarWaiting")}
                 </p>
             </div>
 
             {bulkOpen && canManage ? (
-                <Panel className="mb-5" data-testid="registrar-bulk-email-panel">
+                <AdminCard testId="registrar-bulk-email-panel">
                     <div className="space-y-3">
                         <div className="grid gap-3 lg:grid-cols-2">
                             <AdminSelect
@@ -580,7 +595,7 @@ export function RegistrarPage() {
                             >
                                 <option value="">{t("adminRegistrarAllStatuses")}</option>
                                 {["accepted", "attended", "waitlisted", "pending"].map((s) => (
-                                    <option key={s} value={s}>{s}</option>
+                                    <option key={s} value={s}>{statusLabel(s)}</option>
                                 ))}
                             </AdminSelect>
                         </div>
@@ -614,11 +629,11 @@ export function RegistrarPage() {
                             {bulkResult ? <span role="status" className="text-xs font-medium text-[var(--tnl-body)]" data-testid="bulk-email-result">{bulkResult}</span> : null}
                         </div>
                     </div>
-                </Panel>
+                </AdminCard>
             ) : null}
 
-            <div className={`mb-5 grid grid-cols-1 gap-3 ${rejected > 0 ? "sm:grid-cols-2" : ""}`} data-testid="checkin-kpi-strip">
-                <AdminCard className="!p-4" testId="checkin-kpi-registered">
+            <div className={`grid grid-cols-1 gap-3 ${rejected > 0 ? "sm:grid-cols-2" : ""}`} data-testid="checkin-kpi-strip">
+                <AdminCard testId="checkin-kpi-registered">
                     <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--tnl-tan-text)" }}>{t("adminRegistrarKpiRegistered")}</p>
                     <p className="mt-1 text-2xl font-bold tabular-nums">{registered} <span className="text-base font-medium" style={{ color: "var(--tnl-tan-text)" }}>/ {quota || "—"}</span></p>
                     <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full" style={{ background: "var(--tnl-border)" }}>
@@ -631,7 +646,7 @@ export function RegistrarPage() {
                     ) : null}
                 </AdminCard>
                 {rejected > 0 ? (
-                    <AdminCard className="!p-4" testId="checkin-kpi-rejected">
+                    <AdminCard testId="checkin-kpi-rejected">
                         <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--tnl-tan-text)" }}>{t("adminRegistrarKpiRejected")}</p>
                         <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--tnl-danger)]">{rejected}</p>
                     </AdminCard>
@@ -640,7 +655,7 @@ export function RegistrarPage() {
 
             {selectedEvent ? <RegistrationTimelineChart event={selectedEvent} items={items} /> : null}
 
-            <Panel className="mb-5">
+            <AdminCard>
                 <div className="grid gap-3 lg:grid-cols-2">
                     <AdminSelect value={eventId} onChange={(e) => setEventId(e.target.value)} aria-label={t("adminRegistrarEventLabel")} data-testid="registrations-event-filter">
                         <option value="">{t("adminRegistrarAllEvents")}</option>
@@ -654,7 +669,7 @@ export function RegistrarPage() {
                         <option value="">{t("adminRegistrarAllStatuses")}</option>
                         {["pending", "accepted", "rejected", "attended", "waitlisted"].map((s) => (
                             <option key={s} value={s}>
-                                {s} {data?.counts?.[s] !== undefined ? `(${data.counts[s]})` : ""}
+                                {statusLabel(s)} {data?.counts?.[s] !== undefined ? `(${data.counts[s]})` : ""}
                             </option>
                         ))}
                     </AdminSelect>
@@ -710,7 +725,7 @@ export function RegistrarPage() {
                     ) : null}
                 </div>
                 ) : null}
-            </Panel>
+            </AdminCard>
 
             {isLoading ? (
                 <Spinner label={t("adminLoading")} />
@@ -720,17 +735,17 @@ export function RegistrarPage() {
                     onRetry={() => void refetch()}
                 />
             ) : items.length === 0 ? (
-                <Panel>
+                <AdminCard>
                     <p className="text-sm text-[var(--tnl-body)]" data-testid="registrations-empty">{t("adminRegistrationsEmpty")}</p>
-                </Panel>
+                </AdminCard>
             ) : (
             <>
-            <div className="mb-5 space-y-3 md:hidden" data-testid="registrations-mobile-cards">
+            <div className="space-y-3 md:hidden" data-testid="registrations-mobile-cards">
                 {items.map((reg) => {
-                    const name = displayNameFor(reg);
+                    const name = displayNameFor(reg, t("adminRegistrarParticipantFallback"));
                     const sub = reg.email || (reg.nim ? `NRP ${reg.nim}` : "");
                     return (
-                        <AdminCard key={reg.id} className="!p-4" testId={`registration-mobile-card-${reg.id}`}>
+                        <AdminCard key={reg.id} testId={`registration-mobile-card-${reg.id}`}>
                             <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0">
                                     <p className="truncate font-semibold">{name}</p>
@@ -738,9 +753,9 @@ export function RegistrarPage() {
                                     {reg.email && reg.nim ? <p className="mt-0.5 font-mono text-xs">{reg.nim}</p> : null}
                                 </div>
                                 <div className="flex flex-col items-end gap-1">
-                                    <span className="shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold capitalize" style={{ borderColor: "var(--tnl-border)", color: reg.status === "attended" ? "var(--tnl-link)" : "var(--tnl-tan-text)" }}>
-                                        {reg.status}
-                                    </span>
+                                    <AdminStatusBadge variant={reg.status === "attended" || reg.status === "accepted" ? "published" : reg.status === "rejected" ? "error" : "neutral"}>
+                                        {statusLabel(reg.status)}
+                                    </AdminStatusBadge>
                                     {reg.anonymized ? <AdminStatusBadge variant="neutral">{t("adminRegistrarAnonymizedBadge")}</AdminStatusBadge> : null}
                                 </div>
                             </div>
@@ -752,7 +767,7 @@ export function RegistrarPage() {
                                         return (
                                             <div key={k} className="flex items-start justify-between gap-2">
                                                 <dt className="font-medium text-[var(--tnl-tan-text)]">{f.label}</dt>
-                                                <dd className="text-right">{renderAnswerCell(reg.data?.[k], reg.id, k)}</dd>
+                                                <dd className="text-right">{renderAnswerCell(reg.data?.[k], reg.id, k, f.label, reg)}</dd>
                                             </div>
                                         );
                                     })}
@@ -766,56 +781,56 @@ export function RegistrarPage() {
                 })}
             </div>
 
-                <Panel className="hidden md:block">
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm" data-testid="registrations-table">
+                <AdminCard className="hidden md:block">
+                    <div className="cms-content-table-region overflow-x-auto">
+                        <table className="cms-content-table w-full min-w-[44rem] text-sm" data-sticky-actions="" data-testid="registrations-table">
                         <caption className="sr-only">{t("adminRegistrarTitle")}</caption>
                         <thead>
-                            <tr className="text-left" style={{ color: "var(--tnl-tan-text)" }}>
-                                <th scope="col" className="pb-2 pr-4 font-semibold">{t("adminRegistrarColName")}</th>
-                                <th scope="col" className="pb-2 pr-4 font-semibold">{t("adminRegistrarColEvent")}</th>
-                                <th scope="col" className="pb-2 pr-4 font-semibold">{t("adminRegistrarColStatus")}</th>
+                            <tr className="text-left text-[var(--tnl-tan-text)]">
+                                <th scope="col" className="pr-4 font-semibold">{t("adminRegistrarColName")}</th>
+                                <th scope="col" className="pr-4 font-semibold">{t("adminRegistrarColEvent")}</th>
+                                <th scope="col" className="pr-4 font-semibold">{t("adminRegistrarColStatus")}</th>
                                 {eventColumns.map((f) => (
                                     <th
                                         key={fieldKey(f.label)}
                                         scope="col"
-                                        className="pb-2.5 pr-4 align-bottom font-semibold min-w-[120px] max-w-[190px]"
+                                        className="pr-4 align-bottom font-semibold min-w-[120px] max-w-[190px]"
                                         title={f.label}
                                     >
                                         <span className="line-clamp-2 whitespace-normal break-words leading-snug">{f.label}</span>
                                     </th>
                                 ))}
-                                {FEATURES.certificates ? <th scope="col" className="pb-2 pr-4 font-semibold">{t("adminRegistrarColCert")}</th> : null}
-                                <th scope="col" className="pb-2 font-semibold">{t("adminRegistrarActions")}</th>
+                                {FEATURES.certificates ? <th scope="col" className="pr-4 font-semibold">{t("adminRegistrarColCert")}</th> : null}
+                                <th scope="col" className="text-right font-semibold">{t("adminRegistrarActions")}</th>
                             </tr>
                         </thead>
                         <tbody>
                             {items.map((reg) => {
-                                const name = displayNameFor(reg);
+                                const name = displayNameFor(reg, t("adminRegistrarParticipantFallback"));
                                 const sub = reg.email || (reg.nim ? `NRP ${reg.nim}` : "");
                                 return (
-                                <tr key={reg.id} className="border-t" style={{ borderColor: "var(--tnl-border)" }} data-testid={`registration-row-${reg.id}`}>
-                                    <td className="py-3 pr-4">
+                                <tr key={reg.id} className="align-top" data-testid={`registration-row-${reg.id}`}>
+                                    <td className="pr-4">
                                         <span className="font-medium">{name}</span>
                                         {sub ? <span className="block text-xs" style={{ color: "var(--tnl-tan-text)" }}>{sub}</span> : null}
                                     </td>
-                                    <td className="py-3 pr-4 whitespace-nowrap">{reg.event_title}</td>
-                                     <td className="py-3 pr-4 capitalize">
-                                        <AdminStatusBadge variant={reg.status === "attended" || reg.status === "accepted" ? "published" : reg.status === "rejected" ? "error" : "neutral"} className="capitalize">
-                                            {reg.status}
+                                    <td className="pr-4 whitespace-nowrap">{reg.event_title}</td>
+                                     <td className="pr-4">
+                                        <AdminStatusBadge variant={reg.status === "attended" || reg.status === "accepted" ? "published" : reg.status === "rejected" ? "error" : "neutral"}>
+                                            {statusLabel(reg.status)}
                                         </AdminStatusBadge>
                                         {reg.anonymized ? <span className="ml-2"><AdminStatusBadge variant="neutral">{t("adminRegistrarAnonymizedBadge")}</AdminStatusBadge></span> : null}
                                     </td>
                                     {eventColumns.map((f) => {
                                         const k = fieldKey(f.label);
                                         return (
-                                            <td key={k} className="py-3 pr-4 align-top max-w-[200px]">
+                                            <td key={k} className="pr-4 align-top max-w-[200px]">
                                                 {renderAnswerCell(reg.data?.[k], reg.id, k, f.label, reg)}
                                             </td>
                                         );
                                     })}
                                     {FEATURES.certificates ? (
-                                        <td className="py-3 pr-4">
+                                        <td className="pr-4">
                                             {reg.certificate_code ? (
                                                 <span className="text-xs font-mono font-semibold">
                                                     {reg.certificate_code}
@@ -825,7 +840,7 @@ export function RegistrarPage() {
                                             )}
                                         </td>
                                     ) : null}
-                                    <td className="py-3">
+                                    <td className="text-right">
                                         {renderRegistrationActions(reg)}
                                     </td>
                                 </tr>
@@ -834,9 +849,9 @@ export function RegistrarPage() {
                         </tbody>
                         </table>
                     </div>
-                </Panel>
+                </AdminCard>
                 {offset > 0 || registered > limit ? (
-                    <div className="mt-4 flex items-center justify-between gap-3">
+                    <div className="flex items-center justify-between gap-3">
                         <span className="text-xs text-[var(--tnl-body)]">
                             {offset + 1}-{Math.min(offset + items.length, registered)} / {registered}
                         </span>
@@ -873,7 +888,7 @@ export function RegistrarPage() {
                                         type="button"
                                         onClick={() => setExpandedCell(null)}
                                         className="tnl-btn tnl-btn-outline h-11 min-h-11 px-3 shrink-0"
-                                        aria-label={t("adminCancel")}
+                                        aria-label={t("adminCloseDialog")}
                                     >
                                         <X className="h-4 w-4" aria-hidden="true" />
                                     </button>
@@ -892,7 +907,7 @@ export function RegistrarPage() {
                                     }}
                                     className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm"
                                 >
-                                    View all answers
+                                    {t("adminRegistrarViewAllAnswers")}
                                 </button>
                             </div>
                         </>
@@ -913,7 +928,7 @@ export function RegistrarPage() {
                                 <div className="flex items-start justify-between gap-4">
                                     <div>
                                         <p className="text-xs font-mono uppercase tracking-wider text-[var(--tnl-tan-text)]">{inspectReg.event_title}</p>
-                                        <DialogTitle className="mt-1 text-lg font-bold text-[var(--tnl-heading)]">{displayNameFor(inspectReg)}</DialogTitle>
+                                        <DialogTitle className="mt-1 text-lg font-bold text-[var(--tnl-heading)]">{displayNameFor(inspectReg, t("adminRegistrarParticipantFallback"))}</DialogTitle>
                                         <DialogDescription className="text-xs text-[var(--tnl-body)]">
                                             {[inspectReg.email, inspectReg.nim ? `NRP ${inspectReg.nim}` : ""].filter(Boolean).join(" · ") || "—"}
                                         </DialogDescription>
@@ -922,7 +937,7 @@ export function RegistrarPage() {
                                         type="button"
                                         onClick={() => setInspectReg(null)}
                                         className="tnl-btn tnl-btn-outline h-11 min-h-11 px-3"
-                                        aria-label={t("adminCancel")}
+                                        aria-label={t("adminCloseDialog")}
                                     >
                                         <X className="h-4 w-4" aria-hidden="true" />
                                     </button>
@@ -931,7 +946,7 @@ export function RegistrarPage() {
 
                             <dl className="mt-2 space-y-3">
                                 {inspectEntries.length === 0 ? (
-                                    <p className="text-sm text-[var(--tnl-body)]">No submitted form fields recorded.</p>
+                                    <p className="text-sm text-[var(--tnl-body)]">{t("adminRegistrarNoFormFields")}</p>
                                 ) : (
                                     inspectEntries.map((entry) => {
                                         const attachment = asAttachment(entry.value);
@@ -945,7 +960,7 @@ export function RegistrarPage() {
                                                                 <img
                                                                     src={attachment.url}
                                                                     alt={attachment.name || entry.label}
-                                                                    className="max-h-64 rounded-lg border border-[var(--tnl-border)] object-contain bg-black/5"
+                                                                    className="max-h-64 rounded-lg border border-[var(--tnl-border)] object-contain bg-[var(--tnl-surface-2)]"
                                                                 />
                                                             ) : null}
                                                             <div className="flex flex-wrap items-center gap-2">
@@ -955,7 +970,7 @@ export function RegistrarPage() {
                                                                     className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm"
                                                                 >
                                                                     <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                                                                    {attachment.name || "Open preview"}
+                                                                    {attachment.name || t("adminRegistrarOpenPreview")}
                                                                 </button>
                                                                 <a
                                                                     href={attachment.url}
@@ -964,7 +979,7 @@ export function RegistrarPage() {
                                                                     className="inline-flex min-h-11 items-center gap-1 px-2 text-xs text-[var(--tnl-link)] hover:underline"
                                                                 >
                                                                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                                                                    Open original
+                                                                    {t("adminRegistrarOpenOriginal")}
                                                                 </a>
                                                             </div>
                                                         </div>
@@ -993,7 +1008,7 @@ export function RegistrarPage() {
                         <>
                             <DialogHeader className="border-b border-[var(--tnl-border)] pb-3">
                                 <div className="flex flex-wrap items-center justify-between gap-3">
-                                    <DialogTitle className="min-w-0 truncate text-sm font-semibold">{previewFile.name || "Attachment"}</DialogTitle>
+                                    <DialogTitle className="min-w-0 truncate text-sm font-semibold">{previewFile.name || t("adminRegistrarAttachment")}</DialogTitle>
                                     <div className="flex items-center gap-2 shrink-0">
                                         <a
                                             href={previewFile.url}
@@ -1002,29 +1017,29 @@ export function RegistrarPage() {
                                             className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm"
                                         >
                                             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                                            Open tab
+                                            {t("adminRegistrarOpenTab")}
                                         </a>
                                         <button
                                             type="button"
                                             onClick={() => setPreviewFile(null)}
                                             className="tnl-btn tnl-btn-primary h-11 min-h-11 px-3 text-sm"
-                                            aria-label={t("adminCancel")}
+                                            aria-label={t("adminCloseDialog")}
                                         >
                                             <X className="h-4 w-4" aria-hidden="true" />
                                         </button>
                                     </div>
                                 </div>
                             </DialogHeader>
-                            <DialogDescription className="sr-only">{previewFile.name || "Document attachment"}</DialogDescription>
-                            <div className="mt-2 flex max-h-[70vh] items-center justify-center overflow-auto rounded-xl bg-black/5 p-3">
+                            <DialogDescription className="sr-only">{previewFile.name || t("adminRegistrarDocAttachment")}</DialogDescription>
+                            <div className="mt-2 flex max-h-[70vh] items-center justify-center overflow-auto rounded-xl border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] p-3">
                                 {isImageUrl(previewFile.url, previewFile.name) ? (
-                                    <img src={previewFile.url} alt={previewFile.name || "Preview"} className="max-h-[64vh] w-auto rounded-lg object-contain" />
+                                    <img src={previewFile.url} alt={previewFile.name || t("adminRegistrarPreviewLabel")} className="max-h-[64vh] w-auto rounded-lg object-contain" />
                                 ) : (
                                     <div className="py-10 text-center space-y-3">
                                         <FileText className="mx-auto h-10 w-10 text-[var(--tnl-tan-text)]" aria-hidden="true" />
-                                        <p className="text-sm text-[var(--tnl-body)]">{previewFile.name || "Document attachment"}</p>
+                                        <p className="text-sm text-[var(--tnl-body)]">{previewFile.name || t("adminRegistrarDocAttachment")}</p>
                                         <a href={previewFile.url} download className="tnl-btn tnl-btn-primary inline-flex h-11 min-h-11 text-sm">
-                                            Download file
+                                            {t("adminMediaDownloadFile")}
                                         </a>
                                     </div>
                                 )}

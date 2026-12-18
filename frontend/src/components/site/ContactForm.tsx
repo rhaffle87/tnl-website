@@ -108,6 +108,7 @@ export function ContactForm() {
                             id="contact-name"
                             name="name"
                             type="text"
+                            autoComplete="name"
                             className="tnl-input min-h-[44px]"
                             required
                             aria-invalid={Boolean(errors.name)}
@@ -135,6 +136,7 @@ export function ContactForm() {
                             id="contact-email"
                             name="email"
                             type="email"
+                            autoComplete="email"
                             className="tnl-input min-h-[44px]"
                             required
                             aria-invalid={Boolean(errors.email)}
@@ -162,6 +164,7 @@ export function ContactForm() {
                             id="contact-subject"
                             name="subject"
                             type="text"
+                            autoComplete="off"
                             className="tnl-input min-h-[44px]"
                             required
                             aria-invalid={Boolean(errors.subject)}
@@ -215,7 +218,7 @@ export function ContactForm() {
                                 type="checkbox"
                                 name="consent"
                                 required
-                                className="mt-2 h-5 w-5 shrink-0 rounded border-[var(--gsm-border-input)] text-[var(--gsm-primary)] focus:ring-[var(--gsm-primary)]"
+                                className="mt-2 h-5 w-5 shrink-0 rounded border-[var(--gsm-border-input)] accent-[var(--tnl-link)] focus:ring-[var(--gsm-border-focus)]"
                                 aria-invalid={Boolean(errors.consent)}
                                 aria-describedby={errors.consent ? "contact-consent-error" : undefined}
                                 data-testid="contact-form-consent"

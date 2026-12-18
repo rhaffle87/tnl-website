@@ -17,48 +17,28 @@ import { useLocale } from "@/lib/i18n/i18n";
 import { usePage } from "@/lib/api/hooks";
 import { BlockRenderer } from "@/components/site/Blocks";
 import { legalCmsContent } from "@/lib/content/legal-policy";
-import { useSmoothScroll } from "@/components/site/SmoothScrollProvider";
 
-export const POLICY_VERSION = "2026.1";
-export const EFFECTIVE_DATE = "20 November 2026";
-export const EFFECTIVE_DATE_EN = "November 20, 2026";
+export const POLICY_VERSION = "2026.2";
+export const EFFECTIVE_DATE = "16 Desember 2026";
+export const EFFECTIVE_DATE_EN = "December 16, 2026";
 
-export function PrivacyPage() {
-    const [params] = useSearchParams();
-    const revision = params.get("revision");
-    return revision ? <ArchivedConsentPolicy revision={revision} /> : <CurrentPrivacyPage />;
+interface LegalSection {
+    id: string;
+    title_id: string;
+    title_en: string;
 }
 
-function CurrentPrivacyPage() {
-    const { locale } = useLocale();
-    const { data: cmsPage } = usePage("privacy");
-    const cmsContent = legalCmsContent(cmsPage, locale);
-    const isId = locale === "id";
+/** Tracks the active legal section on scroll and provides reduced-motion aware scrolling. */
+function useLegalSectionSpy(sections: LegalSection[]) {
     const [activeSection, setActiveSection] = useState<string>("sec-1");
 
-    const sections = useMemo(() => [
-        { id: "sec-1", title_id: "1. Identitas Pengendali Data", title_en: "1. Data Controller Identity" },
-        { id: "sec-2", title_id: "2. Ruang Lingkup & Jenis Data", title_en: "2. Scope & Categories of Data" },
-        { id: "sec-3", title_id: "3. Dasar Pemrosesan & Tujuan", title_en: "3. Legal Basis & Purposes" },
-        { id: "sec-4", title_id: "4. Penyimpanan Browser & Cookie", title_en: "4. Browser Storage & Cookies" },
-        { id: "sec-5", title_id: "5. Layanan Eksternal & Pengelolaan Data Internal", title_en: "5. External Services & Internal Data Management" },
-        { id: "sec-6", title_id: "6. Keamanan & Perlindungan Teknis", title_en: "6. Security & Technical Safeguards" },
-        { id: "sec-7", title_id: "7. Masa Retensi & Cadangan", title_en: "7. Retention Period & Backups" },
-        { id: "sec-8", title_id: "8. Hak Subjek Data & SLA 3×24 Jam", title_en: "8. Data Subject Rights & SLA" },
-        { id: "sec-9", title_id: "9. Kerahasiaan & Akses Internal", title_en: "9. Internal Confidentiality" },
-        { id: "sec-10", title_id: "10. Transfer Data Lintas Batas", title_en: "10. Cross-Border Data Transfer" },
-        { id: "sec-11", title_id: "11. Privasi Usia & Mahasiswa", title_en: "11. Age & Student Privacy" },
-        { id: "sec-12", title_id: "12. Pembaruan & Kontak Pengaduan", title_en: "12. Policy Updates & Contact" },
-    ], []);
-
-    const { scrollTo } = useSmoothScroll();
     const scrollToSection = (id: string) => {
         const el = document.getElementById(id);
         if (el) {
+            const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
             try {
-                el.scrollIntoView({ behavior: "smooth" });
+                el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
             } catch {}
-            scrollTo(`#${id}`, { offset: -96 });
             setActiveSection(id);
         }
     };
@@ -78,6 +58,73 @@ function CurrentPrivacyPage() {
         return () => window.removeEventListener("scroll", handleScroll);
     }, [sections]);
 
+    return { activeSection, scrollToSection };
+}
+
+function LegalTocNav({
+    sections,
+    activeSection,
+    isId,
+    ariaLabel,
+    onSelect,
+}: {
+    sections: LegalSection[];
+    activeSection: string;
+    isId: boolean;
+    ariaLabel: string;
+    onSelect: (id: string) => void;
+}) {
+    return (
+        <nav className="mt-4 space-y-1 text-xs" aria-label={ariaLabel}>
+            {sections.map((sec) => (
+                <button
+                    key={sec.id}
+                    type="button"
+                    onClick={() => onSelect(sec.id)}
+                    className={`w-full text-left py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-between ${
+                        activeSection === sec.id
+                            ? "text-[var(--tnl-heading)] font-bold"
+                            : "text-[var(--tnl-body)] hover:bg-[var(--gsm-bg-elevated)] hover:text-[var(--tnl-heading)]"
+                    }`}
+                    aria-current={activeSection === sec.id ? "location" : undefined}
+                    data-testid={`toc-link-${sec.id}`}
+                >
+                    <span className="truncate">{isId ? sec.title_id : sec.title_en}</span>
+                </button>
+            ))}
+        </nav>
+    );
+}
+
+export function PrivacyPage() {
+    const [params] = useSearchParams();
+    const revision = params.get("revision");
+    return revision ? <ArchivedConsentPolicy revision={revision} /> : <CurrentPrivacyPage />;
+}
+
+function CurrentPrivacyPage() {
+    const { locale } = useLocale();
+    const { data: cmsPage } = usePage("privacy");
+    const cmsContent = legalCmsContent(cmsPage, locale);
+    const isId = locale === "id";
+
+    const sections = useMemo<LegalSection[]>(() => [
+        { id: "sec-1", title_id: "1. Identitas Pengendali Data", title_en: "1. Data Controller Identity" },
+        { id: "sec-2", title_id: "2. Ruang Lingkup & Jenis Data", title_en: "2. Scope & Categories of Data" },
+        { id: "sec-3", title_id: "3. Dasar Pemrosesan & Tujuan", title_en: "3. Legal Basis & Purposes" },
+        { id: "sec-4", title_id: "4. Penyimpanan Browser & Cookie", title_en: "4. Browser Storage & Cookies" },
+        { id: "sec-5", title_id: "5. Layanan Eksternal & Pengelolaan Data Internal", title_en: "5. External Services & Internal Data Management" },
+        { id: "sec-6", title_id: "6. Keamanan & Perlindungan Teknis", title_en: "6. Security & Technical Safeguards" },
+        { id: "sec-7", title_id: "7. Masa Retensi & Cadangan", title_en: "7. Retention Period & Backups" },
+        { id: "sec-8", title_id: "8. Hak Subjek Data & SLA 3×24 Jam", title_en: "8. Data Subject Rights & SLA" },
+        { id: "sec-9", title_id: "9. Kerahasiaan & Akses Internal", title_en: "9. Internal Confidentiality" },
+        { id: "sec-10", title_id: "10. Transfer Data Lintas Batas", title_en: "10. Cross-Border Data Transfer" },
+        { id: "sec-11", title_id: "11. Privasi Usia & Mahasiswa", title_en: "11. Age & Student Privacy" },
+        { id: "sec-12", title_id: "12. Pembaruan & Kontak Pengaduan", title_en: "12. Policy Updates & Contact" },
+    ], []);
+
+    const { activeSection, scrollToSection } = useLegalSectionSpy(sections);
+
     return (
         <div data-testid="privacy-page" className="utility-editorial legal-editorial">
             {/* Hero Header */}
@@ -88,7 +135,7 @@ function CurrentPrivacyPage() {
                         <div className="legal-metadata">
                             <span className="">
                                 <ShieldCheck className="h-3.5 w-3.5 text-[var(--tnl-body)]" aria-hidden="true" />
-                                <span>VERSI {POLICY_VERSION}</span>
+                                <span>{isId ? `VERSI ${POLICY_VERSION}` : `VERSION ${POLICY_VERSION}`}</span>
                             </span>
                             <span className="">
                                 <Clock className="h-3.5 w-3.5 text-[var(--tnl-body)]" aria-hidden="true" />
@@ -96,7 +143,7 @@ function CurrentPrivacyPage() {
                             </span>
                             <span className="">
                                 <Scale className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>UU PDP NO. 27/2022</span>
+                                <span>{isId ? "UU PDP NO. 27/2022" : "PDP LAW NO. 27/2022"}</span>
                             </span>
                         </div>
 
@@ -143,25 +190,13 @@ function CurrentPrivacyPage() {
                             <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--tnl-tan-text)]">
                                 {isId ? "DAFTAR ISI KEBIJAKAN" : "TABLE OF CONTENTS"}
                             </span>
-                            <nav className="mt-4 space-y-1 text-xs" aria-label="Privacy sections">
-                                {sections.map((sec) => (
-                                    <button
-                                        key={sec.id}
-                                        type="button"
-                                        onClick={() => scrollToSection(sec.id)}
-                                        className={`w-full text-left py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-between ${
-                                            activeSection === sec.id
-                                                ? "text-[var(--tnl-heading)] font-bold"
-                                                : "text-[var(--tnl-body)] hover:bg-[var(--gsm-bg-elevated)] hover:text-[var(--tnl-heading)]"
-                                        }`}
-                                        aria-current={activeSection === sec.id ? "location" : undefined}
-                                        data-testid={`toc-link-${sec.id}`}
-                                    >
-                                        <span className="truncate">{isId ? sec.title_id : sec.title_en}</span>
-                                        {activeSection === sec.id && <span className="h-1.5 w-1.5 rounded-full bg-[var(--gsm-emerald)] shrink-0 ml-2" />}
-                                    </button>
-                                ))}
-                            </nav>
+                            <LegalTocNav
+                                sections={sections}
+                                activeSection={activeSection}
+                                isId={isId}
+                                ariaLabel={isId ? "Bagian kebijakan privasi" : "Privacy policy sections"}
+                                onSelect={scrollToSection}
+                            />
                         </div>
 
                         {/* Quick Highlights / TL;DR Card */}
@@ -201,7 +236,9 @@ function CurrentPrivacyPage() {
                                     : "Submit data subject requests or privacy inquiries directly to our official desk:"}
                             </p>
                             <a
-                                href="mailto:telconnetlab@gmail.com?subject=[Permintaan%20UU%20PDP]%20Hak%20Subjek%20Data"
+                                href={isId
+                                    ? "mailto:telconnetlab@gmail.com?subject=[Permintaan%20UU%20PDP]%20Hak%20Subjek%20Data"
+                                    : "mailto:telconnetlab@gmail.com?subject=[UU%20PDP%20Request]%20Data%20Subject%20Rights"}
                                 className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-[var(--tnl-border)] bg-[var(--tnl-surface)] px-3 py-2.5 text-xs font-semibold hover:border-[var(--gsm-emerald)] hover:text-[var(--tnl-body)] transition-colors"
                             >
                                 <Mail className="h-3.5 w-3.5" />
@@ -215,7 +252,7 @@ function CurrentPrivacyPage() {
                         {/* Section 1 */}
                         <section id="sec-1" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
-                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">PASAL 1 / SECTION 1</span>
+                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">{isId ? "PASAL 1" : "SECTION 1"}</span>
                                 <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Identitas Pengendali Data Pribadi" : "Identity of the Data Controller"}
                                 </h2>
@@ -248,7 +285,7 @@ function CurrentPrivacyPage() {
                         {/* Section 2 */}
                         <section id="sec-2" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
-                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">PASAL 2 / SECTION 2</span>
+                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">{isId ? "PASAL 2" : "SECTION 2"}</span>
                                 <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Ruang Lingkup & Jenis Data Pribadi yang Dikumpulkan" : "Scope & Categories of Personal Data Collected"}
                                 </h2>
@@ -271,7 +308,7 @@ function CurrentPrivacyPage() {
                                     <tbody className="divide-y divide-[var(--tnl-border)]">
                                         <tr>
                                             <td className="py-3 px-4 font-semibold text-[var(--tnl-heading)]">{isId ? "Pendaftaran Kegiatan (Open House / Pelatihan)" : "Event Registration"}</td>
-                                            <td className="py-3 px-4">{isId ? (<>Nama lengkap, NRP/NIM, angkatan/jurusan, motivasi/alasan ketertarikan, unggahan bukti follow Instagram resmi <code>@tnlab_its</code>, stempel waktu persetujuan (<code>consent_timestamp</code>), dan versi kebijakan (<code>2026.1</code>).</>) : (<>Full name, NRP/student ID, cohort/department, statement of interest, official <code>@tnlab_its</code> Instagram follow proof upload, consent timestamp (<code>consent_timestamp</code>), and policy version (<code>2026.1</code>).</>)}</td>
+                                            <td className="py-3 px-4">{isId ? (<>Nama lengkap, NRP/NIM, angkatan/jurusan, motivasi/alasan ketertarikan, unggahan bukti persyaratan, stempel waktu persetujuan (<code>consent_timestamp</code>), dan versi kebijakan (<code>{POLICY_VERSION}</code>).</>) : (<>Full name, NRP/student ID, cohort/department, statement of interest, prerequisite proof upload, consent timestamp (<code>consent_timestamp</code>), and policy version (<code>{POLICY_VERSION}</code>).</>)}</td>
                                             <td className="py-3 px-4 text-[var(--tnl-body)] font-medium">{isId ? "Internal Panitia Terbatas" : "Restricted Internal Desk"}</td>
                                         </tr>
                                         <tr>
@@ -307,7 +344,7 @@ function CurrentPrivacyPage() {
                         {/* Section 3 */}
                         <section id="sec-3" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
-                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">PASAL 3 / SECTION 3</span>
+                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">{isId ? "PASAL 3" : "SECTION 3"}</span>
                                 <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Dasar Pemrosesan & Tujuan Penggunaan Data (Pasal 20 UU PDP)" : "Legal Basis & Processing Purposes"}
                                 </h2>
@@ -347,7 +384,7 @@ function CurrentPrivacyPage() {
                         {/* Section 4 */}
                         <section id="sec-4" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
-                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">PASAL 4 / SECTION 4</span>
+                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">{isId ? "PASAL 4" : "SECTION 4"}</span>
                                 <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Penggunaan Penyimpanan Browser & Tanpa Pelacak Iklan" : "Browser Storage, Cookies & Zero Ad Trackers"}
                                 </h2>
@@ -382,7 +419,13 @@ function CurrentPrivacyPage() {
                                             <td className="py-3 px-4">{isId ? "Permanen lokal" : "Persistent local"}</td>
                                         </tr>
                                         <tr>
-                                            <td className="py-3 px-4 font-mono font-semibold text-[var(--tnl-heading)]">tnl-announcement-{`{versi}`}</td>
+                                            <td className="py-3 px-4 font-mono font-semibold text-[var(--tnl-heading)]">tnl-theme-tokens</td>
+                                            <td className="py-3 px-4 font-mono">localStorage</td>
+                                            <td className="py-3 px-4">{isId ? "Menyimpan sementara token palet warna publik dari server untuk mencegah kedipan warna bawaan saat halaman dimuat." : "Caches public theme palette tokens from the server to prevent flash of default colours on load."}</td>
+                                            <td className="py-3 px-4">{isId ? "Permanen lokal" : "Persistent local"}</td>
+                                        </tr>
+                                        <tr>
+                                            <td className="py-3 px-4 font-mono font-semibold text-[var(--tnl-heading)]">tnl-announcement-{"{version}"}</td>
                                             <td className="py-3 px-4 font-mono">localStorage</td>
                                             <td className="py-3 px-4">{isId ? "Mengingat bahwa popup pengumuman berversi tertentu telah ditutup pengunjung agar tidak muncul ulang pada kunjungan berikutnya." : "Remembers that a versioned announcement popup was dismissed so it does not reappear on later visits."}</td>
                                             <td className="py-3 px-4">{isId ? "Permanen lokal" : "Persistent local"}</td>
@@ -403,18 +446,24 @@ function CurrentPrivacyPage() {
                                             <td className="py-3 px-4 font-mono font-semibold text-[var(--tnl-heading)]">tnl_session</td>
                                             <td className="py-3 px-4 font-mono">Cookie HttpOnly</td>
                                             <td className="py-3 px-4">{isId ? "Hanya untuk sesi login administrator CMS di /admin (SameSite=Lax, Secure). Pengunjung publik tidak diberikan cookie ini." : "CMS admin session authentication only (SameSite=Lax, Secure). Never set for public visitors."}</td>
-                                            <td className="py-3 px-4">{isId ? "12 Jam / Saat Logout" : "12 Hours / On Logout"}</td>
+                                            <td className="py-3 px-4">{isId ? "14 Hari / Saat Logout" : "14 Days / On Logout"}</td>
+                                        </tr>
+                                        <tr>
+                                            <td className="py-3 px-4 font-mono font-semibold text-[var(--tnl-heading)]">tnl_google_state, tnl_google_challenge</td>
+                                            <td className="py-3 px-4 font-mono">Cookie HttpOnly</td>
+                                            <td className="py-3 px-4">{isId ? "Cookie keamanan sementara (state & PKCE verifier) saat proses login Google OIDC administrator CMS di /admin. Tidak pernah dibuat untuk pengunjung publik." : "Short-lived security cookies (state & PKCE verifier) used solely during CMS admin Google OIDC sign-in. Never set for public visitors."}</td>
+                                            <td className="py-3 px-4">{isId ? "5–10 Menit (Selama Login OIDC)" : "5–10 Minutes (OIDC Flow)"}</td>
                                         </tr>
                                         <tr>
                                             <td className="py-3 px-4 font-mono font-semibold text-[var(--tnl-heading)]">{isId ? "Kunci khusus admin:" : "Admin-only keys:"}</td>
-                                            <td className="py-3 px-4 font-mono">localStorage</td>
+                                            <td className="py-3 px-4 font-mono">localStorage / sessionStorage</td>
                                             <td className="py-3 px-4">
-                                                <code>tnl-admin-nav-collapsed</code>, <code>tnl-draft:{`{resource}:{id}`}</code>, <code>tnl-theme-tokens</code>.{" "}
+                                                <code>tnl-admin-nav-collapsed</code>, <code>tnl-draft:{`{resource}:{id}`}</code>, <code>tnl-page-recovery:{`{userId}:{pageId}`}</code>.{" "}
                                                 {isId
-                                                    ? "Hanya tercipta di peramban operator CMS yang sudah terautentikasi (status sidebar, draf editor autosave, cache token tema). Tidak pernah disentuh oleh pengunjung publik."
-                                                    : "Created only in the browser of an authenticated CMS operator (sidebar state, editor autosave draft, cached theme tokens). Never touched by public visitors."}
+                                                    ? "Hanya tercipta di peramban operator CMS yang sudah terautentikasi (status sidebar, draf editor autosave, dan pemulihan blok halaman sementara di sessionStorage). Tidak pernah disentuh oleh pengunjung publik."
+                                                    : "Created only in the browser of an authenticated CMS operator (sidebar state, editor autosave draft, and temporary sessionStorage page block recovery). Never touched by public visitors."}
                                             </td>
-                                            <td className="py-3 px-4">{isId ? "Permanen lokal (admin)" : "Persistent local (admin)"}</td>
+                                            <td className="py-3 px-4">{isId ? "Lokal / sesi (admin)" : "Local / session (admin)"}</td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -424,7 +473,7 @@ function CurrentPrivacyPage() {
                         {/* Section 5 */}
                         <section id="sec-5" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
-                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">PASAL 5 / SECTION 5</span>
+                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">{isId ? "PASAL 5" : "SECTION 5"}</span>
                                 <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Layanan Eksternal & Pengelolaan Data Internal" : "External Services & Internal Data Management"}
                                 </h2>
@@ -437,49 +486,49 @@ function CurrentPrivacyPage() {
                             <div className="space-y-3">
                                 <div className="legal-note p-4 space-y-1">
                                     <div className="flex items-center justify-between">
-                                        <h3 className="font-bold text-sm text-[var(--tnl-heading)]">1. Cloudflare, Inc. (Edge CDN & WAF)</h3>
-                                        <span className="text-xs font-mono text-[var(--tnl-body)]">Edge Infrastructure</span>
+                                        <h3 className="font-bold text-sm text-[var(--tnl-heading)]">1. Cloudflare, Inc. (Edge CDN, WAF &amp; Turnstile)</h3>
+                                        <span className="text-xs font-mono text-[var(--tnl-body)]">{isId ? "Infrastruktur Tepi" : "Edge Infrastructure"}</span>
                                     </div>
                                     <p className="text-xs leading-relaxed">
                                         {isId
-                                            ? "Berfungsi sebagai Content Delivery Network (CDN), proteksi keamanan tepi (DDoS Mitigation), enkripsi HTTPS TLS 1.3, dan telemetri kinerja tanpa cookie (Cloudflare Web Analytics)."
-                                            : "Provides edge Content Delivery Network (CDN), DDoS mitigation, TLS 1.3 encryption, and privacy-first cookieless performance telemetry."}
+                                            ? "Berfungsi sebagai Content Delivery Network (CDN), proteksi keamanan tepi (DDoS Mitigation), enkripsi HTTPS TLS 1.3, verifikasi anti-bot Cloudflare Turnstile pada formulir publik (challenges.cloudflare.com), dan telemetri kinerja tanpa cookie (Cloudflare Web Analytics)."
+                                            : "Provides edge Content Delivery Network (CDN), DDoS mitigation, TLS 1.3 encryption, Cloudflare Turnstile anti-bot verification on public forms (challenges.cloudflare.com), and privacy-first cookieless performance telemetry."}
                                     </p>
                                 </div>
 
                                 <div className="legal-note p-4 space-y-1">
                                     <div className="flex items-center justify-between">
-                                        <h3 className="font-bold text-sm text-[var(--tnl-heading)]">{isId ? "2. Basis Data Pendaftaran & CMS Internal" : "2. Registration Database & Internal CMS"}</h3>
+                                        <h3 className="font-bold text-sm text-[var(--tnl-heading)]">{isId ? "2. Basis Data Pendaftaran, Antrean Email (Outbox) & CMS Internal" : "2. Registration Database, Mail Outbox & Internal CMS"}</h3>
                                         <span className="text-xs font-mono text-[var(--tnl-body)]">{isId ? "Pengelolaan Internal" : "Internal Management"}</span>
                                     </div>
                                     <p className="text-xs leading-relaxed">
                                         {isId
-                                            ? "Data pendaftaran disimpan di basis data MongoDB dan dikelola oleh panitia berwenang melalui CMS internal Lab TNL. Untuk keperluan operasional kegiatan, panitia dapat mengunduh ekspor CSV/XLSX secara manual."
-                                            : "Registration records are stored in the MongoDB database and managed by authorized staff through the CMS maintained by Lab TNL. Staff can download manual CSV/XLSX exports for event operations."}
+                                            ? "Data pendaftaran disimpan di basis data MongoDB dan dikelola oleh panitia berwenang melalui CMS internal Lab TNL. Untuk keperluan operasional kegiatan, panitia dapat mengunduh ekspor CSV/XLSX secara manual. Notifikasi email transaksional (jika SMTP diaktifkan) diproses melalui antrean outbox internal dan dibersihkan otomatis setelah masa simpan singkat."
+                                            : "Registration records are stored in the MongoDB database and managed by authorized staff through the CMS maintained by Lab TNL. Staff can download manual CSV/XLSX exports for event operations. Transactional email notifications (when SMTP is enabled) pass through an internal outbox queue and are cleared automatically after a short retention window."}
                                     </p>
                                 </div>
 
                                 <div className="legal-note p-4 space-y-1">
                                     <div className="flex items-center justify-between">
-                                        <h3 className="font-bold text-sm text-[var(--tnl-heading)]">3. Google Maps Embed (Google LLC)</h3>
-                                        <span className="text-xs font-mono text-[var(--tnl-body)]">Interactive Mapping</span>
+                                        <h3 className="font-bold text-sm text-[var(--tnl-heading)]">3. Google Maps Embed &amp; Google OIDC (Google LLC)</h3>
+                                        <span className="text-xs font-mono text-[var(--tnl-body)]">{isId ? "Pemetaan & Autentikasi Admin" : "Mapping & Admin Auth"}</span>
                                     </div>
                                     <p className="text-xs leading-relaxed">
                                         {isId
-                                            ? "Menampilkan peta interaktif lokasi Ruang B-301 pada halaman /contact. Interaksi langsung dengan peta tunduk pada Kebijakan Privasi Google."
-                                            : "Renders the interactive map pointing to Room B-301 on /contact. Direct interaction with the map is governed by Google's Privacy Policy."}
+                                            ? "Menampilkan peta interaktif lokasi Ruang B-301 pada halaman /contact serta menyediakan login OIDC opsional khusus operator CMS terdaftar di /admin. Interaksi dengan layanan Google tunduk pada Kebijakan Privasi Google."
+                                            : "Renders the interactive map pointing to Room B-301 on /contact and provides optional OIDC sign-in restricted to authorized CMS operators at /admin. Interaction with Google services is governed by Google's Privacy Policy."}
                                     </p>
                                 </div>
 
                                 <div className="legal-note p-4 space-y-1">
                                     <div className="flex items-center justify-between">
-                                        <h3 className="font-bold text-sm text-[var(--tnl-heading)]">4. Klaster Server Mandiri Laboratorium (Proxmox LXC)</h3>
-                                        <span className="text-xs font-mono text-[var(--tnl-body)]">Internal On-Premises</span>
+                                        <h3 className="font-bold text-sm text-[var(--tnl-heading)]">{isId ? "4. Klaster Server Mandiri & Telemetri Web Vitals (/api/public/performance)" : "4. On-Premises Laboratory Cluster & Web Vitals Telemetry (/api/public/performance)"}</h3>
+                                        <span className="text-xs font-mono text-[var(--tnl-body)]">{isId ? "Server Internal" : "Internal On-Premises"}</span>
                                     </div>
                                     <p className="text-xs leading-relaxed">
                                         {isId
-                                            ? "Seluruh basis data utama MongoDB (CT 116) dan backend aplikasi (CT 103) di-hosting pada klaster server mandiri dalam jaringan privat terlindungi di Departemen Teknik Elektro ITS."
-                                            : "Primary MongoDB database (CT 116) and backend application (CT 103) reside on our isolated on-premises cluster at the Electrical Engineering Dept."}
+                                            ? "Seluruh basis data utama MongoDB (CT 116) dan backend aplikasi (CT 103) di-hosting pada klaster server mandiri dalam jaringan privat terlindungi di Departemen Teknik Elektro ITS. Pengukuran performa Web Vitals pihak pertama (/api/public/performance) dikumpulkan secara agregat harian tanpa cookie dan tanpa PII dengan masa simpan 31 hari."
+                                            : "Primary MongoDB database (CT 116) and backend application (CT 103) reside on our isolated on-premises cluster at the Electrical Engineering Dept. First-party Web Vitals telemetry (/api/public/performance) records daily cookieless aggregates without PII and expires automatically after 31 days."}
                                     </p>
                                 </div>
                             </div>
@@ -488,7 +537,7 @@ function CurrentPrivacyPage() {
                         {/* Section 6 */}
                         <section id="sec-6" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
-                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">PASAL 6 / SECTION 6</span>
+                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">{isId ? "PASAL 6" : "SECTION 6"}</span>
                                 <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Keamanan Informasi & Perlindungan Teknis" : "Information Security & Technical Safeguards"}
                                 </h2>
@@ -517,7 +566,7 @@ function CurrentPrivacyPage() {
                         {/* Section 7 */}
                         <section id="sec-7" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
-                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">PASAL 7 / SECTION 7</span>
+                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">{isId ? "PASAL 7" : "SECTION 7"}</span>
                                 <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Masa Retensi Data & Siklus Cadangan (Backup)" : "Data Retention Period & Backup Cycles"}
                                 </h2>
@@ -535,16 +584,16 @@ function CurrentPrivacyPage() {
                             </p>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                                 <div className="legal-note p-4 space-y-1">
-                                    <h3 className="font-bold text-[var(--tnl-heading)]">{isId ? "Pendaftaran Kegiatan / Open House" : "Event Registrations"}</h3>
-                                    <p>{isId ? "Disimpan selama siklus seleksi & pelaporan akademik berlangsung, kemudian dihapus atau dianonimkan untuk keperluan statistik akademik agregat." : "Retained for the event duration and academic reporting, then purged or anonymised for aggregated statistics."}</p>
+                                    <h3 className="font-bold text-[var(--tnl-heading)]">{isId ? "Pendaftaran Kegiatan (Retensi Default 90 Hari)" : "Event Registrations (90-Day Default)"}</h3>
+                                    <p>{isId ? "Disimpan selama siklus seleksi & pelaporan akademik berlangsung (default 90 hari sejak pendaftaran), lalu data PII (email, NRP, catatan, berkas unggahan) dihapus atau dianonimkan otomatis." : "Retained for the event cycle and academic reporting (90 days by default), after which registration PII (email, NRP, notes, uploaded files) is automatically purged or anonymised."}</p>
                                 </div>
                                 <div className="legal-note p-4 space-y-1">
-                                    <h3 className="font-bold text-[var(--tnl-heading)]">{isId ? "Pesan Formulir Kontak" : "Contact Inquiries"}</h3>
-                                    <p>{isId ? "Disimpan selama proses korespondensi dan penyelesaian tindak lanjut pesan (maksimal 1 tahun sejak kontak terakhir)." : "Retained during correspondence and follow-up (up to 1 year from last contact)."}</p>
+                                    <h3 className="font-bold text-[var(--tnl-heading)]">{isId ? "Pesan Formulir Kontak & Antrean Outbox" : "Contact Inquiries & Mail Outbox"}</h3>
+                                    <p>{isId ? "Pesan kontak disimpan selama proses tindak lanjut (default 90 hari, maksimal 1 tahun sejak kontak terakhir); payload antrean email keluar (outbox) dihapus otomatis setelah 30 hari." : "Contact inquiries are retained during follow-up (90 days by default, up to 1 year); transactional outbox email payloads are automatically cleared after 30 days."}</p>
                                 </div>
                                 <div className="legal-note p-4 space-y-1">
-                                    <h3 className="font-bold text-[var(--tnl-heading)]">{isId ? "Keabsahan e-Sertifikat (/verify)" : "e-Certificate Authenticity"}</h3>
-                                    <p>{isId ? "Disimpan secara berkelanjutan agar lulusan dan peserta dapat memvalidasi keaslian sertifikat mereka di masa depan." : "Stored continuously so alumni and participants can reliably verify certificates at any time."}</p>
+                                    <h3 className="font-bold text-[var(--tnl-heading)]">{isId ? "Keabsahan e-Sertifikat (/verify)" : "e-Certificate Authenticity (/verify)"}</h3>
+                                    <p>{isId ? "Catatan verifikasi minimal (nama penerima, judul acara, tanggal, dan kode unik — tanpa email, NRP, maupun berkas unggahan) disimpan terpisah agar sertifikat tetap dapat divalidasi secara berkelanjutan, kecuali dicabut atas permohonan penghapusan UU PDP." : "A minimal verification ledger (recipient name, event title, date, and unique code — without email, NRP, or uploads) is stored separately so certificates remain verifiable over time unless revoked upon a UU PDP erasure request."}</p>
                                 </div>
                                 <div className="legal-note p-4 space-y-1">
                                     <h3 className="font-bold text-[var(--tnl-heading)]">{isId ? "Rotasi Cadangan Server (14 Hari)" : "Server Backups (14-Day Safe Rotation)"}</h3>
@@ -556,7 +605,7 @@ function CurrentPrivacyPage() {
                         {/* Section 8 */}
                         <section id="sec-8" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
-                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">PASAL 8 / SECTION 8</span>
+                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">{isId ? "PASAL 8" : "SECTION 8"}</span>
                                 <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Hak Subjek Data Pribadi & SLA Pemenuhan 3×24 Jam" : "Data Subject Rights & 3x24-Hour SLA"}
                                 </h2>
@@ -620,7 +669,7 @@ function CurrentPrivacyPage() {
                         {/* Section 9 */}
                         <section id="sec-9" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
-                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">PASAL 9 / SECTION 9</span>
+                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">{isId ? "PASAL 9" : "SECTION 9"}</span>
                                 <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Kerahasiaan & Pembatasan Akses Internal" : "Internal Confidentiality & Access Restrictions"}
                                 </h2>
@@ -635,7 +684,7 @@ function CurrentPrivacyPage() {
                         {/* Section 10 */}
                         <section id="sec-10" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
-                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">PASAL 10 / SECTION 10</span>
+                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">{isId ? "PASAL 10" : "SECTION 10"}</span>
                                 <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Transfer Data Pribadi Lintas Batas" : "Cross-Border Data Transfers"}
                                 </h2>
@@ -650,7 +699,7 @@ function CurrentPrivacyPage() {
                         {/* Section 11 */}
                         <section id="sec-11" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
-                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">PASAL 11 / SECTION 11</span>
+                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">{isId ? "PASAL 11" : "SECTION 11"}</span>
                                 <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Pelindungan Data Anak / Mahasiswa di Bawah Umur" : "Child & Student Privacy Protection"}
                                 </h2>
@@ -665,7 +714,7 @@ function CurrentPrivacyPage() {
                         {/* Section 12 */}
                         <section id="sec-12" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
-                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">PASAL 12 / SECTION 12</span>
+                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">{isId ? "PASAL 12" : "SECTION 12"}</span>
                                 <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Pembaruan Kebijakan & Saluran Pengaduan Resmi" : "Policy Revisions & Official Grievance Channel"}
                                 </h2>
@@ -686,8 +735,10 @@ function CurrentPrivacyPage() {
                             <div className="legal-note p-5 space-y-2 text-xs">
                                 <p className="font-bold text-[var(--tnl-heading)]">{isId ? "Pengaduan & Lembaga Terkait:" : "Official Grievance Desk:"}</p>
                                 <p>
-                                    Laboratorium Jaringan Telekomunikasi ITS · Ruang B-301 Gedung B Departemen Teknik Elektro FTEIC ITS, Surabaya 60111.
-                                    Surel: <strong>telconnetlab@gmail.com</strong>
+                                    {isId
+                                        ? "Laboratorium Jaringan Telekomunikasi ITS · Ruang B-301 Gedung B Departemen Teknik Elektro FTEIC ITS, Surabaya 60111. Surel: "
+                                        : "Telecommunication Network Laboratory ITS · Room B-301, Building B, Department of Electrical Engineering FTEIC ITS, Surabaya 60111. Email: "}
+                                    <strong>telconnetlab@gmail.com</strong>
                                 </p>
                             </div>
                         </section>
@@ -704,9 +755,8 @@ export function TermsPage() {
     const { data: cmsPage } = usePage("terms");
     const cmsContent = legalCmsContent(cmsPage, locale);
     const isId = locale === "id";
-    const [activeSection, setActiveSection] = useState<string>("sec-1");
 
-    const sections = useMemo(() => [
+    const sections = useMemo<LegalSection[]>(() => [
         { id: "sec-1", title_id: "1. Penerimaan Ketentuan", title_en: "1. Acceptance of Terms" },
         { id: "sec-2", title_id: "2. Ruang Lingkup Layanan", title_en: "2. Scope of Services" },
         { id: "sec-3", title_id: "3. Batasan Perilaku & UU ITE", title_en: "3. Acceptable Use & Cyber Law" },
@@ -719,32 +769,7 @@ export function TermsPage() {
         { id: "sec-10", title_id: "10. Kontak Hukum & Administrasi", title_en: "10. Legal & Administrative Desk" },
     ], []);
 
-    const { scrollTo } = useSmoothScroll();
-    const scrollToSection = (id: string) => {
-        const el = document.getElementById(id);
-        if (el) {
-            try {
-                el.scrollIntoView({ behavior: "smooth" });
-            } catch {}
-            scrollTo(`#${id}`, { offset: -96 });
-            setActiveSection(id);
-        }
-    };
-
-    useEffect(() => {
-        const handleScroll = () => {
-            const scrollPos = window.scrollY + 200;
-            for (let i = sections.length - 1; i >= 0; i--) {
-                const el = document.getElementById(sections[i].id);
-                if (el && el.offsetTop <= scrollPos) {
-                    setActiveSection(sections[i].id);
-                    break;
-                }
-            }
-        };
-        window.addEventListener("scroll", handleScroll, { passive: true });
-        return () => window.removeEventListener("scroll", handleScroll);
-    }, [sections]);
+    const { activeSection, scrollToSection } = useLegalSectionSpy(sections);
 
     return (
         <div data-testid="terms-page" className="utility-editorial legal-editorial">
@@ -756,7 +781,7 @@ export function TermsPage() {
                         <div className="legal-metadata">
                             <span className="">
                                 <FileText className="h-3.5 w-3.5 text-[var(--tnl-body)]" aria-hidden="true" />
-                                <span>VERSI {POLICY_VERSION}</span>
+                                <span>{isId ? `VERSI ${POLICY_VERSION}` : `VERSION ${POLICY_VERSION}`}</span>
                             </span>
                             <span className="">
                                 <Clock className="h-3.5 w-3.5 text-[var(--tnl-body)]" aria-hidden="true" />
@@ -764,7 +789,7 @@ export function TermsPage() {
                             </span>
                             <span className="">
                                 <Scale className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>HUKUM RI & STANDAR ITS</span>
+                                <span>{isId ? "HUKUM RI & STANDAR ITS" : "INDONESIAN LAW & ITS STANDARDS"}</span>
                             </span>
                         </div>
 
@@ -811,25 +836,13 @@ export function TermsPage() {
                             <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--tnl-tan-text)]">
                                 {isId ? "DAFTAR ISI KETENTUAN" : "TABLE OF CONTENTS"}
                             </span>
-                            <nav className="mt-4 space-y-1 text-xs" aria-label="Terms sections">
-                                {sections.map((sec) => (
-                                    <button
-                                        key={sec.id}
-                                        type="button"
-                                        onClick={() => scrollToSection(sec.id)}
-                                        className={`w-full text-left py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-between ${
-                                            activeSection === sec.id
-                                                ? "text-[var(--tnl-heading)] font-bold"
-                                                : "text-[var(--tnl-body)] hover:bg-[var(--gsm-bg-elevated)] hover:text-[var(--tnl-heading)]"
-                                        }`}
-                                        aria-current={activeSection === sec.id ? "location" : undefined}
-                                        data-testid={`toc-link-${sec.id}`}
-                                    >
-                                        <span className="truncate">{isId ? sec.title_id : sec.title_en}</span>
-                                        {activeSection === sec.id && <span className="h-1.5 w-1.5 rounded-full bg-[var(--gsm-emerald)] shrink-0 ml-2" />}
-                                    </button>
-                                ))}
-                            </nav>
+                            <LegalTocNav
+                                sections={sections}
+                                activeSection={activeSection}
+                                isId={isId}
+                                ariaLabel={isId ? "Bagian ketentuan penggunaan" : "Terms of use sections"}
+                                onSelect={scrollToSection}
+                            />
                         </div>
 
                         {/* Quick Highlights / TL;DR Card */}
@@ -883,7 +896,7 @@ export function TermsPage() {
                         {/* Section 1 */}
                         <section id="sec-1" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
-                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">BAGIAN 1 / PART 1</span>
+                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">{isId ? "BAGIAN 1" : "PART 1"}</span>
                                 <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Penerimaan Ketentuan & Penyelenggara Layanan" : "Acceptance of Terms & Site Provider"}
                                 </h2>
@@ -905,6 +918,7 @@ export function TermsPage() {
                                         By accessing, browsing, registering for events, or downloading materials from this site, you acknowledge that you have read, understood,
                                         and agree to be bound by these <strong>Terms of Use</strong> and our{" "}
                                         <Link to="/privacy" className="text-[var(--tnl-body)] underline">Privacy Policy</Link>.
+                                        If you do not agree to these terms, please refrain from continuing to use this site.
                                     </>
                                 )}
                             </p>
@@ -913,7 +927,7 @@ export function TermsPage() {
                         {/* Section 2 */}
                         <section id="sec-2" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
-                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">BAGIAN 2 / PART 2</span>
+                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">{isId ? "BAGIAN 2" : "PART 2"}</span>
                                 <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Ruang Lingkup Layanan Situs" : "Scope of Website Services"}
                                 </h2>
@@ -936,7 +950,7 @@ export function TermsPage() {
                         {/* Section 3 */}
                         <section id="sec-3" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
-                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">BAGIAN 3 / PART 3</span>
+                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">{isId ? "BAGIAN 3" : "PART 3"}</span>
                                 <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Penggunaan yang Diizinkan & Batasan Perilaku (UU ITE)" : "Acceptable Use Policy & Cyber Law Compliance"}
                                 </h2>
@@ -978,7 +992,7 @@ export function TermsPage() {
                         {/* Section 4 */}
                         <section id="sec-4" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
-                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">BAGIAN 4 / PART 4</span>
+                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">{isId ? "BAGIAN 4" : "PART 4"}</span>
                                 <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Pendaftaran Kegiatan, Praktikum, & Seleksi" : "Event Registration, Practicums & Selection"}
                                 </h2>
@@ -993,7 +1007,7 @@ export function TermsPage() {
                         {/* Section 5 */}
                         <section id="sec-5" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
-                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">BAGIAN 5 / PART 5</span>
+                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">{isId ? "BAGIAN 5" : "PART 5"}</span>
                                 <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Keabsahan Portal Verifikasi e-Sertifikat (/verify)" : "e-Certificate Authenticity & Verification Portal (/verify)"}
                                 </h2>
@@ -1010,6 +1024,7 @@ export function TermsPage() {
                                     <>
                                         Official credentials issued by the TNL Laboratory carry a unique verification code and QR code linking directly to <code>https://labtnl.site/verify/&lt;CODE&gt;</code>.
                                         A certificate is valid if and only if the recipient name, event title, and issuance date perfectly match our live database validation record.
+                                        Forging an e-certificate or altering document contents constitutes document forgery subject to legal sanctions.
                                     </>
                                 )}
                             </p>
@@ -1018,7 +1033,7 @@ export function TermsPage() {
                         {/* Section 6 */}
                         <section id="sec-6" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
-                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">BAGIAN 6 / PART 6</span>
+                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">{isId ? "BAGIAN 6" : "PART 6"}</span>
                                 <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Hak Kekayaan Intelektual & Lisensi Materi Praktikum" : "Intellectual Property & Practicum Materials Licence"}
                                 </h2>
@@ -1031,7 +1046,7 @@ export function TermsPage() {
                                     </>
                                 ) : (
                                     <>
-                                        All copyrights, logos, brand emblems, GSM layouts, photography, and practicum instructional modules are intellectual property of
+                                        All copyrights, logos, brand emblems, GSM layouts, photography, and practicum instructional modules are intellectual property of{" "}
                                         <strong>Telecommunication Network Laboratory, Department of Electrical Engineering ITS</strong> and its contributing authors.
                                     </>
                                 )}
@@ -1049,7 +1064,7 @@ export function TermsPage() {
                         {/* Section 7 */}
                         <section id="sec-7" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
-                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">BAGIAN 7 / PART 7</span>
+                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">{isId ? "BAGIAN 7" : "PART 7"}</span>
                                 <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Layanan & Tautan Pihak Ketiga" : "Third-Party Services & External Links"}
                                 </h2>
@@ -1064,7 +1079,7 @@ export function TermsPage() {
                         {/* Section 8 */}
                         <section id="sec-8" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
-                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">BAGIAN 8 / PART 8</span>
+                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">{isId ? "BAGIAN 8" : "PART 8"}</span>
                                 <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Penafian Jaminan & Batasan Tanggung Jawab" : "Disclaimer of Warranties & Limitation of Liability"}
                                 </h2>
@@ -1079,7 +1094,7 @@ export function TermsPage() {
                         {/* Section 9 */}
                         <section id="sec-9" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
-                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">BAGIAN 9 / PART 9</span>
+                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">{isId ? "BAGIAN 9" : "PART 9"}</span>
                                 <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Hukum yang Berlaku & Penyelesaian Sengketa" : "Governing Law & Dispute Resolution"}
                                 </h2>
@@ -1087,14 +1102,14 @@ export function TermsPage() {
                             <p className="text-justify">
                                 {isId
                                     ? "Ketentuan Penggunaan ini diatur dan ditafsirkan berdasarkan Hukum Negara Republik Indonesia (termasuk UU ITE, UU Hak Cipta, dan UU PDP). Segala perselisihan yang timbul sehubungan dengan penggunaan situs ini diutamakan untuk diselesaikan melalui musyawarah mufakat secara kekeluargaan di lingkungan civitas akademika Institut Teknologi Sepuluh Nopember, Surabaya."
-                                    : "These Terms of Use are governed by the Laws of the Republic of Indonesia. Any dispute arising out of or in connection with this website shall be settled amicably through academic mediation within Institut Teknologi Sepuluh Nopember, Surabaya."}
+                                    : "These Terms of Use are governed by the Laws of the Republic of Indonesia (including the ITE Law, Copyright Law, and PDP Law). Any dispute arising out of or in connection with this website shall be settled amicably through academic mediation within Institut Teknologi Sepuluh Nopember, Surabaya."}
                             </p>
                         </section>
 
                         {/* Section 10 */}
                         <section id="sec-10" className="scroll-mt-28 space-y-4">
                             <div className="legal-section-heading">
-                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">BAGIAN 10 / PART 10</span>
+                                <span className="text-xs font-mono font-bold text-[var(--tnl-tan-text)] uppercase">{isId ? "BAGIAN 10" : "PART 10"}</span>
                                 <h2 className="tnl-h3 font-bold tracking-tight text-[var(--tnl-heading)]">
                                     {isId ? "Kontak Hukum & Administrasi Laboratorium" : "Legal & Administrative Inquiries"}
                                 </h2>
@@ -1111,11 +1126,25 @@ export function TermsPage() {
                                 )}
                             </p>
                             <div className="legal-note p-5 space-y-2 text-xs bg-[var(--tnl-surface)]">
-                                <p className="font-bold text-[var(--tnl-heading)]">Laboratorium Jaringan Telekomunikasi (Ruang B-301)</p>
-                                <p>Departemen Teknik Elektro, FTEIC - Institut Teknologi Sepuluh Nopember (ITS)</p>
-                                <p>Kampus ITS Sukolilo, Surabaya 60111, Jawa Timur, Indonesia</p>
+                                <p className="font-bold text-[var(--tnl-heading)]">
+                                    {isId ? "Laboratorium Jaringan Telekomunikasi (Ruang B-301)" : "Telecommunication Network Laboratory (Room B-301)"}
+                                </p>
+                                <p>
+                                    {isId
+                                        ? "Departemen Teknik Elektro, FTEIC - Institut Teknologi Sepuluh Nopember (ITS)"
+                                        : "Department of Electrical Engineering, FTEIC — Institut Teknologi Sepuluh Nopember (ITS)"}
+                                </p>
+                                <p>
+                                    {isId
+                                        ? "Kampus ITS Sukolilo, Surabaya 60111, Jawa Timur, Indonesia"
+                                        : "ITS Sukolilo Campus, Surabaya 60111, East Java, Indonesia"}
+                                </p>
                                 <p className="pt-2 text-xs font-mono text-[var(--tnl-tan-text)]">
-                                    Email Resmi: <strong>telconnetlab@gmail.com</strong> · Formulir Daring: <Link to="/contact" className="underline text-[var(--tnl-body)]">labtnl.site/contact</Link>
+                                    {isId ? "Email Resmi: " : "Official Email: "}
+                                    <strong>telconnetlab@gmail.com</strong>
+                                    {" · "}
+                                    {isId ? "Formulir Daring: " : "Online Form: "}
+                                    <Link to="/contact" className="underline text-[var(--tnl-body)]">labtnl.site/contact</Link>
                                 </p>
                             </div>
                         </section>

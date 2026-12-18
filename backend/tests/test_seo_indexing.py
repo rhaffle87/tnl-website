@@ -353,3 +353,55 @@ def test_metadata_renderer_sets_document_language_and_escapes_jsonld(html_tag):
     assert body in result
     assert "</script><script>alert(1)</script>" not in result
     assert result.count("<title>") == 1
+
+
+@pytest.mark.parametrize(
+    ("locale", "expected_title_fragment", "expected_desc", "expected_alt_locale"),
+    [
+        ("id", "Lab Jaringan Telekomunikasi", "Deskripsi resmi Indonesia.", "en_US"),
+        ("en", "Telecommunication Network Lab", "Official English description.", "id_ID"),
+    ],
+)
+async def test_bilingual_ssr_home_and_news_titles(
+    async_client, seo_template, mock_db, monkeypatch, locale, expected_title_fragment, expected_desc, expected_alt_locale
+):
+    slug = "bilingual-news-" + uuid4().hex[:6]
+    await mock_db.posts.insert_one({
+        "id": slug,
+        "slug": slug,
+        "status": "published",
+        "title": "English Research Brief",
+        "title_id": "Ringkasan Riset Indonesia",
+        "excerpt": "EN excerpt",
+        "excerpt_id": "Ringkasan ID",
+    })
+    monkeypatch.setattr(
+        seo,
+        "get_settings",
+        AsyncMock(return_value={
+            "language_default": locale,
+            "site_title": "Telecommunication Network Lab",
+            "site_title_id": "Lab Jaringan Telekomunikasi",
+            "seo": {
+                "default_description": "Official English description.",
+                "default_description_id": "Deskripsi resmi Indonesia.",
+            },
+        }),
+    )
+    try:
+        home = await async_client.get("/seo/render", params={"path": "/"})
+        assert home.status_code == 200
+        head_home = Head(home.text)
+        assert expected_title_fragment in head_home.values("meta", "property", "og:title")[0]
+        assert head_home.values("meta", "name", "description") == [expected_desc]
+        assert head_home.values("meta", "property", "og:locale:alternate") == [expected_alt_locale]
+
+        article = await async_client.get("/seo/render", params={"path": f"/news/{slug}"})
+        assert article.status_code == 200
+        art_title = Head(article.text).values("meta", "property", "og:title")[0]
+        if locale == "id":
+            assert art_title == "Ringkasan Riset Indonesia — Kabar Lab TNL ITS"
+        else:
+            assert art_title == "English Research Brief — TNL ITS News"
+    finally:
+        await mock_db.posts.delete_one({"id": slug})

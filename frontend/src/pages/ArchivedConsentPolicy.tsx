@@ -33,12 +33,16 @@ export function ArchivedConsentPolicy({ revision }: { revision: string }) {
                 <p>{locale === "id" ? "Revisi kebijakan tidak tersedia. Muat ulang halaman pendaftaran untuk meninjau kebijakan terbaru." : "This policy revision is unavailable. Reload the registration page to review the current policy."}</p>
                 <button type="button" className="tnl-btn tnl-btn-secondary" onClick={() => void query.refetch()}>{locale === "id" ? "Coba lagi" : "Retry"}</button>
             </div> : null}
-            {query.data ? <aside className="max-w-3xl space-y-2">
-                <p className="font-medium">{query.data.payload.notice[locale].label}</p>
-                <p className="text-sm">{query.data.payload.notice[locale].detail}</p>
-            </aside> : null}
+            {query.data ? (() => {
+                const localizedNotice = query.data.payload.notice[locale] ?? query.data.payload.notice.en ?? query.data.payload.notice.id;
+                return localizedNotice ? <aside className="max-w-3xl space-y-2">
+                    <p className="font-medium">{localizedNotice.label}</p>
+                    <p className="text-sm">{localizedNotice.detail}</p>
+                </aside> : null;
+            })() : null}
             {query.data ? ["privacy", "terms"].map(slug => {
-                const document = query.data.payload.fallback.documents[slug]?.[locale];
+                const docsBySlug = query.data.payload.fallback.documents[slug];
+                const document = docsBySlug?.[locale] ?? docsBySlug?.en ?? docsBySlug?.id;
                 const cms = legalCmsContent(query.data.payload.cms_supplements[slug], locale);
                 return document ? <section key={slug} className="max-w-3xl space-y-6">
                     <h2 className="tnl-h3">{cms.title || document.title}</h2>

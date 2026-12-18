@@ -31,7 +31,7 @@ export function FadeCarousel({ images, aspectRatio = "aspect-video", className, 
     const select = (next: number) => { setIndex((next + count) % count); setAnnounced(true); };
     if (!count) return null;
     return <div className={cn("group signal-media-hover relative overflow-clip rounded-2xl bg-[var(--gsm-obsidian)]", aspectRatio, className)}
-        role="group" aria-roledescription="carousel" aria-label={locale === "id" ? "Galeri foto" : "Photo gallery"}
+        role="group" aria-roledescription={t("carousel_roledescription")} aria-label={locale === "id" ? "Galeri foto" : "Photo gallery"}
         onPointerDown={event => { if (!(event.target as HTMLElement).closest(".tnl-carousel-control")) pointerStartX.current = event.clientX; }}
         onPointerUp={event => {
             if (pointerStartX.current === null) return;
@@ -39,7 +39,6 @@ export function FadeCarousel({ images, aspectRatio = "aspect-video", className, 
             pointerStartX.current = null;
             if (count > 1 && Math.abs(delta) >= 40) select(current + (delta < 0 ? 1 : -1));
         }} onPointerCancel={() => { pointerStartX.current = null; }}>
-        {count > 1 ? <div className="tnl-carousel-counter" aria-hidden="true" data-testid="carousel-counter">{String(current + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}</div> : null}
         {normalized.map((image, position) => {
             const content = <><img src={image.url} alt={image.alt || `${t("carousel_slide")} ${position + 1}`} width={1200} height={900}
                 className="h-full w-full object-cover" loading="lazy" />
@@ -51,7 +50,7 @@ export function FadeCarousel({ images, aspectRatio = "aspect-video", className, 
         })}
         {count > 1 && showControls ? <div className="tnl-carousel-manual-controls">
             <button type="button" className="tnl-carousel-control tnl-carousel-chip h-11 w-11" aria-label={t("carousel_previous")} onClick={() => select(current - 1)}><ChevronLeft className="size-4" aria-hidden="true" /></button>
-            <span aria-hidden="true">{current + 1} / {count}</span>
+            <span aria-hidden="true" data-testid="carousel-counter">{String(current + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}</span>
             <button type="button" className="tnl-carousel-control tnl-carousel-chip h-11 w-11" aria-label={t("carousel_next")} onClick={() => select(current + 1)}><ChevronRight className="size-4" aria-hidden="true" /></button>
         </div> : null}
         {onImageClick ? <button type="button" className="tnl-carousel-control tnl-carousel-chip absolute top-3 right-3 z-20 flex size-11 items-center justify-center rounded-full" aria-label={t("carousel_zoom_in")} onClick={() => onImageClick(current)}><Maximize2 className="size-4" aria-hidden="true" /></button> : null}
@@ -78,8 +77,9 @@ export function ImageLightboxModal({
     closeTestId?: string;
     imageTestId?: string;
 }) {
+    const { t } = useLocale();
     const normalized: CarouselImage[] = images.map((img) =>
-        typeof img === "string" ? { url: img, alt: "Activity full preview" } : img
+        typeof img === "string" ? { url: img, alt: t("activity_full_preview") } : img
     );
 
     const [lastImages, setLastImages] = useState({ input: images, normalized });
@@ -93,7 +93,6 @@ export function ImageLightboxModal({
 
     const [currentIndex, setCurrentIndex] = useState(initialIndex);
     const [zoomed, setZoomed] = useState(false);
-    const { t } = useLocale();
     const dialogRef = useRef<HTMLDialogElement>(null);
     const closeButtonRef = useRef<HTMLButtonElement>(null);
     const onCloseRef = useRef(onClose);

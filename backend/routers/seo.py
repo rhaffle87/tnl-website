@@ -99,15 +99,20 @@ async def render_ssr_shell(request: Request, path: str = Query("/", max_length=2
         title, desc = STATIC_META.get(clean_path, STATIC_META["/"])[locale]
         image_url = social_image((settings.get("seo") or {}).get("og_image_url"), base)
         suffix = "Laboratorium Jaringan Telekomunikasi ITS" if locale == "id" else "Telecommunication Network Laboratory ITS"
+        extra_jsonld: dict | None = None
         def localized(doc, field):
-            return (doc.get(field + "_id") if locale == "id" else None) or doc.get(field) or ""
+            if locale == "id":
+                return doc.get(field + "_id") or doc.get(field) or ""
+            return doc.get(field) or doc.get(field + "_id") or ""
 
         if clean_path in ("/", ""):
-            s = settings
-            if s.get("site_title"):
-                title = f"{s.get('site_title')} — Institut Teknologi Sepuluh Nopember"
-            if (s.get("seo") or {}).get("default_description"):
-                desc = s["seo"]["default_description"]
+            site_title = localized(settings, "site_title")
+            if site_title:
+                title = f"{site_title} — Institut Teknologi Sepuluh Nopember"
+            seo_cfg = settings.get("seo") or {}
+            default_desc = localized(seo_cfg, "default_description")
+            if default_desc:
+                desc = default_desc
 
         elif clean_path == "/open-house":
             ev = await db.events.find_one({"slug": "open-house-tnl", "status": "published"})
@@ -122,20 +127,48 @@ async def render_ssr_shell(request: Request, path: str = Query("/", max_length=2
                     image_url = ev["cover_image"]
                 elif ev.get("poster_urls") and len(ev["poster_urls"]) > 0:
                     image_url = ev["poster_urls"][0]
+                if event_title:
+                    extra_jsonld = {
+                        "@context": "https://schema.org",
+                        "@type": "Event",
+                        "name": event_title,
+                        "description": desc,
+                        "url": base + canonical_path,
+                        "image": social_image(image_url, base),
+                        "organizer": organization_schema(settings, base, locale),
+                        **({"startDate": ev["start_date"]} if ev.get("start_date") else {}),
+                        **({"endDate": ev["end_date"]} if ev.get("end_date") else {}),
+                        **({"location": {"@type": "Place", "name": localized(ev, "location")}} if localized(ev, "location") else {}),
+                    }
 
         elif clean_path.startswith("/news/"):
             slug = unquote(clean_path[len("/news/"):])
             post = await db.posts.find_one({"slug": slug, "status": "published"})
             if post:
                 overrides = post.get("seo") or {}
-                title = overrides.get("title") or f"{localized(post, 'title')} — Kabar Lab TNL ITS"
+                news_suffix = "Kabar Lab TNL ITS" if locale == "id" else "TNL ITS News"
+                title = overrides.get("title") or f"{localized(post, 'title')} — {news_suffix}"
                 desc = overrides.get("description") or localized(post, "excerpt") or desc
                 image_url = overrides.get("og_image_url") or post.get("cover_url") or image_url
-                canonical_path = content_path("/news/", post["slug"])
+                canonical_path = content_path("/news/", post.get("slug") or slug)
                 og_type = "article"
+                pub_date = modified_date(post.get("published_at") or post.get("created_at"))
+                mod_date = modified_date(post.get("updated_at") or post.get("published_at"))
+                extra_jsonld = {
+                    "@context": "https://schema.org",
+                    "@type": "NewsArticle",
+                    "headline": localized(post, "title"),
+                    "description": desc,
+                    "url": base + canonical_path,
+                    "image": social_image(image_url, base),
+                    "publisher": organization_schema(settings, base, locale),
+                    **({"datePublished": pub_date} if pub_date else {}),
+                    **({"dateModified": mod_date} if mod_date else {}),
+                    **({"author": {"@type": "Person", "name": post["author"]}} if post.get("author") else {}),
+                }
             else:
                 status_code = 404
-                title = "Berita & Pengumuman — Laboratorium Jaringan Telekomunikasi ITS"
+                title = STATIC_META["/news"][locale][0]
 
         elif clean_path.startswith("/activity/events/") or clean_path.startswith("/announcement/"):
             if clean_path.startswith("/announcement/"):
@@ -166,9 +199,22 @@ async def render_ssr_shell(request: Request, path: str = Query("/", max_length=2
                     image_url = ev["cover_image"]
                 elif ev.get("poster_urls"):
                     image_url = ev["poster_urls"][0]
+                if ev_title and not is_announcement:
+                    extra_jsonld = {
+                        "@context": "https://schema.org",
+                        "@type": "Event",
+                        "name": ev_title,
+                        "description": desc,
+                        "url": base + canonical_path,
+                        "image": social_image(image_url, base),
+                        "organizer": organization_schema(settings, base, locale),
+                        **({"startDate": ev["start_date"]} if ev.get("start_date") else {}),
+                        **({"endDate": ev["end_date"]} if ev.get("end_date") else {}),
+                        **({"location": {"@type": "Place", "name": localized(ev, "location")}} if localized(ev, "location") else {}),
+                    }
             else:
                 status_code = 404
-                title = "Aktivitas & Fasilitas — Laboratorium Jaringan Telekomunikasi ITS"
+                title = STATIC_META["/activity"][locale][0]
 
         elif clean_path in STATIC_META or clean_path.startswith("/verify/") or admin_route:
             if clean_path.startswith("/verify/"):
@@ -200,7 +246,8 @@ async def render_ssr_shell(request: Request, path: str = Query("/", max_length=2
     rendered = render_metadata(
         raw_html, title=title, description=desc, image=social_image(image_url, base),
         canonical=canonical_url, og_type=og_type, robots=robots_value, locale=locale,
-        organization=organization_schema(settings, base) if status_code == 200 and not noindex else None,
+        organization=organization_schema(settings, base, locale) if status_code == 200 and not noindex else None,
+        extra_jsonld=extra_jsonld if status_code == 200 and not noindex else None,
     )
     headers = {"Cache-Control": "no-cache, no-store, must-revalidate", "X-Robots-Tag": robots_value}
     if status_code == 503:
@@ -275,7 +322,7 @@ async def robots():
 
 
 @router.get("/jsonld")
-async def jsonld():
+async def jsonld(lang: str | None = None):
     """Organization + ItemList JSON-LD, injected by the frontend shell."""
     try:
         s = await get_settings()
@@ -285,4 +332,5 @@ async def jsonld():
             detail="Database temporarily unavailable.",
             headers={"Retry-After": "60"},
         ) from None
-    return organization_schema(s, site_base())
+    loc = lang if lang in ("id", "en") else (s.get("language_default") or "id")
+    return organization_schema(s, site_base(), locale=loc)

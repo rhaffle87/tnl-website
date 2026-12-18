@@ -54,10 +54,10 @@ describe("editorial content pages", () => {
   expect(screen.getByTestId("article-body").closest(".tnl-card")).toBeNull();
   expect(screen.getByTestId("related-article-next")).toHaveAttribute("href", "/news/next");
  });
- it("exposes contact topics and validation accessibly on the correspondence surface", () => {
+ it("exposes contact topics and validation accessibly on the correspondence surface", async () => {
   vi.mocked(usePage).mockReturnValue({ data: { blocks: [{ id: "panel", type: "contact_panel", props: {}, hidden: false }, { id: "form", type: "contact_form", props: {}, hidden: false }] } } as never);
   renderWithProviders(<ContactPage />);
-  const topic = screen.getByTestId("topic-pill-research");
+  const topic = await screen.findByTestId("topic-pill-research");
   fireEvent.click(topic);
   expect(topic).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByTestId("contact-subject-input")).toHaveValue("Research Collaboration");
