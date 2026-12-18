@@ -264,7 +264,7 @@ export function UsersPage() {
                 </AdminCard>
             ) : (
                 <AdminCard className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--tnl-border)] pb-4">
+                    <div className="tnl-admin-filter-bar flex flex-wrap items-center justify-between gap-3 border-b border-[var(--tnl-border)] pb-4">
                         <div className="flex w-full items-center gap-2 sm:w-auto">
                             <Users className="h-4 w-4 shrink-0 text-[var(--tnl-tan-text)]" aria-hidden="true" />
                             <input

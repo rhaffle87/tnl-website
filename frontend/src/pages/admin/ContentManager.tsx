@@ -921,7 +921,7 @@ function ContentList({ resource }: { resource: string }) {
             />
 
             {/* One-row filter bar: status tabs + search + bulk actions */}
-            <div className="flex flex-wrap items-center gap-3" data-testid="content-filter-bar">
+            <div className="tnl-admin-filter-bar flex flex-wrap items-center gap-3" data-testid="content-filter-bar">
                 <div className="tnl-admin-segmented">
                     {tabs.map((t) => {
                         const active = tab === t.id;
