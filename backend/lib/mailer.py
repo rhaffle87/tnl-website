@@ -1,17 +1,20 @@
 """Encrypted durable outbox with atomic claims, bounded retry and honest states."""
 
 import asyncio
+import base64
+import hashlib
 import html as _html
+import json
 import logging
 import os
 import re
 import smtplib
-import base64
-import hashlib
-import json
+import urllib.error
+import urllib.request
 import uuid
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
+from email.utils import parseaddr
 
 from cryptography.fernet import Fernet
 from fastapi import HTTPException
@@ -24,6 +27,9 @@ logger = logging.getLogger(__name__)
 
 _INVITE_URL = re.compile(r'https?://[^\s"\'<>]+?(?:invite|invitation|reset-password|confirm-email|verify)[^\s"\'<>]*', re.I)
 _SECRET_PARAM = re.compile(r'\b(invite[_-]?token|reset[_-]?token|token|code)(["\']?\s*[=:]\s*["\']?)([A-Za-z0-9._~+/=-]{8,})', re.I)
+_RESEND_EVENTS_URL = "https://api.resend.com/emails"
+_BREVO_EMAIL_URL = "https://api.brevo.com/v3/smtp/email"
+_CATEGORIES = ("auth", "transactional", "event", "bulk")
 
 
 def redact_for_outbox(html: str) -> str:
@@ -57,11 +63,107 @@ def _smtp_send(host: str, port: int, user: str, password: str, sender: str, to: 
         msg["Reply-To"] = reply_to
     msg.set_content(_html_to_text(html))
     msg.add_alternative(html, subtype="html")
+    if port == 465:
+        with smtplib.SMTP_SSL(host, port, timeout=15) as smtp:
+            if user:
+                smtp.login(user, password)
+            smtp.send_message(msg)
+        return
     with smtplib.SMTP(host, port, timeout=15) as smtp:
         if user:
             smtp.starttls()
             smtp.login(user, password)
         smtp.send_message(msg)
+
+
+def _split_sender(sender: str, default_name: str = "TNL Studio") -> tuple[str, str]:
+    display, addr = parseaddr(sender or "")
+    email = addr or sender.strip() or "noreply@labtnl.site"
+    return (display or default_name), email
+
+
+def _resend_send(api_key: str, sender: str, to: str, subject: str, html: str,
+                 reply_to: str | None, idempotency_key: str | None = None) -> str | None:
+    body: dict = {
+        "from": sender,
+        "to": [to],
+        "subject": subject,
+        "html": html,
+        "text": _html_to_text(html),
+    }
+    if reply_to:
+        body["reply_to"] = reply_to
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+        "User-Agent": "tnl-studio/1.0",
+    }
+    if idempotency_key:
+        headers["Idempotency-Key"] = idempotency_key
+    req = urllib.request.Request(_RESEND_EVENTS_URL, data=json.dumps(body).encode("utf-8"), method="POST", headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            parsed = json.loads(resp.read().decode("utf-8"))
+            return parsed.get("id")
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"resend_http_{exc.code}") from None
+
+
+def _brevo_send(api_key: str, sender: str, to: str, subject: str, html: str,
+                reply_to: str | None) -> str | None:
+    sender_name, sender_email = _split_sender(sender)
+    body: dict = {
+        "sender": {"name": sender_name, "email": sender_email},
+        "to": [{"email": to}],
+        "subject": subject,
+        "htmlContent": html,
+        "textContent": _html_to_text(html),
+    }
+    if reply_to:
+        _, reply_email = _split_sender(reply_to)
+        body["replyTo"] = {"email": reply_email}
+    headers = {
+        "api-key": api_key,
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": "tnl-studio/1.0",
+    }
+    req = urllib.request.Request(_BREVO_EMAIL_URL, data=json.dumps(body).encode("utf-8"), method="POST", headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            parsed = json.loads(resp.read().decode("utf-8"))
+            return parsed.get("messageId")
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"brevo_http_{exc.code}") from None
+
+
+def configured_providers() -> list[str]:
+    """Return active mail providers in deterministic capability order."""
+    active: list[str] = []
+    if os.environ.get("RESEND_API_KEY") or os.environ.get("RESEND_SMTP_PASS"):
+        active.append("resend")
+    if os.environ.get("BREVO_API_KEY") or (os.environ.get("BREVO_SMTP_USER") and os.environ.get("BREVO_SMTP_PASS")):
+        active.append("brevo")
+    if os.environ.get("SMTP_HOST"):
+        active.append("smtp")
+    return active
+
+
+def is_mail_configured() -> bool:
+    return bool(configured_providers())
+
+
+def _normalize_category(category: str | None) -> str:
+    value = (category or "transactional").strip().lower()
+    return value if value in _CATEGORIES else "transactional"
+
+
+def _provider_order(category: str | None) -> list[str]:
+    """Segment transactional/auth traffic through Resend and bulk/event blasts through Brevo."""
+    configured = set(configured_providers())
+    cat = _normalize_category(category)
+    preferred = ["brevo", "resend", "smtp"] if cat in ("event", "bulk") else ["resend", "brevo", "smtp"]
+    return [name for name in preferred if name in configured]
 
 
 def _cipher() -> Fernet:
@@ -83,17 +185,19 @@ def public_delivery(record: dict) -> dict:
 async def send_email(to: str, subject: str, html: str, reply_to: str | None = None, *,
                      notification_id: str | None = None, registration_id: str | None = None,
                      message_id: str | None = None, expires_at: datetime | None = None,
-                     expected_status: str | None = None, replace_cancelled: bool = False) -> dict:
+                     expected_status: str | None = None, replace_cancelled: bool = False,
+                     category: str = "transactional") -> dict:
     now = datetime.now(timezone.utc)
     if (not to or len(to) > 254 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", to.strip())
             or not subject.strip() or len(subject) > 500 or "\n" in subject or "\r" in subject
             or not html.strip() or len(html) > 200_000):
         raise HTTPException(422, "A valid email recipient and subject are required.")
+    norm_category = _normalize_category(category)
     payload = {"to": to.strip(), "subject": subject, "html": html, "reply_to": reply_to}
     record = {
         "id": notification_id or str(uuid.uuid4()), "to": to.strip(), "subject": redact_for_outbox(subject),
-        "html": redact_for_outbox(html), "created_at": now, "status": "queued", "attempts": 0,
-        "next_attempt_at": now, "expires_at": expires_at or now + timedelta(days=7),
+        "html": redact_for_outbox(html), "category": norm_category, "created_at": now, "status": "queued",
+        "attempts": 0, "next_attempt_at": now, "expires_at": expires_at or now + timedelta(days=7),
         "payload": _cipher().encrypt(json.dumps(payload).encode()).decode(),
     }
     if registration_id:
@@ -173,15 +277,72 @@ async def deliver_pending(limit: int = 25, *, notification_id: str | None = None
                 from lib.privacy import erase_notifications
                 await erase_notifications(message_id=record["message_id"])
                 continue
-            host = os.environ.get("SMTP_HOST", "")
-            if not host:
+            order = _provider_order(record.get("category"))
+            if not order:
                 raise RuntimeError("smtp_not_configured")
             payload = json.loads(_cipher().decrypt(record["payload"].encode()))
-            await asyncio.to_thread(_smtp_send, host, int(os.environ.get("SMTP_PORT", "587")),
-                                    os.environ.get("SMTP_USER", ""), os.environ.get("SMTP_PASS", ""),
-                                    os.environ.get("SMTP_FROM", "TNL Studio <noreply@localhost>"),
-                                    payload["to"], payload["subject"], payload["html"], payload["reply_to"])
-            result = await db.outbox.update_one(fence, {"$set": {"status": "delivered", "delivered_at": datetime.now(timezone.utc)},
+            default_sender = os.environ.get("SMTP_FROM", "TNL Studio <noreply@labtnl.site>")
+            chosen_provider: str | None = None
+            provider_msg_id: str | None = None
+            last_exc: Exception | None = None
+            for provider in order:
+                try:
+                    if provider == "resend":
+                        api_key = os.environ.get("RESEND_API_KEY", "")
+                        sender = os.environ.get("RESEND_FROM", default_sender)
+                        if api_key:
+                            idem = f"tnl-{record['id']}-a{record.get('attempts', 1)}"
+                            provider_msg_id = await asyncio.to_thread(
+                                _resend_send, api_key, sender,
+                                payload["to"], payload["subject"], payload["html"], payload["reply_to"], idem,
+                            )
+                        else:
+                            await asyncio.to_thread(
+                                _smtp_send,
+                                os.environ.get("RESEND_SMTP_HOST", "smtp.resend.com"),
+                                int(os.environ.get("RESEND_SMTP_PORT", "587")),
+                                os.environ.get("RESEND_SMTP_USER", "resend"),
+                                os.environ.get("RESEND_SMTP_PASS", ""),
+                                sender, payload["to"], payload["subject"], payload["html"], payload["reply_to"],
+                            )
+                    elif provider == "brevo":
+                        api_key = os.environ.get("BREVO_API_KEY", "")
+                        sender = os.environ.get("BREVO_FROM", default_sender)
+                        if api_key:
+                            provider_msg_id = await asyncio.to_thread(
+                                _brevo_send, api_key, sender,
+                                payload["to"], payload["subject"], payload["html"], payload["reply_to"],
+                            )
+                        else:
+                            await asyncio.to_thread(
+                                _smtp_send,
+                                os.environ.get("BREVO_SMTP_HOST", "smtp-relay.brevo.com"),
+                                int(os.environ.get("BREVO_SMTP_PORT", "587")),
+                                os.environ.get("BREVO_SMTP_USER", ""),
+                                os.environ.get("BREVO_SMTP_PASS", ""),
+                                sender, payload["to"], payload["subject"], payload["html"], payload["reply_to"],
+                            )
+                    else:
+                        await asyncio.to_thread(
+                            _smtp_send,
+                            os.environ.get("SMTP_HOST", ""),
+                            int(os.environ.get("SMTP_PORT", "587")),
+                            os.environ.get("SMTP_USER", ""),
+                            os.environ.get("SMTP_PASS", ""),
+                            default_sender,
+                            payload["to"], payload["subject"], payload["html"], payload["reply_to"],
+                        )
+                    chosen_provider = provider
+                    break
+                except Exception as exc:
+                    last_exc = exc
+                    logger.warning("Mail provider %s failed (%s)", provider, type(exc).__name__)
+            if chosen_provider is None:
+                raise last_exc or RuntimeError("smtp_not_configured")
+            delivered_set: dict = {"status": "delivered", "delivered_at": datetime.now(timezone.utc), "provider": chosen_provider}
+            if provider_msg_id:
+                delivered_set["provider_message_id"] = provider_msg_id
+            result = await db.outbox.update_one(fence, {"$set": delivered_set,
                                                        "$unset": {"payload": "", "claim": "", "lease_until": "", "error_code": ""}})
             if result.modified_count:
                 counts["delivered"] += 1
@@ -191,7 +352,7 @@ async def deliver_pending(limit: int = 25, *, notification_id: str | None = None
                     await db.messages.update_one({"id": record["message_id"], "reply_notification_id": record["id"],
                                                    "status": {"$ne": "archived"}}, {"$set": {"status": "replied"}})
         except Exception as exc:
-            error = "smtp_not_configured" if not os.environ.get("SMTP_HOST") else type(exc).__name__
+            error = "smtp_not_configured" if not is_mail_configured() else type(exc).__name__
             logger.warning("Mail delivery failed (%s)", error)
             delay = min(3600, 30 * 2 ** min(record["attempts"], 7))
             result = await db.outbox.update_one(fence, {"$set": {"status": "failed", "error_code": error,
