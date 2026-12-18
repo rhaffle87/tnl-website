@@ -33,6 +33,37 @@
   :is([data-admin-header], [data-admin-error]) {
     margin-block-end: 1.25rem;
   }
+
+  .tnl-admin-segmented {
+    display: inline-flex;
+    max-inline-size: 100%;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+    border-radius: var(--tnl-radius-button);
+    border: 1px solid var(--tnl-border);
+    background-color: var(--card);
+    min-block-size: 2.875rem;
+  }
+
+  .tnl-admin-segmented > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 2.75rem;
+    border-radius: 0;
+  }
+
+  .tnl-admin-segmented > button + button {
+    border-inline-start: 1px solid var(--tnl-border);
+  }
+
+  .tnl-admin-filter-bar :is(input.tnl-field, input.tnl-input, .tnl-btn) {
+    block-size: 2.875rem;
+    min-block-size: 2.875rem;
+  }
 }
 
 /* 9. TNL Admin Custom Sidebar Scrollbar */

@@ -264,7 +264,7 @@ export function UsersPage() {
                 </AdminCard>
             ) : (
                 <AdminCard className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--tnl-border)] pb-4">
+                    <div className="tnl-admin-filter-bar flex flex-wrap items-center justify-between gap-3 border-b border-[var(--tnl-border)] pb-4">
                         <div className="flex w-full items-center gap-2 sm:w-auto">
                             <Users className="h-4 w-4 shrink-0 text-[var(--tnl-tan-text)]" aria-hidden="true" />
                             <input
@@ -276,7 +276,7 @@ export function UsersPage() {
                                 className="tnl-field h-11 min-h-11 w-full text-sm sm:w-64"
                             />
                         </div>
-                        <div className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1">
+                        <div className="tnl-admin-segmented">
                             {["all", ...ROLES].map((r) => {
                                 const active = roleFilter === r;
                                 return (
@@ -285,7 +285,7 @@ export function UsersPage() {
                                         type="button"
                                         onClick={() => setRoleFilter(r)}
                                         aria-pressed={active}
-                                        className={`inline-flex min-h-11 items-center rounded-md px-3 py-2 text-xs font-medium capitalize transition-colors ${
+                                        className={`inline-flex items-center px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
                                             active
                                                 ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]"
                                                 : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
