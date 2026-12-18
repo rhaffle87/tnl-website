@@ -101,5 +101,19 @@ describe("ThemeTokens and useThemeMode consistency", () => {
         });
         expect(screen.getByTestId("mode").textContent).toBe("dark");
         expect(document.documentElement.classList.contains("dark")).toBe(true);
+
+        localStorage.setItem("tnl-theme", "invalid-mode");
+        act(() => {
+            listener?.({ matches: false } as MediaQueryListEvent);
+        });
+        expect(screen.getByTestId("mode").textContent).toBe("light");
+        expect(document.documentElement.classList.contains("dark")).toBe(false);
+
+        localStorage.setItem("tnl-theme", "light");
+        act(() => {
+            listener?.({ matches: true } as MediaQueryListEvent);
+        });
+        expect(screen.getByTestId("mode").textContent).toBe("light");
+        expect(document.documentElement.classList.contains("dark")).toBe(false);
     });
 });

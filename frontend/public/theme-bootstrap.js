@@ -51,7 +51,8 @@
           }
 
           window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function(e) {
-            if (!localStorage.getItem("tnl-theme")) {
+            var cur = localStorage.getItem("tnl-theme");
+            if (cur !== "dark" && cur !== "light") {
               document.documentElement.classList.toggle("dark", e.matches);
               var m = document.querySelector('meta[name="color-scheme"]');
               if (m) m.content = e.matches ? "dark" : "light";

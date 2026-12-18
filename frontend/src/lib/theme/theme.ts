@@ -57,7 +57,8 @@ export function useThemeMode() {
         window.addEventListener("storage", handleThemeChange);
         const darkMql = typeof window.matchMedia === "function" ? window.matchMedia("(prefers-color-scheme: dark)") ?? null : null;
         const handleSystemTheme = (event: MediaQueryListEvent) => {
-            if (window.localStorage.getItem(THEME_STORAGE_KEY)) return;
+            const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+            if (stored === "dark" || stored === "light") return;
             const nextMode: ThemeMode = event.matches ? "dark" : "light";
             setMode(nextMode);
             applyThemeMode(nextMode);
