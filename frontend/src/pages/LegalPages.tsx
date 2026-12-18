@@ -14,13 +14,14 @@ import {
     Sparkles,
 } from "lucide-react";
 import { useLocale } from "@/lib/i18n/i18n";
-import { usePage, useSettings } from "@/lib/api/hooks";
+import { usePage } from "@/lib/api/hooks";
 import { BlockRenderer } from "@/components/site/Blocks";
 import { legalCmsContent } from "@/lib/content/legal-policy";
 
 export const POLICY_VERSION = "2026.3";
 export const EFFECTIVE_DATE = "19 Desember 2026";
 export const EFFECTIVE_DATE_EN = "December 19, 2026";
+const POLICY_CONTACT_EMAIL = "telconnetlab@gmail.com";
 
 interface LegalSection {
     id: string;
@@ -151,10 +152,9 @@ export function PrivacyPage() {
 function CurrentPrivacyPage() {
     const { locale } = useLocale();
     const { data: cmsPage } = usePage("privacy");
-    const { data: settings } = useSettings();
     const cmsContent = legalCmsContent(cmsPage, locale);
     const isId = locale === "id";
-    const contactEmail = settings?.contact?.email?.trim() || "telconnetlab@gmail.com";
+    const contactEmail = POLICY_CONTACT_EMAIL;
 
     const sections = useMemo<LegalSection[]>(() => [
         { id: "sec-1", title_id: "1. Identitas Pengendali Data", title_en: "1. Data Controller Identity" },
@@ -818,10 +818,9 @@ function CurrentPrivacyPage() {
 export function TermsPage() {
     const { locale } = useLocale();
     const { data: cmsPage } = usePage("terms");
-    const { data: settings } = useSettings();
     const cmsContent = legalCmsContent(cmsPage, locale);
     const isId = locale === "id";
-    const contactEmail = settings?.contact?.email?.trim() || "telconnetlab@gmail.com";
+    const contactEmail = POLICY_CONTACT_EMAIL;
 
     const sections = useMemo<LegalSection[]>(() => [
         { id: "sec-1", title_id: "1. Penerimaan Ketentuan", title_en: "1. Acceptance of Terms" },
