@@ -317,7 +317,7 @@ export function MediaLibrary() {
                                     </div>
                                 </div>
                             </DialogHeader>
-                            <div className="mt-2 flex max-h-[70vh] items-center justify-center overflow-auto rounded-xl bg-black/5 p-3">
+                            <div className="mt-2 flex max-h-[70vh] items-center justify-center overflow-auto rounded-xl border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] p-3">
                                 {previewAsset.kind === "image" ? (
                                     <img src={previewAsset.url} alt={previewAsset.alt} className="max-h-[62vh] w-auto rounded-lg object-contain" />
                                 ) : previewAsset.kind === "video" ? (

@@ -154,7 +154,7 @@ export function Breadcrumb({ items }: { items: { label: string; to?: string }[] 
                 {items.map((item, i) => (
                     <li key={`${item.label}-${i}`} className="flex items-center gap-2">
                         {item.to ? (
-                            <a href={item.to} className="transition-colors hover:text-[var(--tnl-tan)]">
+                            <a href={item.to} className="transition-colors hover:text-[var(--tnl-link)]">
                                 {item.label}
                             </a>
                         ) : (

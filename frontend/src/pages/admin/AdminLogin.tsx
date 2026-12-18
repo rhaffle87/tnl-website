@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Eye, EyeOff, KeyRound, LogIn, Moon, Sun } from "lucide-react";
 import { ApiError, apiGet, apiPost } from "@/lib/api/api";
 import { beginSession } from "@/lib/api/session";
-import { useApplyThemeTokens } from "@/lib/theme/theme";
+import { useApplyThemeTokens, useThemeMode } from "@/lib/theme/theme";
 import { useQuery } from "@tanstack/react-query";
 import { TnlLogo } from "@/components/site/TnlLogo";
 import type { AuthUser, GoogleAuthConfig } from "@/lib/types/types";
@@ -43,31 +43,9 @@ function requiresTwoFactor(err: unknown): boolean {
     return false;
 }
 
-function useLoginThemeMode() {
-    const [isDark, setIsDark] = useState<boolean>(() => {
-        if (typeof window === "undefined") return false;
-        const stored = window.localStorage.getItem("tnl-theme");
-        if (stored === "dark") return true;
-        if (stored === "light") return false;
-        return Boolean(window.matchMedia?.("(prefers-color-scheme: dark)")?.matches);
-    });
-    useEffect(() => {
-        document.documentElement.classList.toggle("dark", isDark);
-        document.querySelector('meta[name="color-scheme"]')?.setAttribute("content", isDark ? "dark" : "light");
-    }, [isDark]);
-    const toggleTheme = () => {
-        setIsDark((prev) => {
-            const next = !prev;
-            window.localStorage.setItem("tnl-theme", next ? "dark" : "light");
-            return next;
-        });
-    };
-    return { isDark, toggleTheme };
-}
-
 function Shell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
     useApplyThemeTokens();
-    const { isDark, toggleTheme } = useLoginThemeMode();
+    const { isDark, toggleTheme } = useThemeMode();
     const { locale, setLocale } = useAdminLocale();
     const t = useAdminT();
     return (

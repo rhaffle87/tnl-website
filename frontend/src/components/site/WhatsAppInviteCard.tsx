@@ -31,7 +31,7 @@ export function WhatsAppInviteCard({ url, testIdPrefix = "registration-wa-group"
             data-testid={`${testIdPrefix}-card`}
         >
             <div className="flex items-start gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--gsm-primary)] text-white shadow-sm">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--gsm-primary)] text-[var(--primary-foreground)] shadow-sm">
                     <MessageCircle className="h-5 w-5" />
                 </div>
                 <div>

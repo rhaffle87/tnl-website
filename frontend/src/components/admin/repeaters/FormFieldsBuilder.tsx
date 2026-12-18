@@ -266,7 +266,7 @@ export function FormFieldsBuilder({
             {previewMode && (
                 <div className="rounded-xl border p-4 space-y-4" style={{ backgroundColor: "var(--tnl-surface-2)", borderColor: "var(--tnl-border)" }} data-testid={`${testId}-preview-pane`}>
                     <div className="flex items-center justify-between border-b pb-2" style={{ borderColor: "var(--tnl-border)" }}>
-                        <span className="text-xs font-semibold uppercase tracking-wider text-[var(--tnl-tan-text)] dark:text-[var(--gsm-accent)]">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-[var(--tnl-tan-text)]">
                             {t("adminBuilderPreviewHeading")}
                         </span>
                         <span className="text-xs opacity-60">{t("adminBuilderPreviewHint")}</span>
@@ -373,7 +373,7 @@ export function FormFieldsBuilder({
                                              aria-controls={`${testId}-question-body-${idx}`}
                                              data-testid={`${testId}-question-toggle-${idx}`}
                                          >
-                                            <span className="font-mono text-xs font-bold text-[var(--tnl-tan-text)] dark:text-[var(--gsm-accent)]">
+                                            <span className="font-mono text-xs font-bold text-[var(--tnl-tan-text)]">
                                                 {String(idx + 1).padStart(2, "0")}
                                             </span>
                                             <TypeIcon className="h-3.5 w-3.5 text-[var(--tnl-muted)] shrink-0" aria-hidden="true" />
@@ -528,7 +528,7 @@ export function FormFieldsBuilder({
                                             {field.type === "select" && (
                                                 <div className="rounded-lg border p-3 space-y-2.5" style={{ backgroundColor: "var(--card)", borderColor: "var(--tnl-border)" }} data-testid={`${testId}-options-pane-${idx}`}>
                                                     <div className="flex items-center justify-between">
-                                                        <span className="text-xs font-semibold uppercase tracking-wider text-[var(--tnl-tan-text)] dark:text-[var(--gsm-accent)]">
+                                                        <span className="text-xs font-semibold uppercase tracking-wider text-[var(--tnl-tan-text)]">
                                                             {t("adminBuilderDropdownOptions")}
                                                         </span>
                                                         <button

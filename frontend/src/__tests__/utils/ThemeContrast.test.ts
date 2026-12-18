@@ -72,4 +72,35 @@ describe("Semantic interactive text palette",()=>{
    expect(source,rel).not.toMatch(/text-\[var\(--tnl-green\)\]|color:\s*["']var\(--tnl-green\)["']/);
   }
  });
+ it("routes light emerald through --gsm-emerald-light so runtime tokens never clobber dark AA emerald",()=>{
+  const rootBlock=css.slice(css.indexOf(":root {")).split("\n}")[0];
+  expect(rootBlock).toContain("--gsm-emerald: var(--gsm-emerald-light, #5D8A6B)");
+  const themeTs=readFileSync("src/lib/theme/theme.ts","utf8");
+  const bootstrap=readFileSync("public/theme-bootstrap.js","utf8");
+  for(const src of [themeTs,bootstrap]){
+   expect(src).toContain("--gsm-emerald-light");
+   expect(src).not.toMatch(/setProperty\(["']--gsm-emerald["']/);
+   for(const prop of ["--gsm-primary","--gsm-obsidian","--gsm-accent","--gsm-accent-hover","--tnl-tan-text-light","--tnl-surface-light","--tnl-border-light","--tnl-body-light","--tnl-green-hover"]){
+    expect(src).toContain(prop);
+   }
+  }
+ });
+ it("keeps AdminLogin unified on useThemeMode and avoids low-contrast accent text or dark-invisible black borders",()=>{
+  expect(readFileSync("src/pages/admin/AdminLogin.tsx","utf8")).toContain("useThemeMode");
+  for(const rel of [
+   "src/components/site/Primitives.tsx",
+   "src/components/site/ContactForm.tsx",
+   "src/pages/ContactPage.tsx",
+   "src/components/admin/media/InlineMediaField.tsx",
+   "src/components/admin/media/MediaPickerModal.tsx",
+   "src/components/admin/media/MultiMediaField.tsx",
+   "src/pages/admin/screens/MediaLibraryPage.tsx",
+   "src/pages/admin/screens/RegistrarPage.tsx",
+   "src/pages/admin/screens/SettingsPage.tsx",
+  ]){
+   const source=readFileSync(rel,"utf8");
+   expect(source,rel).not.toMatch(/text-\[var\(--(?:gsm-accent|gsm-primary)\)\]|text-\[var\(--tnl-tan\)\]/);
+   expect(source,rel).not.toMatch(/\bbg-black\/(?:5|10)\b|\bborder-black\/10\b/);
+  }
+ });
 });
