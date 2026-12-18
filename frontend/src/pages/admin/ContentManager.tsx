@@ -1101,7 +1101,7 @@ function ContentList({ resource }: { resource: string }) {
                                 {photoKey ? <th scope="col" className="cms-media-column w-16 pr-4 font-semibold">{t("adminContentColPreview")}</th> : null}
                                 <th scope="col" className="pr-4 font-semibold">{t("adminContentColTitle")}</th>
                                 <th scope="col" className="w-40 pr-4 font-semibold">{t("adminContentColStatus")}</th>
-                                <th scope="col" className="w-px whitespace-nowrap text-right font-semibold">{t("adminContentColActions")}</th>
+                                <th scope="col" className="w-px whitespace-nowrap text-center font-semibold">{t("adminContentColActions")}</th>
                             </tr>
                         </thead>
                         <tbody>
