@@ -1016,6 +1016,7 @@ async def list_outbox():
         "counts": counts,
         "privacy_pending": privacy_pending,
         "smtp_configured": is_mail_configured(),
+        "mail_configured": is_mail_configured(),
         "providers": configured_providers(),
     }
 

@@ -9,6 +9,7 @@ import logging
 import os
 import re
 import smtplib
+import socket
 import urllib.error
 import urllib.request
 import uuid
@@ -51,6 +52,31 @@ def _html_to_text(markup: str) -> str:
         "Please view this message in an HTML-capable email client. / "
         "Silakan buka pesan ini pada aplikasi email yang mendukung HTML."
     )
+
+
+class MailProviderError(RuntimeError):
+    """Safe, machine-readable mail delivery failure without leaking PII or secrets."""
+
+    def __init__(self, code: str, *, ambiguous: bool = False):
+        super().__init__(code)
+        self.code = code
+        self.ambiguous = ambiguous
+
+
+def _is_ambiguous_delivery_error(exc: Exception) -> bool:
+    if isinstance(exc, MailProviderError):
+        return exc.ambiguous
+    if isinstance(exc, (TimeoutError, socket.timeout)):
+        return True
+    if isinstance(exc, urllib.error.URLError) and isinstance(getattr(exc, "reason", None), (TimeoutError, socket.timeout)):
+        return True
+    return False
+
+
+def _stable_idempotency_key(record: dict) -> str:
+    created = record.get("created_at")
+    stamp = int(created.timestamp()) if isinstance(created, datetime) else 0
+    return f"tnl-{record['id']}-{stamp}"
 
 
 def _smtp_send(host: str, port: int, user: str, password: str, sender: str, to: str,
@@ -106,7 +132,7 @@ def _resend_send(api_key: str, sender: str, to: str, subject: str, html: str,
             parsed = json.loads(resp.read().decode("utf-8"))
             return parsed.get("id")
     except urllib.error.HTTPError as exc:
-        raise RuntimeError(f"resend_http_{exc.code}") from None
+        raise MailProviderError(f"resend_http_{exc.code}", ambiguous=(exc.code in (408, 504))) from None
 
 
 def _brevo_send(api_key: str, sender: str, to: str, subject: str, html: str,
@@ -134,7 +160,7 @@ def _brevo_send(api_key: str, sender: str, to: str, subject: str, html: str,
             parsed = json.loads(resp.read().decode("utf-8"))
             return parsed.get("messageId")
     except urllib.error.HTTPError as exc:
-        raise RuntimeError(f"brevo_http_{exc.code}") from None
+        raise MailProviderError(f"brevo_http_{exc.code}", ambiguous=(exc.code in (408, 504))) from None
 
 
 def configured_providers() -> list[str]:
@@ -291,7 +317,7 @@ async def deliver_pending(limit: int = 25, *, notification_id: str | None = None
                         api_key = os.environ.get("RESEND_API_KEY", "")
                         sender = os.environ.get("RESEND_FROM", default_sender)
                         if api_key:
-                            idem = f"tnl-{record['id']}-a{record.get('attempts', 1)}"
+                            idem = _stable_idempotency_key(record)
                             provider_msg_id = await asyncio.to_thread(
                                 _resend_send, api_key, sender,
                                 payload["to"], payload["subject"], payload["html"], payload["reply_to"], idem,
@@ -336,7 +362,10 @@ async def deliver_pending(limit: int = 25, *, notification_id: str | None = None
                     break
                 except Exception as exc:
                     last_exc = exc
-                    logger.warning("Mail provider %s failed (%s)", provider, type(exc).__name__)
+                    err_label = exc.code if isinstance(exc, MailProviderError) else type(exc).__name__
+                    logger.warning("Mail provider %s failed (%s)", provider, err_label)
+                    if _is_ambiguous_delivery_error(exc):
+                        break
             if chosen_provider is None:
                 raise last_exc or RuntimeError("smtp_not_configured")
             delivered_set: dict = {"status": "delivered", "delivered_at": datetime.now(timezone.utc), "provider": chosen_provider}
@@ -352,7 +381,12 @@ async def deliver_pending(limit: int = 25, *, notification_id: str | None = None
                     await db.messages.update_one({"id": record["message_id"], "reply_notification_id": record["id"],
                                                    "status": {"$ne": "archived"}}, {"$set": {"status": "replied"}})
         except Exception as exc:
-            error = "smtp_not_configured" if not is_mail_configured() else type(exc).__name__
+            if not is_mail_configured():
+                error = "smtp_not_configured"
+            elif isinstance(exc, MailProviderError):
+                error = exc.code
+            else:
+                error = type(exc).__name__
             logger.warning("Mail delivery failed (%s)", error)
             delay = min(3600, 30 * 2 ** min(record["attempts"], 7))
             result = await db.outbox.update_one(fence, {"$set": {"status": "failed", "error_code": error,
