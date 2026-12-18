@@ -171,7 +171,7 @@ export function PasswordRecoveryForm({ token, onBack }: { token?: string | null;
                             </div>
                             <div>
                                 <label htmlFor="self-pw-code" className="mb-1.5 block text-sm font-medium">{`${t("adminSecurityCode")} (${t("adminOptional")})`}</label>
-                                <input id="self-pw-code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code" enterKeyHint="done" className="tnl-field" />
+                                <input id="self-pw-code" name="code" type="text" autoComplete="one-time-code" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="done" className="tnl-field" />
                             </div>
                         </>
                     ) : (
@@ -190,7 +190,7 @@ export function PasswordRecoveryForm({ token, onBack }: { token?: string | null;
                             </div>
                             <div>
                                 <label htmlFor="self-email-code" className="mb-1.5 block text-sm font-medium">{`${t("adminSecurityCode")} (${t("adminOptional")})`}</label>
-                                <input id="self-email-code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code" enterKeyHint="done" className="tnl-field" />
+                                <input id="self-email-code" name="code" type="text" autoComplete="one-time-code" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="done" className="tnl-field" />
                             </div>
                         </>
                     )}
