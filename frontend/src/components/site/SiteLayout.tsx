@@ -366,7 +366,7 @@ export default function SiteLayout() {
                 <MaintenanceNotice />
                 <SiteHeader />
                 {/^\/news\/[^/]+\/?$/.test(location.pathname) ? <ReadingProgressBar /> : null}
-                <main id="main-content" tabIndex={-1} className="min-h-[calc(100dvh-73px)] flex-1 focus:outline-none">
+                <main id="main-content" data-public-motion="true" tabIndex={-1} className="min-h-[calc(100dvh-73px)] flex-1 focus:outline-none">
                     <Outlet />
                 </main>
                 <SiteFooter />
