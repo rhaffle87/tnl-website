@@ -100,7 +100,7 @@ export function MediaLibrary() {
     const items = data?.items ?? [];
     const folders = (data?.folders ?? []).filter((value) => value !== "test");
     const total = data?.total ?? items.length;
-    const folderLabel = (value: string) => (value === "registrations" ? "Registrants" : value);
+    const folderLabel = (value: string) => (value === "registrations" ? t("adminMediaLibRegistrantOnly") : value);
 
     return (
         <div className="space-y-4" data-testid="media-library-page">
@@ -122,7 +122,7 @@ export function MediaLibrary() {
                     </button>
                 </div>
                 <div className="mt-4 grid gap-3 lg:grid-cols-[1fr_auto]">
-                    <input className="tnl-field" placeholder={t("adminMediaLibYoutubePlaceholder")} value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} aria-label="YouTube link" data-testid="media-video-input" />
+                    <input className="tnl-field" placeholder={t("adminMediaLibYoutubePlaceholder")} value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} aria-label={t("adminMediaLibYoutubeAria")} data-testid="media-video-input" />
                     <button type="button" onClick={() => addVideo.mutate()} className="tnl-btn tnl-btn-outline h-11 min-h-11" disabled={!videoUrl.trim() || addVideo.isPending} data-testid="media-video-add-button">
                         {t("adminMediaLibAddVideo")}
                     </button>
@@ -180,7 +180,7 @@ export function MediaLibrary() {
                                 type="button"
                                 onClick={() => setPreviewAsset(asset)}
                                 className="group relative block h-32 w-full overflow-hidden rounded-lg border border-[var(--tnl-border)] bg-[var(--tnl-surface)] text-left"
-                                aria-label={`Preview ${asset.filename}`}
+                                aria-label={t("adminMediaLibPreviewAria").replace("{name}", asset.filename)}
                                 data-testid={`media-preview-trigger-${asset.id}`}
                             >
                                 {asset.kind === "image" ? (
@@ -192,12 +192,12 @@ export function MediaLibrary() {
                                 )}
                                 <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-md bg-black/70 px-2 py-1 text-[11px] font-medium text-white opacity-90 group-hover:opacity-100">
                                     <Eye className="h-3 w-3" aria-hidden="true" />
-                                    Preview
+                                    {t("adminEditorPreviewButton")}
                                 </span>
                             </button>
                             <div className="mt-3 flex items-center justify-between gap-2">
                                 <p className="truncate text-sm font-medium" title={asset.filename}>{asset.filename}</p>
-                                {isRegUpload ? <AdminStatusBadge variant="neutral">Registrant</AdminStatusBadge> : null}
+                                {isRegUpload ? <AdminStatusBadge variant="neutral">{t("adminMediaLibRegistrantOnly")}</AdminStatusBadge> : null}
                             </div>
                             <p className="mt-1 text-xs" style={{ color: "var(--tnl-tan-text)" }}>
                                 {isRegUpload ? asset.alt : t("adminMediaLibUsedIn").replace("{count}", String(asset.used_in ?? 0))}
@@ -229,7 +229,7 @@ export function MediaLibrary() {
                                     data-testid={`media-open-preview-${asset.id}`}
                                 >
                                     <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                                    Preview
+                                    {t("adminEditorPreviewButton")}
                                 </button>
                                 <AdminActionMenu
                                     label={t("adminRowActions").replace("{name}", asset.filename)}
@@ -272,10 +272,10 @@ export function MediaLibrary() {
                     </span>
                     <div className="flex gap-2">
                         <button type="button" className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" disabled={offset === 0} onClick={() => setOffset((value) => Math.max(0, value - limit))}>
-                            Previous
+                            {t("adminPrevious")}
                         </button>
                         <button type="button" className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" disabled={offset + limit >= total} onClick={() => setOffset((value) => value + limit)}>
-                            Next
+                            {t("adminNext")}
                         </button>
                     </div>
                 </div>
@@ -304,20 +304,20 @@ export function MediaLibrary() {
                                             className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm"
                                         >
                                             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                                            Open
+                                            {t("adminOpen")}
                                         </a>
                                         <button
                                             type="button"
                                             onClick={() => setPreviewAsset(null)}
                                             className="tnl-btn tnl-btn-primary h-11 min-h-11 px-3 text-sm"
-                                            aria-label={t("adminCancel")}
+                                            aria-label={t("adminCloseDialog")}
                                         >
                                             <X className="h-4 w-4" aria-hidden="true" />
                                         </button>
                                     </div>
                                 </div>
                             </DialogHeader>
-                            <div className="mt-2 flex max-h-[70vh] items-center justify-center overflow-auto rounded-xl bg-black/5 p-3">
+                            <div className="mt-2 flex max-h-[70vh] items-center justify-center overflow-auto rounded-xl border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] p-3">
                                 {previewAsset.kind === "image" ? (
                                     <img src={previewAsset.url} alt={previewAsset.alt} className="max-h-[62vh] w-auto rounded-lg object-contain" />
                                 ) : previewAsset.kind === "video" ? (
@@ -327,7 +327,7 @@ export function MediaLibrary() {
                                         <FileText className="mx-auto h-10 w-10 text-[var(--tnl-tan-text)]" aria-hidden="true" />
                                         <p className="text-sm text-[var(--tnl-body)]">{previewAsset.filename}</p>
                                         <a href={previewAsset.url} download className="tnl-btn tnl-btn-primary inline-flex h-11 min-h-11 text-sm">
-                                            Download file
+                                            {t("adminMediaDownloadFile")}
                                         </a>
                                     </div>
                                 )}

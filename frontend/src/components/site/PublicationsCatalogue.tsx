@@ -6,7 +6,8 @@ import { ExternalLink, FileText, Copy, Users } from "lucide-react";
 import { toast } from "sonner";
 import { usePublications } from "@/lib/api/hooks";
 import type { Publication } from "@/lib/types/types";
-import { useLocale } from "@/lib/i18n/i18n";
+import { pick, useLocale } from "@/lib/i18n/i18n";
+import { localizePublicationType } from "@/lib/i18n/categoryLabels";
 import { EmptyState, SectionHeading, SignalStateSwap } from "@/components/site/Primitives";
 import { PublicRequestError } from "@/components/site/PublicRequestError";
 
@@ -30,7 +31,7 @@ export function PublicationsCatalogue() {
         if (year && String(p.year) !== year) return false;
         if (ptype && p.ptype !== ptype) return false;
         if (!q) return true;
-        return [p.title, p.authors, p.venue, p.doi, ...(p.tags ?? [])].some((v) => String(v || "").toLowerCase().includes(q));
+        return [p.title, p.title_id, p.authors, p.venue, p.doi, p.abstract, p.abstract_id, ...(p.tags ?? [])].some((v) => String(v || "").toLowerCase().includes(q));
     });
 
     // Built as single strings: a multi-expression child inside <option> is invalid HTML.
@@ -96,7 +97,7 @@ export function PublicationsCatalogue() {
                                 <option value="">{typeAllLabel}</option>
                                 {types.map((p) => (
                                     <option key={p} value={p}>
-                                        {p}
+                                        {localizePublicationType(p, locale)}
                                     </option>
                                 ))}
                             </select>
@@ -143,14 +144,14 @@ export function PublicationsCatalogue() {
                                     data-testid={`publication-${pub.id}`}
                                 >
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <span className="tnl-count-chip">{pub.ptype}</span>
+                                        <span className="tnl-count-chip">{localizePublicationType(pub.ptype, locale)}</span>
                                         {pub.year ? (
                                             <span className="text-sm" style={{ color: "var(--tnl-body)" }}>
                                                 {pub.year}
                                             </span>
                                         ) : null}
                                     </div>
-                                    <h3 className="mt-3 text-[19px] font-bold leading-snug">{pub.title}</h3>
+                                    <h3 className="mt-3 text-[19px] font-bold leading-snug">{pick(locale, pub.title, pub.title_id)}</h3>
                                     {pub.authors ? (
                                         <p className="mt-1.5 text-sm" style={{ color: "var(--tnl-body)" }}>
                                             {pub.authors}
@@ -179,9 +180,9 @@ export function PublicationsCatalogue() {
                                             {pub.venue}
                                         </p>
                                     ) : null}
-                                    {pub.abstract ? <details className="publication-abstract">
+                                    {(pub.abstract || pub.abstract_id) ? <details className="publication-abstract">
                                         <summary>{locale === "id" ? "Abstrak" : "Abstract"}</summary>
-                                        <p>{pub.abstract}</p>
+                                        <p>{pick(locale, pub.abstract, pub.abstract_id)}</p>
                                     </details> : null}
                                     <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
                                         {pub.url || pub.doi ? (

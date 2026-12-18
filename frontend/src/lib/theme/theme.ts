@@ -8,7 +8,7 @@ const THEME_EVENT = "tnl-theme-change";
 export type ThemeMode = "light" | "dark";
 
 function getSystemTheme(): ThemeMode {
-    return typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches
+    return typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)")?.matches
         ? "dark"
         : "light";
 }
@@ -55,9 +55,19 @@ export function useThemeMode() {
 
         window.addEventListener(THEME_EVENT, handleThemeChange);
         window.addEventListener("storage", handleThemeChange);
+        const darkMql = typeof window.matchMedia === "function" ? window.matchMedia("(prefers-color-scheme: dark)") ?? null : null;
+        const handleSystemTheme = (event: MediaQueryListEvent) => {
+            const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+            if (stored === "dark" || stored === "light") return;
+            const nextMode: ThemeMode = event.matches ? "dark" : "light";
+            setMode(nextMode);
+            applyThemeMode(nextMode);
+        };
+        darkMql?.addEventListener?.("change", handleSystemTheme);
         return () => {
             window.removeEventListener(THEME_EVENT, handleThemeChange);
             window.removeEventListener("storage", handleThemeChange);
+            darkMql?.removeEventListener?.("change", handleSystemTheme);
         };
     }, []);
 
@@ -77,7 +87,7 @@ export function applyThemeTokens(t: Partial<ThemeTokens> | null | undefined, per
     if (!t || typeof document === "undefined") return;
     const root = document.documentElement;
     if (t.primary_color) root.style.setProperty("--gsm-primary", t.primary_color);
-    if (t.emerald_color) root.style.setProperty("--gsm-emerald", t.emerald_color);
+    if (t.emerald_color) root.style.setProperty("--gsm-emerald-light", t.emerald_color);
     if (t.obsidian_color) root.style.setProperty("--gsm-obsidian", t.obsidian_color);
     if (t.accent_color) root.style.setProperty("--gsm-accent", t.accent_color);
     if (t.accent_hover_color) root.style.setProperty("--gsm-accent-hover", t.accent_hover_color);

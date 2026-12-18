@@ -176,7 +176,7 @@ export function InlineMediaField({
                 >
                     {/* Thumbnail preview */}
                     <div
-                        className={`${aspectClass} shrink-0 rounded-lg overflow-hidden border border-black/10 bg-black/10 flex items-center justify-center relative`}
+                        className={`${aspectClass} shrink-0 rounded-lg overflow-hidden border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] flex items-center justify-center relative`}
                     >
                         {isUploadingDirect ? (
                             <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-white">

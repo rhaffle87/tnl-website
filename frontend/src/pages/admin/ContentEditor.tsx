@@ -19,13 +19,12 @@ import { AdminCard, AdminErrorBanner, AdminSelect, AdminStatusBadge, AdminSwitch
 import { AdminActionMenu } from "@/components/admin/AdminActions";
 import { Spinner } from "@/components/site/Primitives";
 import { InlineMediaField, MultiMediaField } from "@/components/admin/media";
-import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { useAdminLocale, useAdminT } from "@/lib/i18n/admin-i18n";
 import { RichTextField } from "@/components/admin/editor";
 import { TagChipsField, KeyValueMapEditor, ObjectListRepeater, FormFieldsBuilder } from "@/components/admin/repeaters";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ArticlePortalPreview, postForPreview } from "@/components/admin/ArticlePortalPreview";
 import { EventPortalPreview, eventForPreview, type PreviewDevice } from "@/components/admin/EventPortalPreview";
-import { useLocale } from "@/lib/i18n/i18n";
 import {
     RESOURCE_SPECS,
     emptyDraft,
@@ -46,6 +45,7 @@ interface Ctx {
     resource: string;
     itemId: string | null;
     members: Member[];
+    t: ReturnType<typeof useAdminT>;
 }
 
 interface FieldGroup {
@@ -319,7 +319,7 @@ function renderControl(field: FieldSpec, form: Record<string, unknown>, setField
             return (
                 <div id={id} className="rounded-lg border p-3" style={{ borderColor: "var(--tnl-border)" }} data-testid={testId}>
                     <p className="mb-2 text-xs" style={{ color: "var(--tnl-tan-text)" }}>
-                        Select laboratory members who co-authored this publication:
+                        {ctx.t("adminEditorMemberMultiselectHelp")}
                     </p>
                     <div className="max-h-48 space-y-1.5 overflow-y-auto pr-1">
                         {ctx.members.map((m) => {
@@ -479,14 +479,15 @@ function BilingualCard({
     setField: SetField;
     ctx: Ctx;
 }) {
+    const t = useAdminT();
     const [lang, setLang] = useState<"en" | "id">("en");
     const enHas = groups.some((g) => hasContent(form[g.primary.key]));
     const idHas = groups.some((g) => g.secondary && hasContent(form[g.secondary.key]));
 
     return (
         <SectionCard
-            title="Bilingual Content"
-            description="Both languages are kept while you type — switch tabs to edit English or Bahasa Indonesia."
+            title={t("adminEditorBilingualTitle")}
+            description={t("adminEditorBilingualDesc")}
             testId="content-section-bilingual"
         >
             <div className="inline-flex items-center gap-1 rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1">
@@ -579,6 +580,7 @@ function FollowUpAnnouncementCard({
     publicSlug?: string;
     publishedNow: boolean;
 }) {
+    const t = useAdminT();
     const [lang, setLang] = useState<"en" | "id">("en");
     const [bulkPaste, setBulkPaste] = useState("");
     const enabled = Boolean(form.announcement_enabled);
@@ -592,7 +594,7 @@ function FollowUpAnnouncementCard({
     const applyBulkPaste = (mode: "merge" | "replace") => {
         const parsed = parseAcceptedSpreadsheetPaste(bulkPaste);
         if (!parsed.length) {
-            toast.error("Format tidak terbaca. Gunakan satu baris per peserta: Nama[TAB]NRP atau Nama, NRP.");
+            toast.error(t("adminEditorAnnouncementInvalidFormat"));
             return;
         }
         const byNrp = new Map<string, { name: string; nrp: string }>();
@@ -608,7 +610,10 @@ function FollowUpAnnouncementCard({
         const merged = Array.from(byNrp.values());
         setField("announcement_accepted_list", merged);
         setBulkPaste("");
-        toast.success(`${parsed.length} peserta lolos berhasil dimuat (total ${merged.length}).`);
+        toast.success(
+            (mode === "merge" ? t("adminEditorAnnouncementAdded") : t("adminEditorAnnouncementReplaced"))
+                .replace("{count}", String(merged.length)),
+        );
     };
 
     const announcementPath = publicSlug ? `/activity/events/${encodeURIComponent(publicSlug)}/announcement` : "";
@@ -616,15 +621,15 @@ function FollowUpAnnouncementCard({
 
     return (
         <SectionCard
-            title="Follow-Up & Selection Announcement"
-            description="Configure the post-registration selection verification portal (NRP lookup, grandeur result screens, private WhatsApp group invite, and accepted participant list)."
+            title={t("adminEditorAnnouncementTitle")}
+            description={t("adminEditorAnnouncementDesc")}
             testId="content-section-followup"
         >
             {toggleGroup ? <FieldBlock field={toggleGroup.primary} form={form} setField={setField} ctx={ctx} /> : null}
 
             {publishedNow && enabled && announcementPath ? (
                 <div className="rounded-lg border p-3 text-xs space-y-2" style={{ borderColor: "var(--tnl-border)", background: "var(--tnl-surface-2)" }} data-testid="content-announcement-links">
-                    <p className="font-semibold text-[var(--tnl-heading)]">Public Selection Announcement Links</p>
+                    <p className="font-semibold text-[var(--tnl-heading)]">{t("adminEditorAnnouncementPublicUrl")}</p>
                     <div className="flex flex-wrap items-center gap-3">
                         <Link to={announcementPath} className="font-mono text-[var(--tnl-link)] underline underline-offset-4">
                             {announcementPath}
@@ -639,7 +644,7 @@ function FollowUpAnnouncementCard({
             {bilingualGroups.length ? (
                 <div className="space-y-4 rounded-lg border p-4" style={{ borderColor: "var(--tnl-border)" }}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--tnl-tan-text)]">Announcement Copy (EN / ID)</p>
+                        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--tnl-tan-text)]">{t("adminEditorAnnouncementSectionTitle")}</p>
                         <div className="inline-flex items-center gap-1 rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1">
                             {(["en", "id"] as const).map((code) => {
                                 const active = lang === code;
@@ -673,8 +678,7 @@ function FollowUpAnnouncementCard({
                 <div key={group.primary.key} className="space-y-3">
                     {group.primary.key === "announcement_accepted_list" ? (
                         <div className="rounded-lg border p-3.5 space-y-2.5" style={{ borderColor: "var(--tnl-border)", background: "var(--tnl-surface-2)" }} data-testid="announcement-bulk-paste-box">
-                            <p className="text-xs font-semibold text-[var(--tnl-heading)]">Quick Paste from Google Sheets (Nama + NRP)</p>
-                            <p className="text-xs text-[var(--tnl-body)]">Tempel langsung kolom Nama dan NRP dari Spreadsheet (format <code>Nama[TAB]NRP</code> atau <code>Nama, NRP</code>, satu baris per peserta).</p>
+                            <p className="text-xs font-semibold text-[var(--tnl-heading)]">{t("adminEditorAnnouncementBulkLabel")}</p>
                             <textarea
                                 rows={4}
                                 value={bulkPaste}
@@ -691,7 +695,7 @@ function FollowUpAnnouncementCard({
                                     className="tnl-btn tnl-btn-primary h-11 min-h-11 px-3 text-sm"
                                     data-testid="announcement-bulk-paste-merge"
                                 >
-                                    Add / Merge Rows
+                                    {t("adminEditorAnnouncementAddList")}
                                 </button>
                                 <button
                                     type="button"
@@ -700,7 +704,7 @@ function FollowUpAnnouncementCard({
                                     className="tnl-btn tnl-btn-outline h-11 min-h-11 px-3 text-sm"
                                     data-testid="announcement-bulk-paste-replace"
                                 >
-                                    Replace Entire List
+                                    {t("adminEditorAnnouncementReplaceList")}
                                 </button>
                             </div>
                         </div>
@@ -724,6 +728,18 @@ const SINGULARS: Record<string, string> = {
     partners: "Partner",
     practicum: "Module",
     equipment: "Equipment",
+};
+
+const SINGULARS_ID: Record<string, string> = {
+    posts: "Artikel berita",
+    members: "Anggota",
+    events: "Acara",
+    activities: "Aktivitas",
+    projects: "Proyek",
+    publications: "Publikasi",
+    partners: "Mitra",
+    practicum: "Modul",
+    equipment: "Peralatan",
 };
 
 export default function ContentEditor() {
@@ -780,7 +796,8 @@ export default function ContentEditor() {
     const [previewOpen, setPreviewOpen] = useState(false);
     const [previewDevice, setPreviewDevice] = useState<PreviewDevice>(() => typeof window !== "undefined" && window.innerWidth < 640 ? "mobile" : typeof window !== "undefined" && window.innerWidth < 1100 ? "tablet" : "desktop");
     const [previewLang, setPreviewLang] = useState<"en" | "id">("en");
-    const { locale: interfaceLocale } = useLocale();
+    const { locale: interfaceLocale } = useAdminLocale();
+    const dateLoc = interfaceLocale === "id" ? "id-ID" : "en-GB";
     const [revisionsOpen, setRevisionsOpen] = useState(false);
 
     const { data: revisionsData, isLoading: revisionsLoading, error: revisionsError } = useQuery({
@@ -879,7 +896,7 @@ export default function ContentEditor() {
     const dirty = snapshot !== null && formSnapshot !== snapshot;
     const groups = useMemo(() => (spec ? buildGroups(spec) : []), [spec]);
     const buckets = useMemo(() => (spec ? bucketize(groups, spec) : EMPTY_BUCKETS), [groups, spec]);
-    const ctx = useMemo<Ctx>(() => ({ resource, itemId: isNew ? null : routeId ?? null, members: membersList ?? [] }), [resource, isNew, routeId, membersList]);
+    const ctx = useMemo<Ctx>(() => ({ resource, itemId: isNew ? null : routeId ?? null, members: membersList ?? [], t }), [resource, isNew, routeId, membersList, t]);
 
     // Debounced autosave effect (5s after last keystroke when dirty)
     useEffect(() => {
@@ -978,7 +995,7 @@ export default function ContentEditor() {
         return () => window.removeEventListener("beforeunload", handler);
     }, [dirty]);
 
-    const confirmLeave = () => !dirty || window.confirm("You have unsaved changes. Leave without saving?");
+    const confirmLeave = () => !dirty || window.confirm(t("adminPagesDiscardChanges"));
     const onBack = (e: MouseEvent<HTMLAnchorElement>) => {
         if (!confirmLeave()) e.preventDefault();
     };
@@ -989,7 +1006,7 @@ export default function ContentEditor() {
     const submit = () => {
         if (!spec || !canEditContent || saveMutation.isPending || restoreRevision.isPending) return;
         try {
-            const payload = toPayload(form, spec);
+            const payload = toPayload(form, spec, (label) => t("adminContentInvalidJsonField").replace("{label}", label));
             if (publishedNow) {
                 const wasLiveValue = spec.publishField === "published" ? row?.published === true : row?.status === "published";
                 const requestedUnpublish = spec.publishField === "published" ? form.published === false : form.status === "draft";
@@ -1013,20 +1030,20 @@ export default function ContentEditor() {
     if (!spec) {
         return (
             <AdminCard testId="content-editor-unknown" className="p-6">
-                <h1 className="text-lg font-semibold text-[var(--tnl-heading)]">Unknown content type</h1>
-                <p className="mt-1 text-sm text-[var(--tnl-body)]">Pick a content type from the menu on the left.</p>
+                <h1 className="text-lg font-semibold text-[var(--tnl-heading)]">{t("adminContentUnknownType").replace(": {resource}", "")}</h1>
+                <p className="mt-1 text-sm text-[var(--tnl-body)]">{interfaceLocale === "id" ? "Pilih tipe konten dari menu di sebelah kiri." : "Pick a content type from the menu on the left."}</p>
             </AdminCard>
         );
     }
 
     if (!isNew && !row) {
-        if (error) return <AdminErrorBanner message={adminError(error, "Could not load this item.")} onRetry={() => void refetch()} />;
+        if (error) return <AdminErrorBanner message={adminError(error, t("adminContentLoadError"))} onRetry={() => void refetch()} />;
         return (
             <div data-testid="content-editor-loading" className="p-6">
                 {isLoading ? (
-                    <Spinner label="Loading item..." />
+                    <Spinner label={t("adminLoading")} />
                 ) : (
-                    <p className="text-sm text-[var(--tnl-body)]">We could not find this item. It may have been deleted.</p>
+                    <p className="text-sm text-[var(--tnl-body)]">{interfaceLocale === "id" ? "Item ini tidak ditemukan atau mungkin sudah dihapus." : "We could not find this item. It may have been deleted."}</p>
                 )}
             </div>
         );
@@ -1037,7 +1054,10 @@ export default function ContentEditor() {
         : spec.publishField === "published" ? Boolean(row?.published) : row?.status === "published");
     const willPublish = spec.publishField === "published" ? Boolean(form.published) : form.status === "published";
     const statusAction = saveMutation.isPending ? saveMutation.variables?.action : null;
-    const title = isNew ? `New ${SINGULARS[resource] ?? spec.label}` : String(form[spec.titleField] ?? "") || "Untitled";
+    const singularLabel = interfaceLocale === "id" ? (SINGULARS_ID[resource] ?? spec.label) : (SINGULARS[resource] ?? spec.label);
+    const title = isNew
+        ? (interfaceLocale === "id" ? `${singularLabel} Baru` : `New ${singularLabel}`)
+        : String(form[spec.titleField] ?? "") || t("adminContentUntitled");
 
     return (
         <div className="cms-content-editor" data-testid={`content-editor-${resource}`}>
@@ -1057,11 +1077,11 @@ export default function ContentEditor() {
                             to={listUrl}
                             onClick={onBack}
                             className="tnl-btn tnl-btn-outline min-h-11 min-w-11 shrink-0 px-3 text-sm"
-                            aria-label={`Back to ${spec.label}`}
+                            aria-label={t("adminBack")}
                             data-testid="content-editor-back"
                         >
                             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                            <span className="hidden sm:inline">Back to {spec.label}</span>
+                            <span className="hidden sm:inline">{t("adminBack")}</span>
                         </Link>
                         <div className="min-w-0 flex-[1_1_12rem]">
                             <h1 className="line-clamp-2 break-words text-lg font-semibold text-[var(--tnl-heading)]" title={title} data-testid="content-editor-title">
@@ -1181,7 +1201,7 @@ export default function ContentEditor() {
                     <div className="flex items-center gap-2.5 min-w-0">
                         <span className="h-2 w-2 rounded-full bg-[var(--gsm-accent)] shrink-0" />
                         <span>
-                            {t("adminEditorRecoveryFound").replace("{time}", new Date(localDraftInfo.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))}
+                            {t("adminEditorRecoveryFound").replace("{time}", new Date(localDraftInfo.timestamp).toLocaleTimeString(dateLoc, { hour: "2-digit", minute: "2-digit" }))}
                         </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -1227,7 +1247,7 @@ export default function ContentEditor() {
 
             {issues.length ? (
                 <div className="mb-6">
-                    <p className="mb-2 text-sm font-semibold text-[var(--tnl-heading)]">Content checks</p>
+                    <p className="mb-2 text-sm font-semibold text-[var(--tnl-heading)]">{t("adminEditorContentChecks")}</p>
                     <IssueList issues={issues} testId="content-editor-issues" />
                 </div>
             ) : null}
@@ -1263,8 +1283,8 @@ export default function ContentEditor() {
                 <div className="space-y-4">
                     {buckets.basic.length ? (
                         <SectionCard
-                            title="Basic Details"
-                            description="The headline details that identify this item."
+                            title={t("adminEditorBasicDetails")}
+                            description={t("adminEditorBasicDetailsDesc")}
                             testId="content-section-basic"
                         >
                             {buckets.basic.map((group) => (
@@ -1278,7 +1298,7 @@ export default function ContentEditor() {
                     ) : null}
 
                     {buckets.richtext.length ? (
-                        <SectionCard title="Rich Text" description="Long-form formatted content." testId="content-section-richtext">
+                        <SectionCard title={t("adminEditorDetailedArticle")} description={t("adminEditorDetailedArticleDesc")} testId="content-section-richtext">
                             {buckets.richtext.map((group) => (
                                 <FieldBlock key={group.primary.key} field={group.primary} form={form} setField={setField} ctx={ctx} />
                             ))}
@@ -1308,7 +1328,7 @@ export default function ContentEditor() {
                     ) : null}
 
                     {buckets.tags.length ? (
-                        <SectionCard title="Tags" description="Keywords used for filtering and search." testId="content-section-tags">
+                        <SectionCard title={t("adminEditorTopicsTags")} description={t("adminEditorTopicsTagsDesc")} testId="content-section-tags">
                             {buckets.tags.map((group) => (
                                 <FieldBlock key={group.primary.key} field={group.primary} form={form} setField={setField} ctx={ctx} />
                             ))}
@@ -1316,7 +1336,7 @@ export default function ContentEditor() {
                     ) : null}
 
                     {buckets.links.length ? (
-                        <SectionCard title="Links" description="External profiles and social links." testId="content-section-links">
+                        <SectionCard title={t("adminEditorLinksReferences")} description={t("adminEditorLinksReferencesDesc")} testId="content-section-links">
                             {buckets.links.map((group) => (
                                 <FieldBlock key={group.primary.key} field={group.primary} form={form} setField={setField} ctx={ctx} />
                             ))}
@@ -1324,7 +1344,7 @@ export default function ContentEditor() {
                     ) : null}
 
                     {buckets.galleries.length ? (
-                        <SectionCard title="Galleries" description="Extra image sets shown as a carousel." testId="content-section-galleries">
+                        <SectionCard title={t("adminEditorGalleries")} description={t("adminEditorGalleriesDesc")} testId="content-section-galleries">
                             {buckets.galleries.map((group) => (
                                 <FieldBlock key={group.primary.key} field={group.primary} form={form} setField={setField} ctx={ctx} />
                             ))}
@@ -1335,7 +1355,7 @@ export default function ContentEditor() {
                 {/* Right: sticky inspector */}
                 <div className="space-y-4 xl:sticky xl:top-36" data-testid="content-inspector">
                     {buckets.publish.length ? (
-                        <SectionCard title="Publishing & Visibility" testId="content-section-publish">
+                        <SectionCard title={t("adminEditorPublishing")} testId="content-section-publish">
                             {buckets.publish.map((group) => (
                                 <FieldBlock key={group.primary.key} field={group.primary} form={form} setField={setField} ctx={ctx} />
                             ))}
@@ -1343,7 +1363,7 @@ export default function ContentEditor() {
                     ) : null}
 
                     {buckets.media.length ? (
-                        <SectionCard title="Featured Media / Portrait" testId="content-section-media">
+                        <SectionCard title={t("adminEditorFeaturedMedia")} testId="content-section-media">
                             {buckets.media.map((group) => (
                                 <FieldBlock key={group.primary.key} field={group.primary} form={form} setField={setField} ctx={ctx} />
                             ))}
@@ -1351,7 +1371,7 @@ export default function ContentEditor() {
                     ) : null}
 
                     {buckets.classification.length ? (
-                        <SectionCard title="Classification" testId="content-section-classification">
+                        <SectionCard title={t("adminEditorClassification")} testId="content-section-classification">
                             {buckets.classification.map((group) => (
                                 <FieldBlock key={group.primary.key} field={group.primary} form={form} setField={setField} ctx={ctx} />
                             ))}
@@ -1360,8 +1380,8 @@ export default function ContentEditor() {
 
                     {buckets.private.length ? (
                         <SectionCard
-                            title="Private / Internal"
-                            description="Hidden from the public site."
+                            title={t("adminEditorPrivateInternal")}
+                            description={t("adminHidden")}
                             testId="content-section-private"
                         >
                             {buckets.private.map((group) => (
@@ -1403,7 +1423,7 @@ export default function ContentEditor() {
                                                             <p className="truncate font-medium text-[var(--tnl-heading)]">{revTitle}</p>
                                                             <p className="text-[11px] text-[var(--tnl-body)]">
                                                                 {rev.saved_by || t("adminContentRevisionsUnknownAuthor")}
-                                                                {rev.saved_at ? ` · ${new Date(rev.saved_at).toLocaleString()}` : ""}
+                                                                {rev.saved_at ? ` · ${new Date(rev.saved_at).toLocaleString(dateLoc)}` : ""}
                                                             </p>
                                                         </div>
                                                         {canEditContent ? (
@@ -1448,7 +1468,7 @@ export default function ContentEditor() {
                                     }`}
                                     data-testid="content-preview-device-desktop"
                                 >
-                                    <Monitor className="h-3.5 w-3.5" /> Desktop
+                                    <Monitor className="h-3.5 w-3.5" /> {t("adminEditorDesktopLabel")}
                                 </button>
                                 <button type="button" onClick={() => setPreviewDevice("tablet")} aria-pressed={previewDevice === "tablet"}
                                     className={`inline-flex min-h-11 items-center rounded-md px-3 text-xs font-medium transition-colors ${previewDevice === "tablet" ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"}`}
@@ -1462,7 +1482,7 @@ export default function ContentEditor() {
                                     }`}
                                     data-testid="content-preview-device-mobile"
                                 >
-                                    <Smartphone className="h-3.5 w-3.5" /> Mobile
+                                    <Smartphone className="h-3.5 w-3.5" /> {t("adminEditorMobileLabel")}
                                 </button>
                             </div>
                             <div className="inline-flex items-center rounded-lg border border-[var(--tnl-border)] p-1">
@@ -1501,10 +1521,10 @@ export default function ContentEditor() {
                     </div> : <div className="flex-1 overflow-y-auto p-6 bg-black/[0.02] dark:bg-white/[0.02]" data-testid="content-preview-body">
                         <div className={previewDevice === "mobile" ? "w-[390px] max-w-full mx-auto rounded-2xl border shadow-xl bg-[var(--card)] p-5 overflow-hidden transition-all" : "max-w-3xl mx-auto bg-[var(--card)] rounded-xl border p-8 shadow-sm"}>
                             <div className="space-y-4">
-                                <div className="text-xs uppercase font-mono tracking-wider text-[var(--tnl-muted)]">{spec.label} Preview</div>
+                                <div className="text-xs uppercase font-mono tracking-wider text-[var(--tnl-muted)]">{t("adminEditorPreviewHeader").replace("{label}", spec.label)}</div>
                                 <h1 className="tnl-h2 text-2xl font-bold">{title}</h1>
                                 <p className="text-sm leading-relaxed text-[var(--tnl-body)]">
-                                    {String(previewLang === "id" && form.description_id ? form.description_id : form.description || "Previewing content.")}
+                                    {String(previewLang === "id" && form.description_id ? form.description_id : form.description || t("adminEditorPreviewFallback"))}
                                 </p>
                             </div>
                         </div>

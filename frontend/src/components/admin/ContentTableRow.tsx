@@ -72,7 +72,7 @@ export const ContentTableRow = memo(function ContentTableRow({
                 <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
                     <input
                         type="checkbox"
-                        aria-label={`Select ${title}`}
+                        aria-label={t("adminContentSelectRow").replace("{name}", title)}
                         checked={selected}
                         onChange={(e) => onSelect(row.id, e.target.checked)}
                         data-testid={`content-select-${row.id}`}
@@ -106,7 +106,7 @@ export const ContentTableRow = memo(function ContentTableRow({
                     </Link>
                     {row.needs_review ? (
                         <AdminStatusBadge variant="warning">
-                            Needs review
+                            {t("adminContentNeedsReview")}
                         </AdminStatusBadge>
                     ) : null}
                 </div>

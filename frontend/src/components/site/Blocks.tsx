@@ -667,7 +667,7 @@ function PartnersBlock({ props }: { props: Record<string, unknown> }) {
                         <span className="inline-flex h-16 md:h-20 items-center justify-center dark:rounded-xl dark:bg-[var(--tnl-inverse-foreground)]/92 dark:px-4 dark:py-2">
                             <img
                                 src={p.logo_url}
-                                alt={isDuplicate ? "" : `${p.name} logo`}
+                                alt={isDuplicate ? "" : `${p.name} ${t("logo_suffix")}`}
                                 width="160"
                                 height="64"
                                 className="h-12 md:h-16 w-auto max-w-[180px] md:max-w-[220px] object-contain opacity-90 transition-opacity duration-200 hover:opacity-100"
@@ -884,7 +884,8 @@ function ContactPanelBlock() {
         {
             icon: MapPin,
             label: locale === "id" ? "Alamat" : "Address",
-            value: pick(locale, contact?.address, contact?.address_id) || "Gedung B, Ruang B-301, ITS, Surabaya",
+            value: pick(locale, contact?.address, contact?.address_id)
+                || (locale === "id" ? "Gedung B, Ruang B-301, ITS, Surabaya" : "Building B, Room B-301, ITS, Surabaya"),
             href: contact?.maps_url ? getContactMapLinks(contact.maps_url).openUrl : undefined,
             key: "address",
         },
@@ -923,8 +924,9 @@ function ContactPanelBlock() {
 }
 
 function MapBlock({ props }: { props: Record<string, unknown> }) {
+    const { locale } = useLocale();
     const { data: settings } = useSettings();
-    const label = str(props, "label", "Institut Teknologi Sepuluh Nopember, Surabaya");
+    const label = pickProp(locale, props, "label") || "Institut Teknologi Sepuluh Nopember, Surabaya";
     const href = settings?.contact?.maps_url
         ? getContactMapLinks(settings.contact.maps_url).openUrl
         : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(label)}`;

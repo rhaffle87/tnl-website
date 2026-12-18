@@ -98,8 +98,10 @@ export function ThemePage() {
 
     const activePrimary = tokens?.primary_color || "#223027";
     const activeEmerald = tokens?.emerald_color || "#5D8A6B";
+    const darkEmerald = activeEmerald.trim().toLowerCase() === "#5d8a6b" ? "#7FAE8D" : activeEmerald;
     const activeObsidian = tokens?.obsidian_color || "#0C100E";
     const activeAccent = tokens?.accent_color || "#A8977B";
+    const activeTanText = tokens?.color_tan_text || "#6E604B";
 
     const colorKeys: { key: keyof ThemeTokens; label: string }[] = [
         { key: "color_tan_text", label: t("adminThemeAccentTextLabel") },
@@ -172,7 +174,7 @@ export function ThemePage() {
                 <Spinner label={t("adminLoading")} />
             ) : isError || !tokens ? (
                 <AdminErrorBanner
-                    message={adminError(error, "Could not load theme settings.")}
+                    message={adminError(error, t("adminThemeLoadError"))}
                     onRetry={() => void refetch()}
                 />
             ) : (
@@ -250,24 +252,24 @@ export function ThemePage() {
                                 className="rounded-xl p-4 border transition-colors shadow-sm"
                                 style={{
                                     backgroundColor: tokens.color_surface || "#FAF7F2",
-                                    color: tokens.color_body || "#1E2521",
+                                    color: tokens.color_body || "#141A16",
                                     borderColor: "color-mix(in srgb, var(--gsm-primary) 15%, transparent)",
                                 }}
                             >
                                 <div className="flex items-center justify-between pb-2 border-b border-[var(--tnl-border)]">
-                                    <span className="text-xs font-bold tracking-wider uppercase opacity-80">Light Mode</span>
+                                    <span className="text-xs font-bold tracking-wider uppercase opacity-80">{t("adminThemePreviewLightBadge")}</span>
                                     <span
                                         className="px-2 py-0.5 rounded-full text-xs font-bold"
                                         style={{ backgroundColor: activeEmerald, color: "var(--primary-foreground)" }}
                                     >
-                                        Live Pulse
+                                        {t("adminThemeLivePulse")}
                                     </span>
                                 </div>
                                 <h3 className="text-sm font-extrabold mt-2.5" style={{ color: activePrimary }}>
-                                    Laboratorium TNL ITS
+                                    {t("adminThemeSampleTitle")}
                                 </h3>
                                 <p className="text-xs mt-1 opacity-80 line-clamp-2">
-                                    Pusat keunggulan riset jaringan telekomunikasi & transmisi data generasi masa depan.
+                                    {t("adminThemeSampleDesc")}
                                 </p>
                                 <div className="mt-3.5 flex items-center gap-2">
                                     <button
@@ -277,13 +279,13 @@ export function ThemePage() {
                                         className="px-3 py-1.5 rounded-md text-xs font-bold shadow-sm opacity-70"
                                         style={{ backgroundColor: activePrimary, color: "var(--primary-foreground)" }}
                                     >
-                                        Eksplorasi Riset
+                                        {t("adminThemePreviewExplore")}
                                     </button>
                                     <span
                                         className="text-xs font-semibold underline underline-offset-2"
-                                        style={{ color: activeAccent }}
+                                        style={{ color: activeTanText }}
                                     >
-                                        Lihat Silabus
+                                        {t("adminThemePreviewSyllabus")}
                                     </span>
                                 </div>
                             </div>
@@ -297,19 +299,19 @@ export function ThemePage() {
                                 }}
                             >
                                 <div className="flex items-center justify-between pb-2 border-b border-[var(--tnl-inverse-border)]">
-                                    <span className="text-xs font-bold tracking-wider uppercase" style={{ color: "var(--tnl-inverse-muted)" }}>Dark Mode</span>
+                                    <span className="text-xs font-bold tracking-wider uppercase" style={{ color: "var(--tnl-inverse-muted)" }}>{t("adminThemePreviewDarkBadge")}</span>
                                     <span
                                         className="px-2 py-0.5 rounded-full text-xs font-bold"
-                                        style={{ backgroundColor: "color-mix(in srgb, var(--gsm-emerald) 20%, transparent)", color: activeEmerald, border: `1px solid ${activeEmerald}40` }}
+                                        style={{ backgroundColor: "color-mix(in srgb, var(--gsm-emerald) 20%, transparent)", color: darkEmerald, border: `1px solid ${darkEmerald}40` }}
                                     >
-                                        Active Node
+                                        {t("adminThemeActiveNode")}
                                     </span>
                                 </div>
                                 <h3 className="text-sm font-extrabold mt-2.5" style={{ color: "var(--tnl-inverse-foreground)" }}>
-                                    Laboratorium TNL ITS
+                                    {t("adminThemeSampleTitle")}
                                 </h3>
                                 <p className="text-xs mt-1 line-clamp-2" style={{ color: "var(--tnl-inverse-muted)" }}>
-                                    Pusat keunggulan riset jaringan telekomunikasi & transmisi data generasi masa depan.
+                                    {t("adminThemeSampleDesc")}
                                 </p>
                                 <div className="mt-3.5 flex items-center gap-2">
                                     <button
@@ -319,16 +321,16 @@ export function ThemePage() {
                                         className="px-3 py-1.5 rounded-md text-xs font-bold shadow-sm opacity-70"
                                         style={{ backgroundColor: activeAccent, color: activeObsidian }}
                                     >
-                                        Daftar Pelatihan
+                                        {t("adminThemePreviewRegister")}
                                     </button>
                                     <button
                                         type="button"
                                         disabled
                                         aria-hidden="true"
                                         className="px-2.5 py-1.5 rounded-md text-xs font-medium border opacity-70"
-                                        style={{ borderColor: activeEmerald, color: activeEmerald }}
+                                        style={{ borderColor: darkEmerald, color: darkEmerald }}
                                     >
-                                        Silabus
+                                        {t("adminThemePreviewSyllabusShort")}
                                     </button>
                                 </div>
                             </div>

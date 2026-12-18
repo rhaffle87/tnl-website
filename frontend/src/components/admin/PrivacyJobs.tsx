@@ -2,8 +2,7 @@ import { useId, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPost } from "@/lib/api/api";
 import { useMe } from "@/lib/api/hooks";
-import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { useLocale } from "@/lib/i18n/i18n";
+import { useAdminLocale, useAdminT } from "@/lib/i18n/admin-i18n";
 import { AdminCard, AdminErrorBanner } from "@/pages/admin/AdminUI";
 
 interface PrivacyJob {
@@ -21,7 +20,7 @@ export function PrivacyJobs() {
     const { data: me } = useMe();
     const canManage = me?.role === "super_admin" || me?.role === "registrar";
     const t = useAdminT();
-    const { locale } = useLocale();
+    const { locale } = useAdminLocale();
     const qc = useQueryClient();
     const panelId = useId();
     const [open, setOpen] = useState(false);
@@ -54,7 +53,7 @@ export function PrivacyJobs() {
     };
     const formatDate = (value: string) => {
         const date = new Date(value);
-        return Number.isNaN(date.getTime()) ? null : date.toLocaleString(locale === "id" ? "id-ID" : "en-US", { dateStyle: "medium", timeStyle: "short" });
+        return Number.isNaN(date.getTime()) ? null : date.toLocaleString(locale === "id" ? "id-ID" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
     };
     if (!canManage) return null;
     return <AdminCard>

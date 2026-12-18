@@ -179,7 +179,7 @@
     /* Semantic GSM Design Tokens (Brand Core - Light Mode) */
     --gsm-primary: #223027;
     --gsm-primary-soft: color-mix(in srgb, var(--gsm-primary) 8%, transparent);
-    --gsm-emerald: #5D8A6B;
+    --gsm-emerald: var(--gsm-emerald-light, #5D8A6B);
     --gsm-obsidian: #0C100E;
     --gsm-accent: #A8977B;
     --gsm-accent-hover: #C2B091;

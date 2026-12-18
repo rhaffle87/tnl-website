@@ -54,7 +54,9 @@ class Member(BaseModel):
     role: str = "assistant"  # lecturer | researcher | assistant
     position: str | None = None  # coordinator | head | vice | staff | member
     position_label: str | None = None
+    position_label_id: str | None = None
     division: str | None = None
+    division_id: str | None = None
     batch: str | None = None  # e.g. 2025/2026
     bio: str | None = None
     bio_id: str | None = None
@@ -154,8 +156,10 @@ class EventContact(BaseModel):
 class FormField(BaseModel):
     type: str = "text"  # text | email | tel | nim | select | checkbox | textarea | file
     label: str
+    label_id: str | None = None
     required: bool = False
     options: list[str] = []
+    options_id: list[str] = []
     show_if_field: str | None = None  # label of the controlling field
     show_if_value: str | None = None
     section: Literal["auto", "details", "responses", "documents"] = "auto"
@@ -300,11 +304,14 @@ class Project(BaseModel):
     title_id: str | None = None
     year: str | None = None
     location: str | None = None
+    location_id: str | None = None
     participants: str | None = None
     focus: str | None = None  # focus technology
+    focus_id: str | None = None
     description: str = ""
     description_id: str = ""
     background: str = ""
+    background_id: str | None = None
     modules: list[EventModule] = []
     impact: list[EventModule] = []
     images: list[MediaItem] = []
@@ -325,6 +332,7 @@ class Publication(BaseModel):
     model_config = {"extra": "forbid"}
     id: str = Field(default_factory=_uuid)
     title: str
+    title_id: str | None = None
     authors: str | None = None
     venue: str | None = None
     year: int | None = None
@@ -332,6 +340,7 @@ class Publication(BaseModel):
     url: str | None = None
     doi: str | None = None
     abstract: str = ""
+    abstract_id: str | None = None
     tags: list[str] = []
     linked_member_ids: list[str] = []
     status: str = "draft"
@@ -376,6 +385,7 @@ class Partner(BaseModel):
 class PracticumResource(BaseModel):
     id: str = Field(default_factory=_uuid)
     title: str
+    title_id: str | None = None
     file_url: str
     file_type: str = "pdf"  # pdf | pkt | py | zip | docx | other
     size_bytes: int | None = None
@@ -403,6 +413,7 @@ class PracticumModule(BaseModel):
     cover_image: str | None = None
     gallery_images: list[str] = []
     semester: str | None = None
+    semester_id: str | None = None
     available_to_download: bool = False
     resources: list[PracticumResource] = []
     shifts: list[PracticumShift] = []
@@ -442,6 +453,7 @@ class Equipment(BaseModel):
     gallery_images: list[str] = []
     quantity: int = 1
     location: str = "Ruang B-301"
+    location_id: str | None = None
     status: Literal["available", "in_use", "maintenance"] = "available"
     # Internal inventory fields (stripped from public responses)
     serial_number: str | None = None

@@ -200,7 +200,7 @@ describe("news and block content improvements", () => {
       <BlockRenderer blocks={[{ id: "cta-empty", type: "cta_band", hidden: false, props: {} }]} />,
     );
     expect(screen.getByTestId("cta-band-kicker")).toHaveTextContent("ROOM B-301 · SURABAYA");
-    expect(screen.getByTestId("cta-band-title")).toHaveTextContent("Interested in collaborating with Laboratory TNL?");
+    expect(screen.getByTestId("cta-band-title")).toHaveTextContent("Interested in collaborating with TNL Laboratory?");
     expect(screen.getByTestId("cta-band-link")).toHaveTextContent("Collaborate with us");
     expect(screen.getByTestId("cta-band-link")).toHaveAttribute("href", "/contact");
 
@@ -209,7 +209,7 @@ describe("news and block content improvements", () => {
     renderWithProviders(<BlockRenderer blocks={[{ id: "cta-empty-id", type: "cta_band", hidden: false, props: {} }]} />);
     expect(screen.getByTestId("cta-band-kicker")).toHaveTextContent("RUANG B-301 · SURABAYA");
     expect(screen.getByTestId("cta-band-title")).toHaveTextContent("Tertarik berkolaborasi dengan Laboratorium TNL?");
-    expect(screen.getByTestId("cta-band-link")).toHaveTextContent("Kolaborasi Riset");
+    expect(screen.getByTestId("cta-band-link")).toHaveTextContent("Kolaborasi dengan kami");
   });
 
   it("shows the localized recovery note rather than a bare dash when stats fail", () => {

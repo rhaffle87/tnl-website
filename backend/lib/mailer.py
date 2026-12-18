@@ -1,6 +1,7 @@
 """Encrypted durable outbox with atomic claims, bounded retry and honest states."""
 
 import asyncio
+import html as _html
 import logging
 import os
 import re
@@ -34,6 +35,18 @@ def redact_for_outbox(html: str) -> str:
     return out
 
 
+def _html_to_text(markup: str) -> str:
+    text = re.sub(r"(?i)<br\s*/?>", "\n", markup or "")
+    text = re.sub(r"(?i)</(?:p|div|li|h[1-6]|tr)>", "\n", text)
+    text = re.sub(r"<[^>]+>", "", text)
+    text = _html.unescape(text)
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    return "\n".join(lines) or (
+        "Please view this message in an HTML-capable email client. / "
+        "Silakan buka pesan ini pada aplikasi email yang mendukung HTML."
+    )
+
+
 def _smtp_send(host: str, port: int, user: str, password: str, sender: str, to: str,
                subject: str, html: str, reply_to: str | None) -> None:
     msg = EmailMessage()
@@ -42,7 +55,7 @@ def _smtp_send(host: str, port: int, user: str, password: str, sender: str, to: 
     msg["Subject"] = subject
     if reply_to:
         msg["Reply-To"] = reply_to
-    msg.set_content("Please view this email in an HTML-capable client.")
+    msg.set_content(_html_to_text(html))
     msg.add_alternative(html, subtype="html")
     with smtplib.SMTP(host, port, timeout=15) as smtp:
         if user:

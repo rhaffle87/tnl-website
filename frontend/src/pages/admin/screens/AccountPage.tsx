@@ -10,7 +10,7 @@ export function AccountPage() {
         <div data-testid="admin-account-page" className="max-w-3xl space-y-4">
             <AdminPageHeader
                 title={t("adminAccount")}
-                description="Manage your password, two-factor authentication, and active session security."
+                description={t("adminAccountDescription")}
             />
             <AccountSecurity />
         </div>

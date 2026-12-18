@@ -24,6 +24,10 @@ export const ADMIN_THEME_CONTROLS_STRINGS = {
         adminThemeResetDbQuestion: "Reset the saved draft to the default colours? Your current edits will be replaced. The published theme stays unchanged.",
         adminThemeResetDbConfirm: "Reset saved draft",
         adminThemeResetError: "Could not reset the saved theme draft.",
+        adminThemeLivePulse: "Live Pulse",
+        adminThemeActiveNode: "Active Node",
+        adminThemeSampleTitle: "TNL Lab ITS",
+        adminThemeSampleDesc: "Center of excellence for next-generation telecommunication networks & data transmission research.",
     },
     id: {
         adminColorOpacity: "Opasitas (0-100%)",
@@ -50,5 +54,9 @@ export const ADMIN_THEME_CONTROLS_STRINGS = {
         adminThemeResetDbQuestion: "Kembalikan draf tersimpan ke warna bawaan? Perubahan saat ini akan diganti. Tema yang terbit tetap sama.",
         adminThemeResetDbConfirm: "Reset draf tersimpan",
         adminThemeResetError: "Tidak dapat mereset draf tema tersimpan.",
+        adminThemeLivePulse: "Aktif",
+        adminThemeActiveNode: "Simpul Aktif",
+        adminThemeSampleTitle: "Laboratorium TNL ITS",
+        adminThemeSampleDesc: "Pusat keunggulan riset jaringan telekomunikasi & transmisi data generasi masa depan.",
     },
 } as const;

@@ -373,10 +373,21 @@ async def queue_registration_notifications(ledger: dict) -> None:
                 expiry = expiry.replace(tzinfo=timezone.utc)
             if expiry <= now:
                 continue
-        body = f"<p>Your registration for <b>{escape(str(event.get('title', row.get('event_title', ''))))}</b> is {state}.</p>"
+        locale = "en" if row.get("consent_locale") == "en" else ("id" if row.get("consent_locale") == "id" else "en")
+        if locale == "id":
+            ev_title = str(event.get("title_id") or event.get("title") or row.get("event_title") or "")
+            state_label = "diterima" if state == "accepted" else "masuk daftar tunggu" if state == "waitlisted" else state
+            subject = f"Pendaftaran {state_label}: {ev_title}"
+            body = f"<p>Pendaftaran Anda untuk <b>{escape(ev_title)}</b> telah {state_label}.</p>"
+            wa_label = "Gabung grup WhatsApp peserta"
+        else:
+            ev_title = str(event.get("title") or row.get("event_title") or "")
+            subject = f"Registration {state}: {ev_title}"
+            body = f"<p>Your registration for <b>{escape(ev_title)}</b> is {state}.</p>"
+            wa_label = "Join the participant WhatsApp group"
         wa = (event.get("whatsapp_group_url") or "").strip()
         if state == "accepted" and wa.startswith("https://"):
-            body += f'<p><a href="{escape(wa, quote=True)}">Join the participant WhatsApp group</a></p>'
-        await send_email(row["email"], f"Registration {state}: {event.get('title', '')}", body,
+            body += f'<p><a href="{escape(wa, quote=True)}">{wa_label}</a></p>'
+        await send_email(row["email"], subject, body,
                          notification_id=job_id, registration_id=row["id"], expected_status=state,
                          replace_cancelled=bool(existing))

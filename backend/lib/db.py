@@ -197,6 +197,15 @@ INDEXES: dict[str, list[IndexModel]] = {
         IndexModel([("key_hashes", ASCENDING)], name="erasure_upload_hashes"),
         IndexModel([("status", ASCENDING), ("next_attempt_at", ASCENDING)], name="erasure_due"),
     ],
+    "certificates": [
+        IndexModel([("code", ASCENDING)], name="code_unique", unique=True),
+        IndexModel([("registration_id", ASCENDING)], name="registration_id"),
+    ],
+    "content_trash": [
+        IndexModel([("id", ASCENDING)], name="id", unique=True),
+        IndexModel([("resource", ASCENDING), ("item_id", ASCENDING), ("deleted_at", DESCENDING)], name="resource_item_deleted"),
+        IndexModel([("expires_at", ASCENDING)], name="ttl", expireAfterSeconds=0),
+    ],
 }
 
 

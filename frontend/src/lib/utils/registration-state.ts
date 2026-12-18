@@ -1,16 +1,5 @@
 import type { LabEvent } from "@/lib/types/types";
-
-function formatShortDate(value: string | null | undefined, locale: "en" | "id" = "en"): string {
-    if (!value) return "";
-    const d = new Date(value);
-    if (Number.isNaN(d.getTime())) return value;
-    return d.toLocaleDateString(locale === "id" ? "id-ID" : "en-GB", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-        ...(/^\d{4}-\d{2}-\d{2}(?:T00:00:00(?:\.0+)?(?:Z|\+00:00))?$/i.test(value) ? { timeZone: "UTC" } : {}),
-    });
-}
+import { formatDate } from "@/lib/utils/utils";
 
 export function getRegistrationState(
     event: Pick<
@@ -62,7 +51,7 @@ export function getRegistrationCopy(event: LabEvent, locale: "en" | "id") {
         event.registration_state === "not_yet_open" ||
         (!event.registration_state && !legacyClosure && (event.reg_status === "upcoming" || event.closed_reason === "upcoming"));
     if (notYetOpen) {
-        const date = formatShortDate(event.reg_open_date, locale);
+        const date = formatDate(event.reg_open_date, locale);
         return {
             label: locale === "id" ? "Pendaftaran Belum Dibuka" : "Registration Not Yet Open",
             note: date

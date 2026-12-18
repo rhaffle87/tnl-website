@@ -28,7 +28,6 @@ export const ADMIN_UI_CONTROL_STRINGS = {
         adminDeleteNamedQuestion: "Delete \"{name}\"?",
         adminOpenNavigation: "Open sidebar navigation",
         adminBackPrevious: "Back to previous page",
-        adminBack: "Back",
         adminLiveSite: "Live site",
         adminRemoveTag: "Remove tag {tag}",
         adminTagPlaceholder: "Type and press Enter or comma...",
@@ -73,7 +72,6 @@ export const ADMIN_UI_CONTROL_STRINGS = {
         adminDeleteNamedQuestion: "Hapus \"{name}\"?",
         adminOpenNavigation: "Buka navigasi sidebar",
         adminBackPrevious: "Kembali ke halaman sebelumnya",
-        adminBack: "Kembali",
         adminLiveSite: "Situs publik",
         adminRemoveTag: "Hapus tag {tag}",
         adminTagPlaceholder: "Ketik lalu tekan Enter atau koma...",
@@ -89,4 +87,4 @@ export const ADMIN_UI_CONTROL_STRINGS = {
         adminContentDuplicateSuccess: "Acara berhasil diduplikasi sebagai draft.",
         adminContentDuplicateError: "Acara belum berhasil diduplikasi. Coba lagi.",
     },
-};
+} as const;

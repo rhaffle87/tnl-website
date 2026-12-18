@@ -80,6 +80,7 @@ async def sync_cabinet_equipment(*, apply: bool = False, database: Any = None) -
                 "specs_id": eq.specs_id,
                 "quantity": eq.quantity,
                 "location": eq.location,
+                "location_id": eq.location_id,
                 "status": eq.status,
                 "photo_url": eq.photo_url,
                 "photo_alt": eq.photo_alt,

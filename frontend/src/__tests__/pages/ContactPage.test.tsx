@@ -33,7 +33,7 @@ describe("ContactPage Component", () => {
   it("renders a compact contact introduction without a duplicate information strip", () => {
     renderWithProviders(<ContactPage />, { route: "/contact" });
 
-    expect(screen.getByText(/ROOM B-301 · SURABAYA/i)).toBeInTheDocument();
+    expect(screen.getByText(/RUANG B-301 · SURABAYA|ROOM B-301 · SURABAYA/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: /Hubungi Kami|Contact the Lab/i })).toBeInTheDocument();
     expect(screen.getAllByText(/Building B, Room B-301|Gedung B, Ruang B-301/i).length).toBeGreaterThan(0);
     expect(screen.queryByTestId("contact-quick-info-strip")).not.toBeInTheDocument();
