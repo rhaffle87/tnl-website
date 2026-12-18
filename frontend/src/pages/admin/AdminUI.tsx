@@ -106,13 +106,13 @@ export function AdminPageHeader({
 }) {
     return (
         <div
-            className={cn("mb-4 flex min-w-0 flex-wrap items-start justify-between gap-3", className)}
+            className={cn("flex min-w-0 flex-wrap items-start justify-between gap-3 pb-1", className)}
             data-admin-header=""
             data-testid={testId}
         >
             <div className="min-w-0 flex-[1_1_16rem]">
                 <h1 className="text-balance text-2xl font-semibold leading-tight text-[var(--tnl-heading)]">{title}</h1>
-                {description ? <p className="mt-1 max-w-2xl text-pretty text-sm leading-6 text-[var(--tnl-muted)]">{description}</p> : null}
+                {description ? <p className="mt-1.5 max-w-2xl text-pretty text-sm leading-normal text-[var(--tnl-muted)]">{description}</p> : null}
             </div>
             {actions ? <div className="flex min-w-0 max-w-full flex-wrap items-center justify-start gap-2 sm:ml-auto sm:justify-end [&_.tnl-btn]:h-11 [&_.tnl-btn]:min-h-11 [&_.tnl-btn]:rounded-[var(--tnl-radius-button)] [&_.tnl-btn]:px-3 [&_.tnl-btn]:text-sm">{actions}</div> : null}
         </div>
@@ -306,7 +306,7 @@ export function AdminErrorBanner({
         <div
             role="alert"
             data-admin-error=""
-            className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm"
             style={{ borderColor: "var(--tnl-danger-border)", color: "var(--tnl-danger)" }}
             data-testid={testId}
         >
