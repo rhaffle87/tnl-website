@@ -489,7 +489,7 @@ export function RegistrarPage() {
             });
         }
         return (
-            <div className="flex items-center gap-2">
+            <div className={`flex items-center gap-2${mobile ? "" : " justify-center"}`}>
                 <button
                     type="button"
                     onClick={() => setInspectReg(reg)}
@@ -801,7 +801,7 @@ export function RegistrarPage() {
                                     </th>
                                 ))}
                                 {FEATURES.certificates ? <th scope="col" className="pr-4 font-semibold">{t("adminRegistrarColCert")}</th> : null}
-                                <th scope="col" className="text-right font-semibold">{t("adminRegistrarActions")}</th>
+                                <th scope="col" className="text-center font-semibold">{t("adminRegistrarActions")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -840,7 +840,7 @@ export function RegistrarPage() {
                                             )}
                                         </td>
                                     ) : null}
-                                    <td className="text-right">
+                                    <td className="text-center">
                                         {renderRegistrationActions(reg)}
                                     </td>
                                 </tr>

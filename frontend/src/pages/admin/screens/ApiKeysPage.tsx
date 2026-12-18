@@ -127,7 +127,7 @@ export function ApiKeysPage() {
                                 <th scope="col" className="pr-4 font-semibold">{t("adminApiKeysColAllows")}</th>
                                 <th scope="col" className="pr-4 text-right font-semibold tabular-nums">{t("adminApiKeysColCalls")}</th>
                                 <th scope="col" className="pr-4 font-semibold">{t("adminStatus")}</th>
-                                <th scope="col" className="text-right font-semibold">{t("adminApiKeysColActions")}</th>
+                                <th scope="col" className="text-center font-semibold">{t("adminApiKeysColActions")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -147,8 +147,9 @@ export function ApiKeysPage() {
                                             {t(key.active ? "adminApiKeysStatusActive" : "adminApiKeysStatusRevoked")}
                                         </AdminStatusBadge>
                                     </td>
-                                    <td className="text-right">
-                                        <AdminActionMenu
+                                    <td className="text-center">
+                                        <div className="flex items-center justify-center">
+                                            <AdminActionMenu
                                             label={t("adminRowActions").replace("{name}", key.name)}
                                             testId={`api-key-actions-${key.id}`}
                                             iconOnly
@@ -167,7 +168,8 @@ export function ApiKeysPage() {
                                                 confirm: { confirmLabel: t("adminApiKeysPurgeConfirm"), question: t("adminApiKeysPurgeQuestion") },
                                                 onSelect: () => purge.mutateAsync(key.id),
                                             }]}
-                                        />
+                                            />
+                                        </div>
                                     </td>
                                 </tr>
                             ))}

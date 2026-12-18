@@ -96,13 +96,16 @@ export const ContentTableRow = memo(function ContentTableRow({
                 </td>
             ) : null}
             <td className="pr-4">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                     <Link
                         to={`/admin/content/${resource}/${row.id}`}
-                        className="inline-flex min-h-11 items-center font-medium text-[var(--tnl-heading)] underline-offset-2 hover:underline"
+                        className="group inline-flex min-h-11 flex-col justify-center py-1"
                         data-testid={`content-open-${row.id}`}
                     >
-                        {title}
+                        <span className="font-medium leading-snug text-[var(--tnl-heading)] underline-offset-2 group-hover:underline">
+                            {title}
+                        </span>
+                        {meta ? <span className="mt-0.5 text-xs leading-snug text-[var(--tnl-body)]">{meta}</span> : null}
                     </Link>
                     {row.needs_review ? (
                         <AdminStatusBadge variant="warning">
@@ -110,7 +113,6 @@ export const ContentTableRow = memo(function ContentTableRow({
                         </AdminStatusBadge>
                     ) : null}
                 </div>
-                {meta ? <p className="mt-0.5 text-xs text-[var(--tnl-body)]">{meta}</p> : null}
             </td>
             <td className="w-40 pr-4">
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -118,8 +120,8 @@ export const ContentTableRow = memo(function ContentTableRow({
                     {published && row.has_draft ? <AdminStatusBadge variant="neutral" testId={`content-draft-${row.id}`}>{t("adminContentSavedDraft")}</AdminStatusBadge> : null}
                 </div>
             </td>
-            <td>
-                <div className="flex items-center justify-end gap-2">
+            <td className="text-center">
+                <div className="flex items-center justify-center gap-2">
                     <Link
                         to={`/admin/content/${resource}/${row.id}`}
                         className={`cms-row-edit ${ADMIN_ACTION_BUTTON_CLASS}`}
