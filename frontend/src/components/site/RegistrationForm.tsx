@@ -119,6 +119,16 @@ export function RegistrationForm({
     };
     const consentError = errors.find((error) => !fields.some((f) => error.startsWith(`${f.label}:`) || (f.label_id && error.startsWith(`${f.label_id}:`))) && /consent|persetujuan/i.test(error));
 
+    const clearErrorsForField = (label: string, labelId?: string | null) => {
+        setErrors((prev) => {
+            if (!prev.length) return prev;
+            const next = prev.filter(
+                (err) => !err.startsWith(`${label}:`) && (!labelId || !err.startsWith(`${labelId}:`)),
+            );
+            return next.length === prev.length ? prev : next;
+        });
+    };
+
     const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (preview) return;
@@ -143,19 +153,11 @@ export function RegistrationForm({
         }
         for (const f of visible) {
             const key = fieldKey(f.label);
-            const control = form.elements.namedItem(key);
-            if (f.type === "file" && control instanceof HTMLInputElement) {
-                const file = control.files?.[0];
+            if (f.type === "file") {
+                const control = form.elements.namedItem(key);
+                const file = control instanceof HTMLInputElement ? control.files?.[0] : undefined;
                 if (file) data.set(key, file);
-                continue;
             }
-            const value = data.get(key);
-            if (typeof value !== "string") continue;
-            const text = value.trim();
-            const isNim = f.type !== "checkbox" && (
-                f.type === "nim" || /(?:^|[^a-z0-9])(?:nrp|nim)(?:$|[^a-z0-9])/i.test(key.replace(/^f_/, ""))
-            );
-            data.set(key, isNim ? text.replace(/\D/g, "") : text);
         }
         setSubmitting(true);
         try {
@@ -205,7 +207,10 @@ export function RegistrationForm({
                         className="tnl-field"
                         required={f.required}
                         value={values[key] ?? ""}
-                        onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.value }))}
+                        onChange={(e) => {
+                            setValues((v) => ({ ...v, [key]: e.target.value }));
+                            clearErrorsForField(f.label, f.label_id);
+                        }}
                         {...invalidProps}
                         data-testid={testId}
                     >
@@ -224,25 +229,43 @@ export function RegistrationForm({
                         rows={4}
                         required={f.required}
                         value={values[key] ?? ""}
-                        onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.value }))}
+                        onChange={(e) => {
+                            setValues((v) => ({ ...v, [key]: e.target.value }));
+                            clearErrorsForField(f.label, f.label_id);
+                        }}
                         {...invalidProps}
                         data-testid={testId}
                     />
                 ) : f.type === "file" ? (
-                    <input id={id} name={key} type="file" className="tnl-field pt-3" required={f.required} {...invalidProps} data-testid={testId} />
-                ) : f.type === "checkbox" ? (
                     <input
                         id={id}
                         name={key}
-                        type="checkbox"
-                        value="yes"
-                        className="h-5 w-5"
+                        type="file"
+                        className="tnl-field pt-3"
                         required={f.required}
-                        checked={normalizeCheckboxValue(values[key]) === "true"}
-                        onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.checked ? "yes" : "" }))}
+                        onChange={() => clearErrorsForField(f.label, f.label_id)}
                         {...invalidProps}
                         data-testid={testId}
                     />
+                ) : f.type === "checkbox" ? (
+                    <label className="inline-flex min-h-[44px] items-center gap-2.5 cursor-pointer">
+                        <input
+                            id={id}
+                            name={key}
+                            type="checkbox"
+                            value="yes"
+                            className="h-5 w-5 shrink-0"
+                            required={f.required}
+                            checked={normalizeCheckboxValue(values[key]) === "true"}
+                            onChange={(e) => {
+                                setValues((v) => ({ ...v, [key]: e.target.checked ? "yes" : "" }));
+                                clearErrorsForField(f.label, f.label_id);
+                            }}
+                            {...invalidProps}
+                            data-testid={testId}
+                        />
+                        <span className="text-sm text-[var(--tnl-body)]">{locale === "id" ? "Ya" : "Yes"}</span>
+                    </label>
                 ) : (
                     <input
                         id={id}
@@ -262,7 +285,10 @@ export function RegistrationForm({
                                     : undefined
                         }
                         placeholder={f.type === "nim" ? (locale === "id" ? "cth. 5022201045" : "e.g. 5022201045") : f.type === "email" ? (locale === "id" ? "nama@gmail.com" : "name@gmail.com") : undefined}
-                        onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.value }))}
+                        onChange={(e) => {
+                            setValues((v) => ({ ...v, [key]: e.target.value }));
+                            clearErrorsForField(f.label, f.label_id);
+                        }}
                         {...invalidProps}
                         data-testid={testId}
                     />
@@ -384,6 +410,11 @@ export function RegistrationForm({
                         value="1"
                         required
                         className="mt-2 h-5 w-5 shrink-0"
+                        onChange={(e) => {
+                            if (e.target.checked) {
+                                setErrors((prev) => prev.filter((err) => !/consent|persetujuan/i.test(err)));
+                            }
+                        }}
                         aria-invalid={Boolean(consentError)}
                         aria-describedby={consentError ? "reg-consent-error" : undefined}
                         key={`${event.registration_policy?.revision ?? "legacy"}:${locale}`}

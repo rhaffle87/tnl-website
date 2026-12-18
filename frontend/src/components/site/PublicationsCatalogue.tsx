@@ -13,7 +13,7 @@ import { PublicRequestError } from "@/components/site/PublicRequestError";
 
 import "@/pages/editorial-content.css";
 
-export function PublicationsCatalogue() {
+export function PublicationsCatalogue({ headingAs = "h2" }: { headingAs?: "h1" | "h2" } = {}) {
     const { t, locale } = useLocale();
     const { data: publications, isLoading, isError, isFetching, refetch } = usePublications();
     const [year, setYear] = useState<string>("");
@@ -43,7 +43,8 @@ export function PublicationsCatalogue() {
         const year = pub.year ? `(${pub.year}). ` : "";
         const venue = pub.venue ? `${pub.venue.replace(/\.$/, "")}. ` : "";
         const link = pub.doi ? `https://doi.org/${pub.doi}` : pub.url || "";
-        const citation = `${authors}${pub.title}. ${year}${venue}${link}`.replace(/\s+/g, " ").trim();
+        const pubTitle = pick(locale, pub.title, pub.title_id);
+        const citation = `${authors}${pubTitle}. ${year}${venue}${link}`.replace(/\s+/g, " ").trim();
         try {
             await navigator.clipboard.writeText(citation);
             toast.success(locale === "id" ? "Sitasi disalin ke papan klip." : "Citation copied to clipboard.");
@@ -53,14 +54,28 @@ export function PublicationsCatalogue() {
     };
 
     return (
-            <section className="tnl-section editorial-content editorial-publications" style={{ background: "var(--tnl-surface)" }}>
+            <section className="tnl-section editorial-content editorial-publications bg-[var(--gsm-bg-page)]">
                 <div className="tnl-container editorial-bibliography-layout">
-                    <SectionHeading
-                        title={t("nav_publications")}
-                        count={filtered.length}
-                        countLabel={t("nav_publications").toLowerCase()}
-                        testId="publications-heading"
-                    />
+                    {headingAs === "h1" ? (
+                        <div className="tnl-scroll-reveal mb-8 sm:mb-10" data-testid="publications-heading">
+                            <div className="flex items-stretch gap-3">
+                                <span className="tnl-accent-bar" aria-hidden="true" />
+                                <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">
+                                    <h1 className="tnl-h1 min-w-0 font-bold tracking-tight">{t("nav_publications")}</h1>
+                                    <span className="tnl-count-chip" data-testid="publications-heading-count">
+                                        {filtered.length} {t("nav_publications").toLowerCase()}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    ) : (
+                        <SectionHeading
+                            title={t("nav_publications")}
+                            count={filtered.length}
+                            countLabel={t("nav_publications").toLowerCase()}
+                            testId="publications-heading"
+                        />
+                    )}
 
                     {list.length ? (
                         <div className="editorial-publication-filters" role="group" aria-label={locale === "id" ? "Filter publikasi" : "Publication filters"}>
@@ -138,7 +153,7 @@ export function PublicationsCatalogue() {
                     ) : (
                         <ol className="editorial-bibliography" aria-label={t("nav_publications")}>
                             {filtered.map((pub) => (
-                                <li key={pub.id} className="signal-scroll-fade">
+                                <li key={pub.id}>
                                 <article
                                     className="editorial-publication tnl-scroll-reveal"
                                     data-testid={`publication-${pub.id}`}

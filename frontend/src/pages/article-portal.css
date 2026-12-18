@@ -31,7 +31,7 @@
   --gsm-border-focus: var(--gsm-accent-hover);
   position: relative;
   padding-block: calc(clamp(0.65rem, 1.4dvh, 1.15rem) + 73px) 0;
-  min-block-size: 100dvh;
+  min-block-size: clamp(28rem, 64dvh, 42rem);
   display: flex;
   flex-direction: column;
   background: var(--gsm-obsidian);
@@ -229,16 +229,24 @@
   align-items: center;
   margin-block-start: clamp(0.85rem, 1.9dvh, 1.35rem);
 }
+.article-portal .article-host > div {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
 .article-portal .article-host p {
   font-size: .8125rem;
   line-height: 1.45;
   margin: 0;
   color: var(--tnl-inverse-foreground);
+  overflow-wrap: anywhere;
+  max-inline-size: 100%;
 }
 .article-portal .article-host span {
   display: block;
   font-size: .75rem;
   color: color-mix(in oklab, var(--tnl-inverse-foreground) 72%, transparent);
+  overflow-wrap: anywhere;
+  max-inline-size: 100%;
 }
 
 .article-portal .article-facts-bar {
@@ -261,8 +269,11 @@
 }
 .article-portal .article-facts dt {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: .5rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   font: .75rem/1.5 var(--font-mono, monospace);
   letter-spacing: .06em;
   text-transform: uppercase;
@@ -270,6 +281,8 @@
   color: color-mix(in oklab, var(--tnl-inverse-foreground) 72%, transparent);
 }
 .article-portal .article-facts dd {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   font-size: clamp(0.9375rem, 0.88rem + 0.25vw, 1.0625rem);
   font-weight: 500;
   line-height: 1.35;
@@ -355,6 +368,8 @@
   gap: 2rem;
   position: sticky;
   top: 6rem;
+  max-block-size: calc(100dvh - 7rem);
+  overflow-y: auto;
 }
 .article-portal .article-rail-label {
   font: .75rem/1.6 var(--font-mono, monospace);
@@ -423,6 +438,10 @@
 .article-portal .editorial-reading-column {
   min-inline-size: 0;
   max-inline-size: 52rem;
+}
+.article-portal .editorial-prose img {
+  max-inline-size: 100%;
+  block-size: auto;
 }
 .article-portal .editorial-article-body {
   max-inline-size: 68ch;
@@ -523,19 +542,19 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .article-portal .article-masthead .article-hero-copy > :is(.article-eyebrow, .article-title, .article-lead, .article-host) {
-    animation: signal-reveal-rise var(--signal-dur-enter, 680ms) var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1)) backwards;
+    animation: signal-reveal-rise var(--signal-dur-enter, 340ms) var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1)) backwards;
   }
   .article-portal .article-masthead .article-title {
-    animation-delay: var(--signal-stagger, 65ms);
+    animation-delay: var(--signal-stagger, 38ms);
   }
   .article-portal .article-masthead .article-lead {
-    animation-delay: calc(var(--signal-stagger, 65ms) * 2);
+    animation-delay: calc(var(--signal-stagger, 38ms) * 2);
   }
   .article-portal .article-masthead .article-host {
-    animation-delay: calc(var(--signal-stagger, 65ms) * 3);
+    animation-delay: calc(var(--signal-stagger, 38ms) * 3);
   }
   .article-portal .article-facts-bar {
-    animation: signal-reveal-rise var(--signal-dur-enter, 680ms) var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1)) calc(var(--signal-stagger, 65ms) * 4) backwards;
+    animation: signal-reveal-rise var(--signal-dur-enter, 340ms) var(--signal-ease, cubic-bezier(0.16, 1, 0.3, 1)) calc(var(--signal-stagger, 38ms) * 4) backwards;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -575,7 +594,7 @@
 }
 @media (max-width: 47.99rem) {
   .article-portal .article-masthead {
-    min-block-size: 100dvh;
+    min-block-size: clamp(24rem, 58dvh, 36rem);
     padding-block-start: calc(0.6rem + 73px);
   }
   .article-portal .article-hero {
@@ -599,12 +618,9 @@
     gap: 0.85rem 1rem;
   }
   .article-portal .article-facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
     gap: 0.75rem 1rem;
     flex-basis: 100%;
-  }
-  .article-portal .article-facts > div:nth-child(2) {
-    grid-column: 1 / -1;
   }
   .article-portal .article-fact-actions {
     width: 100%;

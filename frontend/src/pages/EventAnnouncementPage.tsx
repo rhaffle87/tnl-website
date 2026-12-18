@@ -47,6 +47,7 @@ function EventAnnouncementContent({ slug }: { slug?: string }) {
     const [copied, setCopied] = useState(false);
     const resultHeadingRef = useRef<HTMLHeadingElement>(null);
     const nrpInputRef = useRef<HTMLInputElement>(null);
+    const nameInputRef = useRef<HTMLInputElement>(null);
     const mountedRef = useRef(true);
 
     useEffect(() => {
@@ -58,7 +59,7 @@ function EventAnnouncementContent({ slug }: { slug?: string }) {
         if (result) {
             const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
             window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
-            resultHeadingRef.current?.focus();
+            resultHeadingRef.current?.focus({ preventScroll: true });
         }
     }, [result]);
 
@@ -120,10 +121,12 @@ function EventAnnouncementContent({ slug }: { slug?: string }) {
         const trimmedName = nameInput.trim();
         if (digits.length < 5) {
             setFormError(locale === "id" ? "Masukkan NRP yang valid (minimal 5 angka)." : "Please enter a valid NRP (at least 5 digits).");
+            nrpInputRef.current?.focus();
             return;
         }
         if (trimmedName.length < 2) {
             setFormError(locale === "id" ? "Masukkan nama lengkap yang Anda daftarkan." : "Please enter the full name you registered with.");
+            nameInputRef.current?.focus();
             return;
         }
         setSubmitting(true);
@@ -268,6 +271,7 @@ function EventAnnouncementContent({ slug }: { slug?: string }) {
                                                 {locale === "id" ? "Nama Lengkap Pendaftar" : "Registered Full Name"}
                                             </label>
                                             <input
+                                                ref={nameInputRef}
                                                 id="announcement-name"
                                                 name="name"
                                                 type="text"
@@ -288,7 +292,7 @@ function EventAnnouncementContent({ slug }: { slug?: string }) {
                                     <div className="announcement-input-row">
                                         <button
                                             type="submit"
-                                            disabled={submitting || !nrpInput.trim() || !nameInput.trim()}
+                                            disabled={submitting}
                                             className="announcement-submit"
                                             data-testid="announcement-check-submit"
                                         >

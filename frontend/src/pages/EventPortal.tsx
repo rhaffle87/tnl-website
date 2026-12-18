@@ -1,3 +1,4 @@
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Calendar, MapPin } from "lucide-react";
 import { useSubmitRegistration } from "@/lib/api/hooks";
@@ -6,6 +7,7 @@ import { localizeEventType } from "@/lib/i18n/categoryLabels";
 import type { LabEvent } from "@/lib/types/types";
 import { TnlLogo } from "@/components/site/TnlLogo";
 import { formatDate, handlePreviewAnchorClick } from "@/components/site/Primitives";
+import { ImageLightboxModal, type CarouselImage } from "@/components/site/MediaCarousel";
 import { getRegistrationCopy, getRegistrationState, RegistrationForm } from "@/components/site/RegistrationForm";
 import "./utility-editorial.css";
 import "./activity-editorial.css";
@@ -27,6 +29,7 @@ function EventPortalContent({ event, preview = false, submitRegistration }: {
     submitRegistration?: { mutateAsync: (data: FormData) => Promise<unknown> };
 }) {
     const { locale, t } = useLocale();
+    const [lightboxState, setLightboxState] = useState<{ items: CarouselImage[]; index: number } | null>(null);
     const key = event.slug || event.id;
     const title = pick(locale, event.title, event.title_id);
     const description = pick(locale, event.description, event.description_id);
@@ -39,7 +42,18 @@ function EventPortalContent({ event, preview = false, submitRegistration }: {
     const showExtendedActive = isExtended && !closed && Boolean(extendedDeadline);
     const extendedNote = pick(locale, event.registration_extended_note, event.registration_extended_note_id)
         || (locale === "id" ? "Waktu pendaftaran diperpanjang untuk peserta baru." : "Additional time is open for new registrations.");
-    const images = [...new Set([event.cover_image, ...(event.poster_urls ?? []), ...(event.gallery_images ?? [])].filter((url): url is string => Boolean(url)))];
+    const images = useMemo(
+        () => [...new Set([event.cover_image, ...(event.poster_urls ?? []), ...(event.gallery_images ?? [])].filter((url): url is string => Boolean(url)))],
+        [event.cover_image, event.poster_urls, event.gallery_images],
+    );
+    const galleryLightboxItems: CarouselImage[] = useMemo(
+        () => images.map((url, idx) => ({ url, alt: idx === 0 ? title : `${title} — ${idx + 1}` })),
+        [images, title],
+    );
+    const docLightboxItems: CarouselImage[] = useMemo(
+        () => (event.documentation ?? []).map((doc, idx) => ({ url: doc.url, alt: doc.alt || `${title} — ${t("documentation")} ${idx + 1}` })),
+        [event.documentation, title, t],
+    );
     const scheduleLabel = event.event_status === "ongoing" ? (locale === "id" ? "Berlangsung" : "In progress")
         : event.event_status === "past" ? t("reg_past") : t("reg_upcoming");
     const type = localizeEventType(event.type, locale) || t("nav_events").toUpperCase();
@@ -116,7 +130,14 @@ function EventPortalContent({ event, preview = false, submitRegistration }: {
                 <div className="tnl-container portal-section-grid">
                     <div className="portal-section-heading"><p className="portal-label">{locale === "id" ? "Kenali programnya" : "The experience"}</p><h2 id="event-overview" tabIndex={-1}>{overviewLabel}</h2>
                         {images.length ? <figure className="open-house-figure portal-poster">
-                            <img src={images[0]} alt={title} loading="lazy" width={800} height={1000} />
+                            <button
+                                type="button"
+                                className="portal-media-trigger"
+                                aria-label={`${t("carousel_zoom_in")}: ${title}`}
+                                onClick={() => setLightboxState({ items: galleryLightboxItems, index: 0 })}
+                            >
+                                <img src={images[0]} alt={title} loading="lazy" width={800} height={1000} />
+                            </button>
                             <figcaption><span>{locale === "id" ? "Acara TNL" : "A TNL event"}</span><span>{type}</span></figcaption>
                         </figure> : null}
                     </div>
@@ -124,7 +145,17 @@ function EventPortalContent({ event, preview = false, submitRegistration }: {
                 </div>
             </section> : null}
             {images.length > 1 ? <section className="portal-gallery tnl-container" aria-label={locale === "id" ? "Galeri acara" : "Event gallery"}>
-                {images.slice(1).map((url, i) => <img key={url} src={url} alt={`${title} — ${i + 2}`} loading="lazy" width={800} height={1000} />)}
+                {images.slice(1).map((url, i) => (
+                    <button
+                        key={url}
+                        type="button"
+                        className="portal-media-trigger"
+                        aria-label={`${t("carousel_zoom_in")}: ${title} — ${i + 2}`}
+                        onClick={() => setLightboxState({ items: galleryLightboxItems, index: i + 1 })}
+                    >
+                        <img src={url} alt={`${title} — ${i + 2}`} loading="lazy" width={800} height={1000} />
+                    </button>
+                ))}
             </section> : null}
             {event.modules?.length ? <section className="portal-section" aria-labelledby="event-program-title"><div className="tnl-container portal-section-grid">
                 <div className="portal-section-heading"><p className="portal-label">{locale === "id" ? "Rangkaian acara" : "On the programme"}</p><h2 id="event-program-title" tabIndex={-1}>{t("modules")}</h2></div>
@@ -199,8 +230,24 @@ function EventPortalContent({ event, preview = false, submitRegistration }: {
             </div></section> : null}
             {event.documentation?.length ? <section className="portal-section" aria-labelledby="event-documentation-title"><div className="tnl-container">
                 <div className="portal-section-heading portal-documentation-heading"><h2 id="event-documentation-title">{t("documentation")}</h2></div>
-                <div className="portal-documentation">{event.documentation.map((doc, i) => <img key={i} src={doc.url} alt={doc.alt} loading="lazy" width={900} height={675} data-testid={`event-doc-${key}-${i}`} />)}</div>
+                <div className="portal-documentation">{event.documentation.map((doc, i) => (
+                    <button
+                        key={i}
+                        type="button"
+                        className="portal-media-trigger"
+                        aria-label={`${t("carousel_zoom_in")}: ${doc.alt || `${title} ${i + 1}`}`}
+                        onClick={() => setLightboxState({ items: docLightboxItems, index: i })}
+                    >
+                        <img src={doc.url} alt={doc.alt} loading="lazy" width={900} height={675} data-testid={`event-doc-${key}-${i}`} />
+                    </button>
+                ))}</div>
             </div></section> : null}
+            <ImageLightboxModal
+                images={lightboxState?.items ?? []}
+                initialIndex={lightboxState?.index ?? 0}
+                isOpen={lightboxState !== null}
+                onClose={() => setLightboxState(null)}
+            />
         </article>
     );
 }

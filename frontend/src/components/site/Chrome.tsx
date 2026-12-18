@@ -207,6 +207,7 @@ export function SiteHeader() {
     const dialogId = useId();
     const triggerRef = useRef<HTMLButtonElement>(null);
     const logoRef = useRef<HTMLAnchorElement>(null);
+    const headerRef = useRef<HTMLElement>(null);
     const [mobileOpen, setMobileOpen] = useState(false);
     const [hasOpenedMobile, setHasOpenedMobile] = useState(false);
     const [scrolled, setScrolled] = useState(false);
@@ -220,6 +221,23 @@ export function SiteHeader() {
         setMenuLocation(location.key);
         setMobileOpen(false);
     }
+
+    useEffect(() => {
+        const el = headerRef.current;
+        if (!el || typeof document === "undefined") return;
+        const syncHeight = () => {
+            const h = Math.round(el.getBoundingClientRect().height) || 73;
+            document.documentElement.style.setProperty("--tnl-header-height", `${h}px`);
+        };
+        syncHeight();
+        if (typeof ResizeObserver === "undefined") return;
+        const ro = new ResizeObserver(syncHeight);
+        ro.observe(el);
+        return () => {
+            ro.disconnect();
+            document.documentElement.style.removeProperty("--tnl-header-height");
+        };
+    }, []);
 
     useEffect(() => {
         const onScroll = () => setScrolled(window.scrollY > 24);
@@ -248,7 +266,7 @@ export function SiteHeader() {
 
     return (
         <>
-            <header className="signal-header" data-event-portal={/^(\/activity\/events\/[^/]+(?:\/announcement)?|\/announcement\/[^/]+|\/open-house|\/news\/[^/]+)\/?$/.test(location.pathname) ? "true" : undefined} data-scrolled={scrolled ? "true" : undefined} data-testid="site-header">
+            <header ref={headerRef} className="signal-header" data-event-portal={/^(\/activity\/events\/[^/]+(?:\/announcement)?|\/announcement\/[^/]+|\/open-house|\/news\/[^/]+)\/?$/.test(location.pathname) ? "true" : undefined} data-scrolled={scrolled ? "true" : undefined} data-testid="site-header">
                 <div className="tnl-container signal-header-row">
                     <Link ref={logoRef} to="/" viewTransition className="signal-brand" title={title} data-testid="header-logo-link">
                         <LogoMark />
@@ -519,9 +537,7 @@ export function SiteFooter({
         return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     });
 
-    // Every [data-reveal] block fades in on its own as it scrolls into view, so the
-    // footer unfolds with the visitor instead of finishing off-screen. The footer-level
-    // flag flips once every block has been shown.
+    // Each [data-reveal] block pops in swiftly on viewport entry and tucks back out on exit.
     useEffect(() => {
         const root = footerRef.current;
         if (!root) return;
@@ -532,13 +548,13 @@ export function SiteFooter({
             root.dataset.footerRevealed = "true";
             return;
         }
-        const pending = new Set<Element>(targets);
+        const remaining = new Set<Element>(targets);
         let observer: IntersectionObserver | undefined;
         const reveal = (element: Element) => {
             show(element);
-            observer?.unobserve(element);
-            pending.delete(element);
-            if (pending.size === 0) setFooterRevealed(true);
+            if (remaining.delete(element) && remaining.size === 0) {
+                setFooterRevealed(true);
+            }
         };
         const focus = (event: FocusEvent) => {
             if (!(event.target instanceof Element)) return;
@@ -547,8 +563,16 @@ export function SiteFooter({
         };
         try {
             observer = new IntersectionObserver(
-                (entries) => entries.forEach((entry) => { if (entry.isIntersecting) reveal(entry.target); }),
-                { threshold: 0.14, rootMargin: "0px" },
+                (entries) => {
+                    for (const entry of entries) {
+                        if (entry.isIntersecting) {
+                            reveal(entry.target);
+                        } else if ((entry.boundingClientRect?.top ?? 0) > (window.innerHeight || 800)) {
+                            entry.target.removeAttribute("data-revealed");
+                        }
+                    }
+                },
+                { threshold: 0.08, rootMargin: "0px" },
             );
             targets.forEach((element) => observer!.observe(element));
             // Content is visible unless observation has actually started successfully.
@@ -834,6 +858,24 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
     // card stays out of the trap — it must never swallow Escape or block the
     // page behind it.
     useFocusTrap(open && !asCard && Boolean(announcement?.enabled), dialogRef, { onEscape: dismiss });
+
+    useEffect(() => {
+        if (!open || asCard || !announcement?.enabled || typeof document === "undefined") return;
+        const previousOverflow = document.body.style.getPropertyValue("overflow");
+        const previousPriority = document.body.style.getPropertyPriority("overflow");
+        document.body.style.setProperty("overflow", "hidden");
+        const hiddenNodes: HTMLElement[] = [];
+        for (const el of document.body.children) {
+            if (!(el instanceof HTMLElement) || el.contains(dialogRef.current) || el === dialogRef.current || el.hasAttribute("inert")) continue;
+            el.setAttribute("inert", "");
+            hiddenNodes.push(el);
+        }
+        return () => {
+            for (const el of hiddenNodes) el.removeAttribute("inert");
+            if (previousOverflow) document.body.style.setProperty("overflow", previousOverflow, previousPriority);
+            else document.body.style.removeProperty("overflow");
+        };
+    }, [open, asCard, announcement?.enabled]);
 
     const ctaTarget = latestEvent
         ? `/activity/events/${encodeURIComponent(latestEvent.slug || latestEvent.id)}`

@@ -116,10 +116,10 @@
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
 
-    --animate-fade-up: fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
-    --animate-fade-in: fade-in 0.4s ease both;
-    --animate-slide-right: slide-right 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
-    --animate-pop: pop 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+    --animate-fade-up: fade-up 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+    --animate-fade-in: fade-in 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+    --animate-slide-right: slide-right 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+    --animate-pop: pop 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
     --animate-count-glow: count-glow 2.2s ease-in-out infinite;
     --animate-hero-float: hero-float 6s ease-in-out infinite;
     --animate-signal-pulse-1: signal-pulse-1 4.5s cubic-bezier(0.2, 0.8, 0.4, 1) infinite;
@@ -146,12 +146,12 @@
     100% { transform: translateX(-50%); }
 }
 @keyframes fade-up {
-    from { opacity: 0; transform: translateY(14px); }
-    to   { opacity: 1; transform: translateY(0); }
+    from { opacity: 0; transform: translate3d(0, 22px, 0) scale(0.96); }
+    to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 @keyframes fade-in {
-    from { opacity: 0; }
-    to   { opacity: 1; }
+    from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.97); }
+    to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 @keyframes slide-right {
     from { opacity: 0; transform: translateX(-18px); }
@@ -250,13 +250,13 @@
     --tnl-tactile-ring: color-mix(in srgb, var(--gsm-accent) 20%, transparent);
     --tnl-tactile-wash: color-mix(in srgb, var(--gsm-accent) 5%, transparent);
 
-    /* Unified public motion system (tokens for enter, leave, and reveal variants). */
+    /* Unified public motion system (fast hero-grade pop-slide-in / pop-slide-out tokens). */
     --signal-ease: cubic-bezier(0.16, 1, 0.3, 1);
     --signal-ease-leave: cubic-bezier(0.4, 0, 1, 1);
-    --signal-dur-enter: 680ms;
-    --signal-dur-leave: 280ms;
-    --signal-rise: 12px;
-    --signal-stagger: 65ms;
+    --signal-dur-enter: 340ms;
+    --signal-dur-leave: 210ms;
+    --signal-rise: 28px;
+    --signal-stagger: 38ms;
 
     --background: var(--gsm-bg-page);
     --foreground: var(--gsm-text-primary);
@@ -317,8 +317,8 @@
     --tnl-tan-text: var(--tnl-tan-text-dark, color-mix(in srgb, var(--gsm-accent, #D6C39F) 68%, white));
     --tnl-link: var(--gsm-accent-glow, #F4C26C);
     --tnl-muted: var(--gsm-text-muted);
-    --tnl-green: var(--gsm-primary);
-    --tnl-green-hover: color-mix(in srgb, var(--gsm-primary) 80%, black);
+    --tnl-green: var(--primary);
+    --tnl-green-hover: color-mix(in srgb, var(--primary) 86%, white);
     --tnl-surface: var(--gsm-bg-surface);
     --tnl-border: var(--gsm-border-hairline);
     --tnl-body: var(--gsm-text-secondary);
@@ -349,8 +349,8 @@
     --card-foreground: var(--gsm-text-primary);
     --popover: var(--gsm-bg-surface);
     --popover-foreground: var(--gsm-text-primary);
-    --primary: var(--gsm-primary);
-    --primary-foreground: #ffffff;
+    --primary: var(--gsm-emerald);
+    --primary-foreground: #0C100E;
     --secondary: var(--gsm-bg-elevated);
     --secondary-foreground: var(--gsm-text-primary);
     --muted: var(--gsm-bg-elevated);
@@ -363,8 +363,8 @@
     --ring: var(--gsm-accent);
     --sidebar: var(--gsm-obsidian, #101312);
     --sidebar-foreground: #F4F4F0;
-    --sidebar-primary: var(--gsm-primary, #223027);
-    --sidebar-primary-foreground: #ffffff;
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: #0C100E;
     --sidebar-accent: var(--gsm-bg-elevated);
     --sidebar-accent-foreground: #F4F4F0;
     --sidebar-border: rgba(255, 255, 255, 0.08);
@@ -440,10 +440,10 @@
 
   @media (hover: hover) and (pointer: fine) {
     .tnl-tactile:not(:disabled):not([aria-disabled="true"]):hover,
-    button:not(:disabled):not([aria-disabled="true"]):hover,
+    button:not(:disabled):not([aria-disabled="true"]):not(.tnl-carousel-slide):not(.equipment-media-slide):not(.member-directory-card):not(.signal-media-trigger):hover,
     select:not(:disabled):hover,
     input:is([type="checkbox"], [type="radio"], [type="range"]):not(:disabled):hover,
-    [role="button"]:not([aria-disabled="true"]):hover,
+    [role="button"]:not([aria-disabled="true"]):not(img):hover,
     [role="switch"]:not([aria-disabled="true"]):hover,
     [role="combobox"]:not([aria-disabled="true"]):hover {
       border-color: var(--tnl-tactile-ring);
@@ -452,10 +452,10 @@
   }
 
   .tnl-tactile:not(:disabled):not([aria-disabled="true"]):active,
-  button:not(:disabled):not([aria-disabled="true"]):active,
+  button:not(:disabled):not([aria-disabled="true"]):not(.tnl-carousel-slide):not(.equipment-media-slide):not(.member-directory-card):not(.signal-media-trigger):active,
   select:not(:disabled):active,
   input:is([type="checkbox"], [type="radio"], [type="range"]):not(:disabled):active,
-  [role="button"]:not([aria-disabled="true"]):active,
+  [role="button"]:not([aria-disabled="true"]):not(img):active,
   [role="switch"]:not([aria-disabled="true"]):active,
   [role="combobox"]:not([aria-disabled="true"]):active {
     transform: scale(0.99);
@@ -643,8 +643,8 @@
   .tnl-btn:focus-visible { outline: 2px solid var(--tnl-link); outline-offset: 2px; }
   .tnl-btn:active:not(:disabled) { transform: translateY(1px); }
   .tnl-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-  .tnl-btn-primary { background: var(--tnl-green); color: var(--tnl-inverse-foreground); }
-  .tnl-btn-primary:hover:not(:disabled) { background: var(--tnl-green-hover); transform: translateY(-1px); }
+  .tnl-btn-primary { background: var(--tnl-green); color: var(--primary-foreground); }
+  .tnl-btn-primary:hover:not(:disabled) { background: var(--tnl-green-hover); color: var(--primary-foreground); transform: translateY(-1px); }
   .tnl-btn-tan { background: var(--tnl-tan); color: var(--gsm-accent-ink); }
   .tnl-btn-tan:hover:not(:disabled) { background: var(--gsm-accent-hover); color: var(--gsm-accent-ink); transform: translateY(-1px); }
   .tnl-btn-outline { border: 1px solid var(--gsm-border-input); background: transparent; color: var(--foreground); }
@@ -698,7 +698,7 @@
   /* 1. Reading Progress Bar */
   .tnl-reading-progress {
     position: fixed;
-    top: 72px;
+    top: var(--tnl-header-height, 72px);
     left: 0;
     right: 0;
     height: 2px;
@@ -723,28 +723,61 @@
     to { transform: scaleX(1); }
   }
 
-  /* 2. Once-Only Motion Primitives (rise, clip, rule) */
+  /* 2. Scroll-Aware Pop-Slide-In / Pop-Slide-Out Motion Primitives */
   @keyframes signal-reveal-rise {
     from {
       opacity: 0;
-      transform: translateY(var(--signal-rise));
+      transform: translate3d(0, var(--signal-rise), 0) scale(0.955);
     }
     to {
       opacity: 1;
-      transform: translateY(0);
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+
+  @keyframes signal-pop-in-down {
+    from {
+      opacity: 0;
+      transform: translate3d(0, calc(var(--signal-rise) * -0.85), 0) scale(0.965);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+
+  @keyframes signal-pop-out-up {
+    from {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: translate3d(0, calc(var(--signal-rise) * -0.9), 0) scale(0.955);
+    }
+  }
+
+  @keyframes signal-pop-out-down {
+    from {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: translate3d(0, var(--signal-rise), 0) scale(0.955);
     }
   }
 
   @keyframes signal-reveal-clip {
     from {
       opacity: 0;
-      clip-path: inset(10% 0 0 0);
-      transform: scale(1.02);
+      clip-path: inset(0 0 18% 0);
+      transform: translate3d(0, var(--signal-rise), 0) scale(0.965);
     }
     to {
       opacity: 1;
       clip-path: inset(0);
-      transform: scale(1);
+      transform: translate3d(0, 0, 0) scale(1);
     }
   }
 
@@ -757,81 +790,100 @@
     }
   }
 
+  @keyframes signal-pop-rule-out {
+    from {
+      transform: scaleX(1);
+    }
+    to {
+      transform: scaleX(0);
+    }
+  }
+
   .signal-reveal-rule {
     transform-origin: left center;
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    :where(.tnl-scroll-reveal, .signal-reveal-rise)[data-reveal-state="pending"] {
+    :where(.tnl-scroll-reveal, .signal-reveal-rise, .signal-pop)[data-reveal-state="pending"] {
       opacity: 0;
-      transform: translateY(var(--signal-rise));
+      transform: translate3d(0, var(--signal-rise), 0) scale(0.955);
     }
-    :where(.tnl-scroll-reveal, .signal-reveal-rise)[data-reveal-state="revealed"] {
-      animation: signal-reveal-rise var(--signal-dur-enter) var(--signal-ease) calc(min(var(--reveal-i, 0), 5) * var(--signal-stagger)) backwards;
+    :where(.tnl-scroll-reveal, .signal-reveal-rise, .signal-pop)[data-reveal-state="revealed"] {
+      animation: signal-reveal-rise var(--signal-dur-enter) var(--signal-ease) calc(min(var(--reveal-i, 0), 5) * var(--signal-stagger)) both;
+    }
+    :where(.tnl-scroll-reveal, .signal-reveal-rise, .signal-reveal-clip, .signal-pop)[data-reveal-state="entered-down"] {
+      animation: signal-pop-in-down 280ms var(--signal-ease) calc(min(var(--reveal-i, 0), 5) * var(--signal-stagger)) both;
+    }
+    :where(.tnl-scroll-reveal, .signal-reveal-rise, .signal-reveal-clip, .signal-pop)[data-reveal-state="exited-top"] {
+      animation: signal-pop-out-up var(--signal-dur-leave) var(--signal-ease-leave) both;
+    }
+    :where(.tnl-scroll-reveal, .signal-reveal-rise, .signal-reveal-clip, .signal-pop)[data-reveal-state="exited-bottom"] {
+      animation: signal-pop-out-down var(--signal-dur-leave) var(--signal-ease-leave) both;
     }
 
     .signal-reveal-clip[data-reveal-state="pending"] {
       opacity: 0;
-      clip-path: inset(10% 0 0 0);
-      transform: scale(1.02);
+      clip-path: inset(0 0 18% 0);
+      transform: translate3d(0, var(--signal-rise), 0) scale(0.965);
     }
     .signal-reveal-clip[data-reveal-state="revealed"] {
-      animation: signal-reveal-clip var(--signal-dur-enter) var(--signal-ease) calc(min(var(--reveal-i, 0), 5) * var(--signal-stagger)) backwards;
+      animation: signal-reveal-clip var(--signal-dur-enter) var(--signal-ease) calc(min(var(--reveal-i, 0), 5) * var(--signal-stagger)) both;
     }
 
     .signal-reveal-rule[data-reveal-state="pending"] {
       transform: scaleX(0);
     }
-    .signal-reveal-rule[data-reveal-state="revealed"] {
-      animation: signal-reveal-rule var(--signal-dur-enter) var(--signal-ease) calc(min(var(--reveal-i, 0), 5) * var(--signal-stagger)) backwards;
+    .signal-reveal-rule:is([data-reveal-state="revealed"], [data-reveal-state="entered-down"]) {
+      animation: signal-reveal-rule var(--signal-dur-enter) var(--signal-ease) calc(min(var(--reveal-i, 0), 5) * var(--signal-stagger)) both;
+    }
+    .signal-reveal-rule:is([data-reveal-state="exited-top"], [data-reveal-state="exited-bottom"]) {
+      animation: signal-pop-rule-out var(--signal-dur-leave) var(--signal-ease-leave) both;
+    }
+  }
+
+  /* Keyboard focus immediately reveals any offscreen or exiting control without waiting for scroll. */
+  :where(.tnl-scroll-reveal, .signal-reveal-rise, .signal-reveal-clip, .signal-reveal-rule, .signal-pop):focus-within {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+    animation: none !important;
+  }
+
+  /* 2b. Native CSS scroll-driven pop-slide entry (backwards) and exit (forwards) */
+  @keyframes signal-pop-in-scroll {
+    from {
+      opacity: 0;
+      translate: 0 var(--signal-rise);
+      scale: 0.955;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+    }
+  }
+
+  @keyframes signal-pop-out-scroll {
+    from {
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+    }
+    to {
+      opacity: 0;
+      translate: 0 calc(var(--signal-rise) * -0.9);
+      scale: 0.955;
     }
   }
 
   @supports ((animation-timeline: view()) and (animation-range: entry)) {
     @media (prefers-reduced-motion: no-preference) {
-      :where(.tnl-scroll-reveal, .signal-reveal-rise):not([data-reveal-state]) {
-        animation: signal-reveal-rise linear both;
-        animation-timeline: view();
-        animation-range: entry 0% cover 20%;
-      }
-    }
-  }
-
-  /* 2b. Scroll-linked exit for section headings, card/grid blocks, and large media */
-  @keyframes signal-scroll-exit {
-    from {
-      opacity: 1;
-      translate: 0 0;
-    }
-    to {
-      opacity: 0.6;
-      translate: 0 calc(var(--signal-rise) * -1);
-    }
-  }
-
-  /* 2c. Upward scroll-out dissolve for mastheads, editorial blocks, cards, and publication rows */
-  @keyframes signal-scroll-fade {
-    from {
-      opacity: 1;
-      translate: 0 0;
-    }
-    to {
-      opacity: 0.16;
-      translate: 0 calc(var(--signal-rise) * -2.25);
-    }
-  }
-
-  @supports ((animation-timeline: view()) and (animation-range: exit)) {
-    @media (prefers-reduced-motion: no-preference) {
-      .signal-scroll-exit {
-        animation: signal-scroll-exit linear both;
-        animation-timeline: view();
-        animation-range: exit 0% exit 70%;
-      }
-      .signal-scroll-fade {
-        animation: signal-scroll-fade linear both;
-        animation-timeline: view();
-        animation-range: exit 0% exit 85%;
+      .signal-pop-scroll:not([data-reveal-state]) {
+        animation:
+          signal-pop-in-scroll auto linear backwards,
+          signal-pop-out-scroll auto linear forwards;
+        animation-timeline: view(), view();
+        animation-range: entry 0% entry 30%, exit 70% exit 100%;
       }
     }
   }
@@ -841,11 +893,12 @@
     .signal-reveal-rise,
     .signal-reveal-clip,
     .signal-reveal-rule,
-    .signal-scroll-exit,
-    .signal-scroll-fade {
+    .signal-pop,
+    .signal-pop-scroll {
       opacity: 1 !important;
       transform: none !important;
       translate: none !important;
+      scale: none !important;
       clip-path: none !important;
       animation: none !important;
     }
