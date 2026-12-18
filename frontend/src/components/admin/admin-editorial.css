@@ -249,3 +249,239 @@
 }
 /* A status is information, not an invitation to keep looking at a pulse. */
 .tnl-admin-live-badge-dot { animation: none; box-shadow: none; }
+
+/* Settings Bento layout & scroll-aware sticky navigation rail */
+[data-testid="admin-root-shell"] #admin-main {
+  scroll-padding-block-start: 5.5rem;
+}
+
+@supports (container-type: scroll-state) {
+  [data-testid="admin-root-shell"] #admin-main {
+    container-type: scroll-state;
+    container-name: admin-main-scroll;
+  }
+}
+
+.tnl-settings-shell {
+  overflow-anchor: none;
+}
+
+.tnl-settings-rail-wrap {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  margin-block-end: 1rem;
+}
+
+@supports (container-type: scroll-state) {
+  .tnl-settings-rail-wrap {
+    container-type: scroll-state;
+    container-name: settings-rail;
+  }
+}
+
+.tnl-settings-rail {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--tnl-border);
+  background: var(--card);
+  padding: 0.375rem 0.5rem;
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.tnl-settings-progress {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0.75rem;
+  block-size: 2px;
+  border-radius: 999px;
+  background: var(--tnl-green);
+  transform-origin: inline-start center;
+  transform: scaleX(var(--tnl-scroll-progress, 0));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.tnl-settings-rail-wrap.is-stuck .tnl-settings-rail {
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  backdrop-filter: blur(10px);
+  border-color: var(--tnl-border-strong, var(--tnl-tan));
+  box-shadow: 0 8px 24px -12px color-mix(in srgb, var(--tnl-heading) 24%, transparent);
+}
+
+.tnl-settings-rail-wrap.is-stuck .tnl-settings-progress {
+  opacity: 1;
+}
+
+@supports (container-type: scroll-state) {
+  @container settings-rail scroll-state(stuck: top) {
+    .tnl-settings-rail {
+      background: color-mix(in srgb, var(--card) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-color: var(--tnl-border-strong, var(--tnl-tan));
+      box-shadow: 0 8px 24px -12px color-mix(in srgb, var(--tnl-heading) 24%, transparent);
+    }
+
+    .tnl-settings-progress {
+      opacity: 1;
+    }
+  }
+}
+
+.tnl-settings-spy-nav {
+  scroll-target-group: auto;
+  display: flex;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  align-items: center;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tnl-settings-spy-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.tnl-settings-spy-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-block-size: 2.75rem;
+  padding-inline: 0.75rem;
+  border-radius: var(--tnl-radius-button);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--tnl-muted);
+  border: 1px solid transparent;
+  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+
+.tnl-settings-spy-link:hover {
+  color: var(--tnl-heading);
+  background: var(--tnl-surface);
+}
+
+.tnl-settings-spy-link:focus-visible {
+  outline: 2px solid var(--gsm-border-focus, var(--tnl-link));
+  outline-offset: 2px;
+}
+
+.tnl-settings-spy-link::before {
+  content: "";
+  inline-size: 0.375rem;
+  block-size: 0.375rem;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.tnl-settings-spy-link.target-current {
+  color: var(--primary-foreground);
+  background: var(--tnl-green);
+  border-color: var(--tnl-green);
+  font-weight: 600;
+}
+
+.tnl-settings-spy-link.target-current::before {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@supports selector(:target-current) {
+  .tnl-settings-spy-link:target-current {
+    color: var(--primary-foreground);
+    background: var(--tnl-green);
+    border-color: var(--tnl-green);
+    font-weight: 600;
+  }
+
+  .tnl-settings-spy-link:target-current::before {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.tnl-settings-bento {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (min-width: 64rem) {
+  .tnl-settings-bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.tnl-settings-bento-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-inline-size: 0;
+}
+
+.tnl-settings-section {
+  scroll-margin-block-start: 5.5rem;
+}
+
+.tnl-settings-section:focus-visible {
+  outline: 2px solid var(--gsm-border-focus, var(--tnl-link));
+  outline-offset: 2px;
+  border-radius: 0.75rem;
+}
+
+.tnl-settings-top-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  border-radius: var(--tnl-radius-button);
+  border: 1px solid var(--tnl-border);
+  background: var(--tnl-surface);
+  color: var(--tnl-heading);
+  transition: opacity 150ms ease, transform 150ms ease, border-color 150ms ease;
+}
+
+.tnl-settings-top-btn:not(.is-scrolled) {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.92);
+}
+
+.tnl-settings-top-btn.is-scrolled {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
+}
+
+@supports (container-type: scroll-state) {
+  @container admin-main-scroll scroll-state(scrollable: top) {
+    .tnl-settings-top-btn {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tnl-settings-rail,
+  .tnl-settings-progress,
+  .tnl-settings-spy-link,
+  .tnl-settings-spy-link::before,
+  .tnl-settings-top-btn {
+    transition: none;
+  }
+}
