@@ -749,38 +749,41 @@ SYSTEM_PAGES = [
     ]),
     ("terms", "Terms of Use", "Ketentuan Penggunaan", [
         inner_hero("Terms of Use", "Ketentuan Penggunaan",
-                   "Official legal terms governing website access, practicum modules, and verification portals (v2026.2).",
-                   "Ketentuan hukum resmi penggunaan situs, modul praktikum, dan portal verifikasi sertifikat (v2026.2).", "Legal", "Legal"),
+                   "Official legal terms governing website access, practicum modules, and verification portals (v2026.3).",
+                   "Ketentuan hukum resmi penggunaan situs, modul praktikum, dan portal verifikasi sertifikat (v2026.3).", "Legal", "Legal"),
         {"type": "rich_text", "props": {
-            "html": ("<h3>Terms of Use (v2026.2 — Effective: 16 December 2026)</h3>"
+            "html": ("<h3>Terms of Use (v2026.3 — Effective: 19 December 2026)</h3>"
                      "<p>This website is published and maintained by the Telecommunication Network Laboratory (TNL), "
                      "Department of Electrical Engineering, Faculty of Intelligent Electrical and Informatics Technology (FTEIC), "
                      "Institut Teknologi Sepuluh Nopember (ITS), Surabaya, Indonesia (Room B-301). By accessing or using this website, "
                      "you agree to be bound by these Terms and our Privacy Policy.</p>"
                      "<h3>Acceptable Use & Cyber Law Compliance</h3>"
                      "<p>Users must comply with Indonesian Cyber Law (UU ITE). Unauthorized vulnerability scanning, penetration testing "
-                     "without written consent, distributed denial of service (DDoS), spamming, and malicious script uploads are strictly prohibited.</p>"
-                     "<h3>e-Certificate Authenticity (/verify)</h3>"
-                     "<p>Official credentials issued by TNL Laboratory are verified exclusively through https://labtnl.site/verify. "
-                     "Falsifying certificates or altering verification codes constitutes document forgery subject to legal sanctions.</p>"
+                     "without written consent, NRP enumeration on announcement portals, distributed denial of service (DDoS), spamming, "
+                     "and malicious script uploads are strictly prohibited.</p>"
+                     "<h3>Selection Portal & e-Certificate Authenticity (/verify)</h3>"
+                     "<p>Selection announcements (/activity/events/:slug/announcement) verify NRP and full name against accepted lists; "
+                     "official credentials issued by TNL Laboratory are verified and downloadable as PDFs exclusively through "
+                     "https://labtnl.site/verify. Falsifying certificates or altering verification codes constitutes document forgery subject to legal sanctions.</p>"
                      "<h3>Intellectual Property & Practicum Materials</h3>"
-                     "<p>All logos, GSM brand assets, and practicum modules remain the intellectual property of TNL Laboratory FTEIC ITS. "
+                     "<p>All logos, GSM brand assets, official laboratory photography, and practicum modules remain the intellectual property of TNL Laboratory FTEIC ITS. "
                      "Practicum modules (.pdf, .pkt) are licensed strictly for non-commercial educational use with mandatory attribution.</p>"
                      "<h3>Administrative Contact</h3>"
                      "<p>For legal or licensing inquiries, contact Room B-301 or email telconnetlab@gmail.com.</p>"),
-            "html_id": ("<h3>Ketentuan Penggunaan (v2026.2 — Berlaku: 16 Desember 2026)</h3>"
+            "html_id": ("<h3>Ketentuan Penggunaan (v2026.3 — Berlaku: 19 Desember 2026)</h3>"
                         "<p>Situs web ini diterbitkan dan dikelola oleh Laboratorium Jaringan Telekomunikasi (TNL), "
                         "Departemen Teknik Elektro, Fakultas Teknologi Elektro dan Informatika Cerdas (FTEIC), "
                         "Institut Teknologi Sepuluh Nopember (ITS) Surabaya (Ruang B-301). Dengan mengakses situs ini, "
                         "Anda setuju untuk terikat oleh Ketentuan Penggunaan ini dan Kebijakan Privasi kami.</p>"
                         "<h3>Kepatuhan Etika & UU ITE</h3>"
                         "<p>Pengguna wajib mematuhi ketentuan UU ITE No. 11/2008 jo. UU No. 1/2024. Dilarang keras melakukan pemindaian "
-                        "kerentanan tanpa izin, serangan DoS/DDoS, spamming formulir, atau pengunggahan berkas berbahaya.</p>"
-                        "<h3>Keabsahan e-Sertifikat (/verify)</h3>"
-                        "<p>Sertifikat resmi hanya dinyatakan sah apabila terverifikasi pada portal https://labtnl.site/verify. "
+                        "kerentanan tanpa izin, enumerasi NRP pada portal pengumuman seleksi, serangan DoS/DDoS, spamming formulir, atau pengunggahan berkas berbahaya.</p>"
+                        "<h3>Portal Seleksi & Keabsahan e-Sertifikat (/verify)</h3>"
+                        "<p>Cek pengumuman seleksi (/activity/events/:slug/announcement) mencocokkan NRP dan nama lengkap; sertifikat resmi "
+                        "dinyatakan sah dan dapat diunduh sebagai PDF hanya melalui portal https://labtnl.site/verify. "
                         "Pemalsuan sertifikat atau pengubahan dokumen merupakan tindak pidana pemalsuan surat yang dapat diproses hukum.</p>"
                         "<h3>Hak Cipta & Lisensi Modul Praktikum</h3>"
-                        "<p>Logo, desain GSM, dan modul praktikum merupakan hak cipta Laboratorium TNL Teknik Elektro ITS. "
+                        "<p>Logo, desain GSM, foto resmi laboratorium, dan modul praktikum merupakan hak cipta Laboratorium TNL Teknik Elektro ITS. "
                         "Materi praktikum dilisensikan murni untuk pembelajaran non-komersial dengan kewajiban mencantumkan atribusi.</p>"
                         "<h3>Kontak Administrasi</h3>"
                         "<p>Untuk perizinan dan urusan administratif, hubungi Ruang B-301 atau surel telconnetlab@gmail.com.</p>"),
@@ -788,34 +791,34 @@ SYSTEM_PAGES = [
     ]),
     ("privacy", "Privacy Policy", "Kebijakan Privasi", [
         inner_hero("Privacy Policy", "Kebijakan Privasi",
-                   "Comprehensive personal data protection policy under Indonesian Law No. 27/2022 (UU PDP, v2026.2).",
-                   "Kebijakan perlindungan data pribadi komprehensif berlandaskan amanat UU No. 27 Tahun 2022 (UU PDP, v2026.2).",
+                   "Comprehensive personal data protection policy under Indonesian Law No. 27/2022 (UU PDP, v2026.3).",
+                   "Kebijakan perlindungan data pribadi komprehensif berlandaskan amanat UU No. 27 Tahun 2022 (UU PDP, v2026.3).",
                    "Legal", "Legal"),
         {"type": "rich_text", "props": {
-            "html": ("<h3>Privacy Policy (v2026.2 — Effective: 16 December 2026)</h3>"
+            "html": ("<h3>Privacy Policy (v2026.3 — Effective: 19 December 2026)</h3>"
                      "<p>The Telecommunication Network Laboratory (TNL), Room B-301, Department of Electrical Engineering, "
                      "FTEIC, Institut Teknologi Sepuluh Nopember (ITS) Surabaya acts as the Data Controller under Law No. 27/2022 (UU PDP).</p>"
                      "<h3>Data Categories & Minimisation</h3>"
-                     "<p>We collect only necessary personal data: event registration records (name, NRP, motivation, proof upload, "
-                     "consent timestamp, policy version 2026.2), contact messages, and minimal public validation records for /verify (name, event, date, code). "
+                     "<p>We collect only necessary personal data: event registration records (name, NRP, motivation, proof upload, waitlist state, "
+                     "consent timestamp, policy version 2026.3 &amp; snapshot revision), transient selection announcement lookups, contact messages, "
+                     "and minimal public validation records for /verify (name, event, date, code). "
                      "Registration PII is anonymised after 90 days while minimal certificate records remain active unless revoked on UU PDP erasure. "
                      "Zero ad tracking pixels or marketing cookies are deployed.</p>"
-                     "<h3>Sub-processors & Backups</h3>"
-                     "<p>Data infrastructure utilizes Cloudflare (Edge CDN/WAF & Turnstile), Google OIDC for admin sign-in, first-party cookieless Web Vitals (/api/public/performance, 31-day TTL), SMTP outbox (30-day erasure), and isolated on-premises Proxmox LXC server clusters. Compressed database and media backups undergo an automated 14-day safe rotation.</p>"
-                     "<h3>Data Subject Rights & 3x24h SLA</h3>"
+                     "<h3>Sub-processors, Tandem Mail &amp; Security</h3>"
+                     "<p>Data infrastructure utilizes Cloudflare (Edge CDN/WAF, Tunnel &amp; Turnstile), tandem transactional email delivery via Resend (labtnl.site, Tokyo ap-northeast-1, tracking disabled) and Brevo (mail.labtnl.site) over a Fernet-encrypted outbox (30-day erasure), Google OIDC with PKCE for authorized CMS sign-in, divisional RBAC with optional TOTP 2FA and hash-chained audit logs, first-party cookieless Web Vitals (/api/public/performance, 31-day TTL), and isolated on-premises Proxmox LXC server clusters with 14-day safe compressed backups.</p>"
+                     "<h3>Data Subject Rights &amp; 3x24h SLA</h3>"
                      "<p>Under Articles 5–13 UU PDP, data subjects hold rights of access, rectification, erasure, and consent withdrawal. "
                      "Submit requests to telconnetlab@gmail.com with subject '[UU PDP Request]'. Verified requests are processed within a 3x24 working hour SLA.</p>"),
-            "html_id": ("<h3>Kebijakan Privasi (v2026.2 — Berlaku: 16 Desember 2026)</h3>"
+            "html_id": ("<h3>Kebijakan Privasi (v2026.3 — Berlaku: 19 Desember 2026)</h3>"
                         "<p>Laboratorium Jaringan Telekomunikasi (TNL), Ruang B-301, Departemen Teknik Elektro, "
                         "FTEIC, Institut Teknologi Sepuluh Nopember (ITS) Surabaya bertindak sebagai Pengendali Data Pribadi sesuai UU No. 27 Tahun 2022 (UU PDP).</p>"
                         "<h3>Kategori Data & Minimisasi</h3>"
-                        "<p>Kami hanya mengumpulkan data yang esensial: pendaftaran kegiatan (nama, NRP, motivasi, unggahan bukti, "
-                        "stempel persetujuan, versi kebijakan 2026.2), pesan formulir kontak, serta data verifikasi minimal di /verify (nama, acara, tanggal, kode). "
+                        "<p>Kami hanya mengumpulkan data yang esensial: pendaftaran kegiatan (nama, NRP, motivasi, unggahan bukti, status waitlist, "
+                        "stempel persetujuan, versi kebijakan 2026.3 &amp; hash arsip), pencocokan seketika pengumuman seleksi, pesan formulir kontak, serta data verifikasi minimal di /verify (nama, acara, tanggal, kode). "
                         "Data PII pendaftaran dianonimkan otomatis setelah 90 hari sementara rekaman minimal verifikasi sertifikat tetap aktif kecuali dicabut atas permohonan penghapusan UU PDP. "
                         "Situs ini bebas dari cookie pelacak iklan komersial maupun pixel pemasaran lintas platform.</p>"
-                        "<h3>Pemroses Pihak Ketiga & Cadangan Data</h3>"
-                        "<p>Layanan berinteraksi terbatas dengan Cloudflare (CDN/WAF & Turnstile), Google OIDC khusus login admin, telemetri Web Vitals pihak pertama (/api/public/performance, retensi 31 hari tanpa PII), antrean email keluar (dihapus 30 hari), dan klaster server Proxmox LXC internal ITS. "
-                        "Arsip cadangan otomatis server diputar secara aman dengan rotasi 14 hari.</p>"
+                        "<h3>Pemroses Pihak Ketiga, Relai Email &amp; Keamanan</h3>"
+                        "<p>Layanan berinteraksi terbatas dengan Cloudflare (CDN/WAF, Tunnel &amp; Turnstile), pengiriman email tandem Resend (labtnl.site, Tokyo ap-northeast-1, tanpa pelacakan klik/buka) dan Brevo (mail.labtnl.site) melalui antrean outbox terenkripsi Fernet (dihapus 30 hari), Google OIDC berproteksi PKCE untuk admin, RBAC divisi dengan 2FA TOTP dan log audit berantai hash, telemetri Web Vitals pihak pertama (/api/public/performance, retensi 31 hari tanpa PII), serta klaster server Proxmox LXC internal ITS dengan rotasi cadangan aman 14 hari.</p>"
                         "<h3>Hak Subjek Data & SLA 3×24 Jam</h3>"
                         "<p>Sesuai Pasal 5–13 UU PDP, Anda berhak mengakses, memperbaiki, menghapus, atau menarik persetujuan data pribadi Anda. "
                         "Kirim permohonan ke telconnetlab@gmail.com dengan subjek '[Permintaan UU PDP]'. Permintaan diproses maksimal 3×24 jam kerja.</p>"),

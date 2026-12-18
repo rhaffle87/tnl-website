@@ -10,13 +10,13 @@ describe('LegalPages — PrivacyPage & TermsPage', () => {
   });
 
   describe('PrivacyPage', () => {
-    it('renders official document title, version 2026.2, and effective date', () => {
+    it('renders official document title, version 2026.3, and effective date', () => {
       renderWithProviders(<PrivacyPage />, { route: '/privacy' });
 
       // Check document headers and metadata badge
       expect(screen.getByRole('heading', { level: 1, name: /Kebijakan Privasi/i })).toBeInTheDocument();
-      expect(screen.getAllByText(/2026\.2/i).length).toBeGreaterThan(0);
-      expect(screen.getAllByText(/16 Desember 2026/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/2026\.3/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/19 Desember 2026/i).length).toBeGreaterThan(0);
       expect(screen.getAllByText(/Laboratorium Jaringan Telekomunikasi/i).length).toBeGreaterThan(0);
     });
 
@@ -36,7 +36,7 @@ describe('LegalPages — PrivacyPage & TermsPage', () => {
       expect(screen.getByText(/hash kata sandi bcrypt/i)).toBeInTheDocument();
     });
 
-    it('renders external services and internal registration database, CMS and manual exports accurately', () => {
+    it('renders external services, tandem mail (Resend & Brevo), announcement portal, and RBAC accurately', () => {
       renderWithProviders(<PrivacyPage />, { route: '/privacy' });
 
       expect(screen.getByText(/Cloudflare, Inc\./i)).toBeInTheDocument();
@@ -44,6 +44,11 @@ describe('LegalPages — PrivacyPage & TermsPage', () => {
       expect(screen.getByText(/Basis Data Pendaftaran, Antrean Email \(Outbox\) & CMS Internal/i)).toBeInTheDocument();
       expect(screen.getByText(/Data pendaftaran disimpan di basis data MongoDB/i)).toHaveTextContent(/panitia berwenang melalui CMS/);
       expect(screen.getByText(/Data pendaftaran disimpan di basis data MongoDB/i)).toHaveTextContent(/ekspor CSV\/XLSX secara manual/);
+      expect(screen.getByText(/Pengiriman Email Transaksional & Kegiatan — Resend & Brevo/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/Resend \(domain labtnl\.site, region Tokyo ap-northeast-1\)/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/Brevo \(domain mail\.labtnl\.site\)/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/Cek Pengumuman Seleksi/i).length).toBeGreaterThan(0);
+      expect(screen.getByText(/Kontrol Akses Divisi \(RBAC\) & Audit Log Berantai Hash/i)).toBeInTheDocument();
       expect(screen.queryByText(/Google Workspace|Google Sheets|Apps Script|webhook/i)).not.toBeInTheDocument();
       expect(screen.getByText(/Google Maps Embed/i)).toBeInTheDocument();
       expect(screen.getAllByText(/Google OIDC/i).length).toBeGreaterThan(0);
@@ -69,21 +74,12 @@ describe('LegalPages — PrivacyPage & TermsPage', () => {
       const scrollIntoViewMock = vi.fn();
       window.HTMLElement.prototype.scrollIntoView = scrollIntoViewMock;
 
-      // Mock an element with target id
-      const dummySec = document.createElement('div');
-      dummySec.id = 'sec-5';
-      document.body.appendChild(dummySec);
-
       renderWithProviders(<PrivacyPage />, { route: '/privacy' });
 
-      const tocButtons = screen.getAllByRole('button');
-      const tocButton = tocButtons.find(b => b.textContent?.includes('Pihak Ketiga & Pemroses Data'));
-      if (tocButton) {
-        fireEvent.click(tocButton);
-        expect(scrollIntoViewMock).toHaveBeenCalled();
-      }
-
-      document.body.removeChild(dummySec);
+      const tocButton = screen.getByTestId('toc-link-sec-5');
+      fireEvent.click(tocButton);
+      expect(scrollIntoViewMock).toHaveBeenCalled();
+      expect(tocButton).toHaveAttribute('aria-current', 'location');
     });
 
     it('discloses browser storage keys that match the application constants', () => {
@@ -107,19 +103,20 @@ describe('LegalPages — PrivacyPage & TermsPage', () => {
   });
 
   describe('TermsPage', () => {
-    it('renders official document title, version 2026.2, and academic scope', () => {
+    it('renders official document title, version 2026.3, and academic scope', () => {
       renderWithProviders(<TermsPage />, { route: '/terms' });
 
       expect(screen.getByRole('heading', { level: 1, name: /Ketentuan Penggunaan/i })).toBeInTheDocument();
-      expect(screen.getAllByText(/2026\.2/i).length).toBeGreaterThan(0);
-      expect(screen.getAllByText(/16 Desember 2026/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/2026\.3/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/19 Desember 2026/i).length).toBeGreaterThan(0);
       expect(screen.getByText(/POIN UTAMA KETENTUAN/i)).toBeInTheDocument();
     });
 
-    it('renders certificate verification rules and intellectual property terms', () => {
+    it('renders certificate verification rules, announcement portal scope, and intellectual property terms', () => {
       renderWithProviders(<TermsPage />, { route: '/terms' });
 
       expect(screen.getAllByText(/Keabsahan Portal Verifikasi e-Sertifikat/i).length).toBeGreaterThan(0);
+      expect(screen.getByText(/\/activity\/events\/:slug\/announcement/i)).toBeInTheDocument();
       expect(screen.getAllByText(/Hak Cipta & Lisensi Modul/i).length).toBeGreaterThan(0);
       expect(screen.getAllByText(/Penggunaan yang Diizinkan & Batasan Perilaku \(UU ITE\)/i).length).toBeGreaterThan(0);
     });
