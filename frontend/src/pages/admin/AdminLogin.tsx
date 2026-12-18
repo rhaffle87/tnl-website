@@ -1,10 +1,10 @@
 // TNL Studio sign-in: email + password, plus Direct Google OIDC sign-in
 // restricted to the ITS domains. Invite acceptance lives at /admin/invite/:token.
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowRight, Eye, EyeOff, KeyRound, Moon, Sun } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, KeyRound, Moon, Sun } from "lucide-react";
 import { ApiError, apiGet, apiPost } from "@/lib/api/api";
 import { beginSession } from "@/lib/api/session";
 import { useApplyThemeTokens, useThemeMode } from "@/lib/theme/theme";
@@ -44,11 +44,20 @@ function requiresTwoFactor(err: unknown): boolean {
     return false;
 }
 
-function Shell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
+function Shell({ title, subtitle, viewKey, children }: { title: string; subtitle: string; viewKey?: string; children: React.ReactNode }) {
     useApplyThemeTokens();
     const { isDark, toggleTheme } = useThemeMode();
     const { locale, setLocale } = useAdminLocale();
     const t = useAdminT();
+    const headingRef = useRef<HTMLHeadingElement>(null);
+    const prevViewKeyRef = useRef<string | undefined>(viewKey);
+
+    useEffect(() => {
+        if (viewKey !== undefined && prevViewKeyRef.current !== viewKey) {
+            prevViewKeyRef.current = viewKey;
+            headingRef.current?.focus({ preventScroll: true });
+        }
+    }, [viewKey]);
     return (
         <div className="flex min-h-svh" style={{ background: "var(--tnl-surface)" }} data-testid="login-shell">
             <section
@@ -137,47 +146,71 @@ function Shell({ title, subtitle, children }: { title: string; subtitle: string;
             </section>
             <section className="tnl-login-stage p-5 sm:p-8 lg:p-10" data-testid="login-form-panel">
                 <div className="tnl-login-toolbar">
-                    <button
-                        type="button"
-                        onClick={() => setLocale(locale === "id" ? "en" : "id")}
-                        className="tnl-login-utility-btn px-3 text-xs font-bold tracking-wider"
-                        aria-label={t("adminLocaleToggleLabel")}
-                        title={t("adminLocaleToggleLabel")}
-                        data-testid="admin-locale-toggle"
+                    <Link
+                        to="/"
+                        className="tnl-login-back-link"
+                        data-testid="login-back-to-site"
                     >
-                        {t("adminLocaleCode")}
-                    </button>
-                    <button
-                        type="button"
-                        onClick={toggleTheme}
-                        className="tnl-login-utility-btn"
-                        aria-label={isDark ? t("adminLightMode") : t("adminDarkMode")}
-                        data-testid="login-theme-toggle"
-                    >
-                        {isDark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
-                    </button>
+                        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                        <span>{t("adminAuthBackToSite")}</span>
+                    </Link>
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setLocale(locale === "id" ? "en" : "id")}
+                            className="tnl-login-utility-btn px-3 text-xs font-bold tracking-wider"
+                            aria-label={t("adminLocaleToggleLabel")}
+                            title={t("adminLocaleToggleLabel")}
+                            data-testid="admin-locale-toggle"
+                        >
+                            {t("adminLocaleCode")}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={toggleTheme}
+                            className="tnl-login-utility-btn"
+                            aria-label={isDark ? t("adminLightMode") : t("adminDarkMode")}
+                            data-testid="login-theme-toggle"
+                        >
+                            {isDark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+                        </button>
+                    </div>
                 </div>
 
-                <div className="flex flex-1 items-center justify-center py-4 sm:py-6">
+                <div className="flex flex-1 flex-col items-center justify-start pt-4 sm:justify-center sm:py-6">
                     <div className="tnl-card tnl-login-card p-7 sm:p-10">
                         <div data-testid="login-mobile-brand">
                             <div className="mb-5 flex items-center gap-2.5 lg:hidden">
-                                <TnlLogo variant="auto" className="h-8 w-8" />
-                                <span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[var(--tnl-tan-text)]">
-                                    TNL Studio
-                                </span>
+                                <TnlLogo variant="auto" className="h-8 w-8 shrink-0" />
+                                <div className="min-w-0">
+                                    <span className="block font-mono text-xs font-bold uppercase tracking-[0.2em] text-[var(--tnl-tan-text)]">
+                                        TNL Studio
+                                    </span>
+                                    <span className="block truncate text-xs text-[var(--tnl-muted)]">
+                                        {t("adminAuthLabName")}
+                                    </span>
+                                </div>
                             </div>
                             <span className="tnl-login-kicker" data-testid="login-surface-kicker">
                                 <span className="tnl-login-kicker-dot" aria-hidden="true" />
                                 {t("adminAuthSecureAccess")}
                             </span>
-                            <h1 className="tnl-h4 mt-3.5 text-[28px] font-semibold leading-[1.15] tracking-[-0.025em]">
+                            <h1
+                                ref={headingRef}
+                                tabIndex={-1}
+                                className="tnl-h4 mt-3.5 text-[28px] font-semibold leading-[1.15] tracking-[-0.025em] focus:outline-none"
+                            >
                                 {title}
                             </h1>
                         </div>
                         <p className="mt-2 text-sm leading-relaxed text-[var(--tnl-body)]">{subtitle}</p>
                         <div className="tnl-login-view-enter mt-7">{children}</div>
                     </div>
+                    <footer className="tnl-login-footer" data-testid="login-footer-links">
+                        <Link to="/privacy">{t("adminAuthPrivacyLink")}</Link>
+                        <span aria-hidden="true">·</span>
+                        <Link to="/contact">{t("adminAuthHelpLink")}</Link>
+                    </footer>
                 </div>
             </section>
         </div>
@@ -187,19 +220,46 @@ function Shell({ title, subtitle, children }: { title: string; subtitle: string;
 export default function AdminLogin() {
     const navigate = useNavigate();
     const t = useAdminT();
-    const [params] = useSearchParams();
+    const [params, setSearchParams] = useSearchParams();
     const googleChallenge = params.get("google") === "two-factor";
+    const recovering = params.get("mode") === "recovery";
     const [busy, setBusy] = useState(false);
     const [needsCode, setNeedsCode] = useState(googleChallenge);
     const [recoveryCode, setRecoveryCode] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
+    const [capsLockOn, setCapsLockOn] = useState(false);
+    const [cooldown, setCooldown] = useState(0);
     const [inlineError, setInlineError] = useState(params.has("google_error") ? t("adminAuthLoginError") : "");
-    const [recovering, setRecovering] = useState(false);
     const codeRef = useRef<HTMLInputElement>(null);
+    const emailRef = useRef<HTMLInputElement>(null);
+    const passwordRef = useRef<HTMLInputElement>(null);
+
+    const setRecovering = (next: boolean) => {
+        setSearchParams((prev) => {
+            const updated = new URLSearchParams(prev);
+            if (next) updated.set("mode", "recovery");
+            else updated.delete("mode");
+            return updated;
+        });
+    };
 
     useEffect(() => {
         if (needsCode) codeRef.current?.focus();
     }, [needsCode]);
+
+    useEffect(() => {
+        if (cooldown <= 0) return;
+        const timer = window.setInterval(() => {
+            setCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+        }, 1000);
+        return () => window.clearInterval(timer);
+    }, [cooldown]);
+
+    const handlePasswordKey = (event: KeyboardEvent<HTMLInputElement>) => {
+        if (typeof event.getModifierState === "function") {
+            setCapsLockOn(event.getModifierState("CapsLock"));
+        }
+    };
 
     const { data: googleConfig } = useQuery({
         queryKey: ["auth", "google-config"],
@@ -209,6 +269,7 @@ export default function AdminLogin() {
 
     const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        if (busy || cooldown > 0) return;
         const data = new FormData(e.currentTarget);
         setInlineError("");
         setBusy(true);
@@ -225,7 +286,22 @@ export default function AdminLogin() {
             navigate(loggedIn.must_change_password ? "/admin/account?first_login=1" : "/admin", { replace: true });
         } catch (err) {
             const message = errorText(err, t("adminAuthLoginError"));
-            if (requiresTwoFactor(err)) setNeedsCode(true);
+            const twoFactor = requiresTwoFactor(err);
+            if (twoFactor) {
+                setNeedsCode(true);
+            } else if (err instanceof ApiError && err.status === 429) {
+                const retryAfter = (err.body as { retry_after?: unknown } | undefined)?.retry_after;
+                const seconds = typeof retryAfter === "number" && Number.isFinite(retryAfter) && retryAfter > 0
+                    ? Math.ceil(retryAfter)
+                    : 30;
+                setCooldown(seconds);
+            } else if (!googleChallenge) {
+                if (emailRef.current && !emailRef.current.value.trim()) {
+                    emailRef.current.focus();
+                } else {
+                    passwordRef.current?.focus();
+                }
+            }
             toast.error(message);
             setInlineError(message);
         } finally {
@@ -242,10 +318,24 @@ export default function AdminLogin() {
         window.location.href = googleConfig.auth_base.startsWith("/api/") ? `${base}${googleConfig.auth_base}` : googleConfig.auth_base;
     };
 
-    if (recovering) return <Shell title={t("adminRecoveryTitle")} subtitle={t("adminRecoveryDescription")}><PasswordRecoveryForm onBack={() => setRecovering(false)} /></Shell>;
+    if (recovering) {
+        return (
+            <Shell
+                title={t("adminRecoveryTitle")}
+                subtitle={t("adminRecoveryDescription")}
+                viewKey="recovery"
+            >
+                <PasswordRecoveryForm onBack={() => setRecovering(false)} />
+            </Shell>
+        );
+    }
 
     return (
-        <Shell title={t("adminAuthSignIn")} subtitle={t("adminAuthLoginSubtitle")}>
+        <Shell
+            title={t("adminAuthSignIn")}
+            subtitle={t("adminAuthLoginSubtitle")}
+            viewKey={googleChallenge ? "google-2fa" : "login"}
+        >
             <form onSubmit={onSubmit} className="space-y-4" data-testid="admin-login-form" aria-busy={busy}>
                 {!googleChallenge ? <>
                 <div>
@@ -259,6 +349,7 @@ export default function AdminLogin() {
                     <label className="sr-only" htmlFor="login-email">{t("adminAuthEmail")}</label>
                     <input
                         id="login-email"
+                        ref={emailRef}
                         name="email"
                         type="text"
                         className="tnl-field"
@@ -268,6 +359,9 @@ export default function AdminLogin() {
                         autoCorrect="off"
                         spellCheck={false}
                         enterKeyHint="next"
+                        aria-invalid={inlineError ? "true" : undefined}
+                        aria-describedby={inlineError ? "login-error-message" : undefined}
+                        onChange={() => { if (inlineError) setInlineError(""); }}
                         data-testid="login-email-input"
                     />
                 </div>
@@ -283,17 +377,25 @@ export default function AdminLogin() {
                     <div className="relative">
                         <input
                             id="login-password"
+                            ref={passwordRef}
                             name="password"
                             type={showPassword ? "text" : "password"}
                             className="tnl-field pr-14"
                             required
                             autoComplete="current-password"
                             enterKeyHint={needsCode ? "next" : "done"}
+                            aria-invalid={inlineError ? "true" : undefined}
+                            aria-describedby={inlineError ? "login-error-message" : undefined}
+                            onChange={() => { if (inlineError) setInlineError(""); }}
+                            onKeyDown={handlePasswordKey}
+                            onKeyUp={handlePasswordKey}
+                            onBlur={() => setCapsLockOn(false)}
                             data-testid="login-password-input"
                         />
                         <button
                             type="button"
                             className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-[var(--tnl-tan-text)] transition-colors hover:text-[var(--tnl-heading)]"
+                            aria-pressed={showPassword}
                             aria-label={showPassword ? t("adminAuthHidePassword") : t("adminAuthShowPassword")}
                             data-testid="login-password-toggle"
                             onClick={() => setShowPassword((value) => !value)}
@@ -301,6 +403,15 @@ export default function AdminLogin() {
                             {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                         </button>
                     </div>
+                    {capsLockOn ? (
+                        <p
+                            className="mt-1.5 flex items-center gap-1.5 text-xs text-[var(--tnl-warning-ink)]"
+                            data-testid="login-caps-lock-warning"
+                        >
+                            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span>{t("adminAuthCapsLock")}</span>
+                        </p>
+                    ) : null}
                 </div>
                 </> : null}
                 {needsCode ? (
@@ -313,12 +424,38 @@ export default function AdminLogin() {
                             {t("adminAuthTwoFactorCode").toUpperCase()}
                         </span>
                         <label className="sr-only" htmlFor="login-code">{t("adminAuthTwoFactorCode")}</label>
-                        <input id="login-code" ref={codeRef} name="code" inputMode={recoveryCode ? "text" : "numeric"} autoComplete="one-time-code" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="done" required className="tnl-field" data-testid="login-totp-input" />
+                        <input
+                            id="login-code"
+                            ref={codeRef}
+                            name="code"
+                            inputMode={recoveryCode ? "text" : "numeric"}
+                            autoComplete="one-time-code"
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            spellCheck={false}
+                            enterKeyHint="done"
+                            required
+                            className="tnl-field"
+                            onChange={() => { if (inlineError) setInlineError(""); }}
+                            data-testid="login-totp-input"
+                        />
                         <p className="mt-1 text-xs text-[var(--tnl-body)]">{t(recoveryCode ? "adminSecurityCode" : "adminAuthTwoFactorHint")}</p>
-                        <button type="button" aria-pressed={recoveryCode} className="mt-1 inline-flex min-h-11 items-center text-sm text-[var(--tnl-link)] underline" onClick={() => { setRecoveryCode(!recoveryCode); codeRef.current?.focus(); }}>{t(recoveryCode ? "adminUseAuthenticatorCode" : "adminUseRecoveryCode")}</button>
+                        <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                            <button type="button" aria-pressed={recoveryCode} className="inline-flex min-h-11 items-center text-sm text-[var(--tnl-link)] underline" onClick={() => { setRecoveryCode(!recoveryCode); codeRef.current?.focus(); }}>{t(recoveryCode ? "adminUseAuthenticatorCode" : "adminUseRecoveryCode")}</button>
+                            {googleChallenge ? (
+                                <Link
+                                    to="/admin/login"
+                                    className="inline-flex min-h-11 items-center text-sm text-[var(--tnl-body)] underline hover:text-[var(--tnl-link)]"
+                                    data-testid="login-google-cancel"
+                                >
+                                    {t("adminAuthGoogleCancel")}
+                                </Link>
+                            ) : null}
+                        </div>
                     </div>
                 ) : null}
                 <div
+                    id="login-error-message"
                     className="min-h-5 text-sm leading-relaxed"
                     style={{ color: "var(--tnl-danger)" }}
                     role="alert"
@@ -327,20 +464,31 @@ export default function AdminLogin() {
                 >
                     {inlineError}
                 </div>
-                <button type="submit" className="tnl-btn tnl-btn-primary tnl-login-submit w-full" disabled={busy} data-testid="login-submit-button">
+                {cooldown > 0 ? (
+                    <p
+                        className="rounded-lg border border-[var(--tnl-warning-border)] bg-[var(--tnl-warning-bg)] px-3 py-2 text-xs text-[var(--tnl-warning-ink)]"
+                        role="status"
+                        data-testid="login-rate-limit-notice"
+                    >
+                        {t("adminAuthRateLimitWait").replace("{seconds}", String(cooldown))}
+                    </p>
+                ) : null}
+                <button type="submit" className="tnl-btn tnl-btn-primary tnl-login-submit w-full" disabled={busy || cooldown > 0} data-testid="login-submit-button">
                     {busy ? t("adminAuthSigningIn") : t("adminAuthSignIn")}
                     {!busy ? <ArrowRight className="tnl-login-submit-icon h-4 w-4" aria-hidden="true" /> : null}
                 </button>
             </form>
-            <div className="mt-3 flex justify-center">
-                <button
-                    type="button"
-                    className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--tnl-link)] underline-offset-4 hover:underline"
-                    onClick={() => setRecovering(true)}
-                >
-                    {t("adminRecoveryForgot")}
-                </button>
-            </div>
+            {!googleChallenge ? (
+                <div className="mt-3 flex justify-center">
+                    <button
+                        type="button"
+                        className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--tnl-link)] underline-offset-4 hover:underline"
+                        onClick={() => setRecovering(true)}
+                    >
+                        {t("adminRecoveryForgot")}
+                    </button>
+                </div>
+            ) : null}
 
             {googleConfig?.enabled && !googleChallenge ? (
                 <>
@@ -396,7 +544,19 @@ export function AdminEmailConfirm() {
                 {!token ? (
                     <p role="alert" className="text-sm text-[var(--tnl-danger)]">{t("adminEmailConfirmMissing")}</p>
                 ) : done ? (
-                    <p role="status" className="text-sm text-[var(--tnl-emerald-text)]">{t("adminEmailConfirmDone")}</p>
+                    <div
+                        className="tnl-login-view-enter space-y-4 rounded-xl border border-[var(--gsm-emerald)] bg-[var(--gsm-bg-elevated)] p-4"
+                        data-testid="email-confirm-success-card"
+                    >
+                        <div className="flex items-start gap-2.5 text-sm font-medium text-[var(--tnl-emerald-text)]" role="status">
+                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                            <span>{t("adminEmailConfirmDone")}</span>
+                        </div>
+                        <Link to="/admin/login" className="tnl-btn tnl-btn-primary tnl-login-submit w-full">
+                            <span>{t("adminAuthContinueToSignIn")}</span>
+                            <ArrowRight className="tnl-login-submit-icon h-4 w-4" aria-hidden="true" />
+                        </Link>
+                    </div>
                 ) : (
                     <>
                         {error ? <p role="alert" className="text-sm text-[var(--tnl-danger)]">{error}</p> : null}
@@ -404,16 +564,18 @@ export function AdminEmailConfirm() {
                             type="button"
                             onClick={() => void confirm()}
                             disabled={busy}
-                            className="tnl-btn tnl-btn-primary h-11 min-h-11 w-full"
+                            className="tnl-btn tnl-btn-primary tnl-login-submit h-12 min-h-12 w-full"
                             data-testid="email-confirm-submit"
                         >
                             {busy ? t("adminWorking") : t("adminEmailConfirmButton")}
                         </button>
                     </>
                 )}
-                <a href="/admin/login" className="inline-flex min-h-11 items-center text-sm text-[var(--tnl-link)] underline">
-                    {t("adminRecoveryBack")}
-                </a>
+                {!done ? (
+                    <Link to="/admin/login" className="inline-flex min-h-11 items-center text-sm text-[var(--tnl-link)] underline">
+                        {t("adminRecoveryBack")}
+                    </Link>
+                ) : null}
             </div>
         </Shell>
     );
@@ -470,6 +632,7 @@ export function AdminInviteAccept() {
                         <button
                             type="button"
                             onClick={() => setShowPassword((value) => !value)}
+                            aria-pressed={showPassword}
                             aria-label={showPassword ? t("adminAuthHidePassword") : t("adminAuthShowPassword")}
                             className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-[var(--tnl-body)]"
                             data-testid="invite-password-toggle"
@@ -489,6 +652,7 @@ export function AdminInviteAccept() {
                         <button
                             type="button"
                             onClick={() => setShowConfirm((value) => !value)}
+                            aria-pressed={showConfirm}
                             aria-label={showConfirm ? t("adminAuthHidePassword") : t("adminAuthShowPassword")}
                             className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-[var(--tnl-body)]"
                             data-testid="invite-confirm-toggle"
