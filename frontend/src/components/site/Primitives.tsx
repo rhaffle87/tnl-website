@@ -1,6 +1,6 @@
 // Small presentational primitives shared by the public site.
 
-import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import type { ComponentPropsWithoutRef, MouseEvent, ReactNode } from "react";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { Inbox } from "lucide-react";
 import { cn } from "@/lib/utils/utils";
@@ -214,14 +214,18 @@ export function FilterChip({
     );
 }
 
-export function formatDate(value: string | null | undefined, locale: "en" | "id"): string {
-    if (!value) return "";
-    const d = new Date(value);
-    if (Number.isNaN(d.getTime())) return value;
-    return d.toLocaleDateString(locale === "id" ? "id-ID" : "en-GB", {        day: "numeric",
-        month: "long",
-        year: "numeric",
-        // Keep date-only and midnight-UTC CMS values on their calendar day in every viewer timezone.
-        ...(/^\d{4}-\d{2}-\d{2}(?:T00:00:00(?:\.0+)?(?:Z|\+00:00))?$/i.test(value) ? { timeZone: "UTC" } : {}),
-    });
+export { formatDate } from "@/lib/utils/utils";
+
+/** Intercepts anchor clicks inside CMS preview panes so navigation stays contained. */
+export function handlePreviewAnchorClick(e: MouseEvent<HTMLElement>): void {
+    const anchor = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
+    if (!anchor) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const href = anchor.getAttribute("href") || "";
+    if (href.startsWith("#")) {
+        const target = anchor.ownerDocument.getElementById(href.slice(1));
+        target?.scrollIntoView({ block: "start" });
+        target?.focus();
+    }
 }

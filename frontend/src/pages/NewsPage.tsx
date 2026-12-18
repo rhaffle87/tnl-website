@@ -8,7 +8,7 @@ import { ApiError } from "@/lib/api/api";
 import { usePost } from "@/lib/api/hooks";
 import { pick, useLocale } from "@/lib/i18n/i18n";
 import { localizeCategory } from "@/lib/i18n/categoryLabels";
-import { Breadcrumb, EmptyState, formatDate } from "@/components/site/Primitives";
+import { Breadcrumb, EmptyState, formatDate, handlePreviewAnchorClick } from "@/components/site/Primitives";
 import { PublicRequestError } from "@/components/site/PublicRequestError";
 import { ImageLightboxModal } from "@/components/site/MediaCarousel";
 import { TnlLogo } from "@/components/site/TnlLogo";
@@ -114,18 +114,7 @@ export function NewsArticleView({
             data-hero-artwork={hasCustomBackdrop ? "custom" : "automatic"}
             data-hero-position={post.hero_position || "center"}
             data-portal-accent={post.portal_accent || "sand"}
-            onClickCapture={preview ? (e) => {
-                const anchor = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
-                if (!anchor) return;
-                e.preventDefault();
-                e.stopPropagation();
-                const href = anchor.getAttribute("href") || "";
-                if (href.startsWith("#")) {
-                    const target = anchor.ownerDocument.getElementById(href.slice(1));
-                    target?.scrollIntoView({ block: "start" });
-                    target?.focus();
-                }
-            } : undefined}
+            onClickCapture={preview ? handlePreviewAnchorClick : undefined}
         >
             {staleError ? (
                 <div className="tnl-container pt-4">

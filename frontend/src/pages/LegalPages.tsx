@@ -22,33 +22,15 @@ export const POLICY_VERSION = "2026.2";
 export const EFFECTIVE_DATE = "16 Desember 2026";
 export const EFFECTIVE_DATE_EN = "December 16, 2026";
 
-export function PrivacyPage() {
-    const [params] = useSearchParams();
-    const revision = params.get("revision");
-    return revision ? <ArchivedConsentPolicy revision={revision} /> : <CurrentPrivacyPage />;
+interface LegalSection {
+    id: string;
+    title_id: string;
+    title_en: string;
 }
 
-function CurrentPrivacyPage() {
-    const { locale } = useLocale();
-    const { data: cmsPage } = usePage("privacy");
-    const cmsContent = legalCmsContent(cmsPage, locale);
-    const isId = locale === "id";
+/** Tracks the active legal section on scroll and provides reduced-motion aware scrolling. */
+function useLegalSectionSpy(sections: LegalSection[]) {
     const [activeSection, setActiveSection] = useState<string>("sec-1");
-
-    const sections = useMemo(() => [
-        { id: "sec-1", title_id: "1. Identitas Pengendali Data", title_en: "1. Data Controller Identity" },
-        { id: "sec-2", title_id: "2. Ruang Lingkup & Jenis Data", title_en: "2. Scope & Categories of Data" },
-        { id: "sec-3", title_id: "3. Dasar Pemrosesan & Tujuan", title_en: "3. Legal Basis & Purposes" },
-        { id: "sec-4", title_id: "4. Penyimpanan Browser & Cookie", title_en: "4. Browser Storage & Cookies" },
-        { id: "sec-5", title_id: "5. Layanan Eksternal & Pengelolaan Data Internal", title_en: "5. External Services & Internal Data Management" },
-        { id: "sec-6", title_id: "6. Keamanan & Perlindungan Teknis", title_en: "6. Security & Technical Safeguards" },
-        { id: "sec-7", title_id: "7. Masa Retensi & Cadangan", title_en: "7. Retention Period & Backups" },
-        { id: "sec-8", title_id: "8. Hak Subjek Data & SLA 3×24 Jam", title_en: "8. Data Subject Rights & SLA" },
-        { id: "sec-9", title_id: "9. Kerahasiaan & Akses Internal", title_en: "9. Internal Confidentiality" },
-        { id: "sec-10", title_id: "10. Transfer Data Lintas Batas", title_en: "10. Cross-Border Data Transfer" },
-        { id: "sec-11", title_id: "11. Privasi Usia & Mahasiswa", title_en: "11. Age & Student Privacy" },
-        { id: "sec-12", title_id: "12. Pembaruan & Kontak Pengaduan", title_en: "12. Policy Updates & Contact" },
-    ], []);
 
     const scrollToSection = (id: string) => {
         const el = document.getElementById(id);
@@ -75,6 +57,73 @@ function CurrentPrivacyPage() {
         window.addEventListener("scroll", handleScroll, { passive: true });
         return () => window.removeEventListener("scroll", handleScroll);
     }, [sections]);
+
+    return { activeSection, scrollToSection };
+}
+
+function LegalTocNav({
+    sections,
+    activeSection,
+    isId,
+    ariaLabel,
+    onSelect,
+}: {
+    sections: LegalSection[];
+    activeSection: string;
+    isId: boolean;
+    ariaLabel: string;
+    onSelect: (id: string) => void;
+}) {
+    return (
+        <nav className="mt-4 space-y-1 text-xs" aria-label={ariaLabel}>
+            {sections.map((sec) => (
+                <button
+                    key={sec.id}
+                    type="button"
+                    onClick={() => onSelect(sec.id)}
+                    className={`w-full text-left py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-between ${
+                        activeSection === sec.id
+                            ? "text-[var(--tnl-heading)] font-bold"
+                            : "text-[var(--tnl-body)] hover:bg-[var(--gsm-bg-elevated)] hover:text-[var(--tnl-heading)]"
+                    }`}
+                    aria-current={activeSection === sec.id ? "location" : undefined}
+                    data-testid={`toc-link-${sec.id}`}
+                >
+                    <span className="truncate">{isId ? sec.title_id : sec.title_en}</span>
+                </button>
+            ))}
+        </nav>
+    );
+}
+
+export function PrivacyPage() {
+    const [params] = useSearchParams();
+    const revision = params.get("revision");
+    return revision ? <ArchivedConsentPolicy revision={revision} /> : <CurrentPrivacyPage />;
+}
+
+function CurrentPrivacyPage() {
+    const { locale } = useLocale();
+    const { data: cmsPage } = usePage("privacy");
+    const cmsContent = legalCmsContent(cmsPage, locale);
+    const isId = locale === "id";
+
+    const sections = useMemo<LegalSection[]>(() => [
+        { id: "sec-1", title_id: "1. Identitas Pengendali Data", title_en: "1. Data Controller Identity" },
+        { id: "sec-2", title_id: "2. Ruang Lingkup & Jenis Data", title_en: "2. Scope & Categories of Data" },
+        { id: "sec-3", title_id: "3. Dasar Pemrosesan & Tujuan", title_en: "3. Legal Basis & Purposes" },
+        { id: "sec-4", title_id: "4. Penyimpanan Browser & Cookie", title_en: "4. Browser Storage & Cookies" },
+        { id: "sec-5", title_id: "5. Layanan Eksternal & Pengelolaan Data Internal", title_en: "5. External Services & Internal Data Management" },
+        { id: "sec-6", title_id: "6. Keamanan & Perlindungan Teknis", title_en: "6. Security & Technical Safeguards" },
+        { id: "sec-7", title_id: "7. Masa Retensi & Cadangan", title_en: "7. Retention Period & Backups" },
+        { id: "sec-8", title_id: "8. Hak Subjek Data & SLA 3×24 Jam", title_en: "8. Data Subject Rights & SLA" },
+        { id: "sec-9", title_id: "9. Kerahasiaan & Akses Internal", title_en: "9. Internal Confidentiality" },
+        { id: "sec-10", title_id: "10. Transfer Data Lintas Batas", title_en: "10. Cross-Border Data Transfer" },
+        { id: "sec-11", title_id: "11. Privasi Usia & Mahasiswa", title_en: "11. Age & Student Privacy" },
+        { id: "sec-12", title_id: "12. Pembaruan & Kontak Pengaduan", title_en: "12. Policy Updates & Contact" },
+    ], []);
+
+    const { activeSection, scrollToSection } = useLegalSectionSpy(sections);
 
     return (
         <div data-testid="privacy-page" className="utility-editorial legal-editorial">
@@ -141,24 +190,13 @@ function CurrentPrivacyPage() {
                             <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--tnl-tan-text)]">
                                 {isId ? "DAFTAR ISI KEBIJAKAN" : "TABLE OF CONTENTS"}
                             </span>
-                            <nav className="mt-4 space-y-1 text-xs" aria-label={isId ? "Bagian kebijakan privasi" : "Privacy policy sections"}>
-                                {sections.map((sec) => (
-                                    <button
-                                        key={sec.id}
-                                        type="button"
-                                        onClick={() => scrollToSection(sec.id)}
-                                        className={`w-full text-left py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-between ${
-                                            activeSection === sec.id
-                                                ? "text-[var(--tnl-heading)] font-bold"
-                                                : "text-[var(--tnl-body)] hover:bg-[var(--gsm-bg-elevated)] hover:text-[var(--tnl-heading)]"
-                                        }`}
-                                        aria-current={activeSection === sec.id ? "location" : undefined}
-                                        data-testid={`toc-link-${sec.id}`}
-                                    >
-                                        <span className="truncate">{isId ? sec.title_id : sec.title_en}</span>
-                                    </button>
-                                ))}
-                            </nav>
+                            <LegalTocNav
+                                sections={sections}
+                                activeSection={activeSection}
+                                isId={isId}
+                                ariaLabel={isId ? "Bagian kebijakan privasi" : "Privacy policy sections"}
+                                onSelect={scrollToSection}
+                            />
                         </div>
 
                         {/* Quick Highlights / TL;DR Card */}
@@ -717,9 +755,8 @@ export function TermsPage() {
     const { data: cmsPage } = usePage("terms");
     const cmsContent = legalCmsContent(cmsPage, locale);
     const isId = locale === "id";
-    const [activeSection, setActiveSection] = useState<string>("sec-1");
 
-    const sections = useMemo(() => [
+    const sections = useMemo<LegalSection[]>(() => [
         { id: "sec-1", title_id: "1. Penerimaan Ketentuan", title_en: "1. Acceptance of Terms" },
         { id: "sec-2", title_id: "2. Ruang Lingkup Layanan", title_en: "2. Scope of Services" },
         { id: "sec-3", title_id: "3. Batasan Perilaku & UU ITE", title_en: "3. Acceptable Use & Cyber Law" },
@@ -732,31 +769,7 @@ export function TermsPage() {
         { id: "sec-10", title_id: "10. Kontak Hukum & Administrasi", title_en: "10. Legal & Administrative Desk" },
     ], []);
 
-    const scrollToSection = (id: string) => {
-        const el = document.getElementById(id);
-        if (el) {
-            const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-            try {
-                el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
-            } catch {}
-            setActiveSection(id);
-        }
-    };
-
-    useEffect(() => {
-        const handleScroll = () => {
-            const scrollPos = window.scrollY + 200;
-            for (let i = sections.length - 1; i >= 0; i--) {
-                const el = document.getElementById(sections[i].id);
-                if (el && el.offsetTop <= scrollPos) {
-                    setActiveSection(sections[i].id);
-                    break;
-                }
-            }
-        };
-        window.addEventListener("scroll", handleScroll, { passive: true });
-        return () => window.removeEventListener("scroll", handleScroll);
-    }, [sections]);
+    const { activeSection, scrollToSection } = useLegalSectionSpy(sections);
 
     return (
         <div data-testid="terms-page" className="utility-editorial legal-editorial">
@@ -823,24 +836,13 @@ export function TermsPage() {
                             <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--tnl-tan-text)]">
                                 {isId ? "DAFTAR ISI KETENTUAN" : "TABLE OF CONTENTS"}
                             </span>
-                            <nav className="mt-4 space-y-1 text-xs" aria-label={isId ? "Bagian ketentuan penggunaan" : "Terms of use sections"}>
-                                {sections.map((sec) => (
-                                    <button
-                                        key={sec.id}
-                                        type="button"
-                                        onClick={() => scrollToSection(sec.id)}
-                                        className={`w-full text-left py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-between ${
-                                            activeSection === sec.id
-                                                ? "text-[var(--tnl-heading)] font-bold"
-                                                : "text-[var(--tnl-body)] hover:bg-[var(--gsm-bg-elevated)] hover:text-[var(--tnl-heading)]"
-                                        }`}
-                                        aria-current={activeSection === sec.id ? "location" : undefined}
-                                        data-testid={`toc-link-${sec.id}`}
-                                    >
-                                        <span className="truncate">{isId ? sec.title_id : sec.title_en}</span>
-                                    </button>
-                                ))}
-                            </nav>
+                            <LegalTocNav
+                                sections={sections}
+                                activeSection={activeSection}
+                                isId={isId}
+                                ariaLabel={isId ? "Bagian ketentuan penggunaan" : "Terms of use sections"}
+                                onSelect={scrollToSection}
+                            />
                         </div>
 
                         {/* Quick Highlights / TL;DR Card */}

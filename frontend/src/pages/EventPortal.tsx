@@ -5,7 +5,7 @@ import { pick, useLocale } from "@/lib/i18n/i18n";
 import { localizeEventType } from "@/lib/i18n/categoryLabels";
 import type { LabEvent } from "@/lib/types/types";
 import { TnlLogo } from "@/components/site/TnlLogo";
-import { formatDate } from "@/components/site/Primitives";
+import { formatDate, handlePreviewAnchorClick } from "@/components/site/Primitives";
 import { getRegistrationCopy, getRegistrationState, RegistrationForm } from "@/components/site/RegistrationForm";
 import "./utility-editorial.css";
 import "./activity-editorial.css";
@@ -52,18 +52,7 @@ function EventPortalContent({ event, preview = false, submitRegistration }: {
 
     return (
         <article className="utility-editorial event-portal" data-testid="event-portal" data-preview={preview || undefined} data-hero-artwork={event.hero_image ? "custom" : "automatic"} data-hero-position={event.hero_position || "center"} data-portal-accent={event.portal_accent || "sand"}
-            onClickCapture={preview ? (e) => {
-                const anchor = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
-                if (!anchor) return;
-                e.preventDefault();
-                e.stopPropagation();
-                const href = anchor.getAttribute("href") || "";
-                if (href.startsWith("#")) {
-                    const target = anchor.ownerDocument.getElementById(href.slice(1));
-                    target?.scrollIntoView({ block: "start" });
-                    target?.focus();
-                }
-            } : undefined}>
+            onClickCapture={preview ? handlePreviewAnchorClick : undefined}>
             <header className="utility-masthead portal-masthead">
                 <div className="portal-backdrop" aria-hidden="true" data-testid="event-hero-backdrop">
                     <img src={heroImage} alt="" fetchPriority="high" width={1600} height={900} />
