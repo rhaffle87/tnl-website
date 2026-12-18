@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { Route, Routes } from "react-router-dom";
-import AdminLogin, { AdminEmailConfirm } from "@/pages/admin/AdminLogin";
+import AdminLogin, { AdminEmailConfirm, AdminPasswordReset } from "@/pages/admin/AdminLogin";
+import { AccountSecurity } from "@/components/admin/AccountSecurity";
 import AdminLayout from "@/pages/admin/AdminLayout";
+import { ApiError } from "@/lib/api/api";
 import type { AuthUser } from "@/lib/types/types";
 import { renderWithProviders } from "./test-utils";
 
@@ -135,6 +137,57 @@ describe("Login self-service recovery, username support, and 2026 divisional RBA
     );
   });
 
+  it("toggles password visibility across confirm-reset and self-service recovery tabs", () => {
+    renderWithProviders(
+      <Routes>
+        <Route path="/admin/reset-password" element={<AdminPasswordReset />} />
+      </Routes>,
+      { route: "/admin/reset-password?token=reset-token-123" }
+    );
+
+    const newPw = screen.getByLabelText(/^New password$/i);
+    const repeatPw = screen.getByLabelText(/Repeat password/i);
+    const newToggle = screen.getByTestId("reset-password-toggle");
+    const repeatToggle = screen.getByTestId("reset-confirm-toggle");
+
+    expect(newPw).toHaveAttribute("type", "password");
+    expect(repeatPw).toHaveAttribute("type", "password");
+    expect(newToggle).toHaveAttribute("aria-pressed", "false");
+    expect(newToggle).toHaveAttribute("aria-label", "Show password");
+
+    fireEvent.click(newToggle);
+    expect(newPw).toHaveAttribute("type", "text");
+    expect(newToggle).toHaveAttribute("aria-pressed", "true");
+    expect(newToggle).toHaveAttribute("aria-label", "Hide password");
+    expect(repeatPw).toHaveAttribute("type", "password");
+
+    fireEvent.click(repeatToggle);
+    expect(repeatPw).toHaveAttribute("type", "text");
+    expect(repeatToggle).toHaveAttribute("aria-pressed", "true");
+
+    renderWithProviders(<AdminLogin />, { route: "/admin/login" });
+    fireEvent.click(screen.getByText(/Forgot password or change credentials/i));
+
+    fireEvent.click(screen.getByTestId("recovery-tab-password"));
+    const curToggle = screen.getByTestId("recovery-current-password-toggle");
+    const recNewToggle = screen.getByTestId("recovery-new-password-toggle");
+    const recConfToggle = screen.getByTestId("recovery-confirm-password-toggle");
+
+    fireEvent.click(curToggle);
+    fireEvent.click(recNewToggle);
+    fireEvent.click(recConfToggle);
+    expect(screen.getByLabelText(/^Current password$/i)).toHaveAttribute("type", "text");
+    expect(screen.getByLabelText(/^New password$/i, { selector: "#self-pw-new" })).toHaveAttribute("type", "text");
+    expect(screen.getByLabelText(/Repeat password/i, { selector: "#self-pw-confirm" })).toHaveAttribute("type", "text");
+
+    fireEvent.click(screen.getByTestId("recovery-tab-email"));
+    const emailPw = screen.getByLabelText(/^Current password$/i);
+    const emailToggle = screen.getByTestId("recovery-email-password-toggle");
+    expect(emailPw).toHaveAttribute("type", "password");
+    fireEvent.click(emailToggle);
+    expect(emailPw).toHaveAttribute("type", "text");
+  });
+
   it("scopes AdminLayout navigation per 2026 division and alerts on default password", () => {
     renderWithProviders(
       <Routes>
@@ -155,5 +208,94 @@ describe("Login self-service recovery, username support, and 2026 divisional RBA
     expect(screen.queryByTestId("admin-nav-news")).not.toBeInTheDocument();
     expect(screen.queryByTestId("admin-nav-training")).not.toBeInTheDocument();
     expect(screen.queryByTestId("admin-nav-activities")).not.toBeInTheDocument();
+  });
+
+  it("validates confirm password on blur, shows emerald CTA after reset, and switches login/recovery UX affordances", async () => {
+    apiPostMock.mockResolvedValue({ ok: true });
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/admin/reset-password" element={<AdminPasswordReset />} />
+      </Routes>,
+      { route: "/admin/reset-password?token=reset-token-123" }
+    );
+
+    const newPw = screen.getByLabelText(/^New password$/i);
+    const repeatPw = screen.getByLabelText(/Repeat password/i);
+    fireEvent.change(newPw, { target: { value: "StrongPass99!" } });
+    fireEvent.change(repeatPw, { target: { value: "WrongPass99!" } });
+    fireEvent.blur(repeatPw);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("The two passwords do not match.");
+    expect(repeatPw).toHaveAttribute("aria-invalid", "true");
+
+    fireEvent.change(repeatPw, { target: { value: "StrongPass99!" } });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(repeatPw).not.toHaveAttribute("aria-invalid");
+
+    fireEvent.submit(screen.getByRole("form", { name: /Account recovery/i }));
+    const successCard = await screen.findByTestId("recovery-success-card");
+    expect(successCard).toBeInTheDocument();
+    expect(screen.getByTestId("recovery-continue-signin")).toHaveAttribute("href", "/admin/login");
+  });
+
+  it("provides AccountSecurity password eye toggles and repeat-password validation", () => {
+    renderWithProviders(<AccountSecurity />, { route: "/admin/account" });
+
+    expect(screen.getByTestId("security-password-toggle")).toHaveAttribute("aria-pressed", "false");
+    const curToggle = screen.getByTestId("account-current-password-toggle");
+    const newToggle = screen.getByTestId("account-new-password-toggle");
+    const confToggle = screen.getByTestId("account-confirm-password-toggle");
+    const emailToggle = screen.getByTestId("account-email-password-toggle");
+
+    fireEvent.click(curToggle);
+    fireEvent.click(newToggle);
+    fireEvent.click(confToggle);
+    fireEvent.click(emailToggle);
+
+    expect(document.getElementById("change-current-password")).toHaveAttribute("type", "text");
+    expect(document.getElementById("change-new-password")).toHaveAttribute("type", "text");
+    expect(document.getElementById("change-confirm-password")).toHaveAttribute("type", "text");
+    expect(document.getElementById("email-change-password")).toHaveAttribute("type", "text");
+
+    const nextPw = document.getElementById("change-new-password") as HTMLInputElement;
+    const confPw = document.getElementById("change-confirm-password") as HTMLInputElement;
+    fireEvent.change(nextPw, { target: { value: "UpdatedPass99!" } });
+    fireEvent.change(confPw, { target: { value: "DifferentPass99!" } });
+    fireEvent.blur(confPw);
+    expect(screen.getByRole("alert")).toHaveTextContent("The two passwords do not match.");
+  });
+
+  it("supports Caps Lock warning, inline error clearing, 429 cooldown, Google 2FA cancel, and safe navigation links", async () => {
+    apiPostMock.mockRejectedValueOnce(new ApiError(429, { detail: "Too many sign-in attempts.", retry_after: 12 }));
+
+    renderWithProviders(<AdminLogin />, { route: "/admin/login" });
+
+    expect(screen.getByTestId("login-back-to-site")).toHaveAttribute("href", "/");
+    expect(screen.getByTestId("login-footer-links")).toHaveTextContent("Privacy");
+    expect(screen.getByTestId("login-footer-links")).toHaveTextContent("Need help?");
+
+    const email = screen.getByTestId("login-email-input");
+    const password = screen.getByTestId("login-password-input");
+
+    fireEvent.keyDown(password, { key: "A", modifierCapsLock: true });
+    expect(screen.getByTestId("login-caps-lock-warning")).toBeInTheDocument();
+    fireEvent.blur(password);
+    expect(screen.queryByTestId("login-caps-lock-warning")).not.toBeInTheDocument();
+
+    fireEvent.change(email, { target: { value: "admin" } });
+    fireEvent.change(password, { target: { value: "wrong" } });
+    fireEvent.click(screen.getByTestId("login-submit-button"));
+
+    expect(await screen.findByTestId("login-rate-limit-notice")).toHaveTextContent("Try again in 12s.");
+    expect(screen.getByTestId("login-submit-button")).toBeDisabled();
+    expect(password).toHaveAttribute("aria-invalid", "true");
+
+    fireEvent.change(password, { target: { value: "retry" } });
+    expect(screen.getByTestId("login-error")).toBeEmptyDOMElement();
+    expect(password).not.toHaveAttribute("aria-invalid");
+
+    renderWithProviders(<AdminLogin />, { route: "/admin/login?google=two-factor" });
+    expect(screen.getByTestId("login-google-cancel")).toHaveAttribute("href", "/admin/login");
   });
 });

@@ -6,6 +6,7 @@ import { useMe } from "@/lib/api/hooks";
 import { endSession } from "@/lib/api/session";
 import { useAdminLocale, useAdminT } from "@/lib/i18n/admin-i18n";
 import { AdminCard, AdminErrorBanner, AdminSectionHeader, ConfirmButton, adminError } from "@/pages/admin/AdminUI";
+import { PasswordField } from "@/components/admin/PasswordField";
 
 interface Setup { secret: string; email: string; otpauth_uri: string; expires_at: string }
 interface SecurityResult { ok: boolean; totp_enabled?: boolean; recovery_codes?: string[] }
@@ -21,6 +22,10 @@ export function AccountSecurity() {
     const [codes, setCodes] = useState<string[]>([]);
     const [password, setPassword] = useState("");
     const [code, setCode] = useState("");
+    const [newPassword, setNewPassword] = useState("");
+    const [confirmPassword, setConfirmPassword] = useState("");
+    const [confirmDirty, setConfirmDirty] = useState(false);
+    const [confirmError, setConfirmError] = useState("");
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState("");
     const [emailStatus, setEmailStatus] = useState("");
@@ -52,11 +57,21 @@ export function AccountSecurity() {
         event.preventDefault();
         if (busy) return;
         const values = new FormData(event.currentTarget);
+        const nextPw = String(values.get("password") ?? "");
+        const confirmPw = String(values.get("confirm") ?? "");
+        if (nextPw !== confirmPw) {
+            setConfirmDirty(true);
+            setConfirmError(t("adminAuthPasswordMismatch"));
+            document.getElementById("change-confirm-password")?.focus();
+            return;
+        }
+        setConfirmError("");
         setBusy(true);
         setError("");
         try {
             await apiPost("/auth/password/change", {
-                current_password: values.get("current_password"), password: values.get("password"),
+                current_password: values.get("current_password"),
+                password: nextPw,
                 ...(isEnabled ? { code: values.get("code") } : {}),
             });
             await endSession().catch(() => undefined);
@@ -93,10 +108,21 @@ export function AccountSecurity() {
         <p className="mt-3 text-sm">{t(isEnabled ? "adminSecurityEnabled" : "adminSecurityDisabled")}</p>
         {isEnabled && me.recovery_codes_remaining !== undefined ? <p className="mt-1 text-xs text-[var(--tnl-body)]">{t("adminSecurityRemaining").replace("{count}", String(me.recovery_codes_remaining))}</p> : null}
         <form className="mt-4 space-y-3" aria-label={t("adminSecurityTitle")} aria-busy={busy} onSubmit={(e) => { e.preventDefault(); void act(setup ? "totp-confirm" : isEnabled ? "totp-recovery-codes" : "totp-setup"); }}>
-            {!setup ? <div>
-                <label htmlFor="security-password" className="mb-1.5 block text-sm font-medium">{t("adminSecurityPassword")}</label>
-                <input id="security-password" name="password" type="password" autoComplete="current-password" className="tnl-field" value={password} onChange={(e) => setPassword(e.target.value)} required={isEnabled} />
-            </div> : <div className="space-y-2 rounded-lg border border-[var(--tnl-border)] p-3">
+            {!setup ? (
+                <PasswordField
+                    id="security-password"
+                    name="password"
+                    label={t("adminSecurityPassword")}
+                    autoComplete="current-password"
+                    required={isEnabled}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    toggleTestId="security-password-toggle"
+                    showLabel={t("adminAuthShowPassword")}
+                    hideLabel={t("adminAuthHidePassword")}
+                    capsLockLabel={t("adminAuthCapsLock")}
+                />
+            ) : <div className="space-y-2 rounded-lg border border-[var(--tnl-border)] p-3">
                 <p className="text-xs">{t("adminSecuritySetupHelp").replace("{time}", new Date(setup.expires_at).toLocaleString(loc))}</p>
                 <label htmlFor="security-secret" className="block text-sm font-medium">{t("adminSecuritySecret")}</label>
                 <input id="security-secret" className="tnl-field font-mono" value={setup.secret} readOnly autoComplete="off" />
@@ -120,15 +146,68 @@ export function AccountSecurity() {
             <ul className="grid gap-2 font-mono text-sm sm:grid-cols-2">{codes.map((item) => <li key={item}>{item}</li>)}</ul>
             <button type="button" className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" onClick={() => setCodes([])}>{t("adminSecurityCodesDismiss")}</button>
         </div> : null}
-        <form onSubmit={(e) => void changePassword(e)} className="mt-6 space-y-3 border-t border-[var(--tnl-border)] pt-4" aria-label={t("adminSecurityChangePassword")}>
-            <div>
-                <label htmlFor="change-current-password" className="mb-1.5 block text-sm font-medium">{t("adminSecurityPassword")}</label>
-                <input id="change-current-password" name="current_password" type="password" className="tnl-field" autoComplete="current-password" required />
-            </div>
-            <div>
-                <label htmlFor="change-new-password" className="mb-1.5 block text-sm font-medium">{t("adminSecurityNewPassword")}</label>
-                <input id="change-new-password" name="password" type="password" className="tnl-field" autoComplete="new-password" minLength={8} required />
-            </div>
+        <form onSubmit={(e) => void changePassword(e)} className="mt-6 space-y-3 border-t border-[var(--tnl-border)] pt-4" aria-label={t("adminSecurityChangePassword")} data-testid="account-change-password-form">
+            <PasswordField
+                id="change-current-password"
+                name="current_password"
+                label={t("adminSecurityPassword")}
+                autoComplete="current-password"
+                enterKeyHint="next"
+                toggleTestId="account-current-password-toggle"
+                showLabel={t("adminAuthShowPassword")}
+                hideLabel={t("adminAuthHidePassword")}
+                capsLockLabel={t("adminAuthCapsLock")}
+            />
+            <PasswordField
+                id="change-new-password"
+                name="password"
+                label={t("adminSecurityNewPassword")}
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={72}
+                enterKeyHint="next"
+                hint={t("adminAuthPasswordRules")}
+                value={newPassword}
+                onChange={(e) => {
+                    const nextVal = e.target.value;
+                    setNewPassword(nextVal);
+                    if (confirmError && confirmPassword === nextVal) {
+                        setConfirmError("");
+                    }
+                }}
+                toggleTestId="account-new-password-toggle"
+                showLabel={t("adminAuthShowPassword")}
+                hideLabel={t("adminAuthHidePassword")}
+                capsLockLabel={t("adminAuthCapsLock")}
+            />
+            <PasswordField
+                id="change-confirm-password"
+                name="confirm"
+                label={t("adminAuthRepeatPassword")}
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={72}
+                enterKeyHint="done"
+                value={confirmPassword}
+                onChange={(e) => {
+                    const nextConfirm = e.target.value;
+                    setConfirmPassword(nextConfirm);
+                    if (confirmError && nextConfirm === newPassword) {
+                        setConfirmError("");
+                    }
+                }}
+                onBlur={() => {
+                    if (confirmPassword || confirmDirty) {
+                        setConfirmDirty(true);
+                        setConfirmError(confirmPassword && confirmPassword !== newPassword ? t("adminAuthPasswordMismatch") : "");
+                    }
+                }}
+                error={confirmError}
+                toggleTestId="account-confirm-password-toggle"
+                showLabel={t("adminAuthShowPassword")}
+                hideLabel={t("adminAuthHidePassword")}
+                capsLockLabel={t("adminAuthCapsLock")}
+            />
             {isEnabled ? <div><label htmlFor="change-password-code" className="mb-1.5 block text-sm font-medium">{t("adminSecurityCode")}</label><input id="change-password-code" name="code" className="tnl-field" autoComplete="one-time-code" required /></div> : null}
             <button type="submit" className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm" disabled={busy}>{t("adminSecurityChangePassword")}</button>
         </form>
@@ -138,10 +217,17 @@ export function AccountSecurity() {
                 <label htmlFor="email-change-new" className="mb-1.5 block text-sm font-medium">{t("adminRecoveryNewEmail")}</label>
                 <input id="email-change-new" name="new_email" type="email" className="tnl-field" autoComplete="email" autoCapitalize="none" spellCheck={false} required />
             </div>
-            <div>
-                <label htmlFor="email-change-password" className="mb-1.5 block text-sm font-medium">{t("adminSecurityPassword")}</label>
-                <input id="email-change-password" name="current_password" type="password" className="tnl-field" autoComplete="current-password" required />
-            </div>
+            <PasswordField
+                id="email-change-password"
+                name="current_password"
+                label={t("adminSecurityPassword")}
+                autoComplete="current-password"
+                enterKeyHint={isEnabled ? "next" : "done"}
+                toggleTestId="account-email-password-toggle"
+                showLabel={t("adminAuthShowPassword")}
+                hideLabel={t("adminAuthHidePassword")}
+                capsLockLabel={t("adminAuthCapsLock")}
+            />
             {isEnabled ? <div><label htmlFor="email-change-code" className="mb-1.5 block text-sm font-medium">{t("adminSecurityCode")}</label><input id="email-change-code" name="code" className="tnl-field" autoComplete="one-time-code" required /></div> : null}
             <button type="submit" className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" disabled={busy}>{t("adminSecurityChangeEmailButton")}</button>
             {emailStatus ? <p className="text-sm text-[var(--tnl-emerald-text)]" role="status">{emailStatus}</p> : null}
