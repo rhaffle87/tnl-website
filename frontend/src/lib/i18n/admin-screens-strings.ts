@@ -249,6 +249,16 @@ export const ADMIN_SCREENS_STRINGS = {
         adminSettingsFigmaRotateToken: "Rotate Figma Token",
         adminSettingsFigmaGenerateToken: "Generate Figma Sync Token",
         adminSettingsFigmaProcessing: "Processing...",
+        adminSettingsSectionNavAria: "Settings sections",
+        adminSettingsNavIdentity: "Identity",
+        adminSettingsNavLogos: "Logos",
+        adminSettingsNavContact: "Contact",
+        adminSettingsNavPopup: "Popup",
+        adminSettingsNavPrivacy: "Privacy & SEO",
+        adminSettingsNavFocus: "Research",
+        adminSettingsNavDesign: "Theme & Figma",
+        adminSettingsUnsaved: "Unsaved changes",
+        adminSettingsBackToTop: "Back to top",
 
         // Users
         adminUsersTitle: "People & access",
@@ -620,6 +630,16 @@ export const ADMIN_SCREENS_STRINGS = {
         adminSettingsFigmaRotateToken: "Rotasi Token Figma",
         adminSettingsFigmaGenerateToken: "Buat Token Sinkronisasi Figma",
         adminSettingsFigmaProcessing: "Memproses...",
+        adminSettingsSectionNavAria: "Bagian pengaturan",
+        adminSettingsNavIdentity: "Identitas",
+        adminSettingsNavLogos: "Logo",
+        adminSettingsNavContact: "Kontak",
+        adminSettingsNavPopup: "Popup",
+        adminSettingsNavPrivacy: "Privasi & SEO",
+        adminSettingsNavFocus: "Riset",
+        adminSettingsNavDesign: "Tema & Figma",
+        adminSettingsUnsaved: "Belum disimpan",
+        adminSettingsBackToTop: "Kembali ke atas",
 
         // Users
         adminUsersTitle: "Pengguna & akses",

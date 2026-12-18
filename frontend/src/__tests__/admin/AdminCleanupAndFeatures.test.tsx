@@ -270,4 +270,42 @@ describe("cleanup, reorganization, and missing CMS UI features", () => {
         mount(<InboxPage />, { locale: "id" });
         expect(await screen.findByTestId("inbox-header")).toHaveTextContent("Kotak masuk");
     });
+
+    it("packs SettingsPage cards into two balanced Bento columns with scroll-aware navigation and dirty save state", async () => {
+        mocks.get.mockImplementation(async (url: string) => {
+            if (url === "/admin/settings") {
+                return { site_title: "TNL", site_title_id: "TNL ID", short_name: "TNL", language_default: "id", contact: {}, social: {}, seo: {}, announcement: {} };
+            }
+            if (url === "/admin/figma/status") return { configured: false };
+            return { items: [], total: 0 };
+        });
+
+        mount(<SettingsPage />, { locale: "en" });
+        const rail = await screen.findByTestId("settings-scroll-rail");
+        expect(rail).toBeInTheDocument();
+
+        const leftCol = screen.getByTestId("settings-bento-col-left");
+        const rightCol = screen.getByTestId("settings-bento-col-right");
+        expect(leftCol.querySelector("#settings-identity")).not.toBeNull();
+        expect(leftCol.querySelector("#settings-contact")).not.toBeNull();
+        expect(leftCol.querySelector("#settings-privacy")).not.toBeNull();
+        expect(leftCol.querySelector("#settings-focus")).not.toBeNull();
+        expect(rightCol.querySelector("#settings-logos")).not.toBeNull();
+        expect(rightCol.querySelector("#settings-announcement")).not.toBeNull();
+        expect(rightCol.querySelector("#settings-design")).not.toBeNull();
+
+        const identityNav = screen.getByTestId("settings-nav-identity");
+        const contactNav = screen.getByTestId("settings-nav-contact");
+        expect(identityNav).toHaveAttribute("aria-current", "true");
+        expect(contactNav).not.toHaveAttribute("aria-current");
+
+        fireEvent.click(contactNav);
+        expect(contactNav).toHaveAttribute("aria-current", "true");
+        expect(identityNav).not.toHaveAttribute("aria-current");
+
+        expect(screen.queryByTestId("settings-unsaved-badge")).not.toBeInTheDocument();
+        fireEvent.change(screen.getByTestId("settings-short-name"), { target: { value: "TNL ITS" } });
+        expect(screen.getByTestId("settings-unsaved-badge")).toHaveTextContent("Unsaved changes");
+        expect(screen.getByTestId("settings-sticky-save-button")).toBeInTheDocument();
+    });
 });
