@@ -37,7 +37,7 @@ const TOPIC_PILLS = [
 ] as const;
 
 export function ContactContent({ blocks }: { blocks?: Block[] }) {
-    const { locale } = useLocale();
+    const { locale, t } = useLocale();
     const reducedMotion = useReducedMotion();
     const { data: settings } = useSettings();
     const isId = locale === "id";
@@ -193,14 +193,14 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
             };
             const res = await apiPost<ContactResponse>("/contact", payload);
             setDone(true);
-            toast.success(res.message || (isId ? "Pesan Anda berhasil dikirim!" : "Your message has been sent!"));
+            toast.success(isId ? "Pesan Anda berhasil dikirim!" : (res.message || "Your message has been sent!"));
         } catch (err) {
-            const errorMsg =
-                err instanceof ApiError && typeof (err.body as { detail?: string })?.detail === "string"
-                    ? (err.body as { detail: string }).detail
-                    : isId
-                      ? "Gagal mengirim pesan. Silakan coba lagi."
-                      : "Failed to send message. Please try again.";
+            const detail = err instanceof ApiError && typeof (err.body as { detail?: string })?.detail === "string"
+                ? (err.body as { detail: string }).detail
+                : "";
+            const errorMsg = isId
+                ? (detail && !/^[A-Za-z0-9\s.,'’—!?-]+$/.test(detail) ? detail : "Gagal mengirim pesan. Silakan coba lagi.")
+                : (detail || "Failed to send message. Please try again.");
             setRequestError(errorMsg);
             setSubmitErrorTick((n) => n + 1);
             toast.error(errorMsg);
@@ -234,7 +234,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
             <section className="signal-inner-hero" data-testid="block-inner-hero">
                 <div className="tnl-container signal-scroll-fade py-14 lg:py-20">
                     <div className="tnl-eyebrow mb-3">
-                        <span>{(typeof pageEyebrow === "string" && pageEyebrow.trim()) || "ROOM B-301 · SURABAYA"}</span>
+                        <span>{(typeof pageEyebrow === "string" && pageEyebrow.trim()) || t("cta_kicker")}</span>
                     </div>
                     <h1 className="tnl-hero-title font-bold" style={{ color: "var(--tnl-heading)" }} data-testid="inner-hero-title">
                         {(typeof pageTitle === "string" && pageTitle.trim()) || (isId ? "Hubungi Kami" : "Contact the Lab")}
@@ -279,7 +279,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                     <button
                                         type="button"
                                         onClick={handleCopyAddress}
-                                        className="tnl-btn tnl-btn-outline min-h-[40px] px-3.5 text-xs font-semibold"
+                                        className="tnl-btn tnl-btn-outline min-h-[44px] px-3.5 text-xs font-semibold"
                                         data-testid="copy-address-button"
                                     >
                                         {copiedAddress ? (
@@ -311,8 +311,8 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                             </div>
 
                             <div className="p-5 space-y-3">
-                                <div className="tnl-inset-tile flex items-center justify-between gap-3">
-                                    <div className="min-w-0">
+                                <div className="tnl-inset-tile flex flex-wrap items-center justify-between gap-3">
+                                    <div className="min-w-0 flex-1">
                                         <span className="block text-xs font-mono uppercase tracking-wider text-[var(--tnl-tan-text)]">
                                             Email
                                         </span>
@@ -328,7 +328,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                         type="button"
                                         onClick={handleCopyEmail}
                                         aria-label={copiedEmail ? (isId ? "Email tersalin" : "Email copied") : (isId ? "Salin email" : "Copy email")}
-                                        className="tnl-btn tnl-btn-outline min-h-[40px] px-3 text-xs font-semibold shrink-0"
+                                        className="tnl-btn tnl-btn-outline min-h-[44px] px-3 text-xs font-semibold shrink-0"
                                         data-testid="copy-email-button"
                                     >
                                         {copiedEmail ? (
@@ -345,8 +345,8 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                     </button>
                                 </div>
 
-                                <div className="tnl-inset-tile flex items-center justify-between gap-3">
-                                    <div className="min-w-0">
+                                <div className="tnl-inset-tile flex flex-wrap items-center justify-between gap-3">
+                                    <div className="min-w-0 flex-1">
                                         <span className="block text-xs font-mono uppercase tracking-wider text-[var(--tnl-tan-text)]">
                                             Instagram
                                         </span>
@@ -358,7 +358,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                         href={igUrl}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="tnl-btn tnl-btn-outline min-h-[40px] px-3 text-xs font-semibold shrink-0"
+                                        className="tnl-btn tnl-btn-outline min-h-[44px] px-3 text-xs font-semibold shrink-0"
                                         data-testid="official-instagram-link"
                                     >
                                         <span>{isId ? "Buka" : "Open"}</span>
@@ -409,21 +409,21 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                 <div className="flex flex-wrap gap-2 text-xs">
                                     <Link
                                         to="/open-house"
-                                        className="tnl-btn tnl-btn-outline min-h-[40px] px-3 text-xs font-semibold"
+                                        className="tnl-btn tnl-btn-outline min-h-[44px] px-3 text-xs font-semibold"
                                     >
                                         <span>Open House</span>
                                         <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                                     </Link>
                                     <Link
                                         to="/activity"
-                                        className="tnl-btn tnl-btn-outline min-h-[40px] px-3 text-xs font-semibold"
+                                        className="tnl-btn tnl-btn-outline min-h-[44px] px-3 text-xs font-semibold"
                                     >
                                         <span>{isId ? "Kegiatan & Riset" : "Activities & Research"}</span>
                                         <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                                     </Link>
                                     <Link
                                         to="/verify"
-                                        className="tnl-btn tnl-btn-outline min-h-[40px] px-3 text-xs font-semibold"
+                                        className="tnl-btn tnl-btn-outline min-h-[44px] px-3 text-xs font-semibold"
                                     >
                                         <span>{isId ? "Verifikasi Sertifikat" : "Verify Certificate"}</span>
                                         <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -559,7 +559,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                 <div>
                                                     <label htmlFor="contact-name" className="mb-1.5 block text-xs font-semibold tracking-wide text-[var(--foreground)]">
                                                         {isId ? "Nama" : "Name"}{" "}
-                                                        <span className="text-[var(--gsm-accent)]" aria-hidden="true">*</span>
+                                                        <span className="text-[var(--tnl-danger)]" aria-hidden="true">*</span>
                                                     </label>
                                                     <input
                                                         ref={(el) => {
@@ -595,7 +595,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                 <div>
                                                     <label htmlFor="contact-email" className="mb-1.5 block text-xs font-semibold tracking-wide text-[var(--foreground)]">
                                                         Email{" "}
-                                                        <span className="text-[var(--gsm-accent)]" aria-hidden="true">*</span>
+                                                        <span className="text-[var(--tnl-danger)]" aria-hidden="true">*</span>
                                                     </label>
                                                     <input
                                                         id="contact-email"
@@ -626,8 +626,8 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                             {/* Subject */}
                                             <div>
                                                 <label htmlFor="contact-subject" className="mb-1.5 block text-xs font-semibold tracking-wide text-[var(--foreground)]">
-                                                    {isId ? "Subjek" : "Subject"}{" "}
-                                                    <span className="text-[var(--gsm-accent)]" aria-hidden="true">*</span>
+                                                    {t("subject")}{" "}
+                                                    <span className="text-[var(--tnl-danger)]" aria-hidden="true">*</span>
                                                 </label>
                                                 <input
                                                     id="contact-subject"
@@ -663,7 +663,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                 <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                                                     <label htmlFor="contact-message" className="block text-xs font-semibold tracking-wide text-[var(--foreground)]">
                                                         {isId ? "Pesan" : "Message"}{" "}
-                                                        <span className="text-[var(--gsm-accent)]" aria-hidden="true">*</span>
+                                                        <span className="text-[var(--tnl-danger)]" aria-hidden="true">*</span>
                                                     </label>
                                                     {message.length > 0 ? (
                                                         <span className="text-xs font-mono text-[var(--tnl-tan-text)]">
@@ -712,17 +712,17 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                             setConsent(e.target.checked ? locale : null);
                                                             clearFieldError("consent");
                                                         }}
-                                                        className="mt-1 h-4 w-4 rounded border-[var(--gsm-border-hairline)] text-[var(--gsm-primary)] dark:text-[var(--gsm-accent)] focus:ring-[var(--gsm-primary)]"
+                                                        className="mt-1 h-4 w-4 shrink-0 rounded border-[var(--gsm-border-input)] accent-[var(--tnl-link)] focus:ring-[var(--gsm-border-focus)]"
                                                         data-testid="contact-pdp-consent-checkbox"
                                                         aria-invalid={!!errors.consent}
                                                         aria-describedby={errors.consent ? "contact-consent-error" : undefined}
                                                     />
-                                                    <label htmlFor="contact-pdp-consent" className="text-xs leading-relaxed text-[var(--tnl-body)]">
+                                                    <label htmlFor="contact-pdp-consent" className="min-w-0 flex-1 break-words text-xs leading-relaxed text-[var(--tnl-body)]">
                                                         {isId ? (
                                                              <>
                                                                 Saya menyetujui pemrosesan data pribadi ini untuk keperluan korespondensi sesuai{" "}
                                                                 <strong>UU PDP No. 27/2022</strong> dan{" "}
-                                                                <Link to="/privacy" className="text-[var(--gsm-primary)] dark:text-[var(--gsm-accent)] underline font-semibold hover:opacity-80">
+                                                                <Link to="/privacy" className="text-[var(--tnl-link)] underline font-semibold hover:opacity-80">
                                                                     Kebijakan Privasi
                                                                 </Link>{" "}
                                                                 Lab TNL ITS.
@@ -731,7 +731,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                             <>
                                                                 I consent to the processing of my personal data for correspondence under{" "}
                                                                 <strong>Indonesian PDP Law No. 27/2022</strong> and the Lab TNL ITS{" "}
-                                                                <Link to="/privacy" className="text-[var(--gsm-primary)] dark:text-[var(--gsm-accent)] underline font-semibold hover:opacity-80">
+                                                                <Link to="/privacy" className="text-[var(--tnl-link)] underline font-semibold hover:opacity-80">
                                                                     Privacy Policy
                                                                 </Link>
                                                                 .

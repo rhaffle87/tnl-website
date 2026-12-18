@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiGet, apiPost, apiPut } from "@/lib/api/api";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { AdminErrorBanner, AdminPageHeader, AdminSectionHeader, Panel, adminError } from "@/pages/admin/AdminUI";
+import { AdminCard, AdminErrorBanner, AdminPageHeader, AdminSectionHeader, adminError } from "@/pages/admin/AdminUI";
 import { AdminActionMenu } from "@/components/admin/AdminActions";
 import { AdminColorField, opaqueColorForContrast } from "@/components/admin/AdminColorField";
 import { applyThemeTokens } from "@/lib/theme/theme";
@@ -96,15 +96,12 @@ export function ThemePage() {
         }
     };
 
-    if (isLoading) return <Spinner label={t("adminLoading")} />;
-    if (isError || !tokens) {
-        return (
-            <AdminErrorBanner
-                message={adminError(error, "Could not load theme settings.")}
-                onRetry={() => void refetch()}
-            />
-        );
-    }
+    const activePrimary = tokens?.primary_color || "#223027";
+    const activeEmerald = tokens?.emerald_color || "#5D8A6B";
+    const darkEmerald = activeEmerald.trim().toLowerCase() === "#5d8a6b" ? "#7FAE8D" : activeEmerald;
+    const activeObsidian = tokens?.obsidian_color || "#0C100E";
+    const activeAccent = tokens?.accent_color || "#A8977B";
+    const activeTanText = tokens?.color_tan_text || "#6E604B";
 
     const colorKeys: { key: keyof ThemeTokens; label: string }[] = [
         { key: "color_tan_text", label: t("adminThemeAccentTextLabel") },
@@ -123,7 +120,7 @@ export function ThemePage() {
     ];
 
     const resetToGsmStandard = () => {
-        if (writeLock.current || writing) return;
+        if (writeLock.current || writing || !tokens) return;
         setDraft({
             ...tokens,
             primary_color: "#223027",
@@ -144,10 +141,7 @@ export function ThemePage() {
         toast.info(t("adminThemeGsmPresetToast"));
     };
 
-    const activePrimary = tokens.primary_color || "#223027";
-    const activeEmerald = tokens.emerald_color || "#5D8A6B";
-    const activeObsidian = tokens.obsidian_color || "#0C100E";
-    const activeAccent = tokens.accent_color || "#A8977B";
+    const actionsDisabled = writing || !tokens || isLoading || isError;
 
     return (
         <div data-testid="theme-page" className="space-y-4">
@@ -159,16 +153,16 @@ export function ThemePage() {
                         <AdminActionMenu
                             label={t("adminReset")}
                             testId="theme-reset-menu"
-                            disabled={writing}
+                            disabled={actionsDisabled}
                             items={[
-                                { id: "theme-reset-gsm", label: t("adminThemeResetGsm"), danger: true, disabled: writing, testId: "theme-reset-gsm-button", onSelect: resetToGsmStandard, confirm: { question: t("adminThemeResetGsmQuestion"), confirmLabel: t("adminThemeResetGsmConfirm") } },
-                                { id: "theme-reset-db", label: t("adminThemeResetDb"), danger: true, disabled: writing, testId: "theme-reset-button", onSelect: () => writeTheme("reset"), confirm: { question: t("adminThemeResetDbQuestion"), confirmLabel: t("adminThemeResetDbConfirm") } },
+                                { id: "theme-reset-gsm", label: t("adminThemeResetGsm"), danger: true, disabled: actionsDisabled, testId: "theme-reset-gsm-button", onSelect: resetToGsmStandard, confirm: { question: t("adminThemeResetGsmQuestion"), confirmLabel: t("adminThemeResetGsmConfirm") } },
+                                { id: "theme-reset-db", label: t("adminThemeResetDb"), danger: true, disabled: actionsDisabled, testId: "theme-reset-button", onSelect: () => writeTheme("reset"), confirm: { question: t("adminThemeResetDbQuestion"), confirmLabel: t("adminThemeResetDbConfirm") } },
                             ]}
                         />
-                        <button type="button" onClick={() => void writeTheme("save")} disabled={writing} className="tnl-btn tnl-btn-outline h-11 min-h-[44px] text-xs" data-testid="theme-save-draft-button">
+                        <button type="button" onClick={() => void writeTheme("save")} disabled={actionsDisabled} className="tnl-btn tnl-btn-outline h-11 min-h-[44px]" data-testid="theme-save-draft-button">
                             {t("adminDraftSave")}
                         </button>
-                        <button type="button" onClick={() => void writeTheme("publish")} disabled={writing} className="tnl-btn tnl-btn-primary h-11 min-h-[44px] text-xs" data-testid="theme-publish-button">
+                        <button type="button" onClick={() => void writeTheme("publish")} disabled={actionsDisabled} className="tnl-btn tnl-btn-primary h-11 min-h-[44px]" data-testid="theme-publish-button">
                             {t("adminThemePublish")}
                         </button>
                     </>
@@ -176,7 +170,16 @@ export function ThemePage() {
                 testId="theme-header"
             />
 
-            <Panel>
+            {isLoading ? (
+                <Spinner label={t("adminLoading")} />
+            ) : isError || !tokens ? (
+                <AdminErrorBanner
+                    message={adminError(error, t("adminThemeLoadError"))}
+                    onRetry={() => void refetch()}
+                />
+            ) : (
+            <>
+            <AdminCard>
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <AdminSectionHeader
                         title={t("adminThemeEditionTitle")}
@@ -194,10 +197,10 @@ export function ThemePage() {
                         />
                     </div>
                 </div>
-            </Panel>
+            </AdminCard>
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <Panel>
+                <AdminCard>
                     <AdminSectionHeader
                         className="mb-4 border-b border-[var(--tnl-border)] pb-3"
                         title={t("adminThemeCoreTitle")}
@@ -235,10 +238,10 @@ export function ThemePage() {
                             ))}
                         </div>
                     </div>
-                </Panel>
+                </AdminCard>
 
                 <div className="space-y-4">
-                    <Panel>
+                    <AdminCard>
                         <AdminSectionHeader
                             title={t("adminThemePreviewTitle")}
                             description={t("adminThemePreviewDesc")}
@@ -249,24 +252,24 @@ export function ThemePage() {
                                 className="rounded-xl p-4 border transition-colors shadow-sm"
                                 style={{
                                     backgroundColor: tokens.color_surface || "#FAF7F2",
-                                    color: tokens.color_body || "#1E2521",
+                                    color: tokens.color_body || "#141A16",
                                     borderColor: "color-mix(in srgb, var(--gsm-primary) 15%, transparent)",
                                 }}
                             >
                                 <div className="flex items-center justify-between pb-2 border-b border-[var(--tnl-border)]">
-                                    <span className="text-xs font-bold tracking-wider uppercase opacity-80">Light Mode</span>
+                                    <span className="text-xs font-bold tracking-wider uppercase opacity-80">{t("adminThemePreviewLightBadge")}</span>
                                     <span
                                         className="px-2 py-0.5 rounded-full text-xs font-bold"
                                         style={{ backgroundColor: activeEmerald, color: "var(--primary-foreground)" }}
                                     >
-                                        Live Pulse
+                                        {t("adminThemeLivePulse")}
                                     </span>
                                 </div>
                                 <h3 className="text-sm font-extrabold mt-2.5" style={{ color: activePrimary }}>
-                                    Laboratorium TNL ITS
+                                    {t("adminThemeSampleTitle")}
                                 </h3>
                                 <p className="text-xs mt-1 opacity-80 line-clamp-2">
-                                    Pusat keunggulan riset jaringan telekomunikasi & transmisi data generasi masa depan.
+                                    {t("adminThemeSampleDesc")}
                                 </p>
                                 <div className="mt-3.5 flex items-center gap-2">
                                     <button
@@ -276,13 +279,13 @@ export function ThemePage() {
                                         className="px-3 py-1.5 rounded-md text-xs font-bold shadow-sm opacity-70"
                                         style={{ backgroundColor: activePrimary, color: "var(--primary-foreground)" }}
                                     >
-                                        Eksplorasi Riset
+                                        {t("adminThemePreviewExplore")}
                                     </button>
                                     <span
                                         className="text-xs font-semibold underline underline-offset-2"
-                                        style={{ color: activeAccent }}
+                                        style={{ color: activeTanText }}
                                     >
-                                        Lihat Silabus
+                                        {t("adminThemePreviewSyllabus")}
                                     </span>
                                 </div>
                             </div>
@@ -296,19 +299,19 @@ export function ThemePage() {
                                 }}
                             >
                                 <div className="flex items-center justify-between pb-2 border-b border-[var(--tnl-inverse-border)]">
-                                    <span className="text-xs font-bold tracking-wider uppercase" style={{ color: "var(--tnl-inverse-muted)" }}>Dark Mode</span>
+                                    <span className="text-xs font-bold tracking-wider uppercase" style={{ color: "var(--tnl-inverse-muted)" }}>{t("adminThemePreviewDarkBadge")}</span>
                                     <span
                                         className="px-2 py-0.5 rounded-full text-xs font-bold"
-                                        style={{ backgroundColor: "color-mix(in srgb, var(--gsm-emerald) 20%, transparent)", color: activeEmerald, border: `1px solid ${activeEmerald}40` }}
+                                        style={{ backgroundColor: "color-mix(in srgb, var(--gsm-emerald) 20%, transparent)", color: darkEmerald, border: `1px solid ${darkEmerald}40` }}
                                     >
-                                        Active Node
+                                        {t("adminThemeActiveNode")}
                                     </span>
                                 </div>
                                 <h3 className="text-sm font-extrabold mt-2.5" style={{ color: "var(--tnl-inverse-foreground)" }}>
-                                    Laboratorium TNL ITS
+                                    {t("adminThemeSampleTitle")}
                                 </h3>
                                 <p className="text-xs mt-1 line-clamp-2" style={{ color: "var(--tnl-inverse-muted)" }}>
-                                    Pusat keunggulan riset jaringan telekomunikasi & transmisi data generasi masa depan.
+                                    {t("adminThemeSampleDesc")}
                                 </p>
                                 <div className="mt-3.5 flex items-center gap-2">
                                     <button
@@ -318,23 +321,23 @@ export function ThemePage() {
                                         className="px-3 py-1.5 rounded-md text-xs font-bold shadow-sm opacity-70"
                                         style={{ backgroundColor: activeAccent, color: activeObsidian }}
                                     >
-                                        Daftar Pelatihan
+                                        {t("adminThemePreviewRegister")}
                                     </button>
                                     <button
                                         type="button"
                                         disabled
                                         aria-hidden="true"
                                         className="px-2.5 py-1.5 rounded-md text-xs font-medium border opacity-70"
-                                        style={{ borderColor: activeEmerald, color: activeEmerald }}
+                                        style={{ borderColor: darkEmerald, color: darkEmerald }}
                                     >
-                                        Silabus
+                                        {t("adminThemePreviewSyllabusShort")}
                                     </button>
                                 </div>
                             </div>
                         </div>
-                    </Panel>
+                    </AdminCard>
 
-                    <Panel>
+                    <AdminCard>
                         <AdminSectionHeader
                             title={t("adminThemeContrastTitle")}
                             description={t("adminThemeContrastDesc")}
@@ -345,20 +348,22 @@ export function ThemePage() {
                             {checks.map((check) => (
                                 <li
                                     key={check.label}
-                                    className="flex items-center justify-between gap-3 rounded-[8px] border px-4 py-2.5 text-sm"
+                                    className="flex items-center justify-between gap-3 rounded-lg border px-4 py-2.5 text-sm"
                                     style={{ borderColor: check.passes ? "var(--tnl-border)" : "var(--tnl-danger-border)" }}
                                     data-testid={`theme-contrast-${check.passes ? "pass" : "fail"}`}
                                 >
                                     <span className="font-medium text-xs sm:text-sm">{check.label}</span>
-                                    <span className="font-semibold text-xs shrink-0" style={{ color: check.passes ? "var(--gsm-emerald)" : "var(--tnl-danger)" }}>
+                                    <span className="font-semibold text-xs shrink-0" style={{ color: check.passes ? "var(--tnl-emerald-text)" : "var(--tnl-danger)" }}>
                                         {check.ratio} {check.passes ? t("adminThemeContrastPass") : t("adminThemeContrastNeed").replace("{ratio}", String(check.required))}
                                     </span>
                                 </li>
                             ))}
                         </ul>
-                    </Panel>
+                    </AdminCard>
                 </div>
             </div>
+            </>
+            )}
         </div>
     );
 }

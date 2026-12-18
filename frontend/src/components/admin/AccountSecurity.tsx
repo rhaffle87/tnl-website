@@ -4,14 +4,16 @@ import { useNavigate } from "react-router-dom";
 import { apiPost } from "@/lib/api/api";
 import { useMe } from "@/lib/api/hooks";
 import { endSession } from "@/lib/api/session";
-import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { AdminCard, AdminSectionHeader, ConfirmButton, adminError } from "@/pages/admin/AdminUI";
+import { useAdminLocale, useAdminT } from "@/lib/i18n/admin-i18n";
+import { AdminCard, AdminErrorBanner, AdminSectionHeader, ConfirmButton, adminError } from "@/pages/admin/AdminUI";
 
 interface Setup { secret: string; email: string; otpauth_uri: string; expires_at: string }
 interface SecurityResult { ok: boolean; totp_enabled?: boolean; recovery_codes?: string[] }
 
 export function AccountSecurity() {
     const { data: me } = useMe();
+    const { locale } = useAdminLocale();
+    const loc = locale === "id" ? "id-ID" : "en-GB";
     const t = useAdminT();
     const qc = useQueryClient();
     const navigate = useNavigate();
@@ -68,20 +70,20 @@ export function AccountSecurity() {
         {isEnabled && me.recovery_codes_remaining !== undefined ? <p className="mt-1 text-xs text-[var(--tnl-body)]">{t("adminSecurityRemaining").replace("{count}", String(me.recovery_codes_remaining))}</p> : null}
         <form className="mt-4 space-y-3" aria-label={t("adminSecurityTitle")} aria-busy={busy} onSubmit={(e) => { e.preventDefault(); void act(setup ? "totp-confirm" : isEnabled ? "totp-recovery-codes" : "totp-setup"); }}>
             {!setup ? <div>
-                <label htmlFor="security-password" className="mb-1 block text-sm">{t("adminSecurityPassword")}</label>
+                <label htmlFor="security-password" className="mb-1.5 block text-sm font-medium">{t("adminSecurityPassword")}</label>
                 <input id="security-password" name="password" type="password" autoComplete="current-password" className="tnl-field" value={password} onChange={(e) => setPassword(e.target.value)} required={isEnabled} />
             </div> : <div className="space-y-2 rounded-lg border border-[var(--tnl-border)] p-3">
-                <p className="text-xs">{t("adminSecuritySetupHelp").replace("{time}", new Date(setup.expires_at).toLocaleString())}</p>
-                <label htmlFor="security-secret" className="block text-sm">{t("adminSecuritySecret")}</label>
+                <p className="text-xs">{t("adminSecuritySetupHelp").replace("{time}", new Date(setup.expires_at).toLocaleString(loc))}</p>
+                <label htmlFor="security-secret" className="block text-sm font-medium">{t("adminSecuritySecret")}</label>
                 <input id="security-secret" className="tnl-field font-mono" value={setup.secret} readOnly autoComplete="off" />
-                <a href={setup.otpauth_uri} className="text-sm text-[var(--tnl-link)] underline">{t("adminSecurityOpenAuthenticator")}</a>
+                <a href={setup.otpauth_uri} className="inline-flex min-h-11 items-center text-sm text-[var(--tnl-link)] underline">{t("adminSecurityOpenAuthenticator")}</a>
             </div>}
             {setup || isEnabled ? <div>
-                <label htmlFor="security-code" className="mb-1 block text-sm">{t("adminSecurityCode")}</label>
+                <label htmlFor="security-code" className="mb-1.5 block text-sm font-medium">{t("adminSecurityCode")}</label>
                 <input id="security-code" name="code" type="text" autoComplete="one-time-code" inputMode={setup ? "numeric" : "text"} pattern={setup ? "[0-9]{6}" : undefined} required value={code} onChange={(e) => setCode(e.target.value)} className="tnl-field" autoCapitalize="none" spellCheck={false} />
             </div> : null}
             <div className="flex flex-wrap gap-2">
-                <button type="submit" className="tnl-btn tnl-btn-outline" disabled={busy}>{t(setup ? "adminSecurityConfirm" : isEnabled ? "adminSecurityRegenerate" : "adminSecuritySetup")}</button>
+                <button type="submit" className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm" disabled={busy}>{t(setup ? "adminSecurityConfirm" : isEnabled ? "adminSecurityRegenerate" : "adminSecuritySetup")}</button>
                 {isEnabled ? <ConfirmButton label={t("adminSecurityDisable")} question={t("adminSecurityDisableQuestion")} confirmLabel={t("adminConfirm")} onConfirm={() => {
                     if (!password || !code) { setError(t("adminSecurityProofRequired")); return; }
                     return act("totp-disable");
@@ -92,21 +94,21 @@ export function AccountSecurity() {
             <h3 className="font-semibold">{t("adminSecurityCodes")}</h3>
             <p className="text-sm">{t("adminSecurityCodesHelp")}</p>
             <ul className="grid gap-2 font-mono text-sm sm:grid-cols-2">{codes.map((item) => <li key={item}>{item}</li>)}</ul>
-            <button type="button" className="tnl-btn tnl-btn-outline" onClick={() => setCodes([])}>{t("adminSecurityCodesDismiss")}</button>
+            <button type="button" className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm" onClick={() => setCodes([])}>{t("adminSecurityCodesDismiss")}</button>
         </div> : null}
         <form onSubmit={(e) => void changePassword(e)} className="mt-6 space-y-3 border-t border-[var(--tnl-border)] pt-4" aria-label={t("adminSecurityChangePassword")}>
             <div>
-                <label htmlFor="change-current-password" className="mb-1 block text-sm">{t("adminSecurityPassword")}</label>
+                <label htmlFor="change-current-password" className="mb-1.5 block text-sm font-medium">{t("adminSecurityPassword")}</label>
                 <input id="change-current-password" name="current_password" type="password" className="tnl-field" autoComplete="current-password" required />
             </div>
             <div>
-                <label htmlFor="change-new-password" className="mb-1 block text-sm">{t("adminSecurityNewPassword")}</label>
+                <label htmlFor="change-new-password" className="mb-1.5 block text-sm font-medium">{t("adminSecurityNewPassword")}</label>
                 <input id="change-new-password" name="password" type="password" className="tnl-field" autoComplete="new-password" minLength={8} required />
             </div>
-            {isEnabled ? <div><label htmlFor="change-password-code" className="mb-1 block text-sm">{t("adminSecurityCode")}</label><input id="change-password-code" name="code" className="tnl-field" autoComplete="one-time-code" required /></div> : null}
-            <button type="submit" className="tnl-btn tnl-btn-outline" disabled={busy}>{t("adminSecurityChangePassword")}</button>
+            {isEnabled ? <div><label htmlFor="change-password-code" className="mb-1.5 block text-sm font-medium">{t("adminSecurityCode")}</label><input id="change-password-code" name="code" className="tnl-field" autoComplete="one-time-code" required /></div> : null}
+            <button type="submit" className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm" disabled={busy}>{t("adminSecurityChangePassword")}</button>
         </form>
-        {error ? <p className="mt-3 text-sm text-[var(--tnl-danger)]" role="alert">{error}</p> : null}
+        {error ? <div className="mt-4"><AdminErrorBanner message={error} /></div> : null}
         {message ? <p className="mt-3 text-sm" role="status">{message}</p> : null}
     </AdminCard>;
 }

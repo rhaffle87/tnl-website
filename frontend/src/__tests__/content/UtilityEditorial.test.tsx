@@ -108,7 +108,7 @@ describe("Preserved public data flows", () => {
     renderWithProviders(<Routes><Route path="/verify/:code?" element={<VerifyPage />} /></Routes>, { route: "/verify/TNL-A1" });
     expect(screen.getByTestId("verify-submit-button")).toBeDisabled();
     expect(await screen.findByTestId("verify-valid")).toHaveTextContent("Research Participant");
-    expect(screen.getByTestId("download-certificate-btn")).toHaveAttribute("href", "/api/certificates/TNL-A1/pdf");
+    expect(screen.getByTestId("download-certificate-btn")).toHaveAttribute("href", "/api/certificates/TNL-A1/pdf?lang=id");
     expect(screen.getByTestId("download-certificate-btn")).toHaveAttribute("download");
     fireEvent.click(screen.getByRole("button", { name: "Verifikasi Sertifikat Lain" }));
     expect(screen.queryByTestId("verify-valid")).not.toBeInTheDocument();
@@ -135,7 +135,7 @@ describe("Preserved public data flows", () => {
     fireEvent.change(upload, { target: { files: [file] } });
     fireEvent.click(screen.getByTestId("registration-consent-checkbox"));
     fireEvent.submit(upload.closest("form")!);
-    await screen.findByText("Pendaftaran Berhasil Diterima!");
+    await screen.findByText("Pendaftaran diterima");
     const payload = mocks.submit.mock.calls[0][0] as FormData;
     expect(Array.from(payload.keys())).toEqual(["f_nama-lengkap", "f_nrp-nomor-registrasi-pokok", "f_angkatan", "f_mengapa-kamu-tertarik-untuk-ikut-open-house-tnl", "f_bukti-follow-instagram-tnlab-its", "consent", "consent_locale"]);
     expect(payload.get("consent")).toBe("1");

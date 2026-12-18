@@ -22,27 +22,29 @@ import {
 export interface PresetKeyConfig {
     key: string;
     label: string;
+    labelId?: string;
     placeholder?: string;
+    placeholderId?: string;
     icon?: "linkedin" | "instagram" | "scholar" | "scopus" | "sinta" | "orcid" | "github" | "website" | "cv";
     validateUrl?: boolean;
 }
 
 export const POST_SEO_PRESETS: PresetKeyConfig[] = [
-    { key: "title", label: "SEO title", placeholder: "Optional override for the document title" },
-    { key: "description", label: "SEO description", placeholder: "Short summary for search and social cards" },
-    { key: "og_image_url", label: "Social preview image", placeholder: "/api/media-files/... or https://...", icon: "website" },
+    { key: "title", label: "SEO title", labelId: "Judul SEO", placeholder: "Optional override for the document title", placeholderId: "Judul kustom opsional untuk tag dokumen" },
+    { key: "description", label: "SEO description", labelId: "Deskripsi SEO", placeholder: "Short summary for search and social cards", placeholderId: "Ringkasan singkat untuk mesin pencari & pratinjau tautan" },
+    { key: "og_image_url", label: "Social preview image", labelId: "Gambar pratinjau sosial", placeholder: "/api/media-files/... or https://...", placeholderId: "/api/media-files/... atau https://...", icon: "website" },
 ];
 
 export const MEMBER_SOCIAL_PRESETS: PresetKeyConfig[] = [
     { key: "linkedin", label: "LinkedIn", placeholder: "https://linkedin.com/in/username", icon: "linkedin", validateUrl: true },
-    { key: "instagram", label: "Instagram", placeholder: "https://instagram.com/username or @handle", icon: "instagram" },
+    { key: "instagram", label: "Instagram", placeholder: "https://instagram.com/username or @handle", placeholderId: "https://instagram.com/username atau @handle", icon: "instagram" },
     { key: "scholar", label: "Google Scholar", placeholder: "https://scholar.google.com/citations?user=...", icon: "scholar", validateUrl: true },
-    { key: "scopus", label: "Scopus Author ID", placeholder: "https://scopus.com/authid/detail.uri?authorId=...", icon: "scopus", validateUrl: true },
-    { key: "sinta", label: "SINTA ID", placeholder: "https://sinta.kemdikbud.go.id/authors/profile/...", icon: "sinta", validateUrl: true },
+    { key: "scopus", label: "Scopus Author ID", labelId: "ID Penulis Scopus", placeholder: "https://scopus.com/authid/detail.uri?authorId=...", icon: "scopus", validateUrl: true },
+    { key: "sinta", label: "SINTA ID", labelId: "ID SINTA", placeholder: "https://sinta.kemdikbud.go.id/authors/profile/...", icon: "sinta", validateUrl: true },
     { key: "orcid", label: "ORCID iD", placeholder: "https://orcid.org/0000-0000-0000-0000", icon: "orcid", validateUrl: true },
     { key: "github", label: "GitHub", placeholder: "https://github.com/username", icon: "github", validateUrl: true },
-    { key: "website", label: "Personal Website", placeholder: "https://yourwebsite.com", icon: "website", validateUrl: true },
-    { key: "cv_url", label: "Curriculum Vitae (PDF)", placeholder: "https://... or /api/media-files/...", icon: "cv" },
+    { key: "website", label: "Personal Website", labelId: "Situs Pribadi", placeholder: "https://yourwebsite.com", placeholderId: "https://situsanda.com", icon: "website", validateUrl: true },
+    { key: "cv_url", label: "Curriculum Vitae (PDF)", labelId: "Daftar Riwayat Hidup / CV (PDF)", placeholder: "https://... or /api/media-files/...", placeholderId: "https://... atau /api/media-files/...", icon: "cv" },
 ];
 
 export interface KeyValueMapEditorProps {
@@ -99,6 +101,7 @@ export function KeyValueMapEditor({
     onDraftChange,
 }: KeyValueMapEditorProps) {
     const t = useAdminT();
+    const isId = t("adminLocaleCode") === "ID";
     const keyHint = keyPlaceholder ?? t("adminPropsKeyPlaceholder");
     const valueHint = valuePlaceholder ?? t("adminPropsValuePlaceholder");
     const [rawMode, setRawMode] = useState(initialDraft?.rawText !== undefined);
@@ -293,6 +296,8 @@ export function KeyValueMapEditor({
                     {presetKeys && presetKeys.length > 0 && (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                             {presetKeys.map((item) => {
+                                const presetLabel = isId && item.labelId ? item.labelId : item.label;
+                                const presetPlaceholder = (isId && item.placeholderId ? item.placeholderId : item.placeholder) || t("adminPropsEnterValue").replace("{label}", presetLabel);
                                 const currentVal = typeof normalizedMap[item.key] === "string" ? normalizedMap[item.key] as string : "";
                                 const hasValue = Boolean(currentVal.trim());
                                 const isInvalidUrl =
@@ -307,18 +312,18 @@ export function KeyValueMapEditor({
                                         <div className="flex items-center justify-between text-xs font-medium">
                                             <span className="flex items-center gap-1.5">
                                                 {renderPresetIcon(item.icon)}
-                                                <span>{item.label}</span>
+                                                <span>{presetLabel}</span>
                                             </span>
                                             {hasValue && !isInvalidUrl && (
                                                 <Check className="h-3 w-3 text-[var(--tnl-emerald-text)]" aria-hidden="true" />
                                             )}
                                         </div>
                                         <input
-                                            aria-label={item.label}
+                                            aria-label={presetLabel}
                                             type="text"
                                             value={currentVal}
                                             onChange={(e) => updateKey(item.key, e.target.value)}
-                                            placeholder={item.placeholder || t("adminPropsEnterValue").replace("{label}", item.label)}
+                                            placeholder={presetPlaceholder}
                                             className="w-full rounded-lg border px-3 py-1.5 text-xs outline-none transition-colors focus:ring-2 focus:ring-[var(--gsm-emerald)]/30 focus:border-[var(--gsm-emerald)]"
                                             style={{
                                                 backgroundColor: "var(--tnl-surface-2)",

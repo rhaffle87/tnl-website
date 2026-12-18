@@ -58,6 +58,22 @@ EVENT_PRIVATE_PROJECTION = {
     "announcement_rejected_message_id": 0,
 }
 
+PUBLIC_DOC_PROJECTION = {
+    "_id": 0,
+    "draft": 0,
+    "revisions": 0,
+    "issues": 0,
+    "ai_review": 0,
+    "needs_review": 0,
+}
+
+POST_BRIEF_FIELDS = (
+    "id", "slug", "title", "title_id", "excerpt", "excerpt_id",
+    "category", "tags", "cover_url", "cover_alt", "published_at", "author", "featured",
+)
+POST_BRIEF_PROJECTION = {"_id": 0, **{k: 1 for k in POST_BRIEF_FIELDS}}
+POST_RELATED_PROJECTION = {"_id": 0, **{k: 1 for k in ("id", "slug", "title", "title_id", "cover_url", "cover_alt", "category", "published_at")}}
+
 
 async def check_maintenance(request: Request) -> None:
     s = await get_settings()
@@ -76,9 +92,21 @@ def event_reg_status(ev: dict, today: str) -> dict:
 
 
 async def with_seats(evs: list[dict], today: str) -> list[dict]:
+    if not evs:
+        return evs
+    ids = [ev["id"] for ev in evs if ev.get("id")]
+    ledgers_by_id: dict[str, dict] = {}
+    if ids:
+        rows = await db.workflow_events.find(
+            {"_id": {"$in": ids}},
+            {"_id": 1, "entries.status": 1},
+        ).to_list(len(ids))
+        ledgers_by_id = {str(r["_id"]): r for r in rows}
     for ev in evs:
-        ledger = await event_ledger(ev["id"])
-        used = sum(entry["status"] in OCCUPIED for entry in ledger["entries"])
+        ledger = ledgers_by_id.get(ev["id"])
+        if ledger is None:
+            ledger = await event_ledger(ev["id"])
+        used = sum(entry.get("status") in OCCUPIED for entry in ledger.get("entries") or [])
         avail = _compute_event_availability(ev, used, today)
         ev.update(avail)
     return evs
@@ -134,7 +162,7 @@ async def public_stats(response: Response):
 @router.get("/public/pages/{slug}", dependencies=[Depends(check_maintenance)])
 async def public_page(slug: str, response: Response):
     async def _load():
-        page = await db.pages.find_one({"slug": slug, "status": "published"})
+        page = await db.pages.find_one({"slug": slug, "status": "published"}, PUBLIC_DOC_PROJECTION)
         if not page:
             raise HTTPException(status_code=404, detail="Page not found.")
         return jsonable(public_page_projection(page))
@@ -151,7 +179,7 @@ async def public_members(response: Response, status: str | None = None, batch: s
             q["status"] = status
         if batch:
             q["batch"] = batch
-        docs = await db.members.find(q, {"email_personal": 0, "phone": 0}).sort(
+        docs = await db.members.find(q, {**PUBLIC_DOC_PROJECTION, "email_personal": 0, "phone": 0}).sort(
             [("order", 1), ("created_at", 1)]).to_list(1000)
         # Per-person privacy opt-ins: private fields render only when explicitly opted-in.
         out = []
@@ -177,13 +205,20 @@ async def public_posts(response: Response, category: str | None = None, q: str |
         if tag:
             query["tags"] = tag
         if q:
-            query["$or"] = [{"title": {"$regex": re.escape(q), "$options": "i"}},
-                            {"excerpt": {"$regex": re.escape(q), "$options": "i"}},
-                            {"body": {"$regex": re.escape(q), "$options": "i"}}]
+            rx = {"$regex": re.escape(q), "$options": "i"}
+            query["$or"] = [
+                {"title": rx},
+                {"title_id": rx},
+                {"subtitle": rx},
+                {"subtitle_id": rx},
+                {"excerpt": rx},
+                {"excerpt_id": rx},
+                {"body": rx},
+                {"body_id": rx},
+            ]
         total = await db.posts.count_documents(query)
-        docs = await db.posts.find(query).sort("published_at", -1).skip(offset).limit(min(limit, 50)).to_list(50)
-        brief = [{k: d.get(k) for k in ("id", "slug", "title", "title_id", "excerpt", "excerpt_id", "category",
-                                        "tags", "cover_url", "cover_alt", "published_at", "author", "featured")} for d in docs]
+        docs = await db.posts.find(query, POST_BRIEF_PROJECTION).sort("published_at", -1).skip(offset).limit(min(limit, 50)).to_list(50)
+        brief = [{k: d.get(k) for k in POST_BRIEF_FIELDS} for d in docs]
         all_categories = await db.posts.distinct("category", {"status": "published"})
         return {"items": jsonable(brief), "total": total, "categories": [c for c in all_categories if c],
                 "limit": limit, "offset": offset, "has_more": offset + len(brief) < total}
@@ -197,12 +232,13 @@ async def public_posts(response: Response, category: str | None = None, q: str |
 @router.get("/public/posts/{slug}", dependencies=[Depends(check_maintenance)])
 async def public_post(slug: str, response: Response):
     async def _load():
-        post = await db.posts.find_one({"$or": [{"slug": slug}, {"id": slug}], "status": "published"})
+        post = await db.posts.find_one({"$or": [{"slug": slug}, {"id": slug}], "status": "published"}, PUBLIC_DOC_PROJECTION)
         if not post:
             raise HTTPException(status_code=404, detail="Article not found.")
         post_slug = post.get("slug") or slug
         related = await db.posts.find(
-            {"status": "published", "id": {"$ne": post.get("id")}, "slug": {"$ne": post_slug}, "category": post.get("category")}
+            {"status": "published", "id": {"$ne": post.get("id")}, "slug": {"$ne": post_slug}, "category": post.get("category")},
+            POST_RELATED_PROJECTION,
         ).sort("published_at", -1).limit(3).to_list(3)
         post["related"] = [{k: r.get(k) for k in ("id", "slug", "title", "title_id", "cover_url", "cover_alt",
                                                   "category", "published_at")} for r in related]
@@ -227,7 +263,7 @@ async def public_events(response: Response, type: str | None = None, include_pas
         q: dict = {"status": "published"}
         if type:
             q["type"] = type
-        docs = await db.events.find(q, EVENT_PRIVATE_PROJECTION).sort([("start_date", 1)]).to_list(200)
+        docs = await db.events.find(q, {**EVENT_PRIVATE_PROJECTION, **PUBLIC_DOC_PROJECTION}).sort([("start_date", 1)]).to_list(200)
         if not include_past:
             docs = [d for d in docs if event_reg_status(d, today)["event_status"] != "past"]
         return jsonable([public_content_projection(d) for d in await with_seats(docs, today)])
@@ -243,7 +279,7 @@ async def public_event(slug: str, response: Response):
 
     async def _load():
         ev = await db.events.find_one({"$or": [{"slug": slug}, {"id": slug}], "status": "published"},
-                                      EVENT_PRIVATE_PROJECTION)
+                                      {**EVENT_PRIVATE_PROJECTION, **PUBLIC_DOC_PROJECTION})
         if not ev:
             raise HTTPException(status_code=404, detail="Event not found.")
         return jsonable(public_content_projection((await with_seats([ev], today))[0]))
@@ -254,27 +290,58 @@ async def public_event(slug: str, response: Response):
 
 class AnnouncementCheckIn(BaseModel):
     nrp: str = Field(min_length=3, max_length=64)
+    name: str = Field(min_length=2, max_length=120)
+
+
+def _announcement_name_tokens(value: str) -> list[str]:
+    cleaned = re.sub(r"[^0-9a-zA-Z]+", " ", (value or "").casefold()).strip()
+    return [tok for tok in cleaned.split() if tok]
+
+
+def _announcement_name_matches(submitted: str, stored: str) -> bool:
+    sub_tokens = _announcement_name_tokens(submitted)
+    ref_tokens = _announcement_name_tokens(stored)
+    if not sub_tokens or not ref_tokens:
+        return False
+    if sub_tokens == ref_tokens:
+        return True
+    if len(ref_tokens) == 1:
+        return len(sub_tokens) == 1 and sub_tokens[0] == ref_tokens[0]
+    if len(set(sub_tokens)) < 2:
+        return False
+    sub_set = set(sub_tokens)
+    ref_set = set(ref_tokens)
+    return len(sub_tokens) <= len(ref_tokens) and sub_set <= ref_set
 
 
 @router.post("/public/events/{slug}/announcement/check", dependencies=[Depends(check_maintenance)])
-async def check_event_announcement(slug: str, payload: AnnouncementCheckIn, request: Request, response: Response):
-    """Verify whether a participant's NRP is on the event's accepted selection list."""
-    await rate_limit_async("announcement_check", f"announce:{client_ip(request)}", 25, 600)
+async def check_event_announcement(slug: str, payload: AnnouncementCheckIn, request: Request, response: Response, lang: str | None = None):
+    """Verify whether a participant's NRP and full name match the event's accepted selection list."""
+    await rate_limit_async("announcement_check", f"announce:{client_ip(request)}", 10, 600)
+    is_id = lang == "id" or (lang is None and (request.headers.get("accept-language") or "").lower().startswith("id"))
     ev = await db.events.find_one({"$or": [{"slug": slug}, {"id": slug}], "status": "published"})
     if not ev:
-        raise HTTPException(status_code=404, detail="Event not found.")
+        raise HTTPException(status_code=404, detail="Acara tidak ditemukan." if is_id else "Event not found.")
     if not ev.get("announcement_enabled"):
-        raise HTTPException(status_code=404, detail="Selection announcement is not open for this event.")
+        raise HTTPException(
+            status_code=404,
+            detail="Pengumuman seleksi belum dibuka untuk acara ini." if is_id else "Selection announcement is not open for this event.",
+        )
 
     nrp_norm = normalize_nim(payload.nrp)
     if len(nrp_norm) < 5:
-        raise HTTPException(status_code=422, detail="Please enter a valid NRP / NIM.")
+        raise HTTPException(status_code=422, detail="Masukkan NRP / NIM yang valid." if is_id else "Please enter a valid NRP / NIM.")
+    submitted_name = payload.name.strip()
+    if len(_announcement_name_tokens(submitted_name)) == 0 or len(submitted_name) < 2:
+        raise HTTPException(status_code=422, detail="Masukkan nama lengkap Anda." if is_id else "Please enter your full name.")
 
     accepted_list = ev.get("announcement_accepted_list") or []
     match = next(
         (
             entry for entry in accepted_list
-            if isinstance(entry, dict) and normalize_nim(str(entry.get("nrp") or "")) == nrp_norm
+            if isinstance(entry, dict)
+            and normalize_nim(str(entry.get("nrp") or "")) == nrp_norm
+            and _announcement_name_matches(submitted_name, str(entry.get("name") or ""))
         ),
         None,
     )
@@ -328,7 +395,7 @@ async def public_activities(response: Response, category: str | None = None):
         q: dict = {"published": True}
         if category:
             q["category"] = category
-        docs = await db.activities.find(q).sort([("order", 1), ("date", -1)]).to_list(200)
+        docs = await db.activities.find(q, PUBLIC_DOC_PROJECTION).sort([("order", 1), ("date", -1)]).to_list(200)
         return jsonable([public_content_projection(d) for d in docs])
     data, hit = await cached_public_json("activities", {"category": category}, _load)
     response.headers["X-Cache"] = "HIT" if hit else "MISS"
@@ -341,7 +408,7 @@ async def public_projects(response: Response, kind: str | None = None):
         q: dict = {"status": "published"}
         if kind in ("rd", "social"):
             q["kind"] = kind
-        docs = await db.projects.find(q).sort([("year", -1), ("created_at", -1)]).to_list(200)
+        docs = await db.projects.find(q, PUBLIC_DOC_PROJECTION).sort([("year", -1), ("created_at", -1)]).to_list(200)
         return jsonable([public_content_projection(d) for d in docs])
     data, hit = await cached_public_json("projects", {"kind": kind}, _load)
     response.headers["X-Cache"] = "HIT" if hit else "MISS"
@@ -358,7 +425,7 @@ async def public_publications(response: Response, year: int | None = None, ptype
             q["ptype"] = ptype
         if member_id:
             q["linked_member_ids"] = member_id
-        docs = await db.publications.find(q).sort([("year", -1), ("created_at", -1)]).to_list(500)
+        docs = await db.publications.find(q, PUBLIC_DOC_PROJECTION).sort([("year", -1), ("created_at", -1)]).to_list(500)
 
         # Attach member details for linked authors
         members_map = {
@@ -383,7 +450,7 @@ async def public_publications(response: Response, year: int | None = None, ptype
 @router.get("/public/partners", dependencies=[Depends(check_maintenance)])
 async def public_partners(response: Response):
     async def _load():
-        docs = await db.partners.find({"published": True}).sort([("order", 1)]).to_list(100)
+        docs = await db.partners.find({"published": True}, PUBLIC_DOC_PROJECTION).sort([("order", 1)]).to_list(100)
         return jsonable([public_content_projection(d) for d in docs])
     data, hit = await cached_public_json("partners", {"route": "list"}, _load)
     response.headers["X-Cache"] = "HIT" if hit else "MISS"
@@ -401,7 +468,7 @@ async def public_practicum(request: Request, response: Response):
     """
     response.headers["Cache-Control"] = "private, no-store, max-age=0"
     response.headers["Vary"] = "Cookie"
-    docs = await db.practicum.find({"published": True}).sort([("order", 1)]).to_list(100)
+    docs = await db.practicum.find({"published": True}, PUBLIC_DOC_PROJECTION).sort([("order", 1)]).to_list(100)
     can_access = await lab_assistant_for_request(request) is not None
     return [public_practicum_doc(jsonable(public_content_projection(doc)), can_access) for doc in docs]
 
@@ -416,7 +483,7 @@ async def public_equipment(response: Response, category: str | None = None, stat
             q["status"] = status
         docs = await db.equipment.find(
             q,
-            {"serial_number": 0, "asset_code": 0, "internal_notes": 0, "needs_review": 0, "issues": 0}
+            {**PUBLIC_DOC_PROJECTION, "serial_number": 0, "asset_code": 0, "internal_notes": 0}
         ).sort([("order", 1), ("created_at", -1)]).to_list(200)
         return jsonable([public_content_projection(d) for d in docs])
     data, hit = await cached_public_json("equipment", {"category": category, "status": status}, _load)
@@ -442,7 +509,7 @@ async def public_collection(key: str, response: Response, limit: int = Query(24,
             raise HTTPException(404, "Collection not found.")
         query = {"collection_key": key, "status": "published"}
         total = await db.collection_items.count_documents(query)
-        rows = await db.collection_items.find(query).sort([("created_at", -1), ("id", 1)]).skip(offset).limit(limit).to_list(limit)
+        rows = await db.collection_items.find(query, PUBLIC_DOC_PROJECTION).sort([("created_at", -1), ("id", 1)]).skip(offset).limit(limit).to_list(limit)
         fields = {"id", "collection_key", "values", "status", "created_at", "updated_at"}
         return jsonable({"definition": {k: definition.get(k) for k in ("key", "name", "fields", "template")},
                          "items": [{k: v for k, v in public_content_projection(row).items() if k in fields} for row in rows],
@@ -488,9 +555,17 @@ class ContactIn(BaseModel):
 async def submit_contact(payload: ContactIn, request: Request):
     await rate_limit_async("contact", f"contact:{client_ip(request)}", 5, 3600)
     if payload.company_website.strip():
-        raise HTTPException(status_code=400, detail="Spam detected.")
+        raise HTTPException(
+            status_code=400,
+            detail="Spam terdeteksi." if payload.consent_locale == "id" else "Spam detected.",
+        )
     if not EMAIL_OK.fullmatch(payload.email):
-        raise HTTPException(status_code=422, detail="Please enter a valid email address.")
+        raise HTTPException(
+            status_code=422,
+            detail="Masukkan alamat email yang valid."
+            if payload.consent_locale == "id"
+            else "Please enter a valid email address.",
+        )
     now = datetime.now(timezone.utc)
     await db.messages.insert_one({
         "id": str(uuid.uuid4()), "name": payload.name.strip(), "email": payload.email.strip(),
@@ -502,7 +577,14 @@ async def submit_contact(payload: ContactIn, request: Request):
         # of the linked CMS privacy policy. Never backfill historic acceptance.
         "consent_notice_version": payload.consent_notice_version,
     })
-    return {"ok": True, "message": "Thank you — your message has been received."}
+    return {
+        "ok": True,
+        "message": (
+            "Terima kasih — pesan Anda telah kami terima."
+            if payload.consent_locale == "id"
+            else "Thank you — your message has been received."
+        ),
+    }
 
 
 # ---------------------------------------------------------------- registration engine
@@ -524,35 +606,64 @@ def _upload_header_ok(data: bytes, ext: str) -> bool:
     return any(data.startswith(h) for h in _UPLOAD_HEADERS.get(ext, ()))
 
 
+def _request_locale(request: Request, lang: str | None = None) -> Literal["id", "en"]:
+    if lang in ("id", "en"):
+        return lang  # type: ignore[return-value]
+    accept = (request.headers.get("accept-language") or "").lower()
+    if accept.startswith("en"):
+        return "en"
+    return "id"
+
+
 @router.post("/registrations/{event_id}")
-async def submit_registration(event_id: str, request: Request):
+async def submit_registration(event_id: str, request: Request, lang: Literal["id", "en"] | None = Query(None)):
+    early_locale = _request_locale(request, lang)
     ev = await db.events.find_one({"$or": [{"id": event_id}, {"slug": event_id}], "status": "published"})
     if not ev:
-        raise HTTPException(status_code=404, detail="Event not found.")
+        raise HTTPException(
+            status_code=404,
+            detail="Acara tidak ditemukan." if early_locale == "id" else "Event not found.",
+        )
     actual_event_id = ev["id"]
 
     today = today_iso()
     avail = _compute_event_availability(ev, 0, today)
     if avail["is_deadline_passed"]:
-        raise HTTPException(status_code=409, detail="Batas waktu pendaftaran sudah berakhir.")
+        raise HTTPException(
+            status_code=409,
+            detail="Batas waktu pendaftaran sudah berakhir."
+            if early_locale == "id"
+            else "The registration deadline has passed.",
+        )
     if not avail["waitlist_open"]:
-        raise HTTPException(status_code=400, detail=f"Registration is not open right now ({avail['reg_status']}).")
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Pendaftaran saat ini belum dibuka ({avail['reg_status']})."
+                if early_locale == "id"
+                else f"Registration is not open right now ({avail['reg_status']})."
+            ),
+        )
 
     # Reject excess attempts before multipart parsing (which may spool files) or
     # an outbound captcha verification. Keep the existing successful-submit cap.
     await rate_limit_async("registration_try", f"regtry:{client_ip(request)}", 30, 3600)
     form = await request.form(max_files=20, max_fields=110)
+    form_locale_raw = form.get("consent_locale")
+    form_locale: Literal["id", "en"] = form_locale_raw if form_locale_raw in ("en", "id") else early_locale  # type: ignore[assignment]
+    is_id = form_locale == "id"
+
     honeypot_values = form.getlist("company_website")
     if any(isinstance(v, StarletteUploadFile) for v in honeypot_values):
-        raise HTTPException(status_code=400, detail="Invalid form field.")
+        raise HTTPException(status_code=400, detail="Kolom formulir tidak valid." if is_id else "Invalid form field.")
     if any(str(v or "").strip() for v in honeypot_values):
-        raise HTTPException(status_code=400, detail="Spam detected.")
+        raise HTTPException(status_code=400, detail="Spam terdeteksi." if is_id else "Spam detected.")
 
     turnstile_key = os.environ.get("TURNSTILE_SECRET_KEY", "")
     if turnstile_key:
         turnstile_values = form.getlist("cf-turnstile-response")
         if any(isinstance(v, StarletteUploadFile) for v in turnstile_values) or len(turnstile_values) > 1:
-            raise HTTPException(status_code=400, detail="Invalid verification token.")
+            raise HTTPException(status_code=400, detail="Token verifikasi tidak valid." if is_id else "Invalid verification token.")
         token = str(turnstile_values[0] or "").strip() if turnstile_values else ""
         try:
             async with httpx.AsyncClient(timeout=10) as hc:
@@ -563,18 +674,45 @@ async def submit_registration(event_id: str, request: Request):
                 resp.raise_for_status()
                 verification = resp.json()
         except (httpx.HTTPError, ValueError):
-            raise HTTPException(status_code=503, detail="Captcha verification service unavailable. Please try again.")
+            raise HTTPException(
+                status_code=503,
+                detail="Layanan verifikasi captcha sedang tidak tersedia. Silakan coba lagi."
+                if is_id
+                else "Captcha verification service unavailable. Please try again.",
+            )
         if not isinstance(verification, dict) or verification.get("success") is not True:
-            raise HTTPException(status_code=400, detail="Captcha verification failed. Please try again.")
+            raise HTTPException(
+                status_code=400,
+                detail="Verifikasi captcha gagal. Silakan coba lagi."
+                if is_id
+                else "Captcha verification failed. Please try again.",
+            )
 
     if form.get("consent") not in ("1", "true", "on"):
-        raise HTTPException(status_code=422, detail="Consent is required to register (UU PDP).")
+        raise HTTPException(
+            status_code=422,
+            detail="Persetujuan diperlukan untuk mendaftar (UU PDP)."
+            if is_id
+            else "Consent is required to register (UU PDP).",
+        )
 
-    data, uploads = await validate_registration_form(ev.get("form_fields") or [], form, _upload_header_ok)
+    data, uploads = await validate_registration_form(
+        ev.get("form_fields") or [], form, _upload_header_ok, locale=form_locale
+    )
     supplied_revision = str(form.get("consent_policy_revision") or "")
     policy = await current_policy()
     if supplied_revision != policy["revision"] or form.get("consent_locale") not in ("en", "id"):
-        raise HTTPException(409, {"code": "consent_policy_changed", "message": "Reload and review the current privacy policy before agreeing again."})
+        raise HTTPException(
+            409,
+            {
+                "code": "consent_policy_changed",
+                "message": (
+                    "Kebijakan privasi telah berubah. Muat ulang dan tinjau kembali sebelum menyetujui."
+                    if is_id
+                    else "Reload and review the current privacy policy before agreeing again."
+                ),
+            },
+        )
     await archive_policy(policy)
     email = next((v for k, v in data.items() if isinstance(v, str) and EMAIL_OK.match(v)), "")
     nim = next(
@@ -592,7 +730,8 @@ async def submit_registration(event_id: str, request: Request):
     await event_ledger(actual_event_id)
     now_utc = datetime.now(timezone.utc)
     reg = {
-        "id": str(uuid.uuid4()), "event_id": actual_event_id, "event_title": ev.get("title", ""),
+        "id": str(uuid.uuid4()), "event_id": actual_event_id,
+        "event_title": ev.get("title", ""), "event_title_id": ev.get("title_id") or "",
         "data": data, "email": email, "nim": nim, "status": "processing",
         "email_normalized": email, "nim_normalized": nim,
         "consent": True, "consent_timestamp": now_utc.isoformat(), "consent_policy_version": policy["payload"]["fallback"]["policy_version"],
@@ -615,12 +754,27 @@ async def submit_registration(event_id: str, request: Request):
     # Revalidate after all preparation, with no application await before insert.
     latest_policy = await current_policy()
     if supplied_revision != latest_policy["revision"]:
-        raise HTTPException(409, {"code": "consent_policy_changed", "message": "The privacy policy has changed. Reload and review it before agreeing again."})
+        raise HTTPException(
+            409,
+            {
+                "code": "consent_policy_changed",
+                "message": (
+                    "Kebijakan privasi telah berubah. Muat ulang dan tinjau kembali sebelum menyetujui."
+                    if is_id
+                    else "The privacy policy has changed. Reload and review it before agreeing again."
+                ),
+            },
+        )
     reg["consent_timestamp"] = datetime.now(timezone.utc).isoformat()
     try:
         await db.registrations.insert_one(reg)
     except DuplicateKeyError:
-        raise HTTPException(409, "This email or NIM/NRP has already registered for this event.")
+        raise HTTPException(
+            409,
+            "Email atau NIM/NRP ini sudah terdaftar pada acara tersebut."
+            if is_id
+            else "This email or NIM/NRP has already registered for this event.",
+        )
     try:
         for key, _, content in uploads:
             name = data[key]["url"].split("?")[0].rsplit("/", 1)[-1]
@@ -632,21 +786,41 @@ async def submit_registration(event_id: str, request: Request):
     except Exception:
         from lib.privacy import request_erasure
         await request_erasure(reg["id"], delete=True)
-        raise HTTPException(503, "Attachment storage failed; please retry.")
+        raise HTTPException(
+            503,
+            "Penyimpanan lampiran gagal; silakan coba lagi."
+            if is_id
+            else "Attachment storage failed; please retry.",
+        )
     if not ready.matched_count:
         from lib.privacy import delete_private_upload, request_erasure
         for key, _, _ in uploads:
             name = data[key]["url"].split("?")[0].rsplit("/", 1)[-1]
             delete_private_upload("uploads/" + name)
         await request_erasure(reg["id"], delete=True)
-        raise HTTPException(409, "This registration was withdrawn while submitting.")
+        raise HTTPException(
+            409,
+            "Pendaftaran ini dibatalkan saat pengiriman berlangsung."
+            if is_id
+            else "This registration was withdrawn while submitting.",
+        )
     ledger = await change_registration(actual_event_id, reg["id"], add=True)
     await invalidate_public_cache("events")
     state = next(entry["status"] for entry in ledger["entries"] if entry["id"] == reg["id"])
     await queue_registration_notifications(ledger)
     notification = await db.outbox.find_one({"id": f"registration:{reg['id']}:{state}"}, {"id": 1, "status": 1})
-    msg = ("Pendaftaran berhasil diterima dan dikonfirmasi." if state == "accepted"
-           else "Kuota penuh. Pendaftaran Anda masuk daftar tunggu.")
+    if is_id:
+        msg = (
+            "Pendaftaran berhasil diterima dan dikonfirmasi."
+            if state == "accepted"
+            else "Kuota penuh. Pendaftaran Anda masuk daftar tunggu."
+        )
+    else:
+        msg = (
+            "Registration received and confirmed."
+            if state == "accepted"
+            else "Event quota is full. Your registration has been placed on the waitlist."
+        )
     response_payload: dict[str, Any] = {"ok": True, "id": reg["id"], "status": state, "message": msg,
                                         "notification": {"id": notification["id"], "status": notification["status"]} if notification else None}
     wa_url = (ev.get("whatsapp_group_url") or "").strip()
@@ -658,14 +832,14 @@ async def submit_registration(event_id: str, request: Request):
 import unicodedata
 
 # ---------------------------------------------------------------- certificates
-def _pdf_safe(text: str) -> str:
+def _pdf_safe(text: str, fallback: str = "Participant") -> str:
     """The built-in PDF fonts are Latin-1 only; anything else (an em dash in an event title, a
     non-Latin name) would make fpdf2 raise and the download return a 500."""
     text = (text or "").replace("\u2014", "-").replace("\u2013", "-")
     text = text.replace("\u2018", "'").replace("\u2019", "'").replace("\u201c", '"').replace("\u201d", '"')
     normalized = unicodedata.normalize("NFKD", text)
     latin1 = normalized.encode("latin-1", "ignore").decode("latin-1").strip()
-    return latin1 or "Participant"
+    return latin1 or fallback
 
 
 def _participant_name(reg: dict) -> str:
@@ -677,42 +851,123 @@ def _participant_name(reg: dict) -> str:
     return "Participant"
 
 
-def _certificate_location(settings: dict) -> str:
+def _certificate_location(settings: dict, lang: str = "en") -> str:
     contact = settings.get("contact") or {}
-    return (contact.get("address") or contact.get("address_id")
-            or "Building B, Room B-301, Department of Electrical Engineering, ITS, Surabaya")
+    if lang == "id":
+        return (
+            contact.get("address_id")
+            or contact.get("address")
+            or "Gedung B, Ruang B-301, Departemen Teknik Elektro, ITS, Surabaya"
+        )
+    return (
+        contact.get("address")
+        or contact.get("address_id")
+        or "Building B, Room B-301, Department of Electrical Engineering, ITS, Surabaya"
+    )
 
 
-@router.get("/verify/{code}")
-async def verify_certificate(code: str, request: Request):
-    await rate_limit_async("cert_verify", f"cert-verify:{client_ip(request)}", 30, 300)
-    reg = await db.registrations.find_one({"certificate_code": code.upper()})
+def _format_certificate_date(raw: str, lang: str) -> str:
+    text = (raw or "").strip()
+    if len(text) >= 10:
+        try:
+            parsed = datetime.strptime(text[:10], "%Y-%m-%d")
+            months = (
+                (
+                    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+                    "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+                )
+                if lang == "id"
+                else (
+                    "January", "February", "March", "April", "May", "June",
+                    "July", "August", "September", "October", "November", "December",
+                )
+            )
+            return f"{parsed.day} {months[parsed.month - 1]} {parsed.year}"
+        except ValueError:
+            pass
+    return _pdf_safe(text, fallback="")
+
+
+async def _verified_certificate_payload(code: str) -> dict | None:
+    normalized = code.upper()
+    cert = await db.certificates.find_one({"code": normalized, "revoked": {"$ne": True}})
+    if cert:
+        reg_id = cert.get("registration_id")
+        if reg_id and await db.privacy_jobs.find_one(
+            {"_id": reg_id, "$or": [{"delete": True}, {"keep_certificate": False}]}
+        ):
+            return None
+        ev_title_id = cert.get("event_title_id") or ""
+        if not ev_title_id and cert.get("event_id"):
+            ev_row = await db.events.find_one({"id": cert["event_id"]}, {"title_id": 1})
+            ev_title_id = (ev_row or {}).get("title_id") or ""
+        return {
+            "name": cert.get("recipient_name") or "Participant",
+            "event_title": cert.get("event_title") or "",
+            "event_title_id": ev_title_id,
+            "event_date": cert.get("event_date") or "",
+            "status": "attended",
+            "code": cert.get("code"),
+            "issued_at": cert.get("issued_at"),
+        }
+
+    reg = await db.registrations.find_one({"certificate_code": normalized})
     if (not reg or not await registration_data_is_servable(reg)
             or reg.get("status") != "attended" or not reg.get("certificate_code")
             or not reg.get("certificate_issued_at")):
-        return {"valid": False, "message": "No valid certificate found for this code."}
+        return None
     ev = await db.events.find_one({"id": reg.get("event_id")}) or {}
     return {
-        "valid": True,
         "name": _participant_name(reg),
         "event_title": reg.get("event_title") or ev.get("title", ""),
+        "event_title_id": reg.get("event_title_id") or ev.get("title_id") or "",
         "event_date": ev.get("start_date") or "",
         "status": reg.get("status"),
         "code": reg.get("certificate_code"),
         "issued_at": reg.get("certificate_issued_at"),
-        "message": "This certificate is valid and officially issued by Telecommunication Network Laboratory ITS.",
+    }
+
+
+@router.get("/verify/{code}")
+async def verify_certificate(code: str, request: Request, lang: Literal["en", "id"] = Query("en")):
+    await rate_limit_async("cert_verify", f"cert-verify:{client_ip(request)}", 30, 300)
+    cert = await _verified_certificate_payload(code)
+    if not cert:
+        return {
+            "valid": False,
+            "message": (
+                "Tidak ditemukan sertifikat yang valid untuk kode tersebut."
+                if lang == "id"
+                else "No valid certificate found for this code."
+            ),
+        }
+    return {
+        "valid": True,
+        "name": cert["name"],
+        "event_title": cert["event_title"],
+        "event_title_id": cert.get("event_title_id") or "",
+        "event_date": cert["event_date"],
+        "status": cert["status"],
+        "code": cert["code"],
+        "issued_at": cert["issued_at"],
+        "message": (
+            "Sertifikat ini sah dan diterbitkan secara resmi oleh Laboratorium Jaringan Telekomunikasi ITS."
+            if lang == "id"
+            else "This certificate is valid and officially issued by Telecommunication Network Laboratory ITS."
+        ),
     }
 
 
 @router.get("/certificates/{code}/pdf")
 @router.get("/public/certificates/{code}/download")
-async def certificate_pdf(code: str, request: Request):
+async def certificate_pdf(code: str, request: Request, lang: Literal["en", "id"] = Query("en")):
     await rate_limit_async("cert_pdf", f"cert-pdf:{client_ip(request)}", 30, 300)
-    reg = await db.registrations.find_one({"certificate_code": code.upper()})
-    if (not reg or not await registration_data_is_servable(reg)
-            or reg.get("status") != "attended" or not reg.get("certificate_code")
-            or not reg.get("certificate_issued_at")):
-        raise HTTPException(status_code=404, detail="Certificate not found.")
+    cert = await _verified_certificate_payload(code)
+    if not cert:
+        raise HTTPException(
+            status_code=404,
+            detail="Sertifikat tidak ditemukan." if lang == "id" else "Certificate not found.",
+        )
     try:
         import tempfile
         import qrcode
@@ -720,12 +975,21 @@ async def certificate_pdf(code: str, request: Request):
     except ImportError:
         raise HTTPException(status_code=501, detail="PDF generation needs fpdf2 and qrcode packages installed.")
 
-    ev = await db.events.find_one({"id": reg.get("event_id")}) or {}
     s = await get_settings()
 
-    name = _pdf_safe(_participant_name(reg))
-    event_title = _pdf_safe(reg.get("event_title") or ev.get("title", "Laboratory Training & Workshop"))
-    cert_code = reg.get("certificate_code", code.upper())
+    is_id = lang == "id"
+    name = _pdf_safe(cert["name"], fallback="Peserta" if is_id else "Participant")
+    raw_event_title = (
+        (cert.get("event_title_id") or cert["event_title"])
+        if is_id
+        else (cert["event_title"] or cert.get("event_title_id"))
+    )
+    event_title = _pdf_safe(
+        raw_event_title or ("Pelatihan & Lokakarya Laboratorium" if is_id else "Laboratory Training & Workshop"),
+        fallback="Kegiatan" if is_id else "Event",
+    )
+    cert_code = cert["code"] or code.upper()
+    cert_event_date = cert["event_date"]
     base = os.environ.get("PUBLIC_SITE_URL") or os.environ.get("APP_URL") or "http://localhost:3000"
     base = base.rstrip("/")
     verify_url = f"{base}/verify/{cert_code}"
@@ -769,10 +1033,15 @@ async def certificate_pdf(code: str, request: Request):
 
         pdf.set_font("helvetica", "B", 10)
         pdf.set_text_color(115, 120, 125)
-        pdf.cell(0, 5, "DEPARTEMEN TEKNIK ELEKTRO  ·  LABORATORIUM JARINGAN TELEKOMUNIKASI", align="C", new_x="LMARGIN", new_y="NEXT")
+        dept_line = (
+            "DEPARTEMEN TEKNIK ELEKTRO  \xb7  LABORATORIUM JARINGAN TELEKOMUNIKASI"
+            if is_id
+            else "DEPARTMENT OF ELECTRICAL ENGINEERING  \xb7  TELECOMMUNICATION NETWORK LABORATORY"
+        )
+        pdf.cell(0, 5, dept_line, align="C", new_x="LMARGIN", new_y="NEXT")
 
         pdf.set_font("helvetica", "", 8)
-        pdf.cell(0, 4, _pdf_safe(_certificate_location(s)), align="C", new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(0, 4, _pdf_safe(_certificate_location(s, lang), fallback="ITS Surabaya"), align="C", new_x="LMARGIN", new_y="NEXT")
 
         # Decorative line
         pdf.set_y(53)
@@ -784,11 +1053,25 @@ async def certificate_pdf(code: str, request: Request):
         pdf.set_y(57)
         pdf.set_font("helvetica", "B", 24)
         pdf.set_text_color(17, 21, 24)
-        pdf.cell(0, 12, "CERTIFICATE OF ACHIEVEMENT", align="C", new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(
+            0,
+            12,
+            "SERTIFIKAT PENGHARGAAN" if is_id else "CERTIFICATE OF ACHIEVEMENT",
+            align="C",
+            new_x="LMARGIN",
+            new_y="NEXT",
+        )
 
         pdf.set_font("helvetica", "I", 11)
         pdf.set_text_color(115, 120, 125)
-        pdf.cell(0, 6, "This is to certify that", align="C", new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(
+            0,
+            6,
+            "Dengan ini menyatakan bahwa" if is_id else "This is to certify that",
+            align="C",
+            new_x="LMARGIN",
+            new_y="NEXT",
+        )
 
         # Participant Name
         pdf.set_y(76)
@@ -800,16 +1083,40 @@ async def certificate_pdf(code: str, request: Request):
         pdf.set_y(88)
         pdf.set_font("helvetica", "", 12)
         pdf.set_text_color(63, 66, 69)
-        pdf.cell(0, 7, "has successfully completed and attended the laboratory program:", align="C", new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(
+            0,
+            7,
+            (
+                "telah berhasil mengikuti dan menyelesaikan kegiatan laboratorium:"
+                if is_id
+                else "has successfully completed and attended the laboratory program:"
+            ),
+            align="C",
+            new_x="LMARGIN",
+            new_y="NEXT",
+        )
 
         pdf.set_font("helvetica", "B", 16)
         pdf.set_text_color(17, 21, 24)
         pdf.cell(0, 10, f'"{event_title}"', align="C", new_x="LMARGIN", new_y="NEXT")
 
-        event_date = ev.get("start_date") or today_iso()
+        raw_date = str(cert_event_date or today_iso())
+        event_date = _format_certificate_date(raw_date, lang)
         pdf.set_font("helvetica", "", 10)
         pdf.set_text_color(115, 120, 125)
-        pdf.cell(0, 6, f"Organized by Telecommunication Network Laboratory on {event_date}", align="C", new_x="LMARGIN", new_y="NEXT")
+        if is_id:
+            date_line = (
+                f"Diselenggarakan oleh Laboratorium Jaringan Telekomunikasi pada {event_date}"
+                if event_date
+                else "Diselenggarakan oleh Laboratorium Jaringan Telekomunikasi"
+            )
+        else:
+            date_line = (
+                f"Organized by Telecommunication Network Laboratory on {event_date}"
+                if event_date
+                else "Organized by Telecommunication Network Laboratory"
+            )
+        pdf.cell(0, 6, date_line, align="C", new_x="LMARGIN", new_y="NEXT")
 
         # Bottom section: QR Code (Left) & Signature Block (Right)
         qr_size = 28
@@ -818,17 +1125,30 @@ async def certificate_pdf(code: str, request: Request):
         pdf.set_xy(28, 164)
         pdf.set_font("helvetica", "", 7)
         pdf.set_text_color(115, 120, 125)
-        pdf.cell(32, 4, "Scan to verify authenticity", align="C")
+        pdf.cell(
+            32,
+            4,
+            "Pindai untuk verifikasi keaslian" if is_id else "Scan to verify authenticity",
+            align="C",
+        )
 
         # Right side: Signatures
+        year_part = _pdf_safe(raw_date, fallback="2026")[:4] or "2026"
         pdf.set_xy(180, 130)
         pdf.set_font("helvetica", "", 10)
         pdf.set_text_color(63, 66, 69)
-        pdf.cell(85, 5, f"Surabaya, {event_date[:4] if len(event_date) >= 4 else '2026'}", align="C", new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(85, 5, f"Surabaya, {year_part}", align="C", new_x="LMARGIN", new_y="NEXT")
 
         pdf.set_x(180)
         pdf.set_font("helvetica", "", 10)
-        pdf.cell(85, 5, "Head of Laboratory,", align="C", new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(
+            85,
+            5,
+            "Kepala Laboratorium," if is_id else "Head of Laboratory,",
+            align="C",
+            new_x="LMARGIN",
+            new_y="NEXT",
+        )
 
         pdf.set_y(158)
         pdf.set_x(180)
@@ -845,7 +1165,12 @@ async def certificate_pdf(code: str, request: Request):
         pdf.set_y(184)
         pdf.set_font("helvetica", "", 8)
         pdf.set_text_color(115, 120, 125)
-        pdf.cell(0, 5, f"Official Certificate No: {cert_code}  ·  Verification: {verify_url}", align="C")
+        footer_bar = (
+            f"No. Sertifikat Resmi: {cert_code}  \xb7  Verifikasi: {verify_url}"
+            if is_id
+            else f"Official Certificate No: {cert_code}  \xb7  Verification: {verify_url}"
+        )
+        pdf.cell(0, 5, footer_bar, align="C")
 
         pdf_bytes = bytes(pdf.output())
     finally:

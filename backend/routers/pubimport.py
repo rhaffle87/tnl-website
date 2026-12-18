@@ -228,11 +228,14 @@ async def import_publications(payload: ImportRequest, request: Request):
     all_members = await db.members.find({"published": True}, {"id": 1, "name": 1}).to_list(1000)
 
     for doi in dois:
+        if ".." in doi or not re.fullmatch(r"10\.\d{4,9}/[^\s]+", doi):
+            failed.append(doi)
+            continue
         if await db.publications.find_one({"doi": {"$regex": f"^{re.escape(doi)}$", "$options": "i"}}):
             duplicates.append(doi)
             continue
         try:
-            async with httpx.AsyncClient(timeout=25, follow_redirects=True) as client:
+            async with httpx.AsyncClient(timeout=25, follow_redirects=False) as client:
                 res = await client.get(f"{CROSSREF}/{quote(doi, safe='/')}", params={"mailto": MAILTO},
                                        headers={"User-Agent": UA})
             if res.status_code != 200:

@@ -7,11 +7,11 @@ import { toast } from "sonner";
 import { Eye, EyeOff, KeyRound, LogIn, Moon, Sun } from "lucide-react";
 import { ApiError, apiGet, apiPost } from "@/lib/api/api";
 import { beginSession } from "@/lib/api/session";
-import { useApplyThemeTokens } from "@/lib/theme/theme";
+import { useApplyThemeTokens, useThemeMode } from "@/lib/theme/theme";
 import { useQuery } from "@tanstack/react-query";
 import { TnlLogo } from "@/components/site/TnlLogo";
 import type { AuthUser, GoogleAuthConfig } from "@/lib/types/types";
-import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { useAdminLocale, useAdminT } from "@/lib/i18n/admin-i18n";
 import { PasswordRecoveryForm } from "@/components/admin/PasswordRecoveryForm";
 
 function errorText(err: unknown, fallback: string): string {
@@ -43,31 +43,10 @@ function requiresTwoFactor(err: unknown): boolean {
     return false;
 }
 
-function useLoginThemeMode() {
-    const [isDark, setIsDark] = useState<boolean>(() => {
-        if (typeof window === "undefined") return false;
-        const stored = window.localStorage.getItem("tnl-theme");
-        if (stored === "dark") return true;
-        if (stored === "light") return false;
-        return Boolean(window.matchMedia?.("(prefers-color-scheme: dark)")?.matches);
-    });
-    useEffect(() => {
-        document.documentElement.classList.toggle("dark", isDark);
-        document.querySelector('meta[name="color-scheme"]')?.setAttribute("content", isDark ? "dark" : "light");
-    }, [isDark]);
-    const toggleTheme = () => {
-        setIsDark((prev) => {
-            const next = !prev;
-            window.localStorage.setItem("tnl-theme", next ? "dark" : "light");
-            return next;
-        });
-    };
-    return { isDark, toggleTheme };
-}
-
 function Shell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
     useApplyThemeTokens();
-    const { isDark, toggleTheme } = useLoginThemeMode();
+    const { isDark, toggleTheme } = useThemeMode();
+    const { locale, setLocale } = useAdminLocale();
     const t = useAdminT();
     return (
         <div className="flex min-h-svh" style={{ background: "var(--tnl-surface)" }} data-testid="login-shell">
@@ -99,24 +78,24 @@ function Shell({ title, subtitle, children }: { title: string; subtitle: string;
                     >
                         TNL STUDIO
                     </span>
-                    <h1
+                    <p
                         className="tnl-h2 mt-4 text-[32px]"
                         style={{ color: "var(--tnl-inverse-foreground)" }}
                         data-testid="login-brand-title"
                     >
-                        Telecommunication Network Laboratory
-                    </h1>
+                        {t("adminAuthLabName")}
+                    </p>
                     <p
                         className="mt-4 max-w-md text-sm leading-relaxed"
                         style={{ color: "color-mix(in srgb, var(--tnl-inverse-foreground) 85%, transparent)" }}
                     >
                         {t("adminAuthDescription")}
                     </p>
-                    <div className="mt-10 flex items-end gap-1.5 opacity-70" aria-hidden="true" data-testid="login-signal">
-                        <span className="tnl-amb-dot" data-testid="login-signal-dot" />
-                        <span className="tnl-amb-dot" data-testid="login-signal-dot" />
-                        <span className="tnl-amb-dot" data-testid="login-signal-dot" />
-                        <span className="tnl-amb-dot" data-testid="login-signal-dot" />
+                    <div className="mt-10 flex items-center gap-2 opacity-70" aria-hidden="true" data-testid="login-signal">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--gsm-accent)]" data-testid="login-signal-dot" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--gsm-accent)]" data-testid="login-signal-dot" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--gsm-accent)]" data-testid="login-signal-dot" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--gsm-accent)]" data-testid="login-signal-dot" />
                     </div>
                 </div>
                 <div
@@ -143,7 +122,7 @@ function Shell({ title, subtitle, children }: { title: string; subtitle: string;
                                 <span className="text-xs font-bold uppercase tracking-widest text-[var(--tnl-tan-text)]">
                                     TNL Studio
                                 </span>
-                                <h2 className="tnl-h4 text-[22px] leading-tight">{title}</h2>
+                                <h1 className="tnl-h4 text-[22px] leading-tight">{title}</h1>
                             </div>
                         </div>
                         <div className="flex items-center gap-2">
@@ -154,6 +133,16 @@ function Shell({ title, subtitle, children }: { title: string; subtitle: string;
                             >
                                 {t("adminAuthSecureAccess")}
                             </span>
+                            <button
+                                type="button"
+                                onClick={() => setLocale(locale === "id" ? "en" : "id")}
+                                className="inline-flex h-11 min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--tnl-border)] bg-[var(--tnl-surface)] px-2.5 text-xs font-bold tracking-wider text-[var(--tnl-heading)] transition-colors hover:border-[var(--tnl-link)]"
+                                aria-label={t("adminLocaleToggleLabel")}
+                                title={t("adminLocaleToggleLabel")}
+                                data-testid="admin-locale-toggle"
+                            >
+                                {t("adminLocaleCode")}
+                            </button>
                             <button
                                 type="button"
                                 onClick={toggleTheme}
@@ -291,11 +280,11 @@ export default function AdminLogin() {
                         <label className="sr-only" htmlFor="login-code">{t("adminAuthTwoFactorCode")}</label>
                         <input id="login-code" ref={codeRef} name="code" inputMode={recoveryCode ? "text" : "numeric"} autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} required className="tnl-field" data-testid="login-totp-input" />
                         <p className="mt-1 text-xs text-[var(--tnl-body)]">{t(recoveryCode ? "adminSecurityCode" : "adminAuthTwoFactorHint")}</p>
-                        <button type="button" aria-pressed={recoveryCode} className="mt-2 text-xs text-[var(--tnl-link)] underline" onClick={() => { setRecoveryCode(!recoveryCode); codeRef.current?.focus(); }}>{t(recoveryCode ? "adminUseAuthenticatorCode" : "adminUseRecoveryCode")}</button>
+                        <button type="button" aria-pressed={recoveryCode} className="mt-1 inline-flex min-h-11 items-center text-sm text-[var(--tnl-link)] underline" onClick={() => { setRecoveryCode(!recoveryCode); codeRef.current?.focus(); }}>{t(recoveryCode ? "adminUseAuthenticatorCode" : "adminUseRecoveryCode")}</button>
                     </div>
                 ) : null}
                 <div
-                    className="min-h-5 text-xs leading-relaxed"
+                    className="min-h-5 text-sm leading-relaxed"
                     style={{ color: "var(--tnl-danger)" }}
                     role="alert"
                     aria-live="polite"
@@ -308,7 +297,7 @@ export default function AdminLogin() {
                     {!busy ? <LogIn className="h-4 w-4" aria-hidden="true" /> : null}
                 </button>
             </form>
-            <button type="button" className="mt-4 text-sm text-[var(--tnl-link)] underline" onClick={() => setRecovering(true)}>{t("adminRecoveryForgot")}</button>
+            <button type="button" className="mt-2 inline-flex min-h-11 items-center text-sm text-[var(--tnl-link)] underline" onClick={() => setRecovering(true)}>{t("adminRecoveryForgot")}</button>
 
             {googleConfig?.enabled && !googleChallenge ? (
                 <>

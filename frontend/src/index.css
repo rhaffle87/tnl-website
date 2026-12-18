@@ -1,9 +1,46 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist/index.css";
-@import "@fontsource-variable/jetbrains-mono/index.css";
-@import "@fontsource-variable/lora/index.css";
+@font-face {
+    font-family: 'Geist Variable';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url("@fontsource-variable/geist/files/geist-latin-ext-wght-normal.woff2") format('woff2-variations');
+    unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+    font-family: 'Geist Variable';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url("@fontsource-variable/geist/files/geist-latin-wght-normal.woff2") format('woff2-variations');
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+    font-family: 'JetBrains Mono Variable';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 800;
+    src: url("@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2") format('woff2-variations');
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+    font-family: 'Lora Variable';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 400 700;
+    src: url("@fontsource-variable/lora/files/lora-latin-wght-normal.woff2") format('woff2-variations');
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+    font-family: 'Lora Variable';
+    font-style: italic;
+    font-display: swap;
+    font-weight: 400 700;
+    src: url("@fontsource-variable/lora/files/lora-latin-wght-italic.woff2") format('woff2-variations');
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
 
 @custom-variant dark (&:is(.dark *));
 
@@ -142,7 +179,7 @@
     /* Semantic GSM Design Tokens (Brand Core - Light Mode) */
     --gsm-primary: #223027;
     --gsm-primary-soft: color-mix(in srgb, var(--gsm-primary) 8%, transparent);
-    --gsm-emerald: #5D8A6B;
+    --gsm-emerald: var(--gsm-emerald-light, #5D8A6B);
     --gsm-obsidian: #0C100E;
     --gsm-accent: #A8977B;
     --gsm-accent-hover: #C2B091;
@@ -269,7 +306,7 @@
     --gsm-bg-recessed-hover: color-mix(in srgb, var(--gsm-obsidian, #101312) 75%, white);
     --gsm-text-primary: #F4F4F0;
     --gsm-text-secondary: #D1D5DB;
-    --gsm-text-muted: #9FA8A2;
+    --gsm-text-muted: #ABB5AE;
     --gsm-border-hairline: rgba(255, 255, 255, 0.12);
     --gsm-border-input: rgba(255, 255, 255, 0.36);
     --gsm-border-focus: var(--gsm-accent, #F4C26C);
@@ -670,10 +707,6 @@
     transform: scaleX(0);
     pointer-events: none;
     z-index: 50;
-    transition: top 220ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .signal-header[data-scrolled="true"] ~ .tnl-reading-progress {
-    top: 60px;
   }
 
   @supports (animation-timeline: scroll()) {
@@ -942,7 +975,6 @@
         animation: tnlParallaxMediaShift linear both;
         animation-timeline: view();
         animation-range: cover 0% cover 100%;
-        will-change: transform;
       }
     }
   }

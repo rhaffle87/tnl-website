@@ -49,9 +49,9 @@ export function observeSignalReveals(root: ParentNode = document): () => void {
         { threshold: 0.01, rootMargin: "0px 0px -4% 0px" },
     );
 
-    const scan = () => {
+    const inspectElements = (elements: Iterable<HTMLElement>) => {
         const viewportCutoff = (window.innerHeight || 800) * 0.98;
-        for (const el of targets()) {
+        for (const el of elements) {
             if (el.dataset.revealState && el.dataset.revealState !== "pending") continue;
             if (pending.has(el)) continue;
             const rect = el.getBoundingClientRect();
@@ -66,18 +66,28 @@ export function observeSignalReveals(root: ParentNode = document): () => void {
         }
     };
 
-    scan();
+    inspectElements(targets());
 
+    const queued = new Set<HTMLElement>();
     let scheduled = 0;
     const mutationTarget = root instanceof Document ? root.body : root;
     const mutationObserver =
         typeof MutationObserver === "undefined" || !mutationTarget
             ? undefined
-            : new MutationObserver(() => {
-                  if (scheduled) return;
+            : new MutationObserver((mutations) => {
+                  for (const mutation of mutations) {
+                      for (const node of mutation.addedNodes) {
+                          if (!(node instanceof HTMLElement)) continue;
+                          if (node.matches(REVEAL_SELECTOR)) queued.add(node);
+                          for (const child of node.querySelectorAll<HTMLElement>(REVEAL_SELECTOR)) queued.add(child);
+                      }
+                  }
+                  if (!queued.size || scheduled) return;
                   scheduled = window.requestAnimationFrame(() => {
                       scheduled = 0;
-                      scan();
+                      const batch = Array.from(queued);
+                      queued.clear();
+                      inspectElements(batch);
                   });
               });
 

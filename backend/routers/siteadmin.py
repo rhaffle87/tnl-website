@@ -237,7 +237,7 @@ async def save_block(payload: dict, request: Request):
     doc = {"id": str(uuid4()), "name": name.strip(), "block": _sanitize_props(dict(block)),
            "created_at": datetime.now(timezone.utc)}
     await db.saved_blocks.insert_one(doc)
-    await audit(request, "create", "saved_blocks", doc["id"], {"name": name})
+    await audit(request, "create", "saved_blocks", str(doc["id"]), {"name": name})
     return jsonable(doc)
 
 

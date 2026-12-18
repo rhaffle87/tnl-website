@@ -13,6 +13,7 @@ async def test_certificate_lifecycle(async_client, mock_db, admin_cookies):
     await mock_db.events.insert_one({
         "id": ev_id,
         "title": "Workshop Next-Gen 5G Network",
+        "title_id": "Lokakarya Jaringan 5G Generasi Terbaru",
         "slug": "workshop-5g",
         "type": "training",
         "start_date": "2026-05-10",
@@ -24,6 +25,7 @@ async def test_certificate_lifecycle(async_client, mock_db, admin_cookies):
         "id": reg_id,
         "event_id": ev_id,
         "event_title": "Workshop Next-Gen 5G Network",
+        "event_title_id": "Lokakarya Jaringan 5G Generasi Terbaru",
         "email": "peserta.5g@its.ac.id",
         "nim": "5024221001",
         "status": "attended",
@@ -72,3 +74,22 @@ async def test_certificate_lifecycle(async_client, mock_db, admin_cookies):
     # Check PDF magic bytes (%PDF-)
     assert pdf_res.content.startswith(b"%PDF-")
     assert len(pdf_res.content) > 5000  # Valid rendered PDF with embedded fonts & QR
+
+    # 4. Indonesian Verification & PDF Download (?lang=id)
+    verify_id_res = await async_client.get(f"/verify/{cert_code}", params={"lang": "id"})
+    assert verify_id_res.status_code == 200
+    vdata_id = verify_id_res.json()
+    assert vdata_id.get("valid") is True
+    assert vdata_id.get("event_title_id") == "Lokakarya Jaringan 5G Generasi Terbaru"
+    assert "Laboratorium Jaringan Telekomunikasi ITS" in vdata_id.get("message", "")
+
+    invalid_id_res = await async_client.get("/verify/NON-EXISTENT-CODE", params={"lang": "id"})
+    assert invalid_id_res.status_code == 200
+    assert invalid_id_res.json().get("valid") is False
+    assert "Tidak ditemukan" in invalid_id_res.json().get("message", "")
+
+    pdf_id_res = await async_client.get(f"/certificates/{cert_code}/pdf", params={"lang": "id"})
+    assert pdf_id_res.status_code == 200
+    assert pdf_id_res.headers.get("content-type") == "application/pdf"
+    assert pdf_id_res.content.startswith(b"%PDF-")
+    assert len(pdf_id_res.content) > 5000

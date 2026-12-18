@@ -49,7 +49,7 @@ describe("Signal Editorial CMS blocks", () => {
  });
  it("renders gallery notes and dismisses its labelled lightbox with Escape", async () => {
   renderWithProviders(<BlockRenderer blocks={[{ id: "g", hidden: false, type: "gallery", props: { heading: "Inside the lab", note: "CMS gallery note", images: [{ url: "/lab.webp", alt: "Cloud rack", caption: "Cloud testbed" }] } }]} />);
-  expect(screen.getByText("CMS gallery note")).toBeInTheDocument();
+  expect(await screen.findByText("CMS gallery note")).toBeInTheDocument();
   const trigger = screen.getByTestId("gallery-item-0");
   await userEvent.click(trigger);
   expect(screen.getByRole("dialog", { name: "Cloud testbed" })).toBeInTheDocument();

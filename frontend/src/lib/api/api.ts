@@ -52,7 +52,9 @@ export class RegistrationSubmitError extends Error {
   }
 }
 
-export async function submitRegistrationRequest<T = unknown>(eventIdOrSlug: string, formData: FormData, fallback = "Registration failed."): Promise<T> {
+export async function submitRegistrationRequest<T = unknown>(eventIdOrSlug: string, formData: FormData, fallback?: string): Promise<T> {
+  const isId = formData.get("consent_locale") === "id";
+  const resolvedFallback = fallback ?? (isId ? "Pendaftaran gagal." : "Registration failed.");
   const res = await fetch(apiUrl(`/registrations/${encodeURIComponent(eventIdOrSlug)}`), {
     method: "POST",
     body: formData,
@@ -65,15 +67,16 @@ export async function submitRegistrationRequest<T = unknown>(eventIdOrSlug: stri
   if (detail && typeof detail === "object") {
     const value = detail as { code?: string; message?: string; missing?: string[]; errors?: string[] };
     if (value.code === "consent_policy_changed") {
-      throw new RegistrationSubmitError(value.message || "Policy changed.", { code: value.code });
+      throw new RegistrationSubmitError(value.message || (isId ? "Kebijakan privasi telah diperbarui." : "Policy changed."), { code: value.code });
     }
+    const requiredText = isId ? "Wajib diisi" : "This field is required";
     const list = [
-      ...(value.missing ?? []).map((field) => `${field}: This field is required`),
+      ...(value.missing ?? []).map((field) => `${field}: ${requiredText}`),
       ...(value.errors ?? []),
     ];
-    throw new RegistrationSubmitError(list.join(". ") || value.message || fallback, { errors: list });
+    throw new RegistrationSubmitError(list.join(". ") || value.message || resolvedFallback, { errors: list });
   }
-  throw new RegistrationSubmitError(fallback);
+  throw new RegistrationSubmitError(resolvedFallback);
 }
 
 // The response type is yours to declare: nothing infers across the Python boundary, so a

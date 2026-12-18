@@ -60,6 +60,7 @@ for (const locale of ["en", "id"] as const) {
                 await page.addStyleTag({ content: `html { font-size: ${scale}% !important; }` });
                 await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(16 * scale / 100);
                 await page.evaluate(() => document.fonts.ready);
+                await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
                 const geometry = await hero.evaluate(node => {
                     const heroBox = node.getBoundingClientRect();
                     const title = node.querySelector<HTMLElement>("h1")!;
@@ -116,6 +117,7 @@ for (const locale of ["en", "id"] as const) {
                 await page.addStyleTag({ content: `html { font-size: ${scale}% !important; }` });
                 await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(16 * scale / 100);
                 await page.evaluate(() => document.fonts.ready);
+                await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
                 const geometry = await collaboration.evaluate(node => {
                     const copy = node.querySelector(".signal-cta-copy")!;
                     const action = node.querySelector<HTMLAnchorElement>(".signal-cta-action")!;
@@ -170,6 +172,7 @@ for (const locale of ["en", "id"] as const) {
                 await page.addStyleTag({ content: `html { font-size: ${scale}% !important; }` });
                 await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(16 * scale / 100);
                 await page.evaluate(() => document.fonts.ready);
+                await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
                 const geometry = await header.evaluate(node => {
                     const brand = node.querySelector<HTMLElement>(".signal-brand")!;
                     const brandBox = brand.getBoundingClientRect();
@@ -232,6 +235,7 @@ for (const locale of ["en", "id"] as const) {
                 // has reached the computed layout used by the geometry sample.
                 await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(16 * scale / 100);
                 await page.evaluate(() => document.fonts.ready);
+                await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
                 const geometry = await form.evaluate(node => {
                     const formBox = node.getBoundingClientRect();
                     const fields = [...node.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("#contact-name, #contact-email, #contact-subject, #contact-message")];
@@ -296,14 +300,18 @@ for (const locale of ["en", "id"] as const) {
             // Mobile layout overflow can enlarge innerWidth/innerHeight, making an
             // overflowed document appear to fit its own expanded layout viewport.
             await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
-            await page.evaluate(() => {
+            await expect.poll(() => page.evaluate(async () => {
                 const scroller = document.scrollingElement!;
-                scroller.scrollTop = scroller.scrollHeight;
-            });
-            await expect.poll(() => page.evaluate(() => {
-                const scroller = document.scrollingElement!;
-                return { atEnd: scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1,
-                    scrollTop: scroller.scrollTop, clientHeight: scroller.clientHeight, scrollHeight: scroller.scrollHeight };
+                const beforeHeight = scroller.scrollHeight;
+                scroller.scrollTo({ top: beforeHeight, behavior: "instant" });
+                await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+                const afterHeight = scroller.scrollHeight;
+                return {
+                    atEnd: afterHeight === beforeHeight && scroller.scrollTop + scroller.clientHeight >= afterHeight - 1,
+                    scrollTop: scroller.scrollTop,
+                    clientHeight: scroller.clientHeight,
+                    scrollHeight: afterHeight,
+                };
             }), {
                 message: "Start footer keyboard navigation at the final layout's document end",
             }).toMatchObject({ atEnd: true });
@@ -434,23 +442,24 @@ for (const locale of ["en", "id"] as const) {
         await expect(page.getByTestId("cta-band-link")).toHaveAttribute("href", "/contact");
         await expect(page.getByTestId("footer-collab-cta-button")).toHaveCount(0);
         const footerGeometry = await page.evaluate(() => {
-            const grid = document.querySelector(".signal-footer-grid")!;
-            const navs = Array.from(grid.querySelectorAll(":scope > nav"));
-            const contact = grid.querySelector(":scope > .signal-footer-contact")!;
+            const row = document.querySelector(".signal-footer-top-row")!;
+            const navs = Array.from(row.querySelectorAll<HTMLElement>(":scope > nav"));
+            const lead = row.querySelector<HTMLElement>(":scope > .signal-footer-lead")!;
+            // offsetTop ignores the reveal transform, so unrevealed blocks do not skew the comparison.
             return {
-                columns: getComputedStyle(grid).gridTemplateColumns.split(" ").length,
-                navTops: navs.map(node => node.getBoundingClientRect().top),
-                contactTop: contact.getBoundingClientRect().top,
+                columns: getComputedStyle(row).gridTemplateColumns.split(" ").length,
+                navTops: navs.map(node => node.offsetTop),
+                leadTop: lead.offsetTop,
                 viewportWidth: innerWidth,
             };
         });
-        if (footerGeometry.viewportWidth >= 1024) {
-            expect(footerGeometry.columns).toBe(4);
-            expect(Math.max(...footerGeometry.navTops, footerGeometry.contactTop) - Math.min(...footerGeometry.navTops, footerGeometry.contactTop)).toBeLessThanOrEqual(2);
+        if (footerGeometry.viewportWidth >= 768) {
+            expect(footerGeometry.columns).toBe(3);
+            expect(Math.max(...footerGeometry.navTops, footerGeometry.leadTop) - Math.min(...footerGeometry.navTops, footerGeometry.leadTop)).toBeLessThanOrEqual(2);
         } else if (footerGeometry.viewportWidth >= 380) {
             expect(footerGeometry.columns).toBe(2);
             expect(Math.max(...footerGeometry.navTops) - Math.min(...footerGeometry.navTops)).toBeLessThanOrEqual(2);
-            expect(footerGeometry.contactTop).toBeGreaterThan(Math.max(...footerGeometry.navTops));
+            expect(Math.min(...footerGeometry.navTops)).toBeGreaterThan(footerGeometry.leadTop);
         }
         await page.emulateMedia({ reducedMotion: "no-preference" });
         expect(await page.locator(".signal-hero").evaluate(node => node.getAnimations({ subtree: true }).every(animation => animation.effect?.getTiming().iterations !== Infinity))).toBe(true);
@@ -495,5 +504,95 @@ for (const locale of ["en", "id"] as const) {
         await expect(page.getByTestId("content-row-design")).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
         await page.screenshot({ path: info.outputPath("cms-events-list.png"), fullPage: true });
+    });
+
+    test(`news article hero fits one viewport height across viewports and scales (${locale})`, async ({ context, page, baseURL }) => {
+        const longPost = {
+            id: "news-viewport-gate",
+            slug: "surrogate-antenna-ami-scada-research-2026",
+            title: "Surrogate antenna optimization and smart metering ecosystem studies (2026)",
+            title_id: "Optimasi antena berbasis surrogate dan prioritisasi AMI perkotaan (2026)",
+            subtitle: "2026 TNL publications connect surrogate-assisted RF design, urban smart-grid prioritization, VHF/UHF propagation, and SCADA security datasets.",
+            subtitle_id: "Rangkaian publikasi 2026 memadukan optimasi antena RF berbasis surrogate, prioritisasi AMI perkotaan, model propagasi VHF/UHF, dan dataset keamanan SCADA.",
+            excerpt: "Dr. Ir. Achmad Affandi and Prof. Eko Setijadi published surrogate-assisted microstrip antenna optimization alongside Fuzzy AHP smart-metering studies at ISITIA 2026.",
+            excerpt_id: "Dr. Ir. Achmad Affandi dan Prof. Eko Setijadi menerbitkan kerangka optimasi antena mikrostrip berbasis surrogate serta studi ekosistem AMI perkotaan pada ISITIA 2026.",
+            category: "Research",
+            author: "Telecommunication Network Laboratory",
+            published_at: "2026-11-22T05:30:56Z",
+            featured: true,
+            source_url: "https://doi.org/10.48084/etasr.18616",
+            source_label: "Read ETASR Paper",
+            tags: ["smart grid", "microstrip antenna", "ISITIA", "ETASR"],
+            cover_url: "/assets/events/portal-network.svg",
+            cover_alt: "Engineering research presentation and laboratory symposium",
+            hero_image: "/assets/events/portal-network.svg",
+            hero_position: "center",
+            portal_accent: "sand",
+            gallery_images: [],
+            related: [],
+            body: "<p>Lead summary covering 2026 research output from Room B-301.</p><h2>Surrogate Antenna Optimization</h2><p>Multi-parameter tuning across simultaneous constraints.</p><blockquote>Bridging RF precision with urban digital infrastructure.</blockquote>",
+            body_id: "<p>Ringkasan utama riset laboratorium tahun 2026 dari Ruang B-301.</p><h2>Optimasi Antena Berbasis Surrogate</h2><p>Penalaan multi-parameter secara efisien.</p><blockquote>Mempertemukan ketelitian RF dengan infrastruktur digital perkotaan.</blockquote>",
+            status: "published",
+        };
+        await context.route(/^https?:\/\//, route => new URL(route.request().url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort());
+        await page.addInitScript(value => localStorage.setItem("tnl-locale", value), locale);
+        await page.route("**/api/public/posts/**", route => route.fulfill({ json: longPost }));
+        await page.goto("news/surrogate-antenna-ami-scada-research-2026");
+        await expect(page.getByTestId("article-title")).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+
+        const initialViewport = page.viewportSize()!;
+        const checkSizes = initialViewport.width >= 768
+            ? [initialViewport, { width: 1280, height: 720 }, { width: 768, height: 1024 }]
+            : [initialViewport];
+
+        for (const size of checkSizes) {
+            await page.setViewportSize(size);
+            await expect.poll(async () => {
+                return page.evaluate(() => {
+                    const masthead = document.querySelector(".article-masthead")?.getBoundingClientRect();
+                    const factsBar = document.querySelector(".article-facts-bar")?.getBoundingClientRect();
+                    const title = document.querySelector('[data-testid="article-title"]')?.getBoundingClientRect();
+                    const heroCopy = document.querySelector(".article-hero-copy")?.getBoundingClientRect();
+                    const scroller = document.documentElement;
+                    if (!masthead || !factsBar || !title || !heroCopy) return null;
+                    return {
+                        mastheadHeight: Math.round(masthead.height),
+                        factsBottom: Math.round(factsBar.bottom),
+                        factsAboveCopy: factsBar.top >= heroCopy.bottom - 1,
+                        viewportHeight: window.innerHeight,
+                        overflowX: scroller.scrollWidth > window.innerWidth + 1,
+                    };
+                });
+            }).toMatchObject({
+                overflowX: false,
+                factsAboveCopy: true,
+            });
+            const metrics = await page.evaluate(() => {
+                const masthead = document.querySelector(".article-masthead")!.getBoundingClientRect();
+                const factsBar = document.querySelector(".article-facts-bar")!.getBoundingClientRect();
+                return {
+                    mastheadHeight: masthead.height,
+                    factsBottom: factsBar.bottom,
+                    viewportHeight: window.innerHeight,
+                };
+            });
+            expect(metrics.mastheadHeight, `Hero masthead exceeds 1dvh at ${size.width}x${size.height}`).toBeLessThanOrEqual(metrics.viewportHeight + 2);
+            expect(metrics.factsBottom, `Facts bar extends below fold at ${size.width}x${size.height}`).toBeLessThanOrEqual(metrics.viewportHeight + 2);
+        }
+
+        await page.setViewportSize(initialViewport);
+        await page.evaluate(async () => {
+            document.documentElement.style.setProperty("font-size", "200%");
+            await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        });
+        await expect.poll(() => page.evaluate(() => {
+            const heroCopy = document.querySelector(".article-hero-copy")?.getBoundingClientRect();
+            const factsBar = document.querySelector(".article-facts-bar")?.getBoundingClientRect();
+            return {
+                overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
+                nonOverlapping: Boolean(heroCopy && factsBar && factsBar.top >= heroCopy.bottom - 1),
+            };
+        })).toEqual({ overflowX: false, nonOverlapping: true });
     });
 }

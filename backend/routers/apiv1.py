@@ -7,6 +7,7 @@ publish News and Members for automation scripts. Keys travel in `X-API-Key`.
 import logging
 import secrets
 from datetime import datetime, timezone
+from typing import Any
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
@@ -91,14 +92,14 @@ async def list_keys(status: str | None = None):
 async def create_key(payload: ApiKeyCreate, request: Request):
     await rate_limit_async("api_key_write", f"apikey-write:{client_ip(request)}", 20, 300)
     raw = "tnl_" + secrets.token_urlsafe(28)
-    doc = {
+    doc: dict[str, Any] = {
         "id": str(uuid4()), "name": payload.name.strip() or "Unnamed key",
         "scopes": payload.scopes or ["read"], "key_hash": hash_key(raw),
         "prefix": raw[:12], "active": True, "calls": 0, "expires_at": payload.expires_at,
         "created_at": datetime.now(timezone.utc), "last_used_at": None,
     }
     await db.api_keys.insert_one(doc)
-    await audit(request, "create", "api_keys", doc["id"], {"name": doc["name"], "scopes": doc["scopes"]})
+    await audit(request, "create", "api_keys", str(doc["id"]), {"name": doc["name"], "scopes": doc["scopes"]})
     out = jsonable({k: v for k, v in doc.items() if k != "key_hash"})
     out["key"] = raw  # shown once
     return out
@@ -129,7 +130,7 @@ async def purge_key(key_id: str, request: Request):
 
 
 # ---------------------------------------------------------------- v1 reads
-V1_READ = {
+V1_READ: dict[str, tuple[str, dict[str, Any]]] = {
     "news": ("posts", {"status": "published"}),
     "members": ("members", {"published": True}),
     "events": ("events", {"status": "published"}),

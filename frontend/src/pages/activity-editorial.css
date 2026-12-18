@@ -129,7 +129,7 @@
   display: inline-flex;
   align-items: center;
   gap: .45rem;
-  min-height: 40px;
+  min-height: 44px;
   padding: .45rem .875rem;
   border: 1px solid var(--tnl-border);
   border-radius: 9999px;
@@ -169,8 +169,8 @@
 }
 .equipment-search-input {
   width: 100%;
-  min-height: 40px;
-  padding: .45rem 2.25rem .45rem 2.35rem;
+  min-height: 44px;
+  padding: .45rem 2.75rem .45rem 2.35rem;
   border: 1px solid var(--tnl-border);
   border-radius: 9999px;
   background: var(--background);
@@ -182,11 +182,11 @@
 .equipment-search-input:focus { outline: none; border-color: var(--primary); }
 .equipment-search-clear {
   position: absolute;
-  right: .4rem;
+  right: 0;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
   border-radius: 9999px;
   color: var(--tnl-tan-text);
   cursor: pointer;
@@ -395,6 +395,7 @@
 /* Shared Bento Card Typography & Regions */
 .equipment-bento-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: .65rem;
@@ -436,7 +437,7 @@
   display: inline-flex;
   align-items: center;
   gap: .45rem;
-  shrink: 0;
+  flex-shrink: 0;
 }
 .equipment-qty-badge {
   display: inline-flex;
@@ -454,12 +455,14 @@
   font: 600 1.15rem/1.32 var(--font-heading);
   letter-spacing: -.025em;
   text-wrap: balance;
+  overflow-wrap: anywhere;
   color: var(--foreground);
 }
 .equipment-bento-tile h3 {
   font: 600 1.025rem/1.35 var(--font-heading);
   letter-spacing: -.02em;
   text-wrap: balance;
+  overflow-wrap: anywhere;
   color: var(--foreground);
 }
 .equipment-bento-specs {
@@ -492,6 +495,7 @@
   padding-top: .7rem;
   border-top: 1px solid var(--tnl-border);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: .75rem;
@@ -563,22 +567,25 @@
 
 @media (max-width: 1023px) {
   .equipment-bento-telemetry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .equipment-bento-featured { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .equipment-featured-card.is-span-12 { grid-column: 1 / -1; }
   .equipment-featured-card.is-span-7,
   .equipment-featured-card.is-span-5,
   .equipment-featured-card.is-span-6,
   .equipment-featured-card.is-span-4 {
-    grid-column: span 6;
+    grid-column: span 1;
   }
 }
 
 @media (max-width: 640px) {
   .equipment-bento-telemetry { grid-template-columns: minmax(0, 1fr); }
+  .equipment-bento-featured { grid-template-columns: minmax(0, 1fr); }
   .equipment-featured-card.is-span-12,
   .equipment-featured-card.is-span-7,
   .equipment-featured-card.is-span-5,
   .equipment-featured-card.is-span-6,
   .equipment-featured-card.is-span-4 {
-    grid-column: span 12;
+    grid-column: 1 / -1;
   }
 }
 .practicum-collection { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem clamp(2rem, 5vw, 5rem); }
@@ -673,8 +680,8 @@
 .assistant-media-btn {
   display: inline-grid;
   place-items: center;
-  min-inline-size: 36px;
-  min-block-size: 36px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
   border: 1px solid var(--gsm-border-input);
   border-radius: 9999px;
   background: transparent;

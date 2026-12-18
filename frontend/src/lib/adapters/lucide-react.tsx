@@ -38,19 +38,19 @@ function fromSimpleIcons(name: string, Si: IconType) {
     return Brand;
 }
 
-export const Chrome = fromSimpleIcons("Chrome", SiGooglechrome);
-export const Codesandbox = fromSimpleIcons("Codesandbox", SiCodesandbox);
-export const Dribbble = fromSimpleIcons("Dribbble", SiDribbble);
-export const Facebook = fromSimpleIcons("Facebook", SiFacebook);
-export const Figma = fromSimpleIcons("Figma", SiFigma);
-export const Framer = fromSimpleIcons("Framer", SiFramer);
-export const Github = fromSimpleIcons("Github", SiGithub);
-export const Gitlab = fromSimpleIcons("Gitlab", SiGitlab);
-export const Instagram = fromSimpleIcons("Instagram", SiInstagram);
-export const Trello = fromSimpleIcons("Trello", SiTrello);
-export const Twitch = fromSimpleIcons("Twitch", SiTwitch);
-export const Twitter = fromSimpleIcons("Twitter", SiX); // the mark is X now
-export const Youtube = fromSimpleIcons("Youtube", SiYoutube);
+export const Chrome = /*#__PURE__*/ fromSimpleIcons("Chrome", SiGooglechrome);
+export const Codesandbox = /*#__PURE__*/ fromSimpleIcons("Codesandbox", SiCodesandbox);
+export const Dribbble = /*#__PURE__*/ fromSimpleIcons("Dribbble", SiDribbble);
+export const Facebook = /*#__PURE__*/ fromSimpleIcons("Facebook", SiFacebook);
+export const Figma = /*#__PURE__*/ fromSimpleIcons("Figma", SiFigma);
+export const Framer = /*#__PURE__*/ fromSimpleIcons("Framer", SiFramer);
+export const Github = /*#__PURE__*/ fromSimpleIcons("Github", SiGithub);
+export const Gitlab = /*#__PURE__*/ fromSimpleIcons("Gitlab", SiGitlab);
+export const Instagram = /*#__PURE__*/ fromSimpleIcons("Instagram", SiInstagram);
+export const Trello = /*#__PURE__*/ fromSimpleIcons("Trello", SiTrello);
+export const Twitch = /*#__PURE__*/ fromSimpleIcons("Twitch", SiTwitch);
+export const Twitter = /*#__PURE__*/ fromSimpleIcons("Twitter", SiX); // the mark is X now
+export const Youtube = /*#__PURE__*/ fromSimpleIcons("Youtube", SiYoutube);
 
 // Simple Icons carries no mark for these (brand-owner requests): lucide 0.577 glyphs, ISC.
 const LINKEDIN: IconNode = [
@@ -86,11 +86,11 @@ const CHROMIUM: IconNode = [
     ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
     ["circle", { cx: "12", cy: "12", r: "4", key: "4exip2" }],
 ];
-export const Linkedin = createLucideIcon("linkedin", LINKEDIN);
-export const Slack = createLucideIcon("slack", SLACK);
-export const Pocket = createLucideIcon("pocket", POCKET);
-export const Codepen = createLucideIcon("codepen", CODEPEN);
-export const Chromium = createLucideIcon("chromium", CHROMIUM);
+export const Linkedin = /*#__PURE__*/ createLucideIcon("linkedin", LINKEDIN);
+export const Slack = /*#__PURE__*/ createLucideIcon("slack", SLACK);
+export const Pocket = /*#__PURE__*/ createLucideIcon("pocket", POCKET);
+export const Codepen = /*#__PURE__*/ createLucideIcon("codepen", CODEPEN);
+export const Chromium = /*#__PURE__*/ createLucideIcon("chromium", CHROMIUM);
 
 // lucide exposes every icon under three names; keep all three for the restored ones.
 export {

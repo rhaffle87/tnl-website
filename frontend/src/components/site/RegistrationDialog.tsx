@@ -57,9 +57,9 @@ export function RegistrationDialog({ event, onClose, open = true }: { event: Lab
                         <p className="text-xs font-bold uppercase tracking-widest" style={{ color: "var(--tnl-tan)" }}>
                             {t("register_title")}
                         </p>
-                        <h1 ref={titleRef} id="registration-dialog-title" tabIndex={-1} className="tnl-h5 mt-1 text-[19px] text-[var(--tnl-inverse-foreground)] outline-none">
+                        <h2 ref={titleRef} id="registration-dialog-title" tabIndex={-1} className="tnl-h5 mt-1 text-[19px] text-[var(--tnl-inverse-foreground)] outline-none">
                             {pick(locale, event.title, event.title_id)}
-                        </h1>
+                        </h2>
                     </div>
                     <button
                         type="button"

@@ -189,7 +189,7 @@ describe("cleanup, reorganization, and missing CMS UI features", () => {
         // Answers modal
         fireEvent.click(screen.getByTestId("registration-answers-reg-1"));
         expect(await screen.findByTestId("registration-answers-dialog")).toBeInTheDocument();
-        fireEvent.click(screen.getByLabelText("Cancel"));
+        fireEvent.click(screen.getByLabelText("Close dialog"));
         await waitFor(() => expect(screen.queryByTestId("registration-answers-dialog")).not.toBeInTheDocument());
 
         // Retention sweep
@@ -245,7 +245,7 @@ describe("cleanup, reorganization, and missing CMS UI features", () => {
 
         const view2 = mount(<SettingsPage />, { locale: "id" });
         expect(await screen.findByTestId("settings-header")).toHaveTextContent("Pengaturan situs");
-        expect(screen.getByTestId("settings-announcement-source")).toHaveValue("latest_event");
+        expect(await screen.findByTestId("settings-announcement-source")).toHaveValue("latest_event");
         expect(screen.queryByTestId("settings-announcement-title")).not.toBeInTheDocument();
         fireEvent.change(screen.getByTestId("settings-announcement-source"), { target: { value: "manual" } });
         fireEvent.change(screen.getByTestId("settings-announcement-title"), { target: { value: "Manual notice" } });

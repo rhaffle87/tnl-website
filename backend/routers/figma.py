@@ -32,7 +32,7 @@ from lib.settings import get_settings, invalidate_settings_cache
 from lib.slugs import slugify
 from models.core import ThemeTokens
 from routers.siteadmin import _get_page, _save_page, theme_contrast_report
-from models.content import PageDoc
+from models.content import BlockModel, PageDoc
 
 router = APIRouter(prefix="/admin/figma", tags=["figma-sync"])
 
@@ -302,7 +302,8 @@ async def sync_figma_frame(
     so administrators retain full editorial control before going live.
     """
     require_actor_permission(request, actor, "pages:edit")
-    slug = slugify(payload.slug or payload.title or payload.frame_name,
+    raw_slug = payload.slug or payload.title or payload.frame_name or ""
+    slug = slugify(raw_slug,
                    fallback=f"figma-page-{secrets.token_hex(4)}")
     # 1. Assemble valid Blocks for the Page Builder
     assembled_blocks: list[dict[str, Any]] = []
@@ -383,7 +384,8 @@ async def sync_figma_frame(
         page_doc.update({"title": payload.title, "title_id": next_title_id, "blocks": assembled_blocks})
         await _save_page(page_doc, request)
     else:
-        page_doc = PageDoc(slug=slug, title=payload.title, title_id=payload.title, blocks=assembled_blocks).model_dump()
+        validated_blocks = [BlockModel.model_validate(b) for b in assembled_blocks]
+        page_doc = PageDoc(slug=slug, title=payload.title, title_id=payload.title, blocks=validated_blocks).model_dump()
         try:
             await db.pages.insert_one(page_doc)
         except DuplicateKeyError:

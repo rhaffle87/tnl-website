@@ -83,12 +83,25 @@ async def servable_upload_keys() -> set[str]:
     found: set[str] = set()
     blocked: set[str] = set()
     blocked_hashes: set[str] = set()
-    async for row in database.db.registrations.find({}, {
-        "data": 1, "created_at": 1, "privacy_pending": 1, "anonymized": 1,
-    }):
+    from lib.settings import get_settings
+    settings = await get_settings()
+    cutoff = datetime.now(timezone.utc) - timedelta(days=max(1, int(settings.get("retention_days") or 90)))
+    async for row in database.db.registrations.find(
+        {"$or": [{"attachment_keys": {"$exists": True, "$ne": []}}, {"attachment_keys": {"$exists": False}}]},
+        {"data": 1, "attachment_keys": 1, "created_at": 1, "privacy_pending": 1, "anonymized": 1},
+    ):
         keys = upload_keys(row)
         found.update(keys)
-        if keys and not await registration_data_is_servable(row):
+        if not keys:
+            continue
+        created = row.get("created_at")
+        if isinstance(created, datetime):
+            if created.tzinfo is None:
+                created = created.replace(tzinfo=timezone.utc)
+            expired = created < cutoff
+        else:
+            expired = False
+        if row.get("privacy_pending") or row.get("anonymized") or expired:
             blocked.update(keys)
     async for job in database.db.privacy_jobs.find({}, {"keys": 1, "key_hashes": 1}):
         for field, target in (("keys", blocked), ("key_hashes", blocked_hashes)):
@@ -147,7 +160,13 @@ async def erase_notifications(registration_id: str | None = None, email: str | N
         })
 
 
-async def request_erasure(reg_id: str, *, delete: bool = False, delete_file=None) -> dict:
+async def request_erasure(
+    reg_id: str,
+    *,
+    delete: bool = False,
+    keep_certificate: bool = False,
+    delete_file=None,
+) -> dict:
     db = database.db
     patch = {"privacy_pending": True}
     if delete:
@@ -156,18 +175,30 @@ async def request_erasure(reg_id: str, *, delete: bool = False, delete_file=None
     row = await db.registrations.find_one({"id": reg_id})
     if not row:
         return {"privacy_status": "completed"}
+    keep_cert = bool(keep_certificate and not delete)
     job = {"_id": reg_id, "registration_id": reg_id, "event_id": row.get("event_id"),
-           "delete": delete, "keys": upload_keys(row), "status": "pending", "attempts": 0,
+           "delete": delete, "keep_certificate": keep_cert, "keys": upload_keys(row),
+           "status": "pending", "attempts": 0,
            "created_at": datetime.now(timezone.utc), "next_attempt_at": datetime.now(timezone.utc)}
     try:
         await db.privacy_jobs.insert_one(job)
     except DuplicateKeyError:
         if delete:
-            await db.privacy_jobs.update_one({"_id": reg_id}, {"$set": {"delete": True, "status": "pending"}})
+            await db.privacy_jobs.update_one(
+                {"_id": reg_id},
+                {"$set": {"delete": True, "keep_certificate": False, "status": "pending"}},
+            )
+        elif not keep_cert:
+            await db.privacy_jobs.update_one(
+                {"_id": reg_id},
+                {"$set": {"keep_certificate": False, "status": "pending"}},
+            )
     return await process_erasure(reg_id, delete_file=delete_file)
 
 
 async def process_erasure(reg_id: str, *, delete_file=None) -> dict:
+    from lib.certificates import revoke_certificate_for_registration, upsert_certificate_record
+
     db = database.db
     job = await db.privacy_jobs.find_one({"_id": reg_id})
     if not job:
@@ -178,6 +209,10 @@ async def process_erasure(reg_id: str, *, delete_file=None) -> dict:
             (delete_file or delete_private_upload)(key)
         if row:
             await erase_notifications(registration_id=reg_id, email=row.get("email"))
+        if job["delete"] or not job.get("keep_certificate"):
+            await revoke_certificate_for_registration(db, reg_id)
+        elif row and not row.get("anonymized") and row.get("status") == "attended" and row.get("certificate_code") and row.get("certificate_issued_at"):
+            await upsert_certificate_record(db, row)
         event_id = job.get("event_id")
         if event_id:
             from lib.registration_workflow import change_registration
@@ -227,7 +262,8 @@ async def run_retention_sweep(limit: int = 200) -> dict:
         if job:
             pending += 1
             continue
-        result = await request_erasure(row["id"], delete=bool(row.get("privacy_delete")))
+        is_delete = bool(row.get("privacy_delete"))
+        result = await request_erasure(row["id"], delete=is_delete, keep_certificate=not is_delete)
         if result["privacy_status"] == "completed":
             completed += 1
         else:
@@ -239,7 +275,8 @@ async def run_retention_sweep(limit: int = 200) -> dict:
                                           "status": {"$ne": "erased"}}, {
         "$set": {"status": "erased", "to": "", "subject": "[expired]", "html": ""},
         "$unset": {"payload": "", "reply_to": "", "error": "", "claim": "", "lease_until": ""}})
-    message_days = max(1, int(os.environ.get("MESSAGE_RETENTION_DAYS") or days))
+    raw_msg_days = os.environ.get("MESSAGE_RETENTION_DAYS")
+    message_days = max(1, int(raw_msg_days)) if raw_msg_days else max(1, min(days, 365))
     async for message in db.messages.find({"created_at": {"$lt": now - timedelta(days=message_days)}}).limit(limit):
         await erase_notifications(message_id=message["id"], email=message.get("email"))
         await db.messages.delete_one({"_id": message["_id"]})

@@ -12,8 +12,9 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 
-from lib.auth import (allowed, audit, lab_assistant_for_request, principal, require, user_for_request,
+from lib.auth import (allowed, audit, client_ip, lab_assistant_for_request, principal, require, user_for_request,
                       verify_upload_sig)
+from lib.rate_limit import rate_limit_async
 from lib.practicum_access import RESTRICTED_MEDIA_NOTE, media_path_is_restricted, media_url_candidates
 from lib.db import db
 from lib.serialize import jsonable
@@ -40,7 +41,18 @@ EXECUTABLE_EXTENSIONS = {
     ".ts", ".tsx", ".exe", ".bat", ".cmd", ".sh", ".ps1", ".asp", ".aspx", ".jsp",
 }
 MAX_BYTES = 10 * 1024 * 1024
+MAX_PIXEL_COUNT = 25_000_000
 DERIVATIVES = (480, 960, 1600)
+INLINE_SAFE_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"}
+
+
+def _media_file_response(full: str, headers: dict[str, str]) -> FileResponse:
+    ext = os.path.splitext(full)[1].lower()
+    merged = dict(headers)
+    if ext not in INLINE_SAFE_IMAGE_EXTENSIONS:
+        merged["Content-Disposition"] = f'attachment; filename="{safe_name(os.path.basename(full))}"'
+        merged["Content-Security-Policy"] = "sandbox"
+    return FileResponse(full, headers=merged)
 
 DISALLOWED_FOLDERS = {"uploads"}
 ALLOWED_FOLDERS = {
@@ -104,28 +116,31 @@ def _derive(data: bytes, base_key: str, *, skip_master_webp: bool = False, maste
     try:
         import io
         from PIL import Image, ImageOps
-        img = Image.open(io.BytesIO(data))
-        img = ImageOps.exif_transpose(img)
-        if img.mode not in ("RGB", "RGBA"):
-            img = img.convert("RGBA" if "transparency" in img.info or img.mode in ("P", "LA") else "RGB")
-        width, height = img.size
-        out["width"], out["height"] = width, height
-        if skip_master_webp and master_url:
-            out["webp_url"] = master_url
-        else:
-            buf = io.BytesIO()
-            img.save(buf, format="WEBP", quality=82, method=4)
-            out["webp_url"] = put_object(buf.getvalue(), f"{base_key}.webp", "image/webp")
-        sizes = {}
-        for target in DERIVATIVES:
-            if width <= target:
-                continue
-            ratio = target / float(width)
-            small = img.resize((target, max(1, int(height * ratio))), getattr(Image, "Resampling", Image).LANCZOS)
-            sbuf = io.BytesIO()
-            small.save(sbuf, format="WEBP", quality=80, method=4)
-            sizes[str(target)] = put_object(sbuf.getvalue(), f"{base_key}-{target}.webp", "image/webp")
-        out["sizes"] = sizes
+        Image.MAX_IMAGE_PIXELS = MAX_PIXEL_COUNT
+        with Image.open(io.BytesIO(data)) as opened:
+            work: Image.Image = ImageOps.exif_transpose(opened)
+            if work.width * work.height > MAX_PIXEL_COUNT:
+                raise ValueError("Image resolution exceeds limit.")
+            if work.mode not in ("RGB", "RGBA"):
+                work = work.convert("RGBA" if "transparency" in work.info or work.mode in ("P", "LA") else "RGB")
+            width, height = work.size
+            out["width"], out["height"] = width, height
+            if skip_master_webp and master_url:
+                out["webp_url"] = master_url
+            else:
+                buf = io.BytesIO()
+                work.save(buf, format="WEBP", quality=82, method=4)
+                out["webp_url"] = put_object(buf.getvalue(), f"{base_key}.webp", "image/webp")
+            sizes = {}
+            for target in DERIVATIVES:
+                if width <= target:
+                    continue
+                ratio = target / float(width)
+                small = work.resize((target, max(1, int(height * ratio))), getattr(Image, "Resampling", Image).LANCZOS)
+                sbuf = io.BytesIO()
+                small.save(sbuf, format="WEBP", quality=80, method=4)
+                sizes[str(target)] = put_object(sbuf.getvalue(), f"{base_key}-{target}.webp", "image/webp")
+            out["sizes"] = sizes
     except Exception:  # noqa: BLE001
         out.setdefault("sizes", {})
     return out
@@ -170,7 +185,7 @@ async def _media_usage_counts(assets: list[dict]) -> list[int]:
         return hits
 
     for name in ("pages", "posts", "members", "events", "activities", "projects", "publications", "partners", "practicum", "equipment", "settings", "saved_blocks", "collection_items"):
-        async for document in db[name].find({}):
+        async for document in db[name].find({}, {"_id": 0, "ai_review": 0, "issues": 0}):
             for index in referenced(document):
                 counts[index] += 1
     return counts
@@ -325,26 +340,31 @@ def build_media_doc(data: bytes, ctype: str, ext: str, original_filename: str,
         try:
             import io
             from PIL import Image, ImageOps
+            Image.MAX_IMAGE_PIXELS = MAX_PIXEL_COUNT
 
-            img = Image.open(io.BytesIO(data))
-            img = ImageOps.exif_transpose(img)
+            with Image.open(io.BytesIO(data)) as opened:
+                work: Image.Image = ImageOps.exif_transpose(opened)
+                if work.width * work.height > MAX_PIXEL_COUNT:
+                    raise Image.DecompressionBombError("Image resolution exceeds safe pixel limit.")
 
-            # Max dimension clamping to 1920px
-            if max(img.size) > 1920:
-                resample_filter = getattr(Image, "Resampling", Image).LANCZOS
-                img.thumbnail((1920, 1920), resample_filter)
+                # Max dimension clamping to 1920px
+                if max(work.size) > 1920:
+                    resample_filter = getattr(Image, "Resampling", Image).LANCZOS
+                    work.thumbnail((1920, 1920), resample_filter)
 
-            width, height = img.size
-            if img.mode not in ("RGB", "RGBA"):
-                img = img.convert("RGBA" if "transparency" in img.info or img.mode in ("P", "LA") else "RGB")
+                width, height = work.size
+                if work.mode not in ("RGB", "RGBA"):
+                    work = work.convert("RGBA" if "transparency" in work.info or work.mode in ("P", "LA") else "RGB")
 
-            buf = io.BytesIO()
-            img.save(buf, format="WEBP", quality=82, method=4)
-            final_data = buf.getvalue()
-            final_ctype = "image/webp"
+                buf = io.BytesIO()
+                work.save(buf, format="WEBP", quality=82, method=4)
+                final_data = buf.getvalue()
+                final_ctype = "image/webp"
 
-            stem = os.path.splitext(original_filename)[0]
-            final_filename = safe_name(f"{stem}.webp")
+                stem = os.path.splitext(original_filename)[0]
+                final_filename = safe_name(f"{stem}.webp")
+        except Image.DecompressionBombError:
+            raise HTTPException(status_code=422, detail="Image resolution exceeds maximum allowed dimensions.")
         except Exception:  # noqa: BLE001
             # Fallback to original bytes if optimization encounters issues
             final_data = data
@@ -355,8 +375,13 @@ def build_media_doc(data: bytes, ctype: str, ext: str, original_filename: str,
         try:
             import io
             from PIL import Image
-            img = Image.open(io.BytesIO(final_data))
-            width, height = img.size
+            Image.MAX_IMAGE_PIXELS = MAX_PIXEL_COUNT
+            with Image.open(io.BytesIO(final_data)) as probe:
+                if probe.width * probe.height > MAX_PIXEL_COUNT:
+                    raise Image.DecompressionBombError("Image resolution exceeds safe pixel limit.")
+                width, height = probe.size
+        except Image.DecompressionBombError:
+            raise HTTPException(status_code=422, detail="Image resolution exceeds maximum allowed dimensions.")
         except Exception:  # noqa: BLE001
             pass
 
@@ -397,6 +422,8 @@ async def upload_media(
     optimize: bool = Form(True),
     auto_alt: bool = Form(False),
 ):
+    if request is not None:
+        await rate_limit_async("admin_upload", f"admin-upload:{client_ip(request)}", 30, 300)
     # Read one extra byte to detect oversize files without loading their full body.
     data = await file.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
@@ -434,9 +461,7 @@ async def upload_media(
             )
         if requested_ext in EXECUTABLE_EXTENSIONS:
             raise HTTPException(status_code=415, detail="This file extension is not allowed.")
-        ext = requested_ext or DOC_EXT_BY_MIME.get(ctype)
-        if not ext and ctype in DOC_EXT_BY_MIME:
-            ext = DOC_EXT_BY_MIME[ctype]
+        ext = requested_ext or DOC_EXT_BY_MIME.get(ctype) or ""
         if ext not in DOC_EXTENSIONS or (ctype not in DOC_TYPES and ctype != "application/octet-stream"):
             raise HTTPException(
                 status_code=415,
@@ -468,7 +493,15 @@ async def upload_media(
 
     doc = build_media_doc(data, ctype, ext, original_filename, clean_alt, clean_folder,
                           optimize=optimize, attached_to=attached_to)
-    await db.media.insert_one(doc)
+    try:
+        await db.media.insert_one(doc)
+    except Exception:
+        key = doc.get("key") or ""
+        if key:
+            base = key.rsplit(".", 1)[0]
+            for path in {key, f"{base}.webp", *(f"{base}-{size}.webp" for size in (480, 960, 1600))}:
+                delete_object(path)
+        raise
     await audit(request, "upload", "media", doc["id"], {"filename": doc["filename"], "folder": clean_folder})
     doc["used_in"] = 0
     return jsonable(doc)
@@ -510,7 +543,7 @@ async def add_video(payload: dict, request: Request):
         "created_at": datetime.now(timezone.utc),
     }
     await db.media.insert_one(doc)
-    await audit(request, "add-video", "media", doc["id"], {"youtube_id": vid})
+    await audit(request, "add-video", "media", str(doc["id"]), {"youtube_id": vid})
     doc["used_in"] = 0
     return jsonable(doc)
 
@@ -622,9 +655,9 @@ async def serve_media(path: str, request: Request):
                     status_code=403,
                     detail="Access denied. Staff session or valid signed link required.",
                 )
-        return FileResponse(
+        return _media_file_response(
             full,
-            headers={
+            {
                 "Cache-Control": "private, no-store, max-age=0",
                 "X-Robots-Tag": "noindex, nofollow",
             },
@@ -649,16 +682,16 @@ async def serve_media(path: str, request: Request):
                     detail=RESTRICTED_MEDIA_NOTE,
                     headers={"X-Robots-Tag": "noindex, nofollow"},
                 )
-            return FileResponse(
+            return _media_file_response(
                 full,
-                headers={"Cache-Control": "private, no-cache"},
+                {"Cache-Control": "private, no-cache"},
             )
-        return FileResponse(
+        return _media_file_response(
             full,
-            headers={
+            {
                 "Cache-Control": "private, no-store, max-age=0",
                 "X-Robots-Tag": "noindex, nofollow",
             },
         )
 
-    return FileResponse(full, headers={"Cache-Control": "public, max-age=86400"})
+    return _media_file_response(full, {"Cache-Control": "public, max-age=86400"})

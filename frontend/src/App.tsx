@@ -1,14 +1,17 @@
 import { Suspense, type ReactNode } from "react";
-import { Navigate, Outlet, Route, Routes } from "react-router-dom";
-import { LazyMotion, domMax } from "motion/react";
+import { Navigate, Route, Routes } from "react-router-dom";
+import { LazyMotion, MotionConfig } from "motion/react";
 import { Toaster } from "@/components/ui/sonner";
 import RouteErrorBoundary from "@/components/RouteErrorBoundary";
 import { lazyWithRetry as lazy } from "@/lib/utils/lazy";
 import { useMe } from "@/lib/api/hooks";
 import type { AuthUser } from "@/lib/types/types";
 import SiteLayout, { LocaleProvider } from "@/components/site/SiteLayout";
-import { AdminLocaleProvider } from "@/lib/i18n/admin-i18n";
+import { useLocale } from "@/lib/i18n/i18n";
 import Home from "@/pages/Home";
+
+const loadMotionFeatures = () => import("@/lib/motion/features").then((m) => m.default);
+const AdminLocaleRoute = lazy(() => import("@/lib/i18n/AdminLocaleRoute"));
 
 // Public secondary routes — code-split to keep initial landing bundle light
 const MemberPage = lazy(() => import("@/pages/MemberPage"));
@@ -51,19 +54,14 @@ const UsersPage = lazy(() => import("@/pages/admin/screens/UsersPage").then((m) 
 
 function RouteFallback() {
     return (
-        <div className="flex min-h-[50vh] items-center justify-center p-8" aria-live="polite" aria-busy="true">
+        <div className="flex min-h-[calc(100dvh-73px)] items-center justify-center p-8" aria-live="polite" aria-busy="true">
             <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--gsm-primary)] border-t-transparent" />
         </div>
     );
 }
 
-function AdminLocaleRoute() {
-    // Pathless layout route: admin copy follows the site locale without
-    // changing the public site's copy or any route path.
-    return <AdminLocaleProvider><Outlet /></AdminLocaleProvider>;
-}
-
 function RequireRole({ roles, children }: { roles: AuthUser["role"][]; children: ReactNode }) {
+    const { locale } = useLocale();
     const { data: user, isLoading, isError, error, refetch } = useMe();
     if (isLoading) return <RouteFallback />;
     if (isError) {
@@ -72,9 +70,13 @@ function RequireRole({ roles, children }: { roles: AuthUser["role"][]; children:
         }
         return (
             <div role="alert" className="mx-auto max-w-md rounded-xl border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-6 text-center">
-                <p className="text-sm text-[var(--tnl-body)]">Unable to verify your permissions right now.</p>
+                <p className="text-sm text-[var(--tnl-body)]">
+                    {locale === "id"
+                        ? "Tidak dapat memverifikasi izin akses Anda saat ini."
+                        : "Unable to verify your permissions right now."}
+                </p>
                 <button type="button" onClick={() => void refetch()} className="tnl-btn tnl-btn-primary mt-4">
-                    Try again
+                    {locale === "id" ? "Coba lagi" : "Try again"}
                 </button>
             </div>
         );
@@ -87,7 +89,8 @@ function RequireRole({ roles, children }: { roles: AuthUser["role"][]; children:
 export default function App() {
     return (
         <LocaleProvider>
-            <LazyMotion features={domMax} strict>
+            <LazyMotion features={loadMotionFeatures} strict>
+                <MotionConfig reducedMotion="user">
                 <RouteErrorBoundary>
                 <Suspense fallback={<RouteFallback />}>
                     <Routes>
@@ -141,6 +144,7 @@ export default function App() {
                 </Routes>
             </Suspense>
             </RouteErrorBoundary>
+            </MotionConfig>
             </LazyMotion>
             <Toaster richColors />
         </LocaleProvider>

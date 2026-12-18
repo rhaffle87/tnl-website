@@ -49,7 +49,7 @@ export function AdminSwitch({
                 data-testid={testId}
                 className={cn(
                     "relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-transparent",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tnl-green)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--tnl-surface)]",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gsm-border-focus)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--tnl-surface)]",
                     "disabled:cursor-not-allowed",
                 )}
             >
@@ -91,8 +91,8 @@ export function AdminSelect({ className = "", wrapperClassName = "", children, .
             <select
                 {...props}
                 className={cn(
-                    "h-11 min-h-11 w-full appearance-none rounded-[var(--tnl-radius-button)] border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] pl-3 pr-8 text-sm text-[var(--tnl-heading)]",
-                    "transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tnl-green)]",
+                    "h-11 min-h-11 w-full appearance-none rounded-[var(--tnl-radius-button)] border border-[var(--tnl-border)] bg-[var(--card)] pl-3 pr-8 text-sm text-[var(--tnl-heading)]",
+                    "transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gsm-border-focus)]",
                     "disabled:cursor-not-allowed disabled:opacity-60",
                     className,
                 )}

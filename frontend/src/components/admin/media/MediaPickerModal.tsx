@@ -614,7 +614,7 @@ export function MediaPickerModal({
 
                                                         {/* Selection indicator */}
                                                         {active && (
-                                                            <span className="absolute top-1.5 right-1.5 h-5 w-5 rounded-full bg-[var(--tnl-green)] text-white flex items-center justify-center shadow-xs">
+                                                            <span className="absolute top-1.5 right-1.5 h-5 w-5 rounded-full bg-[var(--tnl-green)] text-[var(--primary-foreground)] flex items-center justify-center shadow-xs">
                                                                 <Check className="h-3.5 w-3.5 stroke-[3]" />
                                                             </span>
                                                         )}
@@ -875,7 +875,7 @@ export function MediaPickerModal({
                                                 <img
                                                     src={item.previewUrl}
                                                     alt={item.file.name}
-                                                    className="h-8 w-8 rounded object-cover border border-black/10 shrink-0"
+                                                    className="h-8 w-8 rounded object-cover border border-[var(--tnl-border)] shrink-0"
                                                 />
                                                 <div className="min-w-0">
                                                     <p className="truncate font-medium">{item.file.name}</p>
@@ -890,7 +890,7 @@ export function MediaPickerModal({
                                                     <span
                                                         role="status"
                                                         aria-live="polite"
-                                                        className="flex items-center gap-1 text-[var(--gsm-accent)] text-xs"
+                                                        className="flex items-center gap-1 text-[var(--tnl-tan-text)] text-xs"
                                                     >
                                                         <Loader2 className="h-3 w-3 animate-spin" /> {t("adminUploading")}
                                                     </span>

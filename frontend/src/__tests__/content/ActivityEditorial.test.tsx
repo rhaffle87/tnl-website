@@ -262,7 +262,7 @@ describe("Activity editorial collection", () => {
     const scrollToSpy = vi.fn();
     track.scrollTo = scrollToSpy;
 
-    expect(stage).toHaveAttribute("aria-roledescription", "carousel");
+    expect(stage).toHaveAttribute("aria-roledescription", "karosel");
     expect(stage.querySelector(".assistant-media-viewport")).toHaveAttribute("data-multi", "true");
     expect(screen.getByTestId("assistant-media-counter")).toHaveTextContent("01 / 03");
     expect(screen.getByTestId("assistant-media-dot-0")).toHaveAttribute("aria-current", "true");

@@ -40,6 +40,7 @@ function EventAnnouncementContent({ slug }: { slug?: string }) {
     const { locale, t } = useLocale();
     const { data: event, isLoading, isError, error, refetch, isFetching } = useEvent(slug);
     const [nrpInput, setNrpInput] = useState("");
+    const [nameInput, setNameInput] = useState("");
     const [submitting, setSubmitting] = useState(false);
     const [formError, setFormError] = useState<string | null>(null);
     const [result, setResult] = useState<EventAnnouncementCheckResult | null>(null);
@@ -55,7 +56,8 @@ function EventAnnouncementContent({ slug }: { slug?: string }) {
 
     useEffect(() => {
         if (result) {
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+            window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
             resultHeadingRef.current?.focus();
         }
     }, [result]);
@@ -108,22 +110,27 @@ function EventAnnouncementContent({ slug }: { slug?: string }) {
         || (locale === "id" ? "Pengumuman Hasil Seleksi" : "Selection Results Announcement");
     const pageIntro = pick(locale, event.announcement_intro, event.announcement_intro_id)
         || (locale === "id"
-            ? `Masukkan Nomor Registrasi Pokok (NRP) yang kamu gunakan saat mendaftar ${eventTitle} untuk melihat hasil seleksi.`
-            : `Enter the Student ID (NRP) you submitted during ${eventTitle} registration to view your selection status.`);
+            ? `Masukkan Nomor Registrasi Pokok (NRP) dan nama lengkap yang Anda gunakan saat mendaftar ${eventTitle} untuk melihat hasil seleksi.`
+            : `Enter the Student ID (NRP) and full name you submitted during ${eventTitle} registration to view your selection status.`);
 
     const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         setFormError(null);
         const digits = nrpInput.replace(/\D/g, "");
+        const trimmedName = nameInput.trim();
         if (digits.length < 5) {
             setFormError(locale === "id" ? "Masukkan NRP yang valid (minimal 5 angka)." : "Please enter a valid NRP (at least 5 digits).");
+            return;
+        }
+        if (trimmedName.length < 2) {
+            setFormError(locale === "id" ? "Masukkan nama lengkap yang Anda daftarkan." : "Please enter the full name you registered with.");
             return;
         }
         setSubmitting(true);
         try {
             const payload = await apiPost<EventAnnouncementCheckResult>(
                 `/public/events/${encodeURIComponent(eventKey)}/announcement/check`,
-                { nrp: digits },
+                { nrp: digits, name: trimmedName },
             );
             if (!mountedRef.current) return;
             setResult(payload);
@@ -138,6 +145,7 @@ function EventAnnouncementContent({ slug }: { slug?: string }) {
     const handleReset = () => {
         setResult(null);
         setNrpInput("");
+        setNameInput("");
         setFormError(null);
         setCopied(false);
         window.setTimeout(() => nrpInputRef.current?.focus(), 30);
@@ -164,8 +172,8 @@ function EventAnnouncementContent({ slug }: { slug?: string }) {
                     ? "Selamat bergabung di tahap selanjutnya bersama Laboratorium Jaringan Telekomunikasi ITS. Segera bergabung ke grup WhatsApp resmi di bawah untuk koordinasi dan jadwal onboarding."
                     : "Welcome to the next stage with Telecommunication Network Laboratory ITS. Join the official WhatsApp group below for onboarding and team coordination.")
                 : (locale === "id"
-                    ? "Kami mengapresiasi antusiasme dan usaha kamu dalam proses seleksi ini. Tetap terhubung bersama Laboratorium Jaringan Telekomunikasi ITS untuk program dan kolaborasi riset mendatang."
-                    : "We appreciate your enthusiasm and effort throughout this selection. Stay connected with Telecommunication Network Laboratory ITS for upcoming programs and research opportunities.")))
+                    ? "Kami mengapresiasi antusiasme dan usaha Anda dalam proses seleksi ini. Tetap terhubung bersama Laboratorium Jaringan Telekomunikasi ITS untuk program dan kolaborasi riset mendatang."
+                    : "We appreciate your enthusiasm and effort throughout this selection. Stay connected with Telecommunication Network Laboratory ITS for upcoming programmes and research opportunities.")))
         : "";
 
     return (
@@ -230,32 +238,57 @@ function EventAnnouncementContent({ slug }: { slug?: string }) {
                                 <p className="announcement-lead">{pageIntro}</p>
 
                                 <form className="announcement-form" onSubmit={handleSubmit} noValidate data-testid="announcement-check-form">
-                                    <label htmlFor="announcement-nrp" className="announcement-field-label">
-                                        {locale === "id" ? "Nomor Registrasi Pokok (NRP)" : "Student ID (NRP)"}
-                                    </label>
+                                    <div className="announcement-fields-grid">
+                                        <div className="announcement-field-group">
+                                            <label htmlFor="announcement-nrp" className="announcement-field-label">
+                                                {locale === "id" ? "Nomor Registrasi Pokok (NRP)" : "Student ID (NRP)"}
+                                            </label>
+                                            <input
+                                                ref={nrpInputRef}
+                                                id="announcement-nrp"
+                                                name="nrp"
+                                                type="text"
+                                                inputMode="numeric"
+                                                autoComplete="off"
+                                                spellCheck={false}
+                                                value={nrpInput}
+                                                onChange={(e) => {
+                                                    setNrpInput(e.target.value);
+                                                    if (formError) setFormError(null);
+                                                }}
+                                                placeholder={locale === "id" ? "Contoh: 5048251007" : "e.g. 5048251007"}
+                                                className="announcement-nrp-input"
+                                                aria-invalid={Boolean(formError)}
+                                                aria-describedby={formError ? "announcement-nrp-error" : "announcement-nrp-privacy"}
+                                                data-testid="announcement-nrp-input"
+                                            />
+                                        </div>
+                                        <div className="announcement-field-group">
+                                            <label htmlFor="announcement-name" className="announcement-field-label">
+                                                {locale === "id" ? "Nama Lengkap Pendaftar" : "Registered Full Name"}
+                                            </label>
+                                            <input
+                                                id="announcement-name"
+                                                name="name"
+                                                type="text"
+                                                autoComplete="name"
+                                                value={nameInput}
+                                                onChange={(e) => {
+                                                    setNameInput(e.target.value);
+                                                    if (formError) setFormError(null);
+                                                }}
+                                                placeholder={locale === "id" ? "Sesuai formulir pendaftaran" : "As submitted at registration"}
+                                                className="announcement-nrp-input announcement-name-input"
+                                                aria-invalid={Boolean(formError)}
+                                                aria-describedby={formError ? "announcement-nrp-error" : "announcement-nrp-privacy"}
+                                                data-testid="announcement-name-input"
+                                            />
+                                        </div>
+                                    </div>
                                     <div className="announcement-input-row">
-                                        <input
-                                            ref={nrpInputRef}
-                                            id="announcement-nrp"
-                                            name="nrp"
-                                            type="text"
-                                            inputMode="numeric"
-                                            autoComplete="off"
-                                            spellCheck={false}
-                                            value={nrpInput}
-                                            onChange={(e) => {
-                                                setNrpInput(e.target.value);
-                                                if (formError) setFormError(null);
-                                            }}
-                                            placeholder={locale === "id" ? "Contoh: 5048251007" : "e.g. 5048251007"}
-                                            className="announcement-nrp-input"
-                                            aria-invalid={Boolean(formError)}
-                                            aria-describedby={formError ? "announcement-nrp-error" : "announcement-nrp-privacy"}
-                                            data-testid="announcement-nrp-input"
-                                        />
                                         <button
                                             type="submit"
-                                            disabled={submitting || !nrpInput.trim()}
+                                            disabled={submitting || !nrpInput.trim() || !nameInput.trim()}
                                             className="announcement-submit"
                                             data-testid="announcement-check-submit"
                                         >
@@ -272,8 +305,8 @@ function EventAnnouncementContent({ slug }: { slug?: string }) {
                                     ) : null}
                                     <p id="announcement-nrp-privacy" className="announcement-privacy">
                                         {locale === "id"
-                                            ? "NRP hanya digunakan untuk verifikasi status secara langsung dan tidak dipublikasikan."
-                                            : "Your NRP is used strictly for private status verification and is never publicly listed."}
+                                            ? "NRP dan nama lengkap hanya digunakan untuk verifikasi status secara langsung dan tidak dipublikasikan."
+                                            : "Your NRP and full name are used strictly for private status verification and are never publicly listed."}
                                     </p>
                                 </form>
                             </section>
@@ -419,7 +452,7 @@ function EventAnnouncementContent({ slug }: { slug?: string }) {
                             </div>
                             <div>
                                 <dt>{locale === "id" ? "Penyelenggara" : "Host"}</dt>
-                                <dd>Telecommunication Network Laboratory · ITS</dd>
+                                <dd>{locale === "id" ? "Laboratorium Jaringan Telekomunikasi · ITS" : "Telecommunication Network Laboratory · ITS"}</dd>
                             </div>
                         </dl>
                     )}

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import {
     ArrowDown,
     ArrowUp,
+    ChevronDown,
     Copy,
     Eye,
     EyeOff,
@@ -18,13 +19,13 @@ import {
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api";
 import { useMe } from "@/lib/api/hooks";
 import type { PropertyEditorDraft } from "@/components/admin/repeaters/KeyValueMapEditor";
-import { AdminCard, AdminErrorBanner, AdminPageHeader, AdminSectionHeader, AdminStatusBadge, ConfirmButton, IssueList, Panel, adminError, issuesFromError } from "@/pages/admin/AdminUI";
+import { AdminCard, AdminErrorBanner, AdminPageHeader, AdminSectionHeader, AdminStatusBadge, ConfirmButton, IssueList, adminError, issuesFromError } from "@/pages/admin/AdminUI";
 import { AdminActionMenu } from "@/components/admin/AdminActions";
 import { Spinner } from "@/components/site/Primitives";
 import { InlineMediaField, MultiMediaField } from "@/components/admin/media";
 import { KeyValueMapEditor, type PresetKeyConfig } from "@/components/admin/repeaters";
 import { DEFAULT_CTA_BAND_PROPS } from "@/components/site/Blocks";
-import { useAdminT, type AdminStringKey } from "@/lib/i18n/admin-i18n";
+import { useAdminLocale, useAdminT, type AdminStringKey } from "@/lib/i18n/admin-i18n";
 import { ReusableBlocks } from "@/components/admin/ReusableBlocks";
 import type { Block, ListResponse, PageDoc, PageRevisionBrief, QualityIssue } from "@/lib/types/types";
 
@@ -142,7 +143,7 @@ function PagesListContent({
     const pages = data?.items ?? [];
 
     return (
-        <div data-testid="pages-list-page">
+        <div className="space-y-4" data-testid="pages-list-page">
             <AdminPageHeader
                 title={t("adminPagesTitle")}
                 description={t("adminPagesDescription")}
@@ -156,7 +157,7 @@ function PagesListContent({
                 testId="pages-header"
             />
 
-            <Panel className="mb-6">
+            <AdminCard>
                 <AdminSectionHeader title={t("adminPagesCreateHeading")} />
                 <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
                     <input
@@ -178,7 +179,7 @@ function PagesListContent({
                     <button
                         type="button"
                         onClick={() => createPage.mutate()}
-                        className="tnl-btn tnl-btn-primary"
+                        className="tnl-btn tnl-btn-primary h-11 min-h-11"
                         disabled={!newTitle.trim() || createPage.isPending}
                         data-testid="new-page-create-button"
                     >
@@ -186,7 +187,7 @@ function PagesListContent({
                         {t("adminCreate")}
                     </button>
                 </div>
-            </Panel>
+            </AdminCard>
 
             {isLoading ? (
                 <Spinner label={t("adminPagesLoading")} />
@@ -195,6 +196,12 @@ function PagesListContent({
                     message={adminError(error, t("adminActionFailed"))}
                     onRetry={() => void refetch()}
                 />
+            ) : pages.length === 0 ? (
+                <AdminCard>
+                    <p className="text-sm text-[var(--tnl-body)]" data-testid="pages-empty">
+                        {t("adminPagesEmpty")}
+                    </p>
+                </AdminCard>
             ) : (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {pages.map((page) => (
@@ -202,7 +209,7 @@ function PagesListContent({
                             key={page.id}
                             type="button"
                             onClick={() => setSelected(page.id)}
-                            className="block w-full rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tnl-focus)]"
+                            className="block w-full rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gsm-border-focus)]"
                             data-testid={`page-card-${page.slug}`}
                         >
                             <AdminCard hoverable className="h-full">
@@ -224,6 +231,8 @@ function PagesListContent({
 }
 
 function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void }) {
+    const { locale } = useAdminLocale();
+    const loc = locale === "id" ? "id-ID" : "en-GB";
     const t = useAdminT();
     const invalidJson = t("adminPagesInvalidJson");
     const qc = useQueryClient();
@@ -476,37 +485,10 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
     };
 
     return (
-        <div data-testid={`page-builder-${page.slug}`}>
-            {isError ? <AdminErrorBanner message={adminError(error, t("adminPagesLoadError"))} onRetry={() => void refetch()} /> : null}
-            {recovery ? <Panel className="mb-4">
-                <p className="text-sm">{t("adminEditorRecoveryFound").replace("{time}", new Date(recovery.timestamp).toLocaleString())}</p>
-                {missingRecoveryBlock ? <div className="mt-3 space-y-2">
-                    <p role="alert" className="text-sm">{t("adminPagesRecoveryMissingBlock")}</p>
-                    <label htmlFor="missing-widget-recovery" className="block text-sm">{t("adminPagesRecoverySettings")}</label>
-                    <textarea id="missing-widget-recovery" className="tnl-field min-h-32 font-mono" readOnly value={JSON.stringify(recovery.block, null, 2)} />
-                </div> : null}
-                <div className="mt-3 flex flex-wrap gap-2">
-                    <button type="button" disabled={missingRecoveryBlock || busy} className="tnl-btn tnl-btn-primary" data-testid="page-recovery-restore" onClick={() => {
-                        if (!confirmDiscard()) return;
-                        const saved = recovery;
-                        setInitialMetadata(saved.metadata);
-                        setMetadataGeneration((value) => value + 1);
-                        if (saved.block && blocks.some((block) => block.id === saved.block!.id)) {
-                            setEditingBlock(saved.block.id);
-                            setPropsText(saved.block.text);
-                            setPropsBaseline(JSON.stringify(blocks.find((block) => block.id === saved.block!.id)!.props ?? {}, null, 2));
-                            setVisualPropsValid(saved.block.valid);
-                            setPropertyDraft(saved.block.editor);
-                        }
-                        setRecovery(null);
-                    }}>{t("adminEditorRecoveryRestore")}</button>
-                    <button type="button" className="tnl-btn tnl-btn-outline" data-testid="page-recovery-discard" onClick={discardRecovery}>{t("adminEditorRecoveryDiscard")}</button>
-                </div>
-            </Panel> : null}
-            {recoveryError ? <p role="alert" className="mb-4 text-sm">{t("adminEditorBrowserCopyError")}</p> : null}
+        <div className="cms-content-editor space-y-4" data-testid={`page-builder-${page.slug}`}>
             {/* Sticky Action Bar */}
             <div
-                className="sticky top-0 z-20 -mx-4 -mt-4 mb-4 border-b px-4 py-3 lg:-mx-6 lg:-mt-6 lg:px-6"
+                className="cms-editor-bar sticky top-0 z-20 -mx-4 -mt-4 border-b px-4 lg:-mx-6 lg:-mt-6 lg:px-6"
                 style={{
                     borderColor: "var(--tnl-border)",
                     background: "var(--card)",
@@ -569,8 +551,36 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                 </div>
             </div>
 
-            {page.has_draft ? <p className="mb-4 text-sm" role="status">{t("adminDraftStaged")}</p> : null}
-            {dirty ? <p className="mb-4 text-sm" role="status" data-testid="page-local-unsaved">{t("adminEditorUnsavedServer")}</p> : null}
+            {isError ? <AdminErrorBanner message={adminError(error, t("adminPagesLoadError"))} onRetry={() => void refetch()} /> : null}
+            {recovery ? <AdminCard>
+                <p className="text-sm">{t("adminEditorRecoveryFound").replace("{time}", new Date(recovery.timestamp).toLocaleString(loc))}</p>
+                {missingRecoveryBlock ? <div className="mt-3 space-y-2">
+                    <p role="alert" className="text-sm">{t("adminPagesRecoveryMissingBlock")}</p>
+                    <label htmlFor="missing-widget-recovery" className="block text-sm">{t("adminPagesRecoverySettings")}</label>
+                    <textarea id="missing-widget-recovery" className="tnl-field min-h-32 font-mono" readOnly value={JSON.stringify(recovery.block, null, 2)} />
+                </div> : null}
+                <div className="mt-3 flex flex-wrap gap-2">
+                    <button type="button" disabled={missingRecoveryBlock || busy} className="tnl-btn tnl-btn-primary h-11 min-h-11" data-testid="page-recovery-restore" onClick={() => {
+                        if (!confirmDiscard()) return;
+                        const saved = recovery;
+                        setInitialMetadata(saved.metadata);
+                        setMetadataGeneration((value) => value + 1);
+                        if (saved.block && blocks.some((block) => block.id === saved.block!.id)) {
+                            setEditingBlock(saved.block.id);
+                            setPropsText(saved.block.text);
+                            setPropsBaseline(JSON.stringify(blocks.find((block) => block.id === saved.block!.id)!.props ?? {}, null, 2));
+                            setVisualPropsValid(saved.block.valid);
+                            setPropertyDraft(saved.block.editor);
+                        }
+                        setRecovery(null);
+                    }}>{t("adminEditorRecoveryRestore")}</button>
+                    <button type="button" className="tnl-btn tnl-btn-outline h-11 min-h-11" data-testid="page-recovery-discard" onClick={discardRecovery}>{t("adminEditorRecoveryDiscard")}</button>
+                </div>
+            </AdminCard> : null}
+            {recoveryError ? <p role="alert" className="text-sm text-[var(--tnl-danger)]">{t("adminEditorBrowserCopyError")}</p> : null}
+
+            {page.has_draft ? <p className="text-sm" role="status">{t("adminDraftStaged")}</p> : null}
+            {dirty ? <p className="text-sm" role="status" data-testid="page-local-unsaved">{t("adminEditorUnsavedServer")}</p> : null}
             <PageDetails key={`${page.id}:${metadataGeneration}`} page={page} initialValues={initialMetadata} busy={busy} onValuesChange={setMetadataDraft} onDirtyChange={setMetadataDirty} onSave={(values) => mutate(() => apiPatch<PageDoc>(`/admin/pages/${pageId}`, values), t("adminPagesWidgetUpdated"))} onDelete={() => {
                 if (busyRef.current || !confirmDiscard()) return;
                 busyRef.current = true;
@@ -579,16 +589,16 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
             }} />
 
             {issues.length ? (
-                <Panel className="mb-5">
+                <AdminCard>
                     <p className="mb-2 text-sm font-semibold">{t("adminPagesCannotPublish")}</p>
                     <IssueList issues={issues} testId="page-builder-issues" />
-                </Panel>
+                </AdminCard>
             ) : null}
 
             <ReusableBlocks pageId={pageId} blocks={blocks} onApplied={refresh} />
 
             {showRevisions ? (
-                <Panel className="mb-5">
+                <AdminCard>
                     <AdminSectionHeader title={t("adminPagesRevisions")} />
                     {revisionsLoading ? (
                         <div className="mt-3"><Spinner label={t("adminLoading")} /></div>
@@ -604,12 +614,11 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                         {(revisions?.items ?? []).map((rev) => (
                             <li
                                 key={rev.id}
-                                className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border px-4 py-3"
-                                style={{ borderColor: "var(--tnl-border)" }}
+                                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--tnl-border)] px-4 py-3"
                                 data-testid={`revision-${rev.id}`}
                             >
                                 <span>
-                                    {new Date(rev.saved_at).toLocaleString()} · {rev.saved_by || t("adminPagesUnknownAuthor")} · {rev.block_count} {t("adminPagesWidgetCount")}
+                                    {new Date(rev.saved_at).toLocaleString(loc)} · {rev.saved_by || t("adminPagesUnknownAuthor")} · {rev.block_count} {t("adminPagesWidgetCount")}
                                 </span>
                                 <ConfirmButton label={t("adminPagesRestore")} confirmLabel={t("adminPagesRestore")} question={t("adminRestoreRevisionQuestion")} variant="primary" disabled={busy} onConfirm={() => {
                                     if (!confirmDiscard()) return;
@@ -632,18 +641,18 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                         ) : null}
                     </ul>
                     )}
-                </Panel>
+                </AdminCard>
             ) : null}
 
-            <div className="mb-5">
-                <button type="button" onClick={() => setShowLibrary((v) => !v)} className="tnl-btn tnl-btn-primary" data-testid="add-widget-button">
+            <div>
+                <button type="button" onClick={() => setShowLibrary((v) => !v)} className="tnl-btn tnl-btn-primary h-11 min-h-11" data-testid="add-widget-button">
                     <Plus className="h-4 w-4" aria-hidden="true" />
                     {t("adminPagesAddWidget")}
                 </button>
             </div>
 
             {showLibrary ? (
-                <Panel className="mb-5">
+                <AdminCard>
                     <AdminSectionHeader title={t("adminPagesChooseWidget")} />
                     <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         {BLOCK_LIBRARY.map((item) => (
@@ -652,8 +661,7 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                                 type="button"
                                 onClick={() => addBlock(item.type)}
                                 disabled={busy}
-                                className="rounded-[10px] border p-4 text-left transition-colors hover:border-[var(--tnl-green)] disabled:opacity-50"
-                                style={{ borderColor: "var(--tnl-border)" }}
+                                className="rounded-xl border border-[var(--tnl-border)] bg-[var(--card)] p-4 text-left transition-colors hover:border-[var(--tnl-green)] disabled:opacity-50"
                                 data-testid={`widget-option-${item.type}`}
                             >
                                 <span className="block text-sm font-bold">{t(item.label)}</span>
@@ -663,14 +671,14 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                             </button>
                         ))}
                     </div>
-                </Panel>
+                </AdminCard>
             ) : null}
 
             <div className="space-y-3">
                 {blocks.map((block, index) => {
                     const meta = BLOCK_LIBRARY.find((b) => b.type === block.type);
                     return (
-                        <Panel key={block.id} className={block.hidden ? "opacity-60" : ""}>
+                        <AdminCard key={block.id} className={block.hidden ? "opacity-60" : ""}>
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <div>
                                     <span className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--tnl-tan-text)" }}>
@@ -696,7 +704,6 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                                         disabled={busy}
                                         aria-expanded={editingBlock === block.id}
                                         className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm"
-                                        style={{ borderColor: "var(--tnl-border)" }}
                                         data-testid={`block-edit-${block.id}`}
                                     >
                                         {t("adminSettings")}
@@ -806,8 +813,8 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                                         /> : null}
                                     </div>
                                     <details className="pt-1">
-                                        <summary className="cursor-pointer text-xs font-medium text-[var(--tnl-tan-text)]">
-                                            Advanced: Raw JSON
+                                        <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium text-[var(--tnl-tan-text)]">
+                                            {t("adminPagesRawJson")}
                                         </summary>
                                         <div className="mt-2">
                                             <label htmlFor={`props-raw-${block.id}`} className="mb-1 block text-xs font-medium">
@@ -821,13 +828,12 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                                                 aria-invalid={Boolean(propsError)}
                                                 aria-describedby={propsError ? `props-error-${block.id}` : undefined}
                                                 onChange={(e) => replacePropsText(e.target.value)}
-                                                className="w-full rounded-lg border p-2.5 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-[var(--tnl-link)]"
-                                                style={{ borderColor: propsError ? "var(--tnl-danger)" : "var(--tnl-border)" }}
+                                                className={`tnl-field font-mono text-xs ${propsError ? "border-[var(--tnl-danger)]" : ""}`}
                                             />
                                         </div>
                                     </details>
                                     {propsError ? (
-                                        <p id={`props-error-${block.id}`} role="alert" data-testid="pages-json-error" className="mt-2 text-xs" style={{ color: "var(--tnl-danger)" }}>
+                                        <p id={`props-error-${block.id}`} role="alert" data-testid="pages-json-error" className="mt-2 text-xs text-[var(--tnl-danger)]">
                                             {propsError}
                                         </p>
                                     ) : null}
@@ -837,15 +843,15 @@ function PageBuilder({ pageId, onBack }: { pageId: string; onBack: () => void })
                                     </button>
                                 </fieldset>
                             ) : null}
-                        </Panel>
+                        </AdminCard>
                     );
                 })}
                 {blocks.length === 0 ? (
-                    <Panel>
+                    <AdminCard>
                         <p className="text-sm text-[var(--tnl-body)]" data-testid="page-builder-empty">
                             {t("adminPagesEmptyBuilder")}
                         </p>
-                    </Panel>
+                    </AdminCard>
                 ) : null}
             </div>
         </div>
@@ -880,21 +886,34 @@ function PageDetails({ page, onSave, onDelete, busy, onDirtyChange, onValuesChan
     useEffect(() => { onDirtyChange(dirty); }, [dirty, onDirtyChange]);
     useEffect(() => { onValuesChange(values); }, [values, onValuesChange]);
     const update = (key: keyof PageMetadata, value: string) => setValues((current) => ({ ...current, [key]: value }));
-    return <details className="mb-5 rounded-xl border border-[var(--tnl-border)] bg-[var(--card)] p-4 shadow-xs">
-        <summary className="cursor-pointer text-sm font-semibold">{t("adminPageMetadata")}</summary>
-        <form className="mt-3" aria-label={t("adminPageMetadata")} aria-busy={busy} onSubmit={(event) => { event.preventDefault(); if (!busy) onSave(values); }}>
+    return <details className="group rounded-xl border border-[var(--tnl-border)] bg-[var(--card)] px-4 py-1.5 shadow-xs">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold">
+            {t("adminPageMetadata")}
+            <ChevronDown className="h-4 w-4 text-[var(--tnl-muted)] transition-transform group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <form className="pb-3 pt-2" aria-label={t("adminPageMetadata")} aria-busy={busy} onSubmit={(event) => { event.preventDefault(); if (!busy) onSave(values); }}>
             <fieldset disabled={busy} className="min-w-0 space-y-3">
             <legend className="sr-only">{t("adminPageMetadata")}</legend>
-            <label htmlFor="page-title-en" className="block text-sm">{t("adminTitle")} (English)</label>
-            <input id="page-title-en" name="title" className="tnl-field" value={values.title} onChange={(event) => update("title", event.target.value)} required />
-            <label htmlFor="page-title-id" className="block text-sm">{t("adminTitle")} (Bahasa Indonesia)</label>
-            <input id="page-title-id" name="title_id" className="tnl-field" value={values.title_id} onChange={(event) => update("title_id", event.target.value)} />
-            <label htmlFor="page-description-en" className="block text-sm">{t("adminPageDescriptionEn")}</label>
-            <textarea id="page-description-en" name="meta_description" className="tnl-field" value={values.meta_description} onChange={(event) => update("meta_description", event.target.value)} />
-            <label htmlFor="page-description-id" className="block text-sm">{t("adminPageDescriptionId")}</label>
-            <textarea id="page-description-id" name="meta_description_id" className="tnl-field" value={values.meta_description_id} onChange={(event) => update("meta_description_id", event.target.value)} />
-            <button type="submit" className="tnl-btn tnl-btn-outline">{t("adminSave")}</button>
-            {!page.is_system ? <ConfirmButton label={t("adminDelete")} question={t("adminPageDeleteQuestion")} confirmLabel={t("adminConfirm")} onConfirm={onDelete} testId="page-delete" /> : null}
+            <div>
+                <label htmlFor="page-title-en" className="mb-1.5 block text-sm font-medium">{t("adminTitle")} (English)</label>
+                <input id="page-title-en" name="title" className="tnl-field" value={values.title} onChange={(event) => update("title", event.target.value)} required />
+            </div>
+            <div>
+                <label htmlFor="page-title-id" className="mb-1.5 block text-sm font-medium">{t("adminTitle")} (Bahasa Indonesia)</label>
+                <input id="page-title-id" name="title_id" className="tnl-field" value={values.title_id} onChange={(event) => update("title_id", event.target.value)} />
+            </div>
+            <div>
+                <label htmlFor="page-description-en" className="mb-1.5 block text-sm font-medium">{t("adminPageDescriptionEn")}</label>
+                <textarea id="page-description-en" name="meta_description" className="tnl-field" value={values.meta_description} onChange={(event) => update("meta_description", event.target.value)} />
+            </div>
+            <div>
+                <label htmlFor="page-description-id" className="mb-1.5 block text-sm font-medium">{t("adminPageDescriptionId")}</label>
+                <textarea id="page-description-id" name="meta_description_id" className="tnl-field" value={values.meta_description_id} onChange={(event) => update("meta_description_id", event.target.value)} />
+            </div>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button type="submit" className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm">{t("adminSave")}</button>
+                {!page.is_system ? <ConfirmButton label={t("adminDelete")} question={t("adminPageDeleteQuestion")} confirmLabel={t("adminConfirm")} onConfirm={onDelete} testId="page-delete" /> : null}
+            </div>
             </fieldset>
         </form>
     </details>;

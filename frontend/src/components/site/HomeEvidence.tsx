@@ -41,7 +41,7 @@ export function HomeEvidence() {
             <div className="home-evidence-heading signal-scroll-exit"><h2 id="home-publications-title">{locale === "id" ? "Dari katalog publikasi" : "From the publication catalogue"}</h2>
                 <Link to="/publications" viewTransition>{locale === "id" ? "Seluruh publikasi" : "All publications"}<ArrowRight aria-hidden="true" /></Link></div>
             <ol className="signal-scroll-exit">{papers.map(paper => <li key={paper.id} className="tnl-scroll-reveal"><p className="home-evidence-meta">{[paper.year, paper.venue].filter(Boolean).join(" · ")}</p>
-                <h3>{paper.doi || paper.url ? <a href={paper.doi ? `https://doi.org/${paper.doi}` : paper.url!} target="_blank" rel="noopener noreferrer">{paper.title}</a> : paper.title}</h3>
+                <h3>{paper.doi || paper.url ? <a href={paper.doi ? `https://doi.org/${paper.doi}` : paper.url!} target="_blank" rel="noopener noreferrer">{pick(locale, paper.title, paper.title_id)}</a> : pick(locale, paper.title, paper.title_id)}</h3>
                 {paper.authors ? <p>{paper.authors}</p> : null}</li>)}</ol>
         </div></section> : null}
         {event ? <section className="tnl-section home-event signal-scroll-fade" aria-labelledby="home-event-title"><div className="tnl-container home-event-layout tnl-scroll-reveal">

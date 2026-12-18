@@ -13,7 +13,7 @@ import csv
 import io
 import re
 from math import isfinite
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -53,7 +53,7 @@ def needs_review_query() -> dict:
 # Secrets and personal data that only roles able to edit content may read back through the admin API.
 # Read-only roles (viewer, registrar) get the item without these fields.
 PRIVATE_FIELDS = {
-    "events": ("whatsapp_group_url", "announcement_whatsapp_url", "announcement_accepted_list"),
+    "events": ("whatsapp_group_url", "announcement_whatsapp_url", "announcement_accepted_list", "spreadsheet_webhook_url"),
     "members": ("phone", "email_personal", "nim"),
     # Practicum module files and shift schedules are laboratory-assistant material, so a
     # read-only CMS session never receives the download URLs.
@@ -110,27 +110,27 @@ def _social_host_matches(url: str, want: str) -> bool:
         return host == "scholar.google.com" or host.startswith("scholar.google.")
     return host == want or host.endswith(f".{want}")
 SEARCH_FIELDS = {
-    "posts": ("title", "excerpt", "category"),
-    "members": ("name", "division", "batch", "position"),
-    "events": ("title", "type", "location"),
-    "activities": ("title", "category"),
-    "projects": ("title", "cluster", "focus"),
-    "publications": ("title", "authors", "venue"),
-    "partners": ("name",),
-    "practicum": ("name", "code", "semester"),
-    "equipment": ("name", "name_id", "category", "category_id", "specs", "specs_id", "location", "status"),
+    "posts": ("title", "title_id", "subtitle", "subtitle_id", "excerpt", "excerpt_id", "category"),
+    "members": ("name", "division", "division_id", "batch", "position", "position_label", "position_label_id"),
+    "events": ("title", "title_id", "type", "location", "location_id"),
+    "activities": ("title", "title_id", "category"),
+    "projects": ("title", "title_id", "cluster", "focus", "focus_id", "location", "location_id"),
+    "publications": ("title", "title_id", "authors", "venue"),
+    "partners": ("name", "category", "category_id"),
+    "practicum": ("name", "name_id", "code", "semester", "semester_id"),
+    "equipment": ("name", "name_id", "category", "category_id", "specs", "specs_id", "location", "location_id", "status"),
 }
 # Fields the AI draft review reads, per resource.
 REVIEW_TEXT = {
-    "posts": ("title", "excerpt", "body"),
-    "events": ("title", "description"),
-    "activities": ("title", "description"),
-    "projects": ("title", "description", "background"),
-    "members": ("name", "bio"),
-    "publications": ("title", "abstract"),
-    "practicum": ("name", "description"),
-    "partners": ("name",),
-    "equipment": ("name", "specs"),
+    "posts": ("title", "title_id", "subtitle", "subtitle_id", "excerpt", "excerpt_id", "body", "body_id"),
+    "events": ("title", "title_id", "description", "description_id"),
+    "activities": ("title", "title_id", "description", "description_id"),
+    "projects": ("title", "title_id", "description", "description_id", "background", "background_id"),
+    "members": ("name", "bio", "bio_id", "quote", "quote_id"),
+    "publications": ("title", "title_id", "abstract", "abstract_id"),
+    "practicum": ("name", "name_id", "description", "description_id"),
+    "partners": ("name", "category", "category_id"),
+    "equipment": ("name", "name_id", "specs", "specs_id"),
 }
 
 
@@ -140,11 +140,31 @@ def _can_see_private(resource: str, user: dict) -> bool:
         return True
     if resource == "events":
         return allowed(principal(user), "content:edit") and can_write_division(user, resource)
+    if resource == "members":
+        return role in ("super_admin", "editor")
     if resource == "practicum":
         # Module URLs follow the laboratory-assistant rule, not content:edit: a registrar reads
         # them, a read-only viewer does not.
         return is_lab_assistant(user)
     return allowed(principal(user), "content:edit")
+
+
+CONTENT_TRASH_TTL_DAYS = 7
+
+
+async def _stash_deleted_content(resource: str, item_id: str, doc: dict, actor_email: str) -> str:
+    trash_id = uuid4().hex
+    now = datetime.now(timezone.utc)
+    await db.content_trash.insert_one({
+        "id": trash_id,
+        "resource": resource,
+        "item_id": item_id,
+        "deleted_by": actor_email,
+        "deleted_at": now,
+        "expires_at": now + timedelta(days=CONTENT_TRASH_TTL_DAYS),
+        "snapshot": jsonable(doc),
+    })
+    return trash_id
 
 
 def _redact(resource: str, doc: dict, user: dict) -> dict:
@@ -466,6 +486,9 @@ async def update_item(resource: str, item_id: str, payload: dict, request: Reque
         _require_publish(user)
     for key in ("id", "issues", "needs_review", "ai_review", "created_at", "updated_at", "draft", "revisions", "has_draft", "live_status"):
         payload.pop(key, None)
+    if not _can_see_private(resource, user):
+        for private_key in PRIVATE_FIELDS.get(resource, ()):
+            payload.pop(private_key, None)
     merged = {**document_content(working_document(current)), **payload}
     if resource == "posts" and isinstance(payload.get("published_at"), str):
         raw_date = payload["published_at"].strip()
@@ -533,22 +556,30 @@ async def delete_item(resource: str, item_id: str, request: Request,
                 f"This event has {count} registration(s). Set status to Draft to hide it temporarily, or export and delete the registrations first before deleting permanently."))
     await _delete_content(resource, doc)
     await _invalidate_resource(resource)
-    await audit(request, "delete", resource, item_id, {"title": doc.get(TITLE_FIELD[resource]), "restore": jsonable(doc)})
+    trash_id = await _stash_deleted_content(resource, item_id, doc, user.get("email", ""))
+    await audit(request, "delete", resource, item_id, {"title": doc.get(TITLE_FIELD[resource]), "trash_id": trash_id})
     return {"ok": True, "undo_token": item_id}
 
 
 @router.post("/content/{resource}/{item_id}/undo-delete")
 async def undo_delete(resource: str, item_id: str, request: Request,
                       user: dict = Depends(require("content:delete"))):
-    """Undo the most recent delete of this item, replayed from the audit entry."""
+    """Undo the most recent delete of this item, replayed from TTL trash (or legacy audit entry)."""
     _model(resource)
     if not can_write_division(user, resource):
         raise HTTPException(status_code=403, detail="Your division does not manage this content type.")
-    entry = await db.audit_log.find_one(
-        {"resource": resource, "target_id": item_id, "action": "delete"}, sort=[("created_at", -1)])
-    if not entry or not (entry.get("detail") or {}).get("restore"):
-        raise HTTPException(status_code=404, detail="Nothing to undo for this item.")
-    doc = entry["detail"]["restore"]
+    now = datetime.now(timezone.utc)
+    trash_entry = await db.content_trash.find_one(
+        {"resource": resource, "item_id": item_id, "expires_at": {"$gt": now}},
+        sort=[("deleted_at", -1)],
+    )
+    doc = trash_entry.get("snapshot") if trash_entry and isinstance(trash_entry.get("snapshot"), dict) else None
+    if doc is None:
+        entry = await db.audit_log.find_one(
+            {"resource": resource, "target_id": item_id, "action": "delete"}, sort=[("created_at", -1)])
+        if not entry or not (entry.get("detail") or {}).get("restore"):
+            raise HTTPException(status_code=404, detail="Nothing to undo for this item.")
+        doc = entry["detail"]["restore"]
     if await db[resource].find_one({"id": item_id}):
         raise HTTPException(status_code=409, detail="This item already exists.")
     for key in ("created_at", "updated_at", "published_at"):
@@ -576,6 +607,8 @@ async def undo_delete(resource: str, item_id: str, request: Request,
         await db[resource].insert_one(restored)
     except DuplicateKeyError:
         raise HTTPException(status_code=409, detail="An item with this identifier or slug already exists.")
+    if trash_entry and trash_entry.get("id"):
+        await db.content_trash.delete_one({"id": trash_entry["id"]})
     await _invalidate_resource(resource)
     await audit(request, "undo-delete", resource, item_id)
     return jsonable(_redact(resource, restored, user))
@@ -616,7 +649,8 @@ async def bulk_action(resource: str, payload: dict, request: Request,
                         raise HTTPException(status_code=400, detail=(
                             f"Event {item_id} has {count} registration(s). Export or delete them first before deleting permanently."))
                 await _delete_content(resource, doc)
-                await audit(request, "delete", resource, item_id, {"restore": jsonable(doc)})
+                trash_id = await _stash_deleted_content(resource, item_id, doc, user.get("email", ""))
+                await audit(request, "delete", resource, item_id, {"title": doc.get(TITLE_FIELD[resource]), "trash_id": trash_id})
                 done += 1
                 continue
             if action == "publish":
@@ -694,7 +728,7 @@ async def restore_content_revision(resource: str, item_id: str, revision_id: str
 
 
 @router.get("/content/{resource}/export/csv")
-async def export_resource(resource: str, user: dict = Depends(require("content:read"))):
+async def export_resource(resource: str, request: Request, user: dict = Depends(require("content:read"))):
     model = _model(resource)
     docs = [working_document(d) for d in await db[resource].find({}).to_list(2000)]
     hidden = () if _can_see_private(resource, user) else PRIVATE_FIELDS.get(resource, ())
@@ -704,8 +738,12 @@ async def export_resource(resource: str, user: dict = Depends(require("content:r
     w.writerow(cols)
     for d in docs:
         w.writerow([formula_safe(d.get(c, "")) for c in cols])
+    await audit(request, "export", resource, None, {"format": "csv", "count": len(docs)})
     return Response(content=buf.getvalue(), media_type="text/csv",
-                    headers={"Content-Disposition": f'attachment; filename="tnl-{resource}.csv"'})
+                    headers={
+                        "Content-Disposition": f'attachment; filename="tnl-{resource}.csv"',
+                        "Cache-Control": "no-store",
+                    })
 
 
 # ---------------------------------------------------------------- admin-defined Collections

@@ -38,7 +38,7 @@ import {
     X,
 } from "lucide-react";
 import { useMe } from "@/lib/api/hooks";
-import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { useAdminLocale, useAdminT, type AdminStringKey } from "@/lib/i18n/admin-i18n";
 import { useFocusTrap } from "@/lib/a11y/useFocusTrap";
 import { useApplyThemeTokens, useThemeMode } from "@/lib/theme/theme";
 import { endSession } from "@/lib/api/session";
@@ -46,17 +46,18 @@ import { Spinner } from "@/components/site/Primitives";
 import { TnlLogo } from "@/components/site/TnlLogo";
 import type { AuthUser } from "@/lib/types/types";
 
-const ROLE_LABELS: Record<AuthUser["role"], string> = {
-    super_admin: "Super Admin",
-    editor: "Editor",
-    contributor: "Contributor",
-    registrar: "Registrar",
-    viewer: "Viewer",
+const ROLE_LABEL_KEYS: Record<AuthUser["role"], AdminStringKey> = {
+    super_admin: "adminRoleSuperAdmin",
+    editor: "adminRoleEditor",
+    contributor: "adminRoleContributor",
+    registrar: "adminRoleRegistrar",
+    viewer: "adminRoleViewer",
 };
 
 export interface NavItem {
     to: string;
     label: string;
+    labelKey?: AdminStringKey;
     icon: typeof LayoutDashboard;
     roles: AuthUser["role"][];
     end?: boolean;
@@ -65,6 +66,7 @@ export interface NavItem {
 export interface NavGroup {
     id: string;
     label?: string; // undefined for pinned top (Dashboard)
+    labelKey?: AdminStringKey;
     items: NavItem[];
 }
 
@@ -72,59 +74,64 @@ export const NAV_GROUPS: NavGroup[] = [
     {
         id: "pinned",
         items: [
-            { to: "/admin", label: "Dashboard", icon: LayoutDashboard, roles: ["super_admin", "editor", "contributor", "registrar", "viewer"], end: true },
+            { to: "/admin", label: "Dashboard", labelKey: "adminNavDashboard", icon: LayoutDashboard, roles: ["super_admin", "editor", "contributor", "registrar", "viewer"], end: true },
         ],
     },
     {
         id: "content-editorial",
         label: "Content & Editorial",
+        labelKey: "adminNavGroupContentEditorial",
         items: [
-            { to: "/admin/pages", label: "Pages", icon: FileStack, roles: ["super_admin", "editor"] },
-            { to: "/admin/content/collections", label: "Collections", icon: Layers, roles: ["super_admin", "editor", "contributor", "viewer"] },
-            { to: "/admin/content/posts", label: "News", icon: Newspaper, roles: ["super_admin", "editor", "contributor", "viewer"] },
-            { to: "/admin/content/members", label: "Members", icon: Users, roles: ["super_admin", "editor", "contributor", "viewer"] },
-            { to: "/admin/content/partners", label: "Partners", icon: Handshake, roles: ["super_admin", "editor", "contributor", "viewer"] },
-            { to: "/admin/review", label: "Needs review", icon: ClipboardCheck, roles: ["super_admin", "editor", "contributor", "viewer"] },
+            { to: "/admin/pages", label: "Pages", labelKey: "adminNavPages", icon: FileStack, roles: ["super_admin", "editor"] },
+            { to: "/admin/content/collections", label: "Collections", labelKey: "adminCollectionsNav", icon: Layers, roles: ["super_admin", "editor", "contributor", "viewer"] },
+            { to: "/admin/content/posts", label: "News", labelKey: "adminNavNews", icon: Newspaper, roles: ["super_admin", "editor", "contributor", "viewer"] },
+            { to: "/admin/content/members", label: "Members", labelKey: "adminNavMembers", icon: Users, roles: ["super_admin", "editor", "contributor", "viewer"] },
+            { to: "/admin/content/partners", label: "Partners", labelKey: "adminNavPartners", icon: Handshake, roles: ["super_admin", "editor", "contributor", "viewer"] },
+            { to: "/admin/review", label: "Needs review", labelKey: "adminNavNeedsReview", icon: ClipboardCheck, roles: ["super_admin", "editor", "contributor", "viewer"] },
         ],
     },
     {
         id: "academic-events",
         label: "Academic & Events",
+        labelKey: "adminNavGroupAcademicEvents",
         items: [
-            { to: "/admin/content/events", label: "Events & Programs", icon: CalendarCheck, roles: ["super_admin", "editor", "contributor", "viewer"] },
-            { to: "/admin/content/practicum", label: "Training", icon: GraduationCap, roles: ["super_admin", "editor", "contributor", "viewer"] },
-            { to: "/admin/content/projects", label: "Projects", icon: FolderKanban, roles: ["super_admin", "editor", "contributor", "viewer"] },
-            { to: "/admin/content/publications", label: "Publications", icon: Library, roles: ["super_admin", "editor", "contributor", "viewer"] },
-            { to: "/admin/content/activities", label: "Activities", icon: CalendarDays, roles: ["super_admin", "editor", "contributor", "viewer"] },
-            { to: "/admin/content/equipment", label: "Lab equipment", icon: Cpu, roles: ["super_admin", "editor", "contributor", "viewer"] },
+            { to: "/admin/content/events", label: "Events & Programs", labelKey: "adminNavEventsPrograms", icon: CalendarCheck, roles: ["super_admin", "editor", "contributor", "viewer"] },
+            { to: "/admin/content/practicum", label: "Training", labelKey: "adminNavTraining", icon: GraduationCap, roles: ["super_admin", "editor", "contributor", "viewer"] },
+            { to: "/admin/content/projects", label: "Projects", labelKey: "adminNavProjects", icon: FolderKanban, roles: ["super_admin", "editor", "contributor", "viewer"] },
+            { to: "/admin/content/publications", label: "Publications", labelKey: "adminNavPublications", icon: Library, roles: ["super_admin", "editor", "contributor", "viewer"] },
+            { to: "/admin/content/activities", label: "Activities", labelKey: "adminNavActivities", icon: CalendarDays, roles: ["super_admin", "editor", "contributor", "viewer"] },
+            { to: "/admin/content/equipment", label: "Lab equipment", labelKey: "adminNavLabEquipment", icon: Cpu, roles: ["super_admin", "editor", "contributor", "viewer"] },
         ],
     },
     {
         id: "operations",
         label: "Operations",
+        labelKey: "adminNavGroupOperations",
         items: [
-            { to: "/admin/registrations", label: "Registrations", icon: ClipboardList, roles: ["super_admin", "editor", "registrar"] },
-            { to: "/admin/inbox", label: "Contact inbox", icon: Inbox, roles: ["super_admin", "editor", "registrar"] },
+            { to: "/admin/registrations", label: "Registrations", labelKey: "adminNavRegistrations", icon: ClipboardList, roles: ["super_admin", "editor", "registrar"] },
+            { to: "/admin/inbox", label: "Contact inbox", labelKey: "adminNavContactInbox", icon: Inbox, roles: ["super_admin", "editor", "registrar"] },
         ],
     },
     {
         id: "media-assets",
         label: "Media & Assets",
+        labelKey: "adminNavGroupMedia",
         items: [
-            { to: "/admin/media", label: "Media library", icon: Image, roles: ["super_admin", "editor", "contributor"] },
-            { to: "/admin/lab-photos", label: "Lab photos", icon: Camera, roles: ["super_admin", "editor"] },
+            { to: "/admin/media", label: "Media library", labelKey: "adminNavMediaLibrary", icon: Image, roles: ["super_admin", "editor", "contributor"] },
+            { to: "/admin/lab-photos", label: "Lab photos", labelKey: "adminNavLabPhotos", icon: Camera, roles: ["super_admin", "editor"] },
         ],
     },
     {
         id: "appearance-system",
         label: "Appearance & System",
+        labelKey: "adminNavGroupAppearanceSystem",
         items: [
-            { to: "/admin/theme", label: "Colours & theme", icon: Palette, roles: ["super_admin", "editor"] },
-            { to: "/admin/settings", label: "Site settings", icon: Settings, roles: ["super_admin", "editor"] },
-            { to: "/admin/users", label: "People & access", icon: UserCog, roles: ["super_admin"] },
-            { to: "/admin/api-keys", label: "API keys", icon: KeyRound, roles: ["super_admin"] },
-            { to: "/admin/audit", label: "Activity log", icon: ScrollText, roles: ["super_admin", "editor", "registrar", "viewer"] },
-            { to: "/admin/guide", label: "Maintainer guide", icon: LifeBuoy, roles: ["super_admin", "editor", "contributor", "registrar", "viewer"] },
+            { to: "/admin/theme", label: "Colours & theme", labelKey: "adminNavColoursTheme", icon: Palette, roles: ["super_admin", "editor"] },
+            { to: "/admin/settings", label: "Site settings", labelKey: "adminNavSiteSettings", icon: Settings, roles: ["super_admin", "editor"] },
+            { to: "/admin/users", label: "People & access", labelKey: "adminNavPeopleAccess", icon: UserCog, roles: ["super_admin"] },
+            { to: "/admin/api-keys", label: "API keys", labelKey: "adminNavApiKeys", icon: KeyRound, roles: ["super_admin"] },
+            { to: "/admin/audit", label: "Activity log", labelKey: "adminNavActivityLog", icon: ScrollText, roles: ["super_admin", "editor", "registrar", "viewer"] },
+            { to: "/admin/guide", label: "Maintainer guide", labelKey: "adminNavMaintainerGuide", icon: LifeBuoy, roles: ["super_admin", "editor", "contributor", "registrar", "viewer"] },
         ],
     },
 ];
@@ -143,6 +150,7 @@ function loadCollapsedState(): Record<string, boolean> {
 export default function AdminLayout() {
     useApplyThemeTokens();
     const { isDark, toggleTheme } = useThemeMode();
+    const { locale, setLocale } = useAdminLocale();
     const t = useAdminT();
     const { data: user, isLoading, isError } = useMe();
     const location = useLocation();
@@ -222,7 +230,10 @@ export default function AdminLayout() {
             const allowedItems = group.items.filter((item) => item.roles.includes(user.role));
             // Then search filter
             const matchedItems = query
-                ? allowedItems.filter((item) => item.label.toLowerCase().includes(query))
+                ? allowedItems.filter((item) => {
+                    const localized = (item.labelKey ? t(item.labelKey) : item.label).toLowerCase();
+                    return localized.includes(query) || item.label.toLowerCase().includes(query);
+                })
                 : allowedItems;
 
             return {
@@ -231,21 +242,22 @@ export default function AdminLayout() {
                 hasAllowedItems: allowedItems.length > 0,
             };
         }).filter((group) => group.items.length > 0);
-    }, [user, searchQuery]);
+    }, [user, searchQuery, t]);
 
     // Auto-scroll active item in sidebar into view
     useEffect(() => {
         if (!sidebarScrollRef.current) return;
         const activeLink = sidebarScrollRef.current.querySelector<HTMLElement>('[data-active="true"]');
         if (activeLink && typeof activeLink.scrollIntoView === "function") {
-            activeLink.scrollIntoView({ block: "nearest", behavior: "smooth" });
+            const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+            activeLink.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
         }
     }, [location.pathname]);
 
     if (isLoading) {
         return (
-            <div className="flex min-h-svh items-center justify-center" style={{ background: "var(--tnl-surface)" }}>
-                <Spinner label="Checking your sign-in…" />
+            <div className="flex min-h-svh items-center justify-center bg-[var(--gsm-bg-page)]">
+                <Spinner label={t("adminCheckingSignIn")} />
             </div>
         );
     }
@@ -259,11 +271,11 @@ export default function AdminLayout() {
         for (const group of NAV_GROUPS) {
             for (const item of group.items) {
                 const isActive = item.end ? location.pathname === item.to : location.pathname.startsWith(item.to);
-                if (isActive) return item.label;
+                if (isActive) return item.labelKey ? t(item.labelKey) : item.label;
             }
         }
         if (location.pathname.startsWith("/admin/account")) return t("adminSecurityTitle");
-        return "Content manager";
+        return t("adminStudioSubtitle");
     })();
 
     // Sidebar Inner Component (Used in both Desktop and Mobile Drawer)
@@ -279,7 +291,7 @@ export default function AdminLayout() {
                                 TNL Studio
                             </span>
                             <span className="block text-xs font-semibold text-white/90">
-                                Content Manager
+                                {t("adminStudioSubtitle")}
                             </span>
                         </div>
                     </Link>
@@ -316,7 +328,7 @@ export default function AdminLayout() {
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder={t("adminNavSearchPlaceholder")}
-                        className="h-11 w-full rounded-md border border-[var(--tnl-inverse-border)] bg-[var(--tnl-inverse-foreground)]/[0.06] pl-8 pr-11 text-xs text-[var(--tnl-inverse-foreground)] placeholder:text-[var(--tnl-inverse-muted)] transition-colors focus:border-[var(--gsm-emerald)] focus:bg-[var(--tnl-inverse-foreground)]/[0.1] focus:outline-none"
+                        className="h-11 w-full rounded-md border border-[var(--tnl-inverse-border)] bg-[var(--tnl-inverse-foreground)]/[0.06] pl-8 pr-11 text-sm text-[var(--tnl-inverse-foreground)] placeholder:text-[var(--tnl-inverse-muted)] transition-colors focus:border-[var(--gsm-emerald)] focus:bg-[var(--tnl-inverse-foreground)]/[0.1] focus:outline-none"
                         aria-label={t("adminNavSearch")}
                         data-testid="admin-nav-search"
                     />
@@ -343,7 +355,7 @@ export default function AdminLayout() {
                 aria-label={t("adminNavigation")}
             >
                 {filteredGroups.length === 0 ? (
-                    <div className="px-2 py-4 text-center text-xs text-white/40" data-testid="admin-nav-no-results">
+                    <div className="px-2 py-4 text-center text-xs text-white/65" data-testid="admin-nav-no-results">
                         {t("adminMenuNoResults")}
                     </div>
                 ) : (
@@ -366,7 +378,7 @@ export default function AdminLayout() {
                                         data-testid={`admin-nav-group-toggle-${group.id}`}
                                     >
                                         <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--tnl-inverse-muted)] group-hover:text-[var(--tnl-inverse-foreground)]">
-                                            {group.label}
+                                            {group.labelKey ? t(group.labelKey) : group.label}
                                         </span>
                                         <ChevronDown
                                             className={`h-3 w-3 text-[var(--tnl-inverse-muted)] transition-transform duration-200 group-hover:text-[var(--tnl-inverse-foreground)] ${
@@ -379,10 +391,10 @@ export default function AdminLayout() {
 
                                 {!isCollapsed && (
                                     <div className="space-y-0.5">
-                                        {group.items.map(({ to, label, icon: Icon, end }) => {
+                                        {group.items.map(({ to, label, labelKey, icon: Icon, end }) => {
                                             const active = end ? location.pathname === to : location.pathname.startsWith(to);
                                             const testId = `admin-nav-${label.toLowerCase().replace(/[^a-z]+/g, "-")}`;
-                                            const displayLabel = label === "Collections" ? t("adminCollectionsNav") : label;
+                                            const displayLabel = labelKey ? t(labelKey) : label;
                                             return (
                                                 <Link
                                                     key={to}
@@ -424,7 +436,7 @@ export default function AdminLayout() {
                             {user.name}
                         </p>
                         <p className="truncate text-xs text-[var(--tnl-inverse-muted)]">
-                            {ROLE_LABELS[user.role]}
+                            {t(ROLE_LABEL_KEYS[user.role])}
                             {user.divisions.length ? ` · ${user.divisions.join(", ")}` : ""}
                         </p>
                     </Link>
@@ -503,7 +515,7 @@ export default function AdminLayout() {
                                 <button
                                     type="button"
                                     onClick={() => (location.key === "default" ? navigate("/admin") : navigate(-1))}
-                                    className="-ml-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-[var(--tnl-border)] text-[var(--tnl-body)] transition-colors hover:border-[var(--tnl-link)] hover:bg-[var(--tnl-surface)] hover:text-[var(--tnl-heading)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-link)]"
+                                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-[var(--tnl-border)] text-[var(--tnl-body)] transition-colors hover:border-[var(--tnl-link)] hover:bg-[var(--tnl-surface)] hover:text-[var(--tnl-heading)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tnl-link)]"
                                     aria-label={t("adminBackPrevious")}
                                     title={t("adminBack")}
                                     data-testid="admin-back"
@@ -522,6 +534,16 @@ export default function AdminLayout() {
                     </div>
 
                     <div className="flex shrink-0 items-center gap-3">
+                        <button
+                            type="button"
+                            onClick={() => setLocale(locale === "id" ? "en" : "id")}
+                            aria-label={t("adminLocaleToggleLabel")}
+                            title={t("adminLocaleToggleLabel")}
+                            data-testid="admin-locale-toggle"
+                            className="inline-flex h-11 min-h-11 min-w-11 items-center justify-center rounded-[var(--tnl-radius-button)] border border-[var(--tnl-border)] bg-[var(--card)] px-3 text-xs font-bold tracking-wider text-[var(--tnl-heading)] transition-colors hover:border-[var(--tnl-link)] hover:text-[var(--tnl-link)]"
+                        >
+                            {t("adminLocaleCode")}
+                        </button>
                         <Link
                             to="/"
                             target="_blank"
@@ -553,7 +575,7 @@ export default function AdminLayout() {
                     data-lenis-prevent
                     className="flex-1 min-h-0 overflow-y-auto overscroll-contain focus:outline-none"
                 >
-                    <div className="tnl-admin-workspace p-4 lg:p-6" data-testid="admin-content-canvas">
+                    <div className="tnl-admin-workspace mx-auto w-full max-w-[90rem] p-4 lg:p-6" data-testid="admin-content-canvas">
                         <Outlet />
                     </div>
                 </main>

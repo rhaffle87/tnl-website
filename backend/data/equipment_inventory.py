@@ -33,6 +33,7 @@ def _item(
         "specs_id": f"{brand_id} · {specs_id}{suffix_id}",
         "quantity": quantity,
         "location": f"Ruang B-301 · {cabinet}",
+        "location_id": f"Ruang B-301 · {cabinet}",
     }
 
 

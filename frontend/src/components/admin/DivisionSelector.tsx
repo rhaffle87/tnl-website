@@ -1,19 +1,19 @@
 import { useId } from "react";
 import { Check } from "lucide-react";
-import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { useAdminT, type AdminStringKey } from "@/lib/i18n/admin-i18n";
 
-const CANONICAL_DIVISIONS: Array<{ value: string; label: string }> = [
-    { value: "media", label: "Media" },
-    { value: "academics", label: "Academics" },
-    { value: "event", label: "Events" },
-    { value: "research", label: "Research" },
+const CANONICAL_DIVISIONS: Array<{ value: string; label: string; labelKey?: AdminStringKey }> = [
+    { value: "media", label: "Media", labelKey: "adminDivisionMedia" },
+    { value: "academics", label: "Academics", labelKey: "adminDivisionAcademics" },
+    { value: "event", label: "Events", labelKey: "adminDivisionEvents" },
+    { value: "research", label: "Research", labelKey: "adminDivisionResearch" },
 ];
 
 export function DivisionSelector({ value, onChange, label, children }: { value: string[]; onChange: (value: string[]) => void; label?: string; children?: React.ReactNode }) {
     const t = useAdminT();
     const id = useId();
     const known = new Set(CANONICAL_DIVISIONS.map((d) => d.value));
-    const choices = [
+    const choices: Array<{ value: string; label: string; labelKey?: AdminStringKey }> = [
         ...CANONICAL_DIVISIONS,
         ...value.filter((v) => !known.has(v)).map((v) => ({ value: v, label: v })),
     ];
@@ -29,9 +29,9 @@ export function DivisionSelector({ value, onChange, label, children }: { value: 
                     return (
                         <label
                             key={choice.value}
-                            className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                            className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition-colors focus-within:ring-2 focus-within:ring-[var(--gsm-border-focus)] focus-within:ring-offset-1 ${
                                 checked
-                                    ? "border-[var(--gsm-primary)] bg-[var(--gsm-primary)] text-white"
+                                    ? "border-[var(--tnl-green)] bg-[var(--tnl-green)] text-[var(--primary-foreground)]"
                                     : "border-[var(--tnl-border)] bg-[var(--tnl-surface)] text-[var(--tnl-body)] hover:bg-[var(--tnl-surface-2)]"
                             }`}
                         >
@@ -42,7 +42,7 @@ export function DivisionSelector({ value, onChange, label, children }: { value: 
                                 onChange={(e) => onChange(e.target.checked ? [...value, choice.value] : value.filter((v) => v !== choice.value))}
                             />
                             {checked ? <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
-                            <span>{choice.label}</span>
+                            <span>{choice.labelKey ? t(choice.labelKey) : choice.label}</span>
                         </label>
                     );
                 })}

@@ -17,7 +17,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 from pymongo import ReturnDocument
 
-from lib.auth import audit, aware, client_ip, create_session, set_session_cookie
+from lib.auth import _cookie_secure, audit, aware, client_ip, create_session, set_session_cookie
 from lib.db import db
 from lib.rate_limit import rate_limit_async
 from routers.auth import public_user, verify_second_factor
@@ -43,7 +43,7 @@ def allowed_emails() -> list[str]:
 def _configuration() -> dict | None:
     client_id = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
     secret = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
-    base = os.environ.get("APP_URL", "").rstrip("/")
+    base = (os.environ.get("APP_URL") or os.environ.get("PUBLIC_SITE_URL") or "").strip().rstrip("/")
     redirect_uri = os.environ.get("GOOGLE_REDIRECT_URI", "") or f"{base}/api/auth/google/callback"
     parsed = urlsplit(redirect_uri)
     site = urlsplit(base)
@@ -64,7 +64,7 @@ def _hash(value: str) -> str:
 
 def _flow_cookie(response: Response, name: str, value: str, max_age: int) -> None:
     response.set_cookie(name, value, max_age=max_age, httponly=True, samesite="lax", path="/",
-                        secure=os.environ.get("COOKIE_SECURE", "false").lower() == "true")
+                        secure=_cookie_secure())
     response.headers["Cache-Control"] = "no-store"
     response.headers["Referrer-Policy"] = "no-referrer"
 
@@ -180,7 +180,11 @@ async def google_start(request: Request):
     if not config:
         raise HTTPException(status_code=503, detail="Google sign-in credentials are not configured.")
     await rate_limit_async("google_start", f"google-start:{client_ip(request)}", 10, 300)
-    metadata = await _provider()
+    try:
+        metadata = await _provider()
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        logger.warning("Google OIDC provider discovery failed during start")
+        return RedirectResponse(config["base"] + "/admin/login?google_error=access_denied", status_code=302)
     state, verifier, nonce = secrets.token_urlsafe(32), secrets.token_urlsafe(48), secrets.token_urlsafe(32)
     now = datetime.now(timezone.utc)
     await db.auth_flows.delete_many({"expires_at": {"$lt": now}})
@@ -239,7 +243,9 @@ async def google_complete(payload: GoogleComplete, request: Request, response: R
     await rate_limit_async("google_totp", f"google-totp:{client_ip(request)}", 10, 300)
     challenge = request.cookies.get(CHALLENGE_COOKIE, "")
     flow = await db.auth_flows.find_one({"_id": _hash(challenge), "kind": "google_totp", "expires_at": {"$gt": datetime.now(timezone.utc)}}) if challenge else None
-    user = await db.users.find_one({"id": flow["user_id"], "active": True}) if flow else None
+    if not flow:
+        raise HTTPException(status_code=401, detail="A valid two-factor or unused recovery code is required.")
+    user = await db.users.find_one({"id": flow["user_id"], "active": True})
     if not user or user.get("auth_version", 0) != flow.get("auth_version", 0) or not await verify_second_factor(user, payload.code):
         raise HTTPException(status_code=401, detail="A valid two-factor or unused recovery code is required.")
     consumed = await db.auth_flows.delete_one({"_id": flow["_id"]})

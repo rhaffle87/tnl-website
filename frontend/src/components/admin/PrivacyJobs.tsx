@@ -2,9 +2,8 @@ import { useId, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPost } from "@/lib/api/api";
 import { useMe } from "@/lib/api/hooks";
-import { useAdminT } from "@/lib/i18n/admin-i18n";
-import { useLocale } from "@/lib/i18n/i18n";
-import { AdminErrorBanner, Panel } from "@/pages/admin/AdminUI";
+import { useAdminLocale, useAdminT } from "@/lib/i18n/admin-i18n";
+import { AdminCard, AdminErrorBanner } from "@/pages/admin/AdminUI";
 
 interface PrivacyJob {
     id: string;
@@ -21,7 +20,7 @@ export function PrivacyJobs() {
     const { data: me } = useMe();
     const canManage = me?.role === "super_admin" || me?.role === "registrar";
     const t = useAdminT();
-    const { locale } = useLocale();
+    const { locale } = useAdminLocale();
     const qc = useQueryClient();
     const panelId = useId();
     const [open, setOpen] = useState(false);
@@ -54,11 +53,11 @@ export function PrivacyJobs() {
     };
     const formatDate = (value: string) => {
         const date = new Date(value);
-        return Number.isNaN(date.getTime()) ? null : date.toLocaleString(locale === "id" ? "id-ID" : "en-US", { dateStyle: "medium", timeStyle: "short" });
+        return Number.isNaN(date.getTime()) ? null : date.toLocaleString(locale === "id" ? "id-ID" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
     };
     if (!canManage) return null;
-    return <Panel className="mt-5">
-        <button type="button" className="text-sm font-semibold underline" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(!open)}>{t("adminPrivacyJobs")}</button>
+    return <AdminCard>
+        <button type="button" className="inline-flex min-h-11 items-center text-sm font-semibold underline" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(!open)}>{t("adminPrivacyJobs")}</button>
         {open ? <div id={panelId} className="mt-3 space-y-3" aria-busy={isFetching || retry.isPending}>
             <p className="text-xs text-[var(--tnl-body)]">{t("adminPrivacyJobsHelp")}</p>
             {isLoading ? <p role="status" className="text-sm">{t("adminLoading")}</p> : null}
@@ -78,5 +77,5 @@ export function PrivacyJobs() {
             </li>)}</ul>
             {data?.items.length === 0 && !error ? <p className="text-sm">{t("adminPrivacyEmpty")}</p> : null}
         </div> : null}
-    </Panel>;
+    </AdminCard>;
 }
