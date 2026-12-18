@@ -29,6 +29,10 @@
     padding-inline: 0.75rem;
     font-size: 0.875rem;
   }
+
+  :is([data-admin-header], [data-admin-error]) {
+    margin-block-end: 1.25rem;
+  }
 }
 
 /* 9. TNL Admin Custom Sidebar Scrollbar */
@@ -162,9 +166,6 @@
 }
 
 /* Editorial workspace: compact controls, stable tables and actual viewport preview. */
-:is(.space-y-4, .space-y-5, .space-y-6) > :is([data-admin-header], [data-admin-error]) {
-  margin-bottom: 0;
-}
 .cms-content-editor { min-inline-size: 0; container: cms-editor / inline-size; }
 .cms-editor-bar { padding-block: 1rem; }
 .cms-editor-bar h1 { font-size: 1.25rem; line-height: 1.4; letter-spacing: -.02em; }
