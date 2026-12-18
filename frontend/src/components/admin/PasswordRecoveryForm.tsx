@@ -13,10 +13,13 @@ export function PasswordRecoveryForm({ token, onBack }: { token?: string | null;
     const [message, setMessage] = useState("");
     const [error, setError] = useState("");
     const confirmRef = useRef<HTMLInputElement>(null);
+    const requestIdRef = useRef(0);
     const isConfirm = token !== undefined;
 
     const switchTab = (next: RecoveryTab) => {
+        requestIdRef.current += 1;
         setTab(next);
+        setBusy(false);
         setMessage("");
         setError("");
     };
@@ -31,14 +34,15 @@ export function PasswordRecoveryForm({ token, onBack }: { token?: string | null;
             confirmRef.current?.focus();
             return;
         }
+        const requestId = ++requestIdRef.current;
         setBusy(true);
         try {
             if (isConfirm) {
                 await apiPost("/auth/password-reset/confirm", { token, password: values.get("password") });
-                setMessage(t("adminRecoveryDone"));
+                if (requestIdRef.current === requestId) setMessage(t("adminRecoveryDone"));
             } else if (tab === "reset") {
                 await apiPost("/auth/password-reset/request", { email: values.get("email") });
-                setMessage(t("adminRecoverySent"));
+                if (requestIdRef.current === requestId) setMessage(t("adminRecoverySent"));
             } else if (tab === "password") {
                 const code = String(values.get("code") ?? "").trim();
                 await apiPost("/auth/self-service/change-password", {
@@ -47,7 +51,7 @@ export function PasswordRecoveryForm({ token, onBack }: { token?: string | null;
                     password: values.get("password"),
                     ...(code ? { code } : {}),
                 });
-                setMessage(t("adminRecoveryPasswordDone"));
+                if (requestIdRef.current === requestId) setMessage(t("adminRecoveryPasswordDone"));
             } else {
                 const code = String(values.get("code") ?? "").trim();
                 await apiPost("/auth/email-change/request", {
@@ -56,12 +60,12 @@ export function PasswordRecoveryForm({ token, onBack }: { token?: string | null;
                     new_email: values.get("new_email"),
                     ...(code ? { code } : {}),
                 });
-                setMessage(t("adminRecoveryEmailSent"));
+                if (requestIdRef.current === requestId) setMessage(t("adminRecoveryEmailSent"));
             }
         } catch (err) {
-            setError(adminError(err, t("adminRecoveryError")));
+            if (requestIdRef.current === requestId) setError(adminError(err, t("adminRecoveryError")));
         } finally {
-            setBusy(false);
+            if (requestIdRef.current === requestId) setBusy(false);
         }
     };
 
@@ -141,7 +145,7 @@ export function PasswordRecoveryForm({ token, onBack }: { token?: string | null;
             {message ? (
                 <p role="status" className="text-sm text-[var(--tnl-emerald-text)]" data-testid="recovery-status">{message}</p>
             ) : (
-                <form onSubmit={(e) => void submit(e)} className="space-y-4" aria-label={t("adminRecoveryTitle")} aria-busy={busy} data-testid={`recovery-form-${tab}`}>
+                <form key={tab} onSubmit={(e) => void submit(e)} className="space-y-4" aria-label={t("adminRecoveryTitle")} aria-busy={busy} data-testid={`recovery-form-${tab}`}>
                     {tab === "reset" ? (
                         <div>
                             <label htmlFor="reset-email" className="mb-1.5 block text-sm font-medium">{t("adminAuthEmail")}</label>

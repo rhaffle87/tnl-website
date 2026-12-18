@@ -60,6 +60,12 @@ DIVISION_SCOPES: dict[str, set[str]] = {
     "internal": {"activities", "media"},
 }
 
+LEGACY_DIVISION_SCOPES: dict[str, set[str]] = {
+    "media": {"posts", "media", "partners", "members", "publications"},
+    "academics": {"practicum", "equipment", "projects", "events"},
+    "event": {"activities", "events", "registrations", "messages"},
+}
+
 DIVISION_OF = {
     "posts": "media",
     "practicum": "academics",
@@ -215,17 +221,19 @@ def allowed(p: dict, action: str) -> bool:
 def can_write_division(user: dict, resource: str) -> bool:
     if user.get("role") in UNSCOPED_ROLES:
         return True
-    divisions = [str(d).strip().lower() for d in (user.get("divisions") or []) if str(d).strip()]
-    if not divisions:
+    raw_divisions = user.get("divisions") or []
+    divisions = [str(d).strip().lower() for d in raw_divisions if str(d).strip()]
+    if not raw_divisions:
         return True
+    if not divisions:
+        return False
     for division in divisions:
         scope = DIVISION_SCOPES.get(division)
         if scope is not None:
             if "*" in scope or resource in scope:
                 return True
-        elif division in LEGACY_DIVISIONS:
-            needed = DIVISION_OF.get(resource)
-            if needed is None or needed == division:
+        elif division in LEGACY_DIVISION_SCOPES:
+            if resource in LEGACY_DIVISION_SCOPES[division]:
                 return True
     return False
 

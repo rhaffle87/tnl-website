@@ -85,13 +85,18 @@ async def run_migration(
     default_password: str | None,
     rename_superadmin: str | None,
     apply: bool,
+    clear_blank: bool = False,
 ) -> dict:
     entries = json.loads(roster_file.read_text(encoding="utf-8"))
     if not isinstance(entries, list):
         raise ValueError("Roster file must be a JSON array of assistant objects.")
 
-    members = await db.members.find({"role": "assistant"}).to_list(1000)
-    by_name = {(m.get("name") or "").strip().lower(): m for m in members}
+    members = await db.members.find({"role": "assistant"}).to_list(length=None)
+    by_name: dict[str, list[dict]] = {}
+    for m in members:
+        key = (m.get("name") or "").strip().lower()
+        if key:
+            by_name.setdefault(key, []).append(m)
 
     superadmin_status = "skipped"
     if rename_superadmin:
@@ -115,15 +120,20 @@ async def run_migration(
 
     matched = 0
     unmatched: list[str] = []
+    ambiguous: list[str] = []
     would_update_members = 0
     now = datetime.now(timezone.utc)
 
     for row in entries:
         name = str(row.get("name") or "").strip()
-        existing = by_name.get(name.lower())
-        if not existing:
+        matches = by_name.get(name.lower(), [])
+        if not matches:
             unmatched.append(name)
             continue
+        if len(matches) > 1:
+            ambiguous.append(name)
+            continue
+        existing = matches[0]
         matched += 1
         division = str(row.get("division") or existing.get("division") or "").strip()
         division_id = DIVISION_ID_MAP.get(division, existing.get("division_id") or division)
@@ -133,13 +143,18 @@ async def run_migration(
             social["instagram"] = instagram_url
 
         email = str(row.get("email") or "").strip().lower()
+        nrp_val = str(row.get("nrp") or "").strip()
+        wa_val = _normalize_wa(row.get("phone"))
+        birth_val = str(row.get("birth_info") or "").strip()
+        address_val = str(row.get("address") or "").strip()
+
         patch: dict = {
-            "nim": str(row.get("nrp") or "").strip(),
+            "nim": nrp_val if (nrp_val or clear_blank) else (existing.get("nim") or ""),
             "batch": str(row.get("batch") or existing.get("batch") or "").strip(),
-            "phone": _normalize_wa(row.get("phone")) or None,
-            "birth_info": str(row.get("birth_info") or "").strip() or None,
+            "phone": (wa_val or None) if (wa_val or clear_blank) else existing.get("phone"),
+            "birth_info": (birth_val or None) if (birth_val or clear_blank) else existing.get("birth_info"),
             "email_personal": email if EMAIL_OK.fullmatch(email) else (existing.get("email_personal") or ""),
-            "address": str(row.get("address") or "").strip() or None,
+            "address": (address_val or None) if (address_val or clear_blank) else existing.get("address"),
             "division": division,
             "division_id": division_id,
             "social": social,
@@ -156,22 +171,22 @@ async def run_migration(
             await db.members.update_one({"id": existing["id"]}, {"$set": patch})
 
     if apply:
-        sync_summary = await sync_all_active_assistants(
+        sync_out = await sync_all_active_assistants(
             create_missing=True,
             default_password=default_password,
         )
-        sync_out = {k: v for k, v in sync_summary.items() if k != "created_users"}
         await invalidate_public_cache("members", "stats")
     else:
-        users = await db.users.find({}, {"id": 1, "email": 1, "member_id": 1, "role": 1}).to_list(1000)
+        users = await db.users.find({}, {"id": 1, "email": 1, "member_id": 1, "role": 1}).to_list(length=None)
         by_member = {u.get("member_id"): u for u in users if u.get("member_id")}
         by_email = {(u.get("email") or "").strip().lower(): u for u in users}
         would_link = 0
         would_create = 0
         for row in entries:
-            existing = by_name.get(str(row.get("name") or "").strip().lower())
-            if not existing:
+            matches = by_name.get(str(row.get("name") or "").strip().lower(), [])
+            if len(matches) != 1:
                 continue
+            existing = matches[0]
             email = str(row.get("email") or "").strip().lower()
             user = by_member.get(existing["id"]) or by_email.get(email)
             if user:
@@ -187,6 +202,7 @@ async def run_migration(
         "roster_entries": len(entries),
         "members_matched": matched,
         "members_unmatched": unmatched,
+        "members_ambiguous": ambiguous,
         "members_updated": would_update_members,
         "sync": sync_out,
     }
@@ -199,6 +215,7 @@ def main() -> None:
     parser.add_argument("--rename-superadmin", default="admin", help="Target super_admin login identifier (default: admin).")
     parser.add_argument("--apply", action="store_true", help="Write changes to MongoDB (default is read-only --dry-run).")
     parser.add_argument("--dry-run", action="store_true", help="Preview changes without modifying MongoDB.")
+    parser.add_argument("--clear-blank", action="store_true", help="Allow blank roster cells to overwrite stored NIM, phone, birth_info, and address.")
     args = parser.parse_args()
 
     apply_mode = bool(args.apply and not args.dry_run)
@@ -210,6 +227,7 @@ def main() -> None:
                 default_password=args.default_password,
                 rename_superadmin=args.rename_superadmin,
                 apply=apply_mode,
+                clear_blank=bool(args.clear_blank),
             )
             print(json.dumps(result, indent=2))
         finally:

@@ -97,6 +97,15 @@ describe("Login self-service recovery, username support, and 2026 divisional RBA
     fireEvent.change(screen.getByLabelText(/^Current password$/i), { target: { value: "1234" } });
     fireEvent.change(screen.getByLabelText(/^New password$/i), { target: { value: "BetterPassword99!" } });
     fireEvent.change(screen.getByLabelText(/Repeat password/i), { target: { value: "BetterPassword99!" } });
+
+    // Switching tabs clears stale field values from uncontrolled inputs
+    fireEvent.click(screen.getByTestId("recovery-tab-email"));
+    expect(screen.getByLabelText(/Current email or username/i)).toHaveValue("");
+    fireEvent.click(screen.getByTestId("recovery-tab-password"));
+    fireEvent.change(screen.getByLabelText(/Current email or username/i), { target: { value: "admin" } });
+    fireEvent.change(screen.getByLabelText(/^Current password$/i), { target: { value: "1234" } });
+    fireEvent.change(screen.getByLabelText(/^New password$/i), { target: { value: "BetterPassword99!" } });
+    fireEvent.change(screen.getByLabelText(/Repeat password/i), { target: { value: "BetterPassword99!" } });
     fireEvent.click(screen.getByTestId("recovery-submit"));
 
     await waitFor(() =>

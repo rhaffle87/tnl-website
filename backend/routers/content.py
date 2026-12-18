@@ -543,7 +543,11 @@ async def update_item(resource: str, item_id: str, payload: dict, request: Reque
         raise HTTPException(status_code=409, detail="Another item already uses this slug.") from None
     await _invalidate_resource(resource)
     if resource == "members":
-        await sync_linked_user_from_member(working_document(updated), working_document(current))
+        await sync_linked_user_from_member(
+            working_document(updated),
+            working_document(current),
+            allow_privilege_sync=(user.get("role") == "super_admin"),
+        )
     await audit(request, "update", resource, item_id, {"title": doc.get(TITLE_FIELD[resource])})
     return jsonable(_redact(resource, updated, user))
 

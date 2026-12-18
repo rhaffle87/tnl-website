@@ -258,11 +258,11 @@ class MemberSyncIn(BaseModel):
 @router.post("/admin/users/sync-members", dependencies=[Depends(require("users:manage"))])
 async def sync_users_from_members(request: Request, payload: MemberSyncIn | None = None):
     body = payload or MemberSyncIn()
-    summary = await sync_all_active_assistants(create_missing=body.create_missing, default_password=None)
-    for created_user in summary.get("created_users") or []:
-        if created_user.get("invite_token"):
-            await _send_invitation(created_user)
-    out = {k: v for k, v in summary.items() if k != "created_users"}
+    out = await sync_all_active_assistants(
+        create_missing=body.create_missing,
+        default_password=None,
+        on_invite=_send_invitation if body.create_missing else None,
+    )
     await audit(request, "sync-members", "users", None, out)
     return {"ok": True, **out}
 

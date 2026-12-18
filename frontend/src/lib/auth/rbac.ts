@@ -9,28 +9,23 @@ export const DIVISION_SCOPES: Record<string, string[]> = {
     internal: ["activities", "media"],
 };
 
-const LEGACY_DIVISION_OF: Record<string, string> = {
-    posts: "media",
-    practicum: "academics",
-    activities: "event",
-    events: "event",
-    equipment: "research",
+const LEGACY_DIVISION_SCOPES: Record<string, string[]> = {
+    media: ["posts", "media", "partners", "members", "publications"],
+    academics: ["practicum", "equipment", "projects", "events"],
+    event: ["activities", "events", "registrations", "messages"],
 };
-
-const LEGACY_DIVISIONS = new Set(["media", "academics", "event"]);
 
 export function canAccessScope(user: AuthUser | null | undefined, scope?: string): boolean {
     if (!user || !scope) return true;
     if (user.role === "super_admin") return true;
-    const divisions = (user.divisions ?? []).map((d) => String(d).trim().toLowerCase()).filter(Boolean);
-    if (divisions.length === 0) return true;
+    const rawDivisions = user.divisions ?? [];
+    const divisions = rawDivisions.map((d) => String(d).trim().toLowerCase()).filter(Boolean);
+    if (rawDivisions.length === 0) return true;
+    if (divisions.length === 0) return false;
     for (const division of divisions) {
-        const allowed = DIVISION_SCOPES[division];
-        if (allowed) {
-            if (allowed.includes("*") || allowed.includes(scope)) return true;
-        } else if (LEGACY_DIVISIONS.has(division)) {
-            const needed = LEGACY_DIVISION_OF[scope];
-            if (!needed || needed === division) return true;
+        const allowed = DIVISION_SCOPES[division] ?? LEGACY_DIVISION_SCOPES[division];
+        if (allowed && (allowed.includes("*") || allowed.includes(scope))) {
+            return true;
         }
     }
     return false;

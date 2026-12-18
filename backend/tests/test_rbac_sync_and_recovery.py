@@ -180,10 +180,39 @@ async def test_bounded_member_user_sync_and_alumni_deactivation(async_client, mo
     assert fresh_user["active"] is False
     assert await mock_db.sessions.find_one(session_query(token)) is None
 
-    # POST /admin/users/sync-members endpoint triggers cleanly for Super Admin
+    # P1: Scoped non-super_admin editor modifying a linked member's division="BPH" CANNOT escalate user divisions
+    ext_member = Member(
+        id="m-esc-" + uuid4().hex[:6],
+        name="External Editor Self",
+        role="assistant",
+        division="External",
+        email_personal="ext.self@example.com",
+        status="active",
+        published=True,
+    ).model_dump()
+    await mock_db.members.insert_one(ext_member)
+    ext_user, ext_cookies = await _make_staff(
+        mock_db,
+        email="ext.self@example.com",
+        role="editor",
+        divisions=["external"],
+        member_id=ext_member["id"],
+    )
+    esc = await async_client.put(
+        f"/admin/content/members/{ext_member['id']}",
+        json={"division": "BPH", "published": True},
+        cookies=ext_cookies,
+    )
+    assert esc.status_code == 200
+    after_esc = await mock_db.users.find_one({"id": ext_user["id"]})
+    assert after_esc["divisions"] == ["external"]
+    assert (await async_client.post("/admin/pages", json={"title": "Denied Escalation", "slug": "esc-" + uuid4().hex[:6]}, cookies=ext_cookies)).status_code == 403
+
+    # POST /admin/users/sync-members endpoint triggers cleanly for Super Admin and exposes no hashes/tokens
     sync_res = await async_client.post("/admin/users/sync-members", json={"create_missing": False}, cookies=admin_cookies)
     assert sync_res.status_code == 200
     assert sync_res.json()["ok"] is True
+    assert "created_users" not in sync_res.json()
 
 
 async def test_admin_username_default_password_and_self_service_credential_recovery(async_client, mock_db, monkeypatch):

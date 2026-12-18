@@ -2,8 +2,11 @@
 
 Never duplicates auth secrets into `members`, never copies private member PII
 (phone, NIM, birth_info, address) into `users`, and never modifies `super_admin`.
+Privilege-bearing attributes (`divisions` and active status) propagate from member edits
+ONLY when triggered by an explicitly authorized privileged actor (`super_admin`).
 """
 
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta, timezone
 import secrets
 from uuid import uuid4
@@ -40,8 +43,13 @@ def division_scopes_for_member(raw_division: str | None) -> list[str]:
     return [mapped] if mapped else []
 
 
-async def sync_linked_user_from_member(member_doc: dict, previous_doc: dict | None = None) -> dict | None:
-    """Propagate bounded non-secret profile changes from a member record to its linked staff account."""
+async def sync_linked_user_from_member(
+    member_doc: dict,
+    previous_doc: dict | None = None,
+    *,
+    allow_privilege_sync: bool = False,
+) -> dict | None:
+    """Propagate bounded profile changes from a member record to its linked staff account."""
     member_id = member_doc.get("id")
     if not member_id:
         return None
@@ -54,20 +62,22 @@ async def sync_linked_user_from_member(member_doc: dict, previous_doc: dict | No
     if name and name != user.get("name"):
         patch["name"] = name
 
-    mapped_divisions = division_scopes_for_member(member_doc.get("division"))
-    if mapped_divisions and [str(d).lower() for d in (user.get("divisions") or [])] != mapped_divisions:
-        patch["divisions"] = mapped_divisions
+    deactivating = False
+    if allow_privilege_sync:
+        mapped_divisions = division_scopes_for_member(member_doc.get("division"))
+        if mapped_divisions and [str(d).lower() for d in (user.get("divisions") or [])] != mapped_divisions:
+            patch["divisions"] = mapped_divisions
 
-    deactivating = member_doc.get("status") == "alumni" and user.get("active", True) is True
-    if deactivating:
-        patch["active"] = False
-        patch["invite_token"] = None
-        patch["invite_expires_at"] = None
-        patch["password_reset_hash"] = None
-        patch["password_reset_expires_at"] = None
-        patch["email_change_hash"] = None
-        patch["email_change_pending"] = None
-        patch["email_change_expires_at"] = None
+        deactivating = member_doc.get("status") == "alumni" and user.get("active", True) is True
+        if deactivating:
+            patch["active"] = False
+            patch["invite_token"] = None
+            patch["invite_expires_at"] = None
+            patch["password_reset_hash"] = None
+            patch["password_reset_expires_at"] = None
+            patch["email_change_hash"] = None
+            patch["email_change_pending"] = None
+            patch["email_change_expires_at"] = None
 
     prev_email = ((previous_doc or {}).get("email_personal") or "").strip().lower()
     next_email = (member_doc.get("email_personal") or "").strip().lower()
@@ -122,15 +132,15 @@ async def sync_all_active_assistants(
     *,
     create_missing: bool = False,
     default_password: str | None = None,
+    on_invite: Callable[[dict], Awaitable[object]] | None = None,
 ) -> dict:
     """Link and reconcile assistant member records with staff user accounts."""
-    members = await db.members.find({"role": "assistant"}).to_list(1000)
+    members = await db.members.find({"role": "assistant"}).to_list(length=None)
     linked = 0
     updated = 0
     created = 0
     deactivated = 0
     skipped = 0
-    created_users: list[dict] = []
     now = datetime.now(timezone.utc)
     default_hash = hash_password(default_password) if default_password is not None else None
 
@@ -176,6 +186,9 @@ async def sync_all_active_assistants(
 
         if user:
             if user.get("role") == "super_admin":
+                skipped += 1
+                continue
+            if user.get("member_id") and user.get("member_id") != member_id:
                 skipped += 1
                 continue
             patch: dict = {}
@@ -231,7 +244,8 @@ async def sync_all_active_assistants(
         try:
             await db.users.insert_one(new_user)
             created += 1
-            created_users.append(new_user)
+            if on_invite is not None and new_user.get("invite_token"):
+                await on_invite(new_user)
         except DuplicateKeyError:
             skipped += 1
 
@@ -241,5 +255,4 @@ async def sync_all_active_assistants(
         "created": created,
         "deactivated": deactivated,
         "skipped": skipped,
-        "created_users": created_users,
     }
