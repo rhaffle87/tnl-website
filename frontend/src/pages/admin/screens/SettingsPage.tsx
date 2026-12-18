@@ -409,10 +409,10 @@ export function SettingsPage() {
                             <div className="mt-3 flex items-center gap-2">
                                 <span className="text-xs text-[var(--tnl-muted)]">{t("adminSettingsGsmPalette")}</span>
                                 <div className="flex items-center gap-1.5">
-                                    <span className="h-4 w-4 rounded-full border border-black/10 inline-block bg-[var(--gsm-primary)]" title="Primary (CMS)" />
-                                    <span className="h-4 w-4 rounded-full border border-black/10 inline-block bg-[var(--gsm-emerald)]" title="Emerald Glow (CMS)" />
-                                    <span className="h-4 w-4 rounded-full border border-black/10 inline-block bg-[var(--gsm-obsidian)]" title="Obsidian Dark (CMS)" />
-                                    <span className="h-4 w-4 rounded-full border border-black/10 inline-block bg-[var(--gsm-accent)]" title="Accent Warm Sand (CMS)" />
+                                    <span className="h-4 w-4 rounded-full border border-[var(--gsm-border-input)] inline-block bg-[var(--gsm-primary)]" title="Primary (CMS)" />
+                                    <span className="h-4 w-4 rounded-full border border-[var(--gsm-border-input)] inline-block bg-[var(--gsm-emerald)]" title="Emerald Glow (CMS)" />
+                                    <span className="h-4 w-4 rounded-full border border-[var(--gsm-border-input)] inline-block bg-[var(--gsm-obsidian)]" title="Obsidian Dark (CMS)" />
+                                    <span className="h-4 w-4 rounded-full border border-[var(--gsm-border-input)] inline-block bg-[var(--gsm-accent)]" title="Accent Warm Sand (CMS)" />
                                 </div>
                             </div>
                             <p className="mt-2 text-xs text-[var(--tnl-muted)]">
@@ -433,7 +433,7 @@ export function SettingsPage() {
                     <AdminSectionHeader
                         title={
                             <span className="inline-flex items-center gap-2">
-                                <FileJson className="h-4 w-4 text-[var(--gsm-accent)]" aria-hidden="true" />
+                                <FileJson className="h-4 w-4 text-[var(--tnl-tan-text)]" aria-hidden="true" />
                                 {t("adminSettingsFigmaImportTitle")}
                             </span>
                         }

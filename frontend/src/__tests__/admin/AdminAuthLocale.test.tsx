@@ -21,7 +21,10 @@ vi.mock("@/lib/api/api", async () => ({
   apiPost: apiPostMock,
 }));
 vi.mock("@/lib/api/session", () => ({ beginSession: beginSessionMock }));
-vi.mock("@/lib/theme/theme", () => ({ useApplyThemeTokens: vi.fn() }));
+vi.mock("@/lib/theme/theme", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/theme/theme")>(),
+  useApplyThemeTokens: vi.fn(),
+}));
 vi.mock("sonner", () => ({ toast: { success: successMock, error: errorMock } }));
 
 type AuthLocale = "en" | "id" | "without-admin-provider";

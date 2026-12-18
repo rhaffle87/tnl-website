@@ -218,7 +218,7 @@ export function ContactForm() {
                                 type="checkbox"
                                 name="consent"
                                 required
-                                className="mt-2 h-5 w-5 shrink-0 rounded border-[var(--gsm-border-input)] text-[var(--gsm-primary)] focus:ring-[var(--gsm-primary)]"
+                                className="mt-2 h-5 w-5 shrink-0 rounded border-[var(--gsm-border-input)] accent-[var(--tnl-link)] focus:ring-[var(--gsm-border-focus)]"
                                 aria-invalid={Boolean(errors.consent)}
                                 aria-describedby={errors.consent ? "contact-consent-error" : undefined}
                                 data-testid="contact-form-consent"

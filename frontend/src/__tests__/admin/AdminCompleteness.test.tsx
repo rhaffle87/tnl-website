@@ -25,7 +25,11 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/api/api", async (original) => ({ ...await original<typeof import("@/lib/api/api")>(), apiGet: mocks.get, apiPost: mocks.post, apiPatch: mocks.patch, apiPut: mocks.put, apiDelete: mocks.remove }));
 vi.mock("@/lib/api/hooks", () => ({ useMe: () => ({ data: mocks.me }) }));
 vi.mock("@/lib/api/session", () => ({ beginSession: mocks.begin, endSession: vi.fn() }));
-vi.mock("@/lib/theme/theme", () => ({ applyThemeTokens: vi.fn(), useApplyThemeTokens: vi.fn() }));
+vi.mock("@/lib/theme/theme", async (importOriginal) => ({
+    ...await importOriginal<typeof import("@/lib/theme/theme")>(),
+    applyThemeTokens: vi.fn(),
+    useApplyThemeTokens: vi.fn(),
+}));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("@/components/admin/media", () => ({
     InlineMediaField: ({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) => <input aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} />,

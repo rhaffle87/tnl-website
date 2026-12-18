@@ -63,10 +63,15 @@
             var t = JSON.parse(tokensStr);
             var root = document.documentElement;
             if (t.primary_color) root.style.setProperty("--gsm-primary", t.primary_color);
-            if (t.emerald_color) root.style.setProperty("--gsm-emerald", t.emerald_color);
+            if (t.emerald_color) root.style.setProperty("--gsm-emerald-light", t.emerald_color);
             if (t.obsidian_color) root.style.setProperty("--gsm-obsidian", t.obsidian_color);
             if (t.accent_color) root.style.setProperty("--gsm-accent", t.accent_color);
             if (t.accent_hover_color) root.style.setProperty("--gsm-accent-hover", t.accent_hover_color);
+            if (t.color_tan_text) root.style.setProperty("--tnl-tan-text-light", t.color_tan_text);
+            if (t.color_surface) root.style.setProperty("--tnl-surface-light", t.color_surface);
+            if (t.color_border) root.style.setProperty("--tnl-border-light", t.color_border);
+            if (t.color_body) root.style.setProperty("--tnl-body-light", t.color_body);
+            if (t.color_green_hover) root.style.setProperty("--tnl-green-hover", t.color_green_hover);
           }
         } catch {}
       })();

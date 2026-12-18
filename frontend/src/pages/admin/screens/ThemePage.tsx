@@ -98,8 +98,10 @@ export function ThemePage() {
 
     const activePrimary = tokens?.primary_color || "#223027";
     const activeEmerald = tokens?.emerald_color || "#5D8A6B";
+    const darkEmerald = activeEmerald.trim().toLowerCase() === "#5d8a6b" ? "#7FAE8D" : activeEmerald;
     const activeObsidian = tokens?.obsidian_color || "#0C100E";
     const activeAccent = tokens?.accent_color || "#A8977B";
+    const activeTanText = tokens?.color_tan_text || "#6E604B";
 
     const colorKeys: { key: keyof ThemeTokens; label: string }[] = [
         { key: "color_tan_text", label: t("adminThemeAccentTextLabel") },
@@ -250,7 +252,7 @@ export function ThemePage() {
                                 className="rounded-xl p-4 border transition-colors shadow-sm"
                                 style={{
                                     backgroundColor: tokens.color_surface || "#FAF7F2",
-                                    color: tokens.color_body || "#1E2521",
+                                    color: tokens.color_body || "#141A16",
                                     borderColor: "color-mix(in srgb, var(--gsm-primary) 15%, transparent)",
                                 }}
                             >
@@ -281,7 +283,7 @@ export function ThemePage() {
                                     </button>
                                     <span
                                         className="text-xs font-semibold underline underline-offset-2"
-                                        style={{ color: activeAccent }}
+                                        style={{ color: activeTanText }}
                                     >
                                         {t("adminThemePreviewSyllabus")}
                                     </span>
@@ -300,7 +302,7 @@ export function ThemePage() {
                                     <span className="text-xs font-bold tracking-wider uppercase" style={{ color: "var(--tnl-inverse-muted)" }}>{t("adminThemePreviewDarkBadge")}</span>
                                     <span
                                         className="px-2 py-0.5 rounded-full text-xs font-bold"
-                                        style={{ backgroundColor: "color-mix(in srgb, var(--gsm-emerald) 20%, transparent)", color: activeEmerald, border: `1px solid ${activeEmerald}40` }}
+                                        style={{ backgroundColor: "color-mix(in srgb, var(--gsm-emerald) 20%, transparent)", color: darkEmerald, border: `1px solid ${darkEmerald}40` }}
                                     >
                                         {t("adminThemeActiveNode")}
                                     </span>
@@ -326,7 +328,7 @@ export function ThemePage() {
                                         disabled
                                         aria-hidden="true"
                                         className="px-2.5 py-1.5 rounded-md text-xs font-medium border opacity-70"
-                                        style={{ borderColor: activeEmerald, color: activeEmerald }}
+                                        style={{ borderColor: darkEmerald, color: darkEmerald }}
                                     >
                                         {t("adminThemePreviewSyllabusShort")}
                                     </button>

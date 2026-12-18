@@ -960,7 +960,7 @@ export function RegistrarPage() {
                                                                 <img
                                                                     src={attachment.url}
                                                                     alt={attachment.name || entry.label}
-                                                                    className="max-h-64 rounded-lg border border-[var(--tnl-border)] object-contain bg-black/5"
+                                                                    className="max-h-64 rounded-lg border border-[var(--tnl-border)] object-contain bg-[var(--tnl-surface-2)]"
                                                                 />
                                                             ) : null}
                                                             <div className="flex flex-wrap items-center gap-2">
@@ -1031,7 +1031,7 @@ export function RegistrarPage() {
                                 </div>
                             </DialogHeader>
                             <DialogDescription className="sr-only">{previewFile.name || t("adminRegistrarDocAttachment")}</DialogDescription>
-                            <div className="mt-2 flex max-h-[70vh] items-center justify-center overflow-auto rounded-xl bg-black/5 p-3">
+                            <div className="mt-2 flex max-h-[70vh] items-center justify-center overflow-auto rounded-xl border border-[var(--tnl-border)] bg-[var(--tnl-surface-2)] p-3">
                                 {isImageUrl(previewFile.url, previewFile.name) ? (
                                     <img src={previewFile.url} alt={previewFile.name || t("adminRegistrarPreviewLabel")} className="max-h-[64vh] w-auto rounded-lg object-contain" />
                                 ) : (

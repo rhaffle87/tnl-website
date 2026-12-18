@@ -316,7 +316,7 @@ export function ObjectListRepeater({
                                              aria-controls={`${testId}-card-body-${itemIdx}`}
                                              data-testid={`${testId}-card-toggle-${itemIdx}`}
                                          >
-                                             <span className="font-mono text-xs font-bold text-[var(--tnl-tan-text)] dark:text-[var(--gsm-accent)]">
+                                             <span className="font-mono text-xs font-bold text-[var(--tnl-tan-text)]">
                                                  {String(itemIdx + 1).padStart(2, "0")}
                                              </span>
                                             <span className="text-xs font-semibold truncate min-w-0" data-testid={`${testId}-card-title-${itemIdx}`}>

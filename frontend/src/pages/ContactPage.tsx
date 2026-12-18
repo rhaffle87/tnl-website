@@ -559,7 +559,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                 <div>
                                                     <label htmlFor="contact-name" className="mb-1.5 block text-xs font-semibold tracking-wide text-[var(--foreground)]">
                                                         {isId ? "Nama" : "Name"}{" "}
-                                                        <span className="text-[var(--gsm-accent)]" aria-hidden="true">*</span>
+                                                        <span className="text-[var(--tnl-danger)]" aria-hidden="true">*</span>
                                                     </label>
                                                     <input
                                                         ref={(el) => {
@@ -595,7 +595,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                 <div>
                                                     <label htmlFor="contact-email" className="mb-1.5 block text-xs font-semibold tracking-wide text-[var(--foreground)]">
                                                         Email{" "}
-                                                        <span className="text-[var(--gsm-accent)]" aria-hidden="true">*</span>
+                                                        <span className="text-[var(--tnl-danger)]" aria-hidden="true">*</span>
                                                     </label>
                                                     <input
                                                         id="contact-email"
@@ -627,7 +627,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                             <div>
                                                 <label htmlFor="contact-subject" className="mb-1.5 block text-xs font-semibold tracking-wide text-[var(--foreground)]">
                                                     {t("subject")}{" "}
-                                                    <span className="text-[var(--gsm-accent)]" aria-hidden="true">*</span>
+                                                    <span className="text-[var(--tnl-danger)]" aria-hidden="true">*</span>
                                                 </label>
                                                 <input
                                                     id="contact-subject"
@@ -663,7 +663,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                 <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                                                     <label htmlFor="contact-message" className="block text-xs font-semibold tracking-wide text-[var(--foreground)]">
                                                         {isId ? "Pesan" : "Message"}{" "}
-                                                        <span className="text-[var(--gsm-accent)]" aria-hidden="true">*</span>
+                                                        <span className="text-[var(--tnl-danger)]" aria-hidden="true">*</span>
                                                     </label>
                                                     {message.length > 0 ? (
                                                         <span className="text-xs font-mono text-[var(--tnl-tan-text)]">
@@ -712,7 +712,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                             setConsent(e.target.checked ? locale : null);
                                                             clearFieldError("consent");
                                                         }}
-                                                        className="mt-1 h-4 w-4 shrink-0 rounded border-[var(--gsm-border-hairline)] text-[var(--gsm-primary)] dark:text-[var(--gsm-accent)] focus:ring-[var(--gsm-primary)]"
+                                                        className="mt-1 h-4 w-4 shrink-0 rounded border-[var(--gsm-border-input)] accent-[var(--tnl-link)] focus:ring-[var(--gsm-border-focus)]"
                                                         data-testid="contact-pdp-consent-checkbox"
                                                         aria-invalid={!!errors.consent}
                                                         aria-describedby={errors.consent ? "contact-consent-error" : undefined}
@@ -722,7 +722,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                              <>
                                                                 Saya menyetujui pemrosesan data pribadi ini untuk keperluan korespondensi sesuai{" "}
                                                                 <strong>UU PDP No. 27/2022</strong> dan{" "}
-                                                                <Link to="/privacy" className="text-[var(--gsm-primary)] dark:text-[var(--gsm-accent)] underline font-semibold hover:opacity-80">
+                                                                <Link to="/privacy" className="text-[var(--tnl-link)] underline font-semibold hover:opacity-80">
                                                                     Kebijakan Privasi
                                                                 </Link>{" "}
                                                                 Lab TNL ITS.
@@ -731,7 +731,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                             <>
                                                                 I consent to the processing of my personal data for correspondence under{" "}
                                                                 <strong>Indonesian PDP Law No. 27/2022</strong> and the Lab TNL ITS{" "}
-                                                                <Link to="/privacy" className="text-[var(--gsm-primary)] dark:text-[var(--gsm-accent)] underline font-semibold hover:opacity-80">
+                                                                <Link to="/privacy" className="text-[var(--tnl-link)] underline font-semibold hover:opacity-80">
                                                                     Privacy Policy
                                                                 </Link>
                                                                 .
