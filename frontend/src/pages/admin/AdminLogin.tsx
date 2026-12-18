@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { Eye, EyeOff, KeyRound, LogIn, Moon, Sun } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, KeyRound, Moon, Sun } from "lucide-react";
 import { ApiError, apiGet, apiPost } from "@/lib/api/api";
 import { beginSession } from "@/lib/api/session";
 import { useApplyThemeTokens, useThemeMode } from "@/lib/theme/theme";
@@ -13,6 +13,7 @@ import { TnlLogo } from "@/components/site/TnlLogo";
 import type { AuthUser, GoogleAuthConfig } from "@/lib/types/types";
 import { useAdminLocale, useAdminT } from "@/lib/i18n/admin-i18n";
 import { PasswordRecoveryForm } from "@/components/admin/PasswordRecoveryForm";
+import "./admin-login.css";
 
 function errorText(err: unknown, fallback: string): string {
     if (err instanceof ApiError) {
@@ -51,111 +52,132 @@ function Shell({ title, subtitle, children }: { title: string; subtitle: string;
     return (
         <div className="flex min-h-svh" style={{ background: "var(--tnl-surface)" }} data-testid="login-shell">
             <section
-                className="tnl-hero-gradient hidden w-[44%] flex-col justify-between p-12 lg:flex"
+                className="tnl-hero-gradient tnl-login-brand hidden w-[44%] flex-col justify-between p-12 lg:flex"
                 data-testid="login-brand-panel"
                 aria-label={t("adminAuthBrandLabel")}
             >
-                <div>
-                    <div className="mb-10 flex items-start justify-between gap-6">
-                        <TnlLogo variant="light" className="h-14 w-14" />
+                <div className="tnl-login-aurora" aria-hidden="true" />
+                <svg
+                    className="tnl-login-rf-arcs"
+                    viewBox="0 0 400 400"
+                    fill="none"
+                    aria-hidden="true"
+                >
+                    <circle cx="280" cy="280" r="90" stroke="currentColor" strokeWidth="1" className="tnl-login-rf-ring" />
+                    <circle cx="280" cy="280" r="155" stroke="currentColor" strokeWidth="1" strokeDasharray="4 8" className="tnl-login-rf-ring tnl-login-rf-ring--2" />
+                    <circle cx="280" cy="280" r="220" stroke="currentColor" strokeWidth="1" className="tnl-login-rf-ring tnl-login-rf-ring--3" />
+                </svg>
+
+                <div className="relative z-10">
+                    <div className="mb-12 flex items-center justify-between gap-6">
+                        <TnlLogo variant="light" className="h-12 w-12" />
                         <div
-                            className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em]"
-                            style={{ color: "var(--tnl-tan)" }}
+                            className="inline-flex items-center gap-2.5 rounded-full border px-3 py-1 font-mono text-xs uppercase tracking-[0.2em]"
+                            style={{
+                                color: "var(--tnl-tan)",
+                                borderColor: "color-mix(in srgb, var(--tnl-inverse-foreground) 16%, transparent)",
+                                background: "color-mix(in srgb, var(--tnl-inverse-foreground) 4%, transparent)",
+                            }}
                             data-testid="login-signal-readout"
                         >
-                            <span
-                                className="h-1.5 w-1.5 rounded-full"
-                                style={{ background: "var(--gsm-emerald)" }}
-                                aria-hidden="true"
-                            />
+                            <span className="tnl-login-live-dot" aria-hidden="true" />
                             {t("adminAuthSignal")}
                         </div>
                     </div>
                     <span
-                        className="text-xs font-bold uppercase tracking-[0.25em]"
+                        className="font-mono text-xs font-semibold uppercase tracking-[0.26em]"
                         style={{ color: "var(--tnl-tan)" }}
                         data-testid="login-eyebrow"
                     >
                         TNL STUDIO
                     </span>
                     <p
-                        className="tnl-h2 mt-4 text-[32px]"
+                        className="tnl-h2 mt-4 max-w-md text-[34px] font-semibold leading-[1.12] tracking-tight"
                         style={{ color: "var(--tnl-inverse-foreground)" }}
                         data-testid="login-brand-title"
                     >
                         {t("adminAuthLabName")}
                     </p>
                     <p
-                        className="mt-4 max-w-md text-sm leading-relaxed"
-                        style={{ color: "color-mix(in srgb, var(--tnl-inverse-foreground) 85%, transparent)" }}
+                        className="mt-4 max-w-md text-[15px] leading-relaxed"
+                        style={{ color: "color-mix(in srgb, var(--tnl-inverse-foreground) 80%, transparent)" }}
                     >
                         {t("adminAuthDescription")}
                     </p>
-                    <div className="mt-10 flex items-center gap-2 opacity-70" aria-hidden="true" data-testid="login-signal">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--gsm-accent)]" data-testid="login-signal-dot" />
-                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--gsm-accent)]" data-testid="login-signal-dot" />
-                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--gsm-accent)]" data-testid="login-signal-dot" />
-                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--gsm-accent)]" data-testid="login-signal-dot" />
+                    <div className="mt-10 flex items-center gap-2.5 opacity-80" aria-hidden="true" data-testid="login-signal">
+                        <span className="tnl-login-signal-dot h-1.5 w-1.5 rounded-full bg-[var(--gsm-accent)]" data-testid="login-signal-dot" />
+                        <span className="tnl-login-signal-dot h-1.5 w-1.5 rounded-full bg-[var(--gsm-accent)]" data-testid="login-signal-dot" />
+                        <span className="tnl-login-signal-dot h-1.5 w-1.5 rounded-full bg-[var(--gsm-accent)]" data-testid="login-signal-dot" />
+                        <span className="tnl-login-signal-dot h-1.5 w-1.5 rounded-full bg-[var(--gsm-accent)]" data-testid="login-signal-dot" />
                     </div>
                 </div>
                 <div
-                    className="border-t pt-5"
-                    style={{ borderColor: "color-mix(in srgb, var(--tnl-inverse-foreground) 18%, transparent)" }}
+                    className="relative z-10 border-t pt-6"
+                    style={{ borderColor: "color-mix(in srgb, var(--tnl-inverse-foreground) 16%, transparent)" }}
                     data-testid="login-meta"
                 >
                     <div
-                        className="grid grid-cols-3 gap-4 font-mono text-xs uppercase leading-relaxed tracking-[0.2em]"
+                        className="grid grid-cols-3 gap-5 font-mono text-xs uppercase leading-relaxed tracking-[0.18em]"
                         style={{ color: "var(--gsm-accent)" }}
                     >
-                        <span data-testid="login-meta-cell">{t("adminAuthLaboratory")}<br />TNL</span>
-                        <span data-testid="login-meta-cell">{t("adminAuthAccess")}<br />{t("adminAuthStaffCms")}</span>
-                        <span data-testid="login-meta-cell">{t("adminAuthRoom")}<br />B-301</span>
+                        <span data-testid="login-meta-cell">
+                            <span className="block opacity-70">{t("adminAuthLaboratory")}</span>
+                            <span className="mt-0.5 block font-semibold" style={{ color: "var(--tnl-inverse-foreground)" }}>TNL</span>
+                        </span>
+                        <span data-testid="login-meta-cell">
+                            <span className="block opacity-70">{t("adminAuthAccess")}</span>
+                            <span className="mt-0.5 block font-semibold" style={{ color: "var(--tnl-inverse-foreground)" }}>{t("adminAuthStaffCms")}</span>
+                        </span>
+                        <span data-testid="login-meta-cell">
+                            <span className="block opacity-70">{t("adminAuthRoom")}</span>
+                            <span className="mt-0.5 block font-semibold" style={{ color: "var(--tnl-inverse-foreground)" }}>B-301</span>
+                        </span>
                     </div>
                 </div>
             </section>
-            <section className="flex flex-1 items-center justify-center p-6" data-testid="login-form-panel">
-                <div className="tnl-card w-full max-w-[430px] p-8 sm:p-10">
-                    <div className="mb-6 flex items-center justify-between gap-3" data-testid="login-mobile-brand">
-                        <div className="flex items-center gap-3">
-                            <TnlLogo variant="auto" className="h-10 w-10" />
-                            <div>
-                                <span className="text-xs font-bold uppercase tracking-widest text-[var(--tnl-tan-text)]">
+            <section className="tnl-login-stage p-5 sm:p-8 lg:p-10" data-testid="login-form-panel">
+                <div className="tnl-login-toolbar">
+                    <button
+                        type="button"
+                        onClick={() => setLocale(locale === "id" ? "en" : "id")}
+                        className="tnl-login-utility-btn px-3 text-xs font-bold tracking-wider"
+                        aria-label={t("adminLocaleToggleLabel")}
+                        title={t("adminLocaleToggleLabel")}
+                        data-testid="admin-locale-toggle"
+                    >
+                        {t("adminLocaleCode")}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={toggleTheme}
+                        className="tnl-login-utility-btn"
+                        aria-label={isDark ? t("adminLightMode") : t("adminDarkMode")}
+                        data-testid="login-theme-toggle"
+                    >
+                        {isDark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+                    </button>
+                </div>
+
+                <div className="flex flex-1 items-center justify-center py-4 sm:py-6">
+                    <div className="tnl-card tnl-login-card p-7 sm:p-10">
+                        <div data-testid="login-mobile-brand">
+                            <div className="mb-5 flex items-center gap-2.5 lg:hidden">
+                                <TnlLogo variant="auto" className="h-8 w-8" />
+                                <span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[var(--tnl-tan-text)]">
                                     TNL Studio
                                 </span>
-                                <h1 className="tnl-h4 text-[22px] leading-tight">{title}</h1>
                             </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <span
-                                className="hidden font-mono text-xs uppercase tracking-[0.2em] sm:inline"
-                                style={{ color: "var(--tnl-tan-text)" }}
-                                data-testid="login-surface-kicker"
-                            >
+                            <span className="tnl-login-kicker" data-testid="login-surface-kicker">
+                                <span className="tnl-login-kicker-dot" aria-hidden="true" />
                                 {t("adminAuthSecureAccess")}
                             </span>
-                            <button
-                                type="button"
-                                onClick={() => setLocale(locale === "id" ? "en" : "id")}
-                                className="inline-flex h-11 min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--tnl-border)] bg-[var(--tnl-surface)] px-2.5 text-xs font-bold tracking-wider text-[var(--tnl-heading)] transition-colors hover:border-[var(--tnl-link)]"
-                                aria-label={t("adminLocaleToggleLabel")}
-                                title={t("adminLocaleToggleLabel")}
-                                data-testid="admin-locale-toggle"
-                            >
-                                {t("adminLocaleCode")}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={toggleTheme}
-                                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--tnl-border)] bg-[var(--tnl-surface)] text-[var(--tnl-heading)] transition-colors hover:border-[var(--tnl-link)]"
-                                aria-label={isDark ? t("adminLightMode") : t("adminDarkMode")}
-                                data-testid="login-theme-toggle"
-                            >
-                                {isDark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
-                            </button>
+                            <h1 className="tnl-h4 mt-3.5 text-[28px] font-semibold leading-[1.15] tracking-[-0.025em]">
+                                {title}
+                            </h1>
                         </div>
+                        <p className="mt-2 text-sm leading-relaxed text-[var(--tnl-body)]">{subtitle}</p>
+                        <div className="tnl-login-view-enter mt-7">{children}</div>
                     </div>
-                    <p className="mt-1 text-sm text-[var(--tnl-body)]">{subtitle}</p>
-                    <div className="mt-6">{children}</div>
                 </div>
             </section>
         </div>
@@ -243,7 +265,9 @@ export default function AdminLogin() {
                         required
                         autoComplete="username"
                         autoCapitalize="none"
+                        autoCorrect="off"
                         spellCheck={false}
+                        enterKeyHint="next"
                         data-testid="login-email-input"
                     />
                 </div>
@@ -264,12 +288,12 @@ export default function AdminLogin() {
                             className="tnl-field pr-14"
                             required
                             autoComplete="current-password"
+                            enterKeyHint={needsCode ? "next" : "done"}
                             data-testid="login-password-input"
                         />
                         <button
                             type="button"
-                            className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md"
-                            style={{ color: "var(--tnl-tan-text)" }}
+                            className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-[var(--tnl-tan-text)] transition-colors hover:text-[var(--tnl-heading)]"
                             aria-label={showPassword ? t("adminAuthHidePassword") : t("adminAuthShowPassword")}
                             data-testid="login-password-toggle"
                             onClick={() => setShowPassword((value) => !value)}
@@ -280,7 +304,7 @@ export default function AdminLogin() {
                 </div>
                 </> : null}
                 {needsCode ? (
-                    <div>
+                    <div className="tnl-login-2fa-reveal">
                         <span
                             className="mb-1.5 block font-mono text-xs uppercase tracking-[0.2em]"
                             style={{ color: "var(--tnl-tan-text)" }}
@@ -289,7 +313,7 @@ export default function AdminLogin() {
                             {t("adminAuthTwoFactorCode").toUpperCase()}
                         </span>
                         <label className="sr-only" htmlFor="login-code">{t("adminAuthTwoFactorCode")}</label>
-                        <input id="login-code" ref={codeRef} name="code" inputMode={recoveryCode ? "text" : "numeric"} autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} required className="tnl-field" data-testid="login-totp-input" />
+                        <input id="login-code" ref={codeRef} name="code" inputMode={recoveryCode ? "text" : "numeric"} autoComplete="one-time-code" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="done" required className="tnl-field" data-testid="login-totp-input" />
                         <p className="mt-1 text-xs text-[var(--tnl-body)]">{t(recoveryCode ? "adminSecurityCode" : "adminAuthTwoFactorHint")}</p>
                         <button type="button" aria-pressed={recoveryCode} className="mt-1 inline-flex min-h-11 items-center text-sm text-[var(--tnl-link)] underline" onClick={() => { setRecoveryCode(!recoveryCode); codeRef.current?.focus(); }}>{t(recoveryCode ? "adminUseAuthenticatorCode" : "adminUseRecoveryCode")}</button>
                     </div>
@@ -303,12 +327,20 @@ export default function AdminLogin() {
                 >
                     {inlineError}
                 </div>
-                <button type="submit" className="tnl-btn tnl-btn-primary w-full" disabled={busy} data-testid="login-submit-button">
+                <button type="submit" className="tnl-btn tnl-btn-primary tnl-login-submit w-full" disabled={busy} data-testid="login-submit-button">
                     {busy ? t("adminAuthSigningIn") : t("adminAuthSignIn")}
-                    {!busy ? <LogIn className="h-4 w-4" aria-hidden="true" /> : null}
+                    {!busy ? <ArrowRight className="tnl-login-submit-icon h-4 w-4" aria-hidden="true" /> : null}
                 </button>
             </form>
-            <button type="button" className="mt-2 inline-flex min-h-11 items-center text-sm text-[var(--tnl-link)] underline" onClick={() => setRecovering(true)}>{t("adminRecoveryForgot")}</button>
+            <div className="mt-3 flex justify-center">
+                <button
+                    type="button"
+                    className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--tnl-link)] underline-offset-4 hover:underline"
+                    onClick={() => setRecovering(true)}
+                >
+                    {t("adminRecoveryForgot")}
+                </button>
+            </div>
 
             {googleConfig?.enabled && !googleChallenge ? (
                 <>
