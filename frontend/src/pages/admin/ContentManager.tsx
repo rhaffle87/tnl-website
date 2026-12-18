@@ -922,9 +922,7 @@ function ContentList({ resource }: { resource: string }) {
 
             {/* One-row filter bar: status tabs + search + bulk actions */}
             <div className="flex flex-wrap items-center gap-3" data-testid="content-filter-bar">
-                <div
-                    className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1"
-                >
+                <div className="tnl-admin-segmented">
                     {tabs.map((t) => {
                         const active = tab === t.id;
                         return (
@@ -936,7 +934,7 @@ function ContentList({ resource }: { resource: string }) {
                                     setSelected([]); // a hidden row must never survive a filter switch
                                 }}
                                 aria-pressed={active}
-                                className={`min-h-11 min-w-11 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                                className={`min-w-11 px-3 py-1.5 text-sm font-medium transition-colors ${
                                     active
                                         ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]"
                                         : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
@@ -949,7 +947,7 @@ function ContentList({ resource }: { resource: string }) {
                     })}
                 </div>
 
-                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
                     <div className="relative flex-1 sm:flex-none">
                         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--tnl-body)]" aria-hidden="true" />
                         <input
@@ -985,7 +983,7 @@ function ContentList({ resource }: { resource: string }) {
 
                 {resource === "equipment" ? (
                     <div
-                        className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1"
+                        className="tnl-admin-segmented"
                         role="group"
                         aria-label={t("adminContentFilterLocationAria")}
                         data-testid="content-location-filters"
@@ -1001,7 +999,7 @@ function ContentList({ resource }: { resource: string }) {
                                         setSelected([]);
                                     }}
                                     aria-pressed={active}
-                                    className={`min-h-11 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                                    className={`px-3 py-1.5 text-sm font-medium transition-colors ${
                                         active
                                             ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]"
                                             : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
