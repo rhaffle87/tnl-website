@@ -48,15 +48,14 @@ describe("AdminLogin — editorial auth reference contract", () => {
     expect(shell.getAttribute("style")).toContain("var(--tnl-surface)");
   });
 
-  it("renders the mono eyebrow hierarchy, signal motif and three-cell meta row on the inverse panel", () => {
+  it("renders the mono eyebrow hierarchy without the signal readout, dots or meta row", () => {
     renderWithProviders(<AdminLogin />, { route: "/admin/login" });
 
     expect(screen.getByTestId("login-eyebrow")).toHaveTextContent("TNL STUDIO");
     expect(screen.getByTestId("login-brand-title")).toHaveTextContent("Telecommunication Network Laboratory");
-    expect(screen.getAllByTestId("login-signal-dot").length).toBeGreaterThanOrEqual(3);
-    expect(screen.getByTestId("login-meta")).toBeInTheDocument();
-    expect(screen.getAllByTestId("login-meta-cell").length).toBe(3);
-    expect(screen.getByTestId("login-meta")).toHaveTextContent("B-301");
+    expect(screen.queryByTestId("login-signal-readout")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("login-signal-dot")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("login-meta")).not.toBeInTheDocument();
   });
 
   it("uses the restrained form card with micro-labels and a password visibility control", () => {

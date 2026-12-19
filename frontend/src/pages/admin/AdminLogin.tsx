@@ -59,9 +59,9 @@ function Shell({ title, subtitle, viewKey, children }: { title: string; subtitle
         }
     }, [viewKey]);
     return (
-        <div className="flex min-h-svh" style={{ background: "var(--tnl-surface)" }} data-testid="login-shell">
+        <div className="flex h-svh max-h-svh overflow-hidden" style={{ background: "var(--tnl-surface)" }} data-testid="login-shell">
             <section
-                className="tnl-hero-gradient tnl-login-brand hidden w-[44%] flex-col justify-between p-12 lg:flex"
+                className="tnl-hero-gradient tnl-login-brand hidden w-[46%] flex-col justify-center p-12 lg:flex"
                 data-testid="login-brand-panel"
                 aria-label={t("adminAuthBrandLabel")}
             >
@@ -78,20 +78,8 @@ function Shell({ title, subtitle, viewKey, children }: { title: string; subtitle
                 </svg>
 
                 <div className="relative z-10">
-                    <div className="mb-12 flex items-center justify-between gap-6">
+                    <div className="mb-12">
                         <TnlLogo variant="light" className="h-12 w-12" />
-                        <div
-                            className="inline-flex items-center gap-2.5 rounded-full border px-3 py-1 font-mono text-xs uppercase tracking-[0.2em]"
-                            style={{
-                                color: "var(--tnl-tan)",
-                                borderColor: "color-mix(in srgb, var(--tnl-inverse-foreground) 16%, transparent)",
-                                background: "color-mix(in srgb, var(--tnl-inverse-foreground) 4%, transparent)",
-                            }}
-                            data-testid="login-signal-readout"
-                        >
-                            <span className="tnl-login-live-dot" aria-hidden="true" />
-                            {t("adminAuthSignal")}
-                        </div>
                     </div>
                     <span
                         className="font-mono text-xs font-semibold uppercase tracking-[0.26em]"
@@ -113,38 +101,9 @@ function Shell({ title, subtitle, viewKey, children }: { title: string; subtitle
                     >
                         {t("adminAuthDescription")}
                     </p>
-                    <div className="mt-10 flex items-center gap-2.5 opacity-80" aria-hidden="true" data-testid="login-signal">
-                        <span className="tnl-login-signal-dot h-1.5 w-1.5 rounded-full bg-[var(--gsm-accent)]" data-testid="login-signal-dot" />
-                        <span className="tnl-login-signal-dot h-1.5 w-1.5 rounded-full bg-[var(--gsm-accent)]" data-testid="login-signal-dot" />
-                        <span className="tnl-login-signal-dot h-1.5 w-1.5 rounded-full bg-[var(--gsm-accent)]" data-testid="login-signal-dot" />
-                        <span className="tnl-login-signal-dot h-1.5 w-1.5 rounded-full bg-[var(--gsm-accent)]" data-testid="login-signal-dot" />
-                    </div>
-                </div>
-                <div
-                    className="relative z-10 border-t pt-6"
-                    style={{ borderColor: "color-mix(in srgb, var(--tnl-inverse-foreground) 16%, transparent)" }}
-                    data-testid="login-meta"
-                >
-                    <div
-                        className="grid grid-cols-3 gap-5 font-mono text-xs uppercase leading-relaxed tracking-[0.18em]"
-                        style={{ color: "var(--gsm-accent)" }}
-                    >
-                        <span data-testid="login-meta-cell">
-                            <span className="block opacity-70">{t("adminAuthLaboratory")}</span>
-                            <span className="mt-0.5 block font-semibold" style={{ color: "var(--tnl-inverse-foreground)" }}>TNL</span>
-                        </span>
-                        <span data-testid="login-meta-cell">
-                            <span className="block opacity-70">{t("adminAuthAccess")}</span>
-                            <span className="mt-0.5 block font-semibold" style={{ color: "var(--tnl-inverse-foreground)" }}>{t("adminAuthStaffCms")}</span>
-                        </span>
-                        <span data-testid="login-meta-cell">
-                            <span className="block opacity-70">{t("adminAuthRoom")}</span>
-                            <span className="mt-0.5 block font-semibold" style={{ color: "var(--tnl-inverse-foreground)" }}>B-301</span>
-                        </span>
-                    </div>
                 </div>
             </section>
-            <section className="tnl-login-stage p-5 sm:p-8 lg:p-10" data-testid="login-form-panel">
+            <section className="tnl-login-stage px-5 py-4 sm:px-8 lg:px-12 lg:py-6" data-testid="login-form-panel">
                 <div className="tnl-login-toolbar">
                     <Link
                         to="/"
@@ -177,8 +136,8 @@ function Shell({ title, subtitle, viewKey, children }: { title: string; subtitle
                     </div>
                 </div>
 
-                <div className="flex flex-1 flex-col items-center justify-start pt-4 sm:justify-center sm:py-6">
-                    <div className="tnl-card tnl-login-card p-7 sm:p-10">
+                <div className="tnl-login-body">
+                    <div className="tnl-login-card">
                         <div data-testid="login-mobile-brand">
                             <div className="mb-5 flex items-center gap-2.5 lg:hidden">
                                 <TnlLogo variant="auto" className="h-8 w-8 shrink-0" />

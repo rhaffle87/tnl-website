@@ -1,4 +1,4 @@
-/* Dedicated editorial authentication styles (light/dark token-only, compositor-friendly animations). */
+﻿/* Dedicated editorial authentication styles (light/dark token-only, compositor-friendly animations). */
 
 .tnl-login-brand {
   position: relative;
@@ -43,31 +43,6 @@
   transform-origin: center;
 }
 
-/* Living status indicator beside SIGNAL / ONLINE */
-.tnl-login-live-dot {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 8px;
-  height: 8px;
-  border-radius: 9999px;
-  background: var(--gsm-emerald);
-}
-
-.tnl-login-live-dot::after {
-  content: "";
-  position: absolute;
-  inset: -4px;
-  border-radius: 9999px;
-  border: 1px solid var(--gsm-emerald);
-  opacity: 0;
-}
-
-.tnl-login-signal-dot {
-  display: inline-block;
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .tnl-login-aurora {
     animation: tnl-login-aurora-drift 18s ease-in-out infinite alternate;
@@ -81,23 +56,6 @@
   }
   .tnl-login-rf-ring--3 {
     animation-delay: -6.6s;
-  }
-
-  .tnl-login-live-dot::after {
-    animation: tnl-login-live-ring 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-  }
-
-  .tnl-login-signal-dot {
-    animation: tnl-login-pip-wave 3.2s ease-in-out infinite;
-  }
-  .tnl-login-signal-dot:nth-child(2) {
-    animation-delay: 0.35s;
-  }
-  .tnl-login-signal-dot:nth-child(3) {
-    animation-delay: 0.7s;
-  }
-  .tnl-login-signal-dot:nth-child(4) {
-    animation-delay: 1.05s;
   }
 }
 
@@ -124,29 +82,6 @@
   }
 }
 
-@keyframes tnl-login-live-ring {
-  0% {
-    transform: scale(0.75);
-    opacity: 0.7;
-  }
-  100% {
-    transform: scale(2.1);
-    opacity: 0;
-  }
-}
-
-@keyframes tnl-login-pip-wave {
-  0%,
-  100% {
-    opacity: 0.45;
-    transform: scale(0.9);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.15);
-  }
-}
-
 /* Right stage & minimalist floating utility bar */
 .tnl-login-stage {
   position: relative;
@@ -154,6 +89,20 @@
   flex: 1 1 0%;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Form sits directly on the page: one viewport, vertically centred, no scroll in the common case. */
+.tnl-login-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding-block: 0.5rem;
 }
 
 .tnl-login-toolbar {
@@ -252,26 +201,12 @@
 /* Minimalist elevated authentication card with @starting-style entry */
 .tnl-login-card {
   width: 100%;
-  max-width: 440px;
+  max-width: 400px;
   opacity: 1;
   translate: 0 0;
-  border-radius: 18px;
-  border: 1px solid var(--tnl-border);
-  background: var(--card);
-  box-shadow:
-    0 1px 2px color-mix(in srgb, var(--gsm-obsidian) 4%, transparent),
-    0 16px 40px -16px color-mix(in srgb, var(--gsm-obsidian) 9%, transparent);
   transition:
     opacity 420ms var(--signal-ease),
-    translate 420ms var(--signal-ease),
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.dark .tnl-login-card {
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--tnl-inverse-foreground) 7%, transparent),
-    0 20px 44px -18px color-mix(in srgb, var(--gsm-obsidian) 55%, transparent);
+    translate 420ms var(--signal-ease);
 }
 
 @starting-style {
@@ -356,4 +291,68 @@
       translate: none;
     }
   }
+}
+
+/* Modern entrance: staggered rise for brand copy and form blocks (compositor-only). */
+@keyframes tnl-login-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes tnl-login-sheen {
+  from {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  to {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+.tnl-login-submit {
+  position: relative;
+  overflow: hidden;
+}
+
+.tnl-login-submit::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 34%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--primary-foreground) 22%, transparent), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tnl-login-brand .relative > * {
+    animation: tnl-login-rise 640ms var(--signal-ease) both;
+  }
+  .tnl-login-brand .relative > :nth-child(2) { animation-delay: 80ms; }
+  .tnl-login-brand .relative > :nth-child(3) { animation-delay: 160ms; }
+  .tnl-login-brand .relative > :nth-child(4) { animation-delay: 240ms; }
+
+  .tnl-login-card > * {
+    animation: tnl-login-rise 560ms var(--signal-ease) both;
+  }
+  .tnl-login-card > :nth-child(2) { animation-delay: 70ms; }
+  .tnl-login-card > :nth-child(3) { animation-delay: 140ms; }
+  .tnl-login-footer { animation: tnl-login-rise 560ms var(--signal-ease) 260ms both; }
+
+  .tnl-login-submit:not(:disabled):hover::after {
+    animation: tnl-login-sheen 760ms var(--signal-ease) both;
+  }
+}
+
+/* Dark mode: keep the primary action clearly visible against the dark surface. */
+.dark .tnl-login-submit:not(:disabled) {
+  background: var(--gsm-accent);
+  border-color: var(--gsm-accent);
+  color: var(--gsm-obsidian);
 }

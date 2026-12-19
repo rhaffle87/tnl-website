@@ -92,14 +92,11 @@ describe.each(locales)("auth copy: %s", (locale) => {
     expect(screen.getByRole("region", { name: id ? "Identitas TNL Studio" : "TNL Studio brand" })).toBeInTheDocument();
     expect(screen.getByTestId("login-brand-title")).toHaveTextContent(id ? "Laboratorium Jaringan Telekomunikasi" : "Telecommunication Network Laboratory");
     expect(screen.getByTestId("login-eyebrow")).toHaveTextContent("TNL STUDIO");
-    expect(screen.getByTestId("login-signal-readout")).toHaveTextContent(id ? "SINYAL / DARING" : "SIGNAL / ONLINE");
+    expect(screen.queryByTestId("login-signal-readout")).not.toBeInTheDocument();
     expect(screen.getByText(id
       ? "Pengelola konten situs web laboratorium. Seluruh konten situs publik — berita, anggota, program, halaman, dan warna — disunting di sini dengan bahasa yang mudah dipahami."
       : "The content manager for the laboratory website. Everything on the public site — news, members, programmes, pages and colours — is edited here in plain language.")).toBeInTheDocument();
-    const meta = screen.getAllByTestId("login-meta-cell");
-    expect(meta.map((cell) => cell.textContent)).toEqual(id
-      ? ["LaboratoriumTNL", "AksesCMS Staf", "RuangB-301"]
-      : ["LaboratoryTNL", "AccessStaff CMS", "RoomB-301"]);
+    expect(screen.queryByTestId("login-meta")).not.toBeInTheDocument();
     expect(screen.getByTestId("login-surface-kicker")).toHaveTextContent(id ? "AKSES AMAN" : "SECURE ACCESS");
     expect(screen.getByTestId("login-field-label-email")).toHaveTextContent(id ? "EMAIL ATAU USERNAME" : "EMAIL OR USERNAME");
     expect(screen.getByTestId("login-field-label-password")).toHaveTextContent(id ? "KATA SANDI" : "PASSWORD");
@@ -219,7 +216,7 @@ describe.each(locales)("auth copy: %s", (locale) => {
       : "Choose a password for your TNL Studio account.")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: id ? "Identitas TNL Studio" : "TNL Studio brand" })).toBeInTheDocument();
     expect(screen.getByTestId("login-surface-kicker")).toHaveTextContent(id ? "AKSES AMAN" : "SECURE ACCESS");
-    expect(screen.getByTestId("login-meta")).toHaveTextContent("B-301");
+    expect(screen.queryByTestId("login-meta")).not.toBeInTheDocument();
     expect(screen.getByTestId("invite-field-label-password")).toHaveTextContent(id ? "KATA SANDI BARU" : "NEW PASSWORD");
     expect(screen.getByTestId("invite-field-label-confirm")).toHaveTextContent(id ? "ULANGI KATA SANDI" : "REPEAT PASSWORD");
     for (const label of id ? ["Kata sandi baru", "Ulangi kata sandi"] : ["New password", "Repeat password"]) {
