@@ -95,9 +95,9 @@ export function AccountSecurity() {
             const rawOptions = await apiPost<Record<string, unknown>>("/auth/passkeys/register/options", {});
             const publicKey = parseCreationOptions(rawOptions);
             creationRpId = publicKey.rp?.id ?? passkeyRpId;
-            let credential: PublicKeyCredential | null = null;
+            let created: PublicKeyCredential | null = null;
             try {
-                credential = (await navigator.credentials.create({ publicKey })) as PublicKeyCredential | null;
+                created = (await navigator.credentials.create({ publicKey })) as PublicKeyCredential | null;
             } catch (err) {
                 const name = err instanceof Error ? err.name : "";
                 if (name === "InvalidStateError") {
@@ -107,8 +107,8 @@ export function AccountSecurity() {
                 }
                 return;
             }
-            if (!credential) return;
-            const encoded = serializeCredential(credential);
+            if (!created) return;
+            const encoded = serializeCredential(created);
             encodedId = encoded.id;
             try {
                 await apiPost<PasskeyCredentialItem>("/auth/passkeys/register/verify", {

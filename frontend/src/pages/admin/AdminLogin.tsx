@@ -309,9 +309,9 @@ export default function AdminLogin() {
         try {
             const rawOptions = await apiPost<Record<string, unknown>>("/auth/passkeys/login/options", {});
             const publicKey = parseRequestOptions(rawOptions);
-            let credential: PublicKeyCredential | null = null;
+            let assertion: PublicKeyCredential | null = null;
             try {
-                credential = (await navigator.credentials.get({
+                assertion = (await navigator.credentials.get({
                     publicKey,
                     signal: controller.signal,
                 })) as PublicKeyCredential | null;
@@ -326,11 +326,11 @@ export default function AdminLogin() {
                 setInlineError(msg);
                 return;
             }
-            if (!credential) {
+            if (!assertion) {
                 void startConditionalAutofill();
                 return;
             }
-            await verifyPasskeyAssertion(credential, publicKey.rpId);
+            await verifyPasskeyAssertion(assertion, publicKey.rpId);
         } catch (err) {
             const msg = errorText(err, t("adminAuthPasskeyError"));
             toast.error(msg);
