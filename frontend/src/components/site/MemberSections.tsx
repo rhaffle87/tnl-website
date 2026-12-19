@@ -3,7 +3,7 @@
 // and a detail modal. Private fields only render when the admin enabled them.
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { createPortal, flushSync } from "react-dom";
+import { flushSync } from "react-dom";
 import "@/pages/activity-editorial.css";
 import "@/components/site/member-profile.css";
 import "@/components/site/signal-media-hover.css";
@@ -40,7 +40,6 @@ import { pick, useLocale, type Locale, type StringKey } from "@/lib/i18n/i18n";
 import { localizeDivision } from "@/lib/i18n/categoryLabels";
 import { useMembers, usePublications } from "@/lib/api/hooks";
 import { EmptyState, FilterChip, SectionHeading, SignalStateSwap, Spinner } from "@/components/site/Primitives";
-import { PublicRequestError } from "@/components/site/PublicRequestError";
 import type { Member } from "@/lib/types/types";
 
 const ACTIVE_DIVISIONS = ["BPH", "Academic", "Research", "Social", "Internal", "External"];
@@ -103,11 +102,7 @@ function roleChip(member: Member, locale: Locale, t: (key: StringKey) => string)
         labelLower.includes("expert staff") ||
         labelLower.includes("staf ahli")
     ) {
-        return {
-            label,
-            bg: "color-mix(in srgb, var(--gsm-accent) 18%, var(--tnl-surface))",
-            fg: "var(--tnl-tan-text)",
-        };
+        return { label, bg: "var(--secondary)", fg: "var(--secondary-foreground)" };
     }
 
     // Default staff / member
@@ -415,7 +410,7 @@ function MemberModal({ member, onClose, portraitTransition, isMobileSheet }: { m
         };
     }, []);
 
-    const modalTree = (
+    return (
         <m.div
             ref={overlayRef}
             initial={instant ? false : { opacity: 1 }}
@@ -640,16 +635,13 @@ function MemberModal({ member, onClose, portraitTransition, isMobileSheet }: { m
             </m.div>
         </m.div>
     );
-
-    return typeof document !== "undefined" ? createPortal(modalTree, document.body) : modalTree;
 }
 
 export function MemberSections() {
     const { locale, t } = useLocale();
     const [statusFilter, setStatusFilter] = useState<"active" | "alumni">("active");
     // Fetch all members so switching to alumni never removes lecturers or Head of Lab
-    const { data: members, isLoading, isError, isFetching, refetch } = useMembers();
-    const memberLoadFailed = isError && (!members || members.length === 0);
+    const { data: members, isLoading } = useMembers();
     const [selected, setSelected] = useState<Member | null>(null);
     const [portraitTransition, setPortraitTransition] = useState(false);
     const transitionRef = useRef<ViewTransition | null>(null);
@@ -776,8 +768,6 @@ export function MemberSections() {
                     />
                     {isLoading ? (
                         <Spinner variant="cards" label={t("loading")} />
-                    ) : memberLoadFailed ? (
-                        <PublicRequestError onRetry={() => void refetch()} retrying={isFetching} locale={locale} testId="lecturers-request-error" />
                     ) : lecturers.length === 0 ? (
                         <EmptyState title={t("coming_soon")} body={t("empty_members")} testId="lecturers-empty-state" />
                     ) : (
@@ -864,8 +854,6 @@ export function MemberSections() {
                     <SignalStateSwap stateKey={`${statusFilter}-${activeAlumniBatch}-${isLoading}`}>
                     {isLoading ? (
                         <Spinner variant="cards" label={t("loading")} />
-                    ) : memberLoadFailed ? (
-                        <PublicRequestError onRetry={() => void refetch()} retrying={isFetching} locale={locale} testId="assistants-request-error" />
                     ) : groups.length === 0 ? (
                         <EmptyState
                             title={t("coming_soon")}

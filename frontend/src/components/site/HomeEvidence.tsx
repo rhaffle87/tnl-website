@@ -15,26 +15,10 @@ export function HomeEvidence() {
     const { data: equipment } = equipmentQuery;
     const { data: publications } = publicationQuery;
     const { data: events } = eventQuery;
-    const facilities = [...(equipment ?? [])]
-        .sort((a, b) => Number(Boolean(b.photo_url)) - Number(Boolean(a.photo_url)))
-        .slice(0, 2);
+    const facilities = (equipment ?? []).slice(0, 2);
     const papers = [...(publications ?? [])].sort((a, b) => (b.year ?? 0) - (a.year ?? 0)).slice(0, 2);
     const event = events?.find(item => item.event_status !== "past" && item.reg_status !== "past");
     const failed = equipmentQuery.isError || publicationQuery.isError || eventQuery.isError;
-    const loading = !failed && !facilities.length && !papers.length && !event && (equipmentQuery.isLoading || publicationQuery.isLoading || eventQuery.isLoading);
-    if (loading) {
-        return <div className="home-evidence" data-testid="home-evidence" aria-busy="true">
-            <section className="tnl-section">
-                <div className="tnl-container space-y-6">
-                    <div className="tnl-skeleton h-8 w-60" />
-                    <div className="home-facility-grid">
-                        <div className="tnl-skeleton h-64 w-full" />
-                        <div className="tnl-skeleton h-64 w-full" />
-                    </div>
-                </div>
-            </section>
-        </div>;
-    }
     if (!facilities.length && !papers.length && !event && !failed) return null;
     const retry = () => { void Promise.all([equipmentQuery.refetch(), publicationQuery.refetch(), eventQuery.refetch()]); };
     return <div className="home-evidence" data-testid="home-evidence">

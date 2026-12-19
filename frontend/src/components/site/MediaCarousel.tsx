@@ -44,9 +44,9 @@ export function FadeCarousel({ images, aspectRatio = "aspect-video", className, 
                 className="h-full w-full object-cover" loading="lazy" />
                 {image.caption ? <div className="tnl-carousel-caption absolute bottom-3 left-3 right-3"><span>{image.caption}</span></div> : null}</>;
             const slideClass = cn("tnl-carousel-slide absolute inset-0 border-0 p-0 text-left", position === current && "tnl-carousel-slide-active z-10");
-            return onImageClick ? <button key={image.url + position} type="button" hidden={position !== current} aria-hidden={position !== current} tabIndex={position === current ? 0 : -1} className={slideClass}
+            return onImageClick ? <button key={image.url + position} type="button" hidden={position !== current} className={slideClass}
                 aria-label={`${t("carousel_zoom_in")}: ${image.alt || `${t("carousel_slide")} ${position + 1}`}`} onClick={() => onImageClick(position)}>{content}</button>
-                : <div key={image.url + position} hidden={position !== current} aria-hidden={position !== current} className={slideClass}>{content}</div>;
+                : <div key={image.url + position} hidden={position !== current} className={slideClass}>{content}</div>;
         })}
         {count > 1 && showControls ? <div className="tnl-carousel-manual-controls">
             <button type="button" className="tnl-carousel-control tnl-carousel-chip h-11 w-11" aria-label={t("carousel_previous")} onClick={() => select(current - 1)}><ChevronLeft className="size-4" aria-hidden="true" /></button>
@@ -227,18 +227,15 @@ export function ImageLightboxModal({
                 <div
                     key={safeIndex}
                     className={cn(
-                        "tnl-lightbox-image flex max-h-[74vh] max-w-full items-center justify-center",
-                        zoomed ? "w-full overflow-auto cursor-zoom-out items-start justify-start p-2" : "overflow-hidden cursor-zoom-in"
+                        "tnl-lightbox-image flex items-center justify-center transition-transform duration-300",
+                        zoomed ? "scale-150 cursor-zoom-out overflow-auto" : "scale-100 cursor-zoom-in"
                     )}
                     onClick={() => setZoomed(!zoomed)}
                 >
                     <img
                         src={currentImg.url}
                         alt={currentImg.decorative ? "" : currentImg.alt || `${t("carousel_slide")} ${safeIndex + 1}`}
-                        className={cn(
-                            "rounded-[var(--tnl-radius-card)] object-contain transition-[width,max-height] duration-200",
-                            zoomed ? "w-[150%] max-w-none" : "max-h-[72vh] max-w-full"
-                        )}
+                        className="max-h-[72vh] max-w-full rounded-[var(--tnl-radius-card)] object-contain"
                         data-testid={imageTestId}
                     />
                 </div>

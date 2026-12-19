@@ -135,7 +135,7 @@
   color: var(--tnl-inverse-foreground);
   margin: 0;
   text-wrap: balance;
-  overflow-wrap: break-word;
+  overflow-wrap: normal;
   word-break: normal;
 }
 
@@ -232,10 +232,6 @@
   outline-offset: 3px;
 }
 
-.announcement-portal [data-testid="loading-spinner"] span:first-child {
-  border-color: color-mix(in srgb, var(--tnl-inverse-foreground) 24%, transparent);
-  border-top-color: var(--portal-accent);
-}
 .announcement-portal .announcement-submit,
 .announcement-portal .announcement-wa-cta {
   display: inline-flex;
@@ -252,8 +248,7 @@
   letter-spacing: .01em;
   text-decoration: none;
   cursor: pointer;
-  white-space: normal;
-  text-align: center;
+  white-space: nowrap;
   border-radius: 0;
   transition: filter 160ms ease;
 }

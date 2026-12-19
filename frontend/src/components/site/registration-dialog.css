@@ -14,7 +14,6 @@
     overscroll-behavior: contain;
 }
 .registration-dialog[open] { display: grid; place-items: center; }
-body:has(dialog.registration-dialog[open]) { overflow: hidden; }
 .registration-dialog::backdrop {
     background: color-mix(in srgb, var(--gsm-obsidian) 60%, transparent);
     backdrop-filter: blur(6px);
@@ -84,8 +83,6 @@ body:has(dialog.registration-dialog[open]) { overflow: hidden; }
 .registration-dialog .registration-question { min-width: 0; overflow-wrap: anywhere; }
 .registration-dialog .registration-question label { line-height: 1.6; }
 .registration-dialog .tnl-field { min-width: 0; width: 100%; font-size: 1rem; }
-.registration-dialog input[type=file].tnl-field { max-inline-size: 100%; min-block-size: 52px; padding: .5rem; }
-.registration-dialog input[type=file].tnl-field::file-selector-button { margin-inline-end: .75rem; padding: .45rem .8rem; border: 1px solid var(--tnl-border); border-radius: 6px; background: var(--gsm-bg-elevated); color: var(--tnl-heading); font-weight: 500; cursor: pointer; }
 .registration-dialog textarea.tnl-field { min-height: 7rem; resize: vertical; }
 .registration-dialog .registration-consent-heading { margin-bottom: .75rem; font-weight: 600; }
 @media (max-width: 480px) {

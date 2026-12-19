@@ -207,7 +207,6 @@ export function SiteHeader() {
     const dialogId = useId();
     const triggerRef = useRef<HTMLButtonElement>(null);
     const logoRef = useRef<HTMLAnchorElement>(null);
-    const headerRef = useRef<HTMLElement>(null);
     const [mobileOpen, setMobileOpen] = useState(false);
     const [hasOpenedMobile, setHasOpenedMobile] = useState(false);
     const [scrolled, setScrolled] = useState(false);
@@ -221,23 +220,6 @@ export function SiteHeader() {
         setMenuLocation(location.key);
         setMobileOpen(false);
     }
-
-    useEffect(() => {
-        const el = headerRef.current;
-        if (!el || typeof document === "undefined") return;
-        const syncHeight = () => {
-            const h = Math.round(el.getBoundingClientRect().height) || 73;
-            document.documentElement.style.setProperty("--tnl-header-height", `${h}px`);
-        };
-        syncHeight();
-        if (typeof ResizeObserver === "undefined") return;
-        const ro = new ResizeObserver(syncHeight);
-        ro.observe(el);
-        return () => {
-            ro.disconnect();
-            document.documentElement.style.removeProperty("--tnl-header-height");
-        };
-    }, []);
 
     useEffect(() => {
         const onScroll = () => setScrolled(window.scrollY > 24);
@@ -266,7 +248,7 @@ export function SiteHeader() {
 
     return (
         <>
-            <header ref={headerRef} className="signal-header" data-event-portal={/^(\/activity\/events\/[^/]+(?:\/announcement)?|\/announcement\/[^/]+|\/open-house|\/news\/[^/]+)\/?$/.test(location.pathname) ? "true" : undefined} data-scrolled={scrolled ? "true" : undefined} data-testid="site-header">
+            <header className="signal-header" data-event-portal={/^(\/activity\/events\/[^/]+(?:\/announcement)?|\/announcement\/[^/]+|\/open-house|\/news\/[^/]+)\/?$/.test(location.pathname) ? "true" : undefined} data-scrolled={scrolled ? "true" : undefined} data-testid="site-header">
                 <div className="tnl-container signal-header-row">
                     <Link ref={logoRef} to="/" viewTransition className="signal-brand" title={title} data-testid="header-logo-link">
                         <LogoMark />
@@ -858,24 +840,6 @@ export function AnnouncementPopup({ onOpenChange }: { onOpenChange?: (open: bool
     // card stays out of the trap — it must never swallow Escape or block the
     // page behind it.
     useFocusTrap(open && !asCard && Boolean(announcement?.enabled), dialogRef, { onEscape: dismiss });
-
-    useEffect(() => {
-        if (!open || asCard || !announcement?.enabled || typeof document === "undefined") return;
-        const previousOverflow = document.body.style.getPropertyValue("overflow");
-        const previousPriority = document.body.style.getPropertyPriority("overflow");
-        document.body.style.setProperty("overflow", "hidden");
-        const hiddenNodes: HTMLElement[] = [];
-        for (const el of document.body.children) {
-            if (!(el instanceof HTMLElement) || el.contains(dialogRef.current) || el === dialogRef.current || el.hasAttribute("inert")) continue;
-            el.setAttribute("inert", "");
-            hiddenNodes.push(el);
-        }
-        return () => {
-            for (const el of hiddenNodes) el.removeAttribute("inert");
-            if (previousOverflow) document.body.style.setProperty("overflow", previousOverflow, previousPriority);
-            else document.body.style.removeProperty("overflow");
-        };
-    }, [open, asCard, announcement?.enabled]);
 
     const ctaTarget = latestEvent
         ? `/activity/events/${encodeURIComponent(latestEvent.slug || latestEvent.id)}`

@@ -3,19 +3,19 @@
 // server-side, a poster carousel, module list, WhatsApp contact chips and a
 // registration button that disables itself after the close date.
 
-import { useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import "@/pages/activity-editorial.css";
 import { Link, useSearchParams } from "react-router-dom";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 
 import {
-    ArrowRight,
     Calendar,
     ChevronLeft,
     ChevronRight,
     Clock,
     Cpu,
     Download,
+    ExternalLink,
     FileCode,
     FileText,
     FlaskConical,
@@ -133,11 +133,6 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
                     : status === "past"
                         ? t("reg_past")
                         : t("reg_closed");
-    const statusBadgeTone = event.event_status === "ongoing"
-        ? "ongoing"
-        : (status === "full" || event.is_full)
-            ? (registration.waitlist ? "waitlist" : "full")
-            : status;
 
     const { label: registerBtnLabel, note } = getRegistrationCopy(event, locale);
     const originalDeadline = (event.original_registration_deadline || event.registration_deadline || event.reg_close_date || "").trim();
@@ -173,7 +168,7 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
         >
             <div className="activity-record-header">
                 <span className="activity-category" data-testid={`event-type-badge-${eventKey}`}>{eventTypeLabel}</span>
-                <span className="activity-category" data-status={statusBadgeTone} data-testid={`event-status-badge-${eventKey}`}>{statusLabel}</span>
+                <span className="activity-category" data-status={status} data-testid={`event-status-badge-${eventKey}`}>{statusLabel}</span>
                 {isExtended && canRegister ? (
                     <span className="activity-category activity-category-extended" data-testid={`event-extended-badge-${eventKey}`}>
                         {locale === "id" ? "DIPERPANJANG" : "EXTENDED"}
@@ -264,14 +259,14 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
                             <Link to={`/activity/events/${encodeURIComponent(eventKey)}/announcement`} viewTransition className="tnl-btn tnl-btn-primary inline-flex min-h-11 items-center gap-2" data-testid={`event-announcement-link-${eventKey}`}>
                                 <span>{locale === "id" ? "Cek Hasil Seleksi" : "Check Selection Result"}</span>
                                 <span className="sr-only">: {pick(locale, event.title, event.title_id)}</span>
-                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                <ExternalLink className="h-4 w-4" aria-hidden="true" />
                             </Link>
                         ) : null}
                         {!detail ? (
                             <Link to={`/activity/events/${encodeURIComponent(eventKey)}`} viewTransition className="tnl-btn tnl-btn-tan inline-flex min-h-11 items-center gap-2" data-testid={`event-portal-link-${eventKey}`}>
                                 <span>{locale === "id" ? "Portal acara" : "Event portal"}</span>
                                 <span className="sr-only">: {pick(locale, event.title, event.title_id)}</span>
-                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                <ExternalLink className="h-4 w-4" aria-hidden="true" />
                             </Link>
                         ) : null}
                         {detail ? canRegister ? (
@@ -845,14 +840,9 @@ function EquipmentMediaFrame({
 }) {
     const { locale, t } = useLocale();
     const [index, setIndex] = useState(0);
-    const [announced, setAnnounced] = useState(false);
-    const pointerStartX = useRef<number | null>(null);
     const count = images.length;
     const current = count ? index % count : 0;
-    const select = (next: number) => {
-        setIndex((next + count) % count);
-        setAnnounced(true);
-    };
+    const select = (next: number) => setIndex((next + count) % count);
 
     if (!count) return null;
 
@@ -862,25 +852,12 @@ function EquipmentMediaFrame({
             role="group"
             aria-roledescription={t("carousel_roledescription")}
             aria-label={locale === "id" ? "Galeri perangkat" : "Equipment gallery"}
-            onPointerDown={(e) => {
-                if (!(e.target as HTMLElement).closest(".equipment-media-arrow, .equipment-media-expand")) {
-                    pointerStartX.current = e.clientX;
-                }
-            }}
-            onPointerUp={(e) => {
-                if (pointerStartX.current === null) return;
-                const delta = e.clientX - pointerStartX.current;
-                pointerStartX.current = null;
-                if (count > 1 && Math.abs(delta) >= 40) select(current + (delta < 0 ? 1 : -1));
-            }}
-            onPointerCancel={() => { pointerStartX.current = null; }}
         >
             {images.map((image, position) => (
                 <button
                     key={`${image.url}-${position}`}
                     type="button"
-                    aria-hidden={position !== current}
-                    tabIndex={position === current ? 0 : -1}
+                    hidden={position !== current}
                     className={`equipment-media-slide${position === current ? " is-active" : ""}`}
                     aria-label={`${t("carousel_zoom_in")}: ${image.alt || `${t("carousel_slide")} ${position + 1}`}`}
                     onClick={() => onImageClick(position)}
@@ -899,10 +876,7 @@ function EquipmentMediaFrame({
                 type="button"
                 className="equipment-media-expand"
                 aria-label={t("carousel_zoom_in")}
-                onClick={(e) => {
-                    e.stopPropagation();
-                    onImageClick(current);
-                }}
+                onClick={() => onImageClick(current)}
             >
                 <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -913,10 +887,7 @@ function EquipmentMediaFrame({
                         type="button"
                         className="equipment-media-arrow"
                         aria-label={t("carousel_previous")}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            select(current - 1);
-                        }}
+                        onClick={() => select(current - 1)}
                     >
                         <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -932,18 +903,12 @@ function EquipmentMediaFrame({
                         type="button"
                         className="equipment-media-arrow"
                         aria-label={t("carousel_next")}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            select(current + 1);
-                        }}
+                        onClick={() => select(current + 1)}
                     >
                         <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                 </div>
             ) : null}
-            <span className="sr-only" role="status" aria-live="polite">
-                {announced ? `${t("carousel_slide")} ${current + 1} / ${count}` : ""}
-            </span>
         </div>
     );
 }
@@ -1292,7 +1257,6 @@ export function ActivityCollection() {
     const [equipCat, setEquipCat] = useState<string>("all");
     const [equipCabinet, setEquipCabinet] = useState<CabinetKey>("all");
     const [equipQuery, setEquipQuery] = useState("");
-    const deferredEquipQuery = useDeferredValue(equipQuery);
 
 
     const projectsQuery = useProjects(undefined, { enabled: tab === "rd" });
@@ -1310,21 +1274,15 @@ export function ActivityCollection() {
     const testbeds = useMemo(() => (projects ?? []).filter((p) => p.is_testbed), [projects]);
     const outreach = useMemo(() => (projects ?? []).filter((p) => p.kind === "social" && !p.is_testbed), [projects]);
 
-    const cabinetEquipment = useMemo(() => {
-        const items = equipment ?? [];
-        if (equipCabinet === "all") return items;
-        return items.filter((eq) => equipmentCabinetKey(eq.location, eq.location_id) === equipCabinet);
-    }, [equipment, equipCabinet]);
-
     const equipmentCategories = useMemo(() => {
         const primaryPresets: PresetEquipKey[] = ["server", "sdr", "networking", "optical", "test_tool"];
         const counts = new Map<string, number>();
-        for (const eq of cabinetEquipment) {
+        for (const eq of equipment ?? []) {
             const norm = (eq.category || "").trim().toLowerCase() || "other";
             counts.set(norm, (counts.get(norm) ?? 0) + 1);
         }
         const list: Array<{ key: string; testIdKey: string; label: string; count: number }> = [
-            { key: "all", testIdKey: "all", label: t("all_equipment"), count: cabinetEquipment.length },
+            { key: "all", testIdKey: "all", label: t("all_equipment"), count: (equipment ?? []).length },
             ...primaryPresets.map((key) => ({
                 key,
                 testIdKey: key,
@@ -1346,7 +1304,7 @@ export function ActivityCollection() {
         }
         list.push({ key: "other", testIdKey: "other", label: t("category_other"), count: counts.get("other") ?? 0 });
         return list;
-    }, [equipment, cabinetEquipment, locale, t]);
+    }, [equipment, locale, t]);
 
     const cabinetStats = useMemo(() => {
         const items = equipment ?? [];
@@ -1368,9 +1326,10 @@ export function ActivityCollection() {
 
     const filteredEquip = useMemo(() => {
         if (!equipment) return [];
-        const q = deferredEquipQuery.trim().toLowerCase();
-        return cabinetEquipment.filter((eq) => {
+        const q = equipQuery.trim().toLowerCase();
+        return equipment.filter((eq) => {
             if (equipCat !== "all" && (eq.category || "").trim().toLowerCase() !== equipCat) return false;
+            if (equipCabinet !== "all" && equipmentCabinetKey(eq.location, eq.location_id) !== equipCabinet) return false;
             if (q) {
                 const haystack = [
                     eq.name,
@@ -1390,7 +1349,7 @@ export function ActivityCollection() {
             }
             return true;
         });
-    }, [equipment, cabinetEquipment, equipCat, deferredEquipQuery, locale]);
+    }, [equipment, equipCat, equipCabinet, equipQuery, locale]);
 
     const featuredEquip = useMemo(
         () => filteredEquip.filter((eq) => Boolean(eq.photo_url) || (eq.gallery_images?.length ?? 0) > 0),
@@ -1404,8 +1363,7 @@ export function ActivityCollection() {
         cabinetStats.byCabinet["lemari-1"].items > 0 ||
         cabinetStats.byCabinet["lemari-2"].items > 0 ||
         cabinetStats.byCabinet["lemari-3"].items > 0;
-    const isEquipFiltered = equipCat !== "all" || equipCabinet !== "all" || deferredEquipQuery.trim().length > 0;
-    const equipFilterStateKey = `${equipCat}-${equipCabinet}-${Boolean(equipLoading && !equipment)}`;
+    const equipFilterStateKey = `${equipCat}-${equipCabinet}-${equipQuery.trim().toLowerCase()}-${Boolean(equipLoading && !equipment)}`;
     const equipResultsNode = (
         <>
             {equipError ? (
@@ -1426,13 +1384,9 @@ export function ActivityCollection() {
             ) : equipError && !equipment ? null : filteredEquip.length === 0 ? (
                 <div className="mt-8">
                     <EmptyState
-                        title={
-                            isEquipFiltered && (equipment?.length ?? 0) > 0
-                                ? (locale === "id" ? "Tidak ada perangkat yang cocok" : "No matching equipment")
-                                : t("coming_soon")
-                        }
+                        title={t("coming_soon")}
                         body={
-                            isEquipFiltered
+                            equipCat !== "all" || equipCabinet !== "all" || equipQuery.trim()
                                 ? t("equipment_no_matches")
                                 : t("coming_soon_body")
                         }
@@ -1503,30 +1457,9 @@ export function ActivityCollection() {
         </>
     );
 
-    const activityTabs: { key: TabKey; label: string; to: string }[] = [
-        { key: "rd", label: t("nav_rd"), to: "/activity?tab=rd" },
-        { key: "practicum", label: t("nav_practicum"), to: "/activity?tab=practicum" },
-        { key: "events", label: t("nav_events"), to: "/activity?tab=events" },
-        { key: "assistant", label: t("nav_assistant"), to: "/activity?tab=assistant" },
-    ];
-
     return (
             <section className="tnl-section activity-editorial activity-collection">
                 <div className="tnl-container">
-                    <nav className="activity-mobile-tabs xl:hidden" aria-label={t("nav_activity")}>
-                        {activityTabs.map((item) => (
-                            <Link
-                                key={item.key}
-                                to={item.to}
-                                viewTransition
-                                aria-current={tab === item.key ? "page" : undefined}
-                                className={`activity-mobile-tab${tab === item.key ? " is-active" : ""}`}
-                                data-testid={`activity-mobile-tab-${item.key}`}
-                            >
-                                {item.label}
-                            </Link>
-                        ))}
-                    </nav>
                     <SignalStateSwap stateKey={tab}>
                     {tab === "rd" ? (
                         <div role="region" id="activity-panel-rd" aria-label={t("nav_rd")} data-testid="activity-panel-rd">

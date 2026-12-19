@@ -135,36 +135,35 @@ function StatsBlock() {
             <div className="tnl-container">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-px" style={{ backgroundColor: "var(--tnl-inverse-border)" }} data-testid="stats-grid">
                 {failed ? (
-                    <p className="col-span-full p-5 text-center text-sm" style={{ color: "var(--tnl-inverse-muted)" }}>
+                    <p className="col-span-full my-2 text-center text-sm" style={{ color: "var(--tnl-inverse-muted)" }}>
                         {t("no_backend_note")}
                     </p>
-                ) : (
-                    items.map((item, idx) => (
-                        <div
-                            key={item.key}
-                            className={`signal-stats-cell tnl-card-spotlight tnl-scroll-reveal flex min-w-0 flex-col justify-between break-words p-5 sm:p-6 lg:p-7 ${idx === 0 ? "col-span-2 lg:row-span-2 lg:justify-center" : idx === 1 ? "col-span-2" : "col-span-1"}`}
-                            style={{ background: idx === 0 ? "color-mix(in srgb, var(--gsm-primary) 26%, var(--gsm-obsidian))" : "var(--gsm-obsidian)" }}
-                            onPointerMove={handleSpotlightPointerMove}
-                            data-testid={`stat-${item.key}`}
-                        >
-                            <div className={idx === 0 ? "" : "text-left sm:text-right"}>
-                                <span className="signal-stats-index" aria-hidden="true">{String(idx + 1).padStart(2, "0")}</span>
-                                <div
-                                    className={`signal-stats-value font-bold font-mono tracking-tight tabular-nums leading-none ${idx === 0 ? "text-[52px] lg:text-[72px]" : "text-[34px] lg:text-[44px]"}`}
-                                    style={{ color: idx === 0 ? "var(--gsm-accent)" : "var(--tnl-tan)" }}
-                                >
-                                    <CountUp value={item.value} />
-                                </div>
-                                <div
-                                    className={`tnl-mono-label mt-2.5 uppercase ${idx === 0 ? "" : "sm:text-right"}`}
-                                    style={{ color: "var(--tnl-inverse-muted)" }}
-                                >
-                                    {item.label}
-                                </div>
+                ) : null}
+                {items.map((item, idx) => (
+                    <div
+                        key={item.key}
+                        className={`signal-stats-cell tnl-card-spotlight tnl-scroll-reveal flex min-w-0 flex-col justify-between break-words p-5 sm:p-6 lg:p-7 ${idx === 0 ? "col-span-2 lg:row-span-2 lg:justify-center" : idx === 1 ? "col-span-2" : "col-span-1"}`}
+                        style={{ background: idx === 0 ? "color-mix(in srgb, var(--gsm-primary) 26%, var(--gsm-obsidian))" : "var(--gsm-obsidian)" }}
+                        onPointerMove={handleSpotlightPointerMove}
+                        data-testid={`stat-${item.key}`}
+                    >
+                        <div className={idx === 0 ? "" : "text-left sm:text-right"}>
+                            <span className="signal-stats-index" aria-hidden="true">{String(idx + 1).padStart(2, "0")}</span>
+                            <div
+                                className={`signal-stats-value font-bold font-mono tracking-tight tabular-nums leading-none ${idx === 0 ? "text-[52px] lg:text-[72px]" : "text-[34px] lg:text-[44px]"}`}
+                                style={{ color: idx === 0 ? "var(--gsm-accent)" : "var(--tnl-tan)" }}
+                            >
+                                <CountUp value={item.value} />
+                            </div>
+                            <div
+                                className={`tnl-mono-label mt-2.5 uppercase ${idx === 0 ? "" : "sm:text-right"}`}
+                                style={{ color: "var(--tnl-inverse-muted)" }}
+                            >
+                                {item.label}
                             </div>
                         </div>
-                    ))
-                )}
+                    </div>
+                ))}
             </div>
             </div>
         </section>
@@ -334,19 +333,7 @@ function CarouselBlock({ props }: { props: Record<string, unknown> }) {
             <div className="tnl-container">
                 <SectionHeading title={pickProp(locale, props, "heading")} testId="carousel-heading" />
                 <div className="signal-study-layout">
-                    <nav
-                        className="signal-study-index"
-                        aria-label={locale === "id" ? "Pilih bidang keilmuan" : "Choose a study track"}
-                        onKeyDown={(event) => {
-                            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight" && event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-                            const nextDelta = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1;
-                            event.preventDefault();
-                            const nextIndex = (active + nextDelta + slides.length) % slides.length;
-                            setIndex(nextIndex);
-                            const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>("button");
-                            buttons[nextIndex]?.focus();
-                        }}
-                    >
+                    <nav className="signal-study-index" aria-label={locale === "id" ? "Pilih bidang keilmuan" : "Choose a study track"}>
                         {slides.map((item, i) => (
                             <button key={i} type="button" aria-pressed={i === active} onClick={() => setIndex(i)} data-testid={`carousel-dot-${i}`}>
                                 <span aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
@@ -598,9 +585,7 @@ export function NewsFeedBlock({ props }: { props: Record<string, unknown> }) {
                                         />
                                     </div>
                                 ) : (
-                                    <div className="tnl-parallax-media h-44 w-full" aria-hidden="true">
-                                        <div className="tnl-hero-gradient h-full w-full" />
-                                    </div>
+                                    <div className="tnl-hero-gradient h-44 w-full" aria-hidden="true" />
                                 )}
                                 <div className="flex flex-1 flex-col p-6">
                                     <div className="mb-2 flex items-center gap-2 text-xs">
@@ -669,10 +654,9 @@ export function NewsFeedBlock({ props }: { props: Record<string, unknown> }) {
 // ---------------------------------------------------------------- partners
 function PartnersBlock({ props }: { props: Record<string, unknown> }) {
     const { locale, t } = useLocale();
-    const { data: partners, isLoading, isError, isFetching, refetch } = usePartners();
+    const { data: partners, isLoading } = usePartners();
     const [paused, setPaused] = useState(false);
     const list = partners ?? [];
-    const failed = isError && list.length === 0;
 
     const renderPartner = (p: (typeof list)[0], keySuffix: string | number, isDuplicate = false) => {
         const category = pick(locale, p.category, p.category_id).trim();
@@ -761,16 +745,8 @@ function PartnersBlock({ props }: { props: Record<string, unknown> }) {
                         </button>
                     ) : null}
                 </div>
-                {failed ? (
-                    <div className="mt-6">
-                        <PublicRequestError onRetry={() => void refetch()} retrying={isFetching} locale={locale} testId="partners-request-error" />
-                    </div>
-                ) : !isLoading && list.length === 0 ? (
+                {!isLoading && list.length === 0 ? (
                     <EmptyState title={t("coming_soon")} body={t("coming_soon_body")} testId="partners-empty-state" />
-                ) : paused ? (
-                    <div className="mt-6 flex flex-wrap items-center justify-center gap-6 sm:gap-8 md:gap-10 py-4" data-testid="partners-static-grid">
-                        {list.map((p, idx) => renderPartner(p, `paused-${idx}`))}
-                    </div>
                 ) : (
                     <div className="partners-marquee-viewport group relative mt-6 w-full overflow-hidden py-4 [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
                         <div

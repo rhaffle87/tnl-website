@@ -317,8 +317,8 @@
     --tnl-tan-text: var(--tnl-tan-text-dark, color-mix(in srgb, var(--gsm-accent, #D6C39F) 68%, white));
     --tnl-link: var(--gsm-accent-glow, #F4C26C);
     --tnl-muted: var(--gsm-text-muted);
-    --tnl-green: var(--primary);
-    --tnl-green-hover: color-mix(in srgb, var(--primary) 86%, white);
+    --tnl-green: var(--gsm-primary);
+    --tnl-green-hover: color-mix(in srgb, var(--gsm-primary) 80%, black);
     --tnl-surface: var(--gsm-bg-surface);
     --tnl-border: var(--gsm-border-hairline);
     --tnl-body: var(--gsm-text-secondary);
@@ -349,8 +349,8 @@
     --card-foreground: var(--gsm-text-primary);
     --popover: var(--gsm-bg-surface);
     --popover-foreground: var(--gsm-text-primary);
-    --primary: var(--gsm-emerald);
-    --primary-foreground: #0C100E;
+    --primary: var(--gsm-primary);
+    --primary-foreground: #ffffff;
     --secondary: var(--gsm-bg-elevated);
     --secondary-foreground: var(--gsm-text-primary);
     --muted: var(--gsm-bg-elevated);
@@ -363,8 +363,8 @@
     --ring: var(--gsm-accent);
     --sidebar: var(--gsm-obsidian, #101312);
     --sidebar-foreground: #F4F4F0;
-    --sidebar-primary: var(--primary);
-    --sidebar-primary-foreground: #0C100E;
+    --sidebar-primary: var(--gsm-primary, #223027);
+    --sidebar-primary-foreground: #ffffff;
     --sidebar-accent: var(--gsm-bg-elevated);
     --sidebar-accent-foreground: #F4F4F0;
     --sidebar-border: rgba(255, 255, 255, 0.08);
@@ -440,10 +440,10 @@
 
   @media (hover: hover) and (pointer: fine) {
     .tnl-tactile:not(:disabled):not([aria-disabled="true"]):hover,
-    button:not(:disabled):not([aria-disabled="true"]):not(.tnl-carousel-slide):not(.equipment-media-slide):not(.member-directory-card):not(.signal-media-trigger):hover,
+    button:not(:disabled):not([aria-disabled="true"]):hover,
     select:not(:disabled):hover,
     input:is([type="checkbox"], [type="radio"], [type="range"]):not(:disabled):hover,
-    [role="button"]:not([aria-disabled="true"]):not(img):hover,
+    [role="button"]:not([aria-disabled="true"]):hover,
     [role="switch"]:not([aria-disabled="true"]):hover,
     [role="combobox"]:not([aria-disabled="true"]):hover {
       border-color: var(--tnl-tactile-ring);
@@ -452,10 +452,10 @@
   }
 
   .tnl-tactile:not(:disabled):not([aria-disabled="true"]):active,
-  button:not(:disabled):not([aria-disabled="true"]):not(.tnl-carousel-slide):not(.equipment-media-slide):not(.member-directory-card):not(.signal-media-trigger):active,
+  button:not(:disabled):not([aria-disabled="true"]):active,
   select:not(:disabled):active,
   input:is([type="checkbox"], [type="radio"], [type="range"]):not(:disabled):active,
-  [role="button"]:not([aria-disabled="true"]):not(img):active,
+  [role="button"]:not([aria-disabled="true"]):active,
   [role="switch"]:not([aria-disabled="true"]):active,
   [role="combobox"]:not([aria-disabled="true"]):active {
     transform: scale(0.99);
@@ -643,8 +643,8 @@
   .tnl-btn:focus-visible { outline: 2px solid var(--tnl-link); outline-offset: 2px; }
   .tnl-btn:active:not(:disabled) { transform: translateY(1px); }
   .tnl-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-  .tnl-btn-primary { background: var(--tnl-green); color: var(--primary-foreground); }
-  .tnl-btn-primary:hover:not(:disabled) { background: var(--tnl-green-hover); color: var(--primary-foreground); transform: translateY(-1px); }
+  .tnl-btn-primary { background: var(--tnl-green); color: var(--tnl-inverse-foreground); }
+  .tnl-btn-primary:hover:not(:disabled) { background: var(--tnl-green-hover); transform: translateY(-1px); }
   .tnl-btn-tan { background: var(--tnl-tan); color: var(--gsm-accent-ink); }
   .tnl-btn-tan:hover:not(:disabled) { background: var(--gsm-accent-hover); color: var(--gsm-accent-ink); transform: translateY(-1px); }
   .tnl-btn-outline { border: 1px solid var(--gsm-border-input); background: transparent; color: var(--foreground); }
@@ -698,7 +698,7 @@
   /* 1. Reading Progress Bar */
   .tnl-reading-progress {
     position: fixed;
-    top: var(--tnl-header-height, 72px);
+    top: 72px;
     left: 0;
     right: 0;
     height: 2px;

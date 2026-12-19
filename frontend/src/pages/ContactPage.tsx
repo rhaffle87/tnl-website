@@ -712,7 +712,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                             setConsent(e.target.checked ? locale : null);
                                                             clearFieldError("consent");
                                                         }}
-                                                        className="mt-1 h-5 w-5 shrink-0 rounded border-[var(--gsm-border-input)] accent-[var(--tnl-link)] focus:ring-[var(--gsm-border-focus)]"
+                                                        className="mt-1 h-4 w-4 shrink-0 rounded border-[var(--gsm-border-input)] accent-[var(--tnl-link)] focus:ring-[var(--gsm-border-focus)]"
                                                         data-testid="contact-pdp-consent-checkbox"
                                                         aria-invalid={!!errors.consent}
                                                         aria-describedby={errors.consent ? "contact-consent-error" : undefined}

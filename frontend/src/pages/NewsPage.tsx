@@ -363,7 +363,6 @@ export function NewsArticlePage() {
 
     if (isLoading && !post) {
         return (
-            <div className="min-h-[60svh] bg-[var(--gsm-bg-page)]">
             <div className="tnl-container tnl-section space-y-6" data-testid="article-loading-skeleton" aria-busy="true">
                 <div className="tnl-skeleton h-4 w-32" />
                 <div className="tnl-skeleton h-10 w-3/4" />
@@ -375,13 +374,11 @@ export function NewsArticlePage() {
                     <div className="tnl-skeleton h-4 w-2/3" />
                 </div>
             </div>
-            </div>
         );
     }
 
     if (isError && !post && !(error instanceof ApiError && error.status === 404)) {
         return (
-            <div className="min-h-[60svh] bg-[var(--gsm-bg-page)]">
             <div className="tnl-container tnl-section" data-testid="article-request-error">
                 <PublicRequestError onRetry={() => void refetch()} retrying={isFetching} locale={locale} testId="article-request-failure" />
                 <div className="mt-6">
@@ -391,13 +388,11 @@ export function NewsArticlePage() {
                     </Link>
                 </div>
             </div>
-            </div>
         );
     }
 
     if (!post) {
         return (
-            <div className="min-h-[60svh] bg-[var(--gsm-bg-page)]">
             <div className="tnl-container tnl-section" data-testid="article-not-found">
                 <EmptyState {...({ as: "h1" } as { as?: "h1" })} title={t("not_found_title")} body={t("not_found_body")} testId="article-empty-state" />
                 <div className="mt-6">
@@ -406,7 +401,6 @@ export function NewsArticlePage() {
                         {t("back_to_news")}
                     </Link>
                 </div>
-            </div>
             </div>
         );
     }

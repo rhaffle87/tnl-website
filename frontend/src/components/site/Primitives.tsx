@@ -3,7 +3,6 @@
 import type { ComponentPropsWithoutRef, MouseEvent, ReactNode } from "react";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { Inbox } from "lucide-react";
-import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils/utils";
 import { SIGNAL_EASE, SIGNAL_EASE_LEAVE, SPRING_MICRO } from "@/lib/motion/presets";
 import { useLocale } from "@/lib/i18n/i18n";
@@ -155,15 +154,9 @@ export function Breadcrumb({ items }: { items: { label: string; to?: string }[] 
                 {items.map((item, i) => (
                     <li key={`${item.label}-${i}`} className="flex items-center gap-2">
                         {item.to ? (
-                            item.to.startsWith("/") ? (
-                                <Link to={item.to} viewTransition className="transition-colors hover:text-[var(--tnl-link)]">
-                                    {item.label}
-                                </Link>
-                            ) : (
-                                <a href={item.to} className="transition-colors hover:text-[var(--tnl-link)]">
-                                    {item.label}
-                                </a>
-                            )
+                            <a href={item.to} className="transition-colors hover:text-[var(--tnl-link)]">
+                                {item.label}
+                            </a>
                         ) : (
                             <span style={{ color: "var(--tnl-heading)" }}>{item.label}</span>
                         )}

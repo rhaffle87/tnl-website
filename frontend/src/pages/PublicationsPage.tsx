@@ -11,7 +11,7 @@ import "./editorial-content.css";
 
 export function PublicationsContent({ blocks }: { blocks?: Block[] }) {
     return <div className="editorial-content editorial-publications" data-testid="publications-page">
-        {blocks ? <BlockRenderer blocks={blocks} renderers={{ publication_list: () => <PublicationsCatalogue /> }} /> : <PublicationsCatalogue headingAs="h1" />}
+        {blocks ? <BlockRenderer blocks={blocks} renderers={{ publication_list: () => <PublicationsCatalogue /> }} /> : <PublicationsCatalogue />}
     </div>;
 }
 
