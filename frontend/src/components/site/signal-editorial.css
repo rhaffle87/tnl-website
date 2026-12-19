@@ -246,8 +246,8 @@
 @keyframes signal-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes signal-pulse { from { stroke-dashoffset: .05; } to { stroke-dashoffset: -1; } }
 @keyframes signal-copy-exit {
-  exit 0% { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
-  exit 100% { transform: translate3d(0, -24px, 0) scale(0.96); opacity: 0; }
+  from { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
+  to { transform: translate3d(0, -24px, 0) scale(0.96); opacity: 0; }
 }
 @keyframes signal-photo-drift { from { transform: translateY(-6%); } to { transform: translateY(6%); } }
 @media (prefers-reduced-motion: no-preference) {
@@ -267,7 +267,7 @@
 /* Scroll-linked, where supported: the hero copy pops up & out smoothly after clearing midpoint; photo drifts inside its frame. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .signal-hero-copy { animation: signal-copy-exit linear both; animation-timeline: view(); animation-range: exit 45% exit 100%; }
+    .signal-hero-copy { animation: signal-copy-exit linear forwards; animation-timeline: view(); animation-range: exit 45% exit 100%; }
     .signal-hero-parallax { animation: signal-photo-drift linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
   }
 }
