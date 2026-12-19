@@ -44,6 +44,10 @@ export const ADMIN_AUTH_STRINGS = {
     adminAuthRateLimitWait: "Too many attempts. Try again in {seconds}s.",
     adminAuthPasswordRules: "8–72 characters. Avoid reusing the default password.",
     adminAuthContinueToSignIn: "Continue to sign in",
+    adminAuthPasskeySignIn: "Sign in with passkey",
+    adminAuthPasskeyBusy: "Waiting for passkey…",
+    adminAuthPasskeyError: "Passkey sign-in failed. Please try again or use your password.",
+    adminAuthPasskeyUnknown: "This passkey is not recognized. Please sign in with your password.",
   },
   id: {
     adminAuthBrandLabel: "Identitas TNL Studio",
@@ -89,5 +93,9 @@ export const ADMIN_AUTH_STRINGS = {
     adminAuthRateLimitWait: "Terlalu banyak percobaan. Coba lagi dalam {seconds} dtk.",
     adminAuthPasswordRules: "8–72 karakter. Hindari memakai kata sandi bawaan.",
     adminAuthContinueToSignIn: "Lanjut ke halaman masuk",
+    adminAuthPasskeySignIn: "Masuk dengan passkey",
+    adminAuthPasskeyBusy: "Menunggu passkey…",
+    adminAuthPasskeyError: "Gagal masuk dengan passkey. Coba lagi atau gunakan kata sandi.",
+    adminAuthPasskeyUnknown: "Passkey ini tidak dikenali. Silakan masuk dengan kata sandi.",
   },
 } as const;

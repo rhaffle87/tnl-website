@@ -207,6 +207,15 @@ INDEXES: dict[str, list[IndexModel]] = {
         IndexModel([("resource", ASCENDING), ("item_id", ASCENDING), ("deleted_at", DESCENDING)], name="resource_item_deleted"),
         IndexModel([("expires_at", ASCENDING)], name="ttl", expireAfterSeconds=0),
     ],
+    "passkeys": [
+        IndexModel([("id", ASCENDING)], name="id", unique=True),
+        IndexModel([("user_id", ASCENDING)], name="user_id"),
+        IndexModel([("passkey_user_id", ASCENDING)], name="passkey_user_id"),
+    ],
+    "webauthn_challenges": [
+        IndexModel([("id", ASCENDING)], name="id", unique=True),
+        IndexModel([("expires_at", ASCENDING)], name="ttl", expireAfterSeconds=0),
+    ],
 }
 
 

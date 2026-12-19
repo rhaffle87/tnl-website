@@ -1,12 +1,18 @@
 // TNL Studio sign-in: email + password, plus Direct Google OIDC sign-in
 // restricted to the ITS domains. Invite acceptance lives at /admin/invite/:token.
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, KeyRound, Moon, Sun } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, Fingerprint, KeyRound, Moon, Sun } from "lucide-react";
 import { ApiError, apiGet, apiPost } from "@/lib/api/api";
 import { beginSession } from "@/lib/api/session";
+import {
+    getPasskeyCapabilities,
+    parseRequestOptions,
+    serializeCredential,
+    signalUnknownCredentialSafe,
+} from "@/lib/auth/passkeys";
 import { useApplyThemeTokens, useThemeMode } from "@/lib/theme/theme";
 import { useQuery } from "@tanstack/react-query";
 import { TnlLogo } from "@/components/site/TnlLogo";
@@ -185,6 +191,9 @@ export default function AdminLogin() {
     const [capsLockOn, setCapsLockOn] = useState(false);
     const [cooldown, setCooldown] = useState(0);
     const [inlineError, setInlineError] = useState(params.has("google_error") ? t("adminAuthLoginError") : "");
+    const [passkeySupported, setPasskeySupported] = useState(false);
+    const [passkeyBusy, setPasskeyBusy] = useState(false);
+    const conditionalAbortRef = useRef<AbortController | null>(null);
     const codeRef = useRef<HTMLInputElement>(null);
     const emailRef = useRef<HTMLInputElement>(null);
     const passwordRef = useRef<HTMLInputElement>(null);
@@ -221,6 +230,115 @@ export default function AdminLogin() {
         queryFn: () => apiGet<GoogleAuthConfig>("/auth/google/config"),
         retry: false,
     });
+
+    const { data: passkeyConfig } = useQuery({
+        queryKey: ["auth", "passkey-config"],
+        queryFn: () => apiGet<{ enabled: boolean; rp_id: string }>("/auth/passkeys/config"),
+        retry: false,
+    });
+
+    const passkeyEnabled = passkeyConfig?.enabled !== false;
+
+    const verifyPasskeyAssertion = useCallback(async (credential: PublicKeyCredential, rpId: string | undefined) => {
+        const encoded = serializeCredential(credential);
+        try {
+            const loggedIn = await apiPost<AuthUser>("/auth/passkeys/login/verify", { credential: encoded });
+            await beginSession();
+            toast.success(t("adminAuthSignedIn"));
+            navigate(loggedIn.must_change_password ? "/admin/account?first_login=1" : "/admin", { replace: true });
+        } catch (err) {
+            if (err instanceof ApiError && err.status === 404) {
+                await signalUnknownCredentialSafe(rpId, encoded.id);
+                const msg = t("adminAuthPasskeyUnknown");
+                toast.error(msg);
+                setInlineError(msg);
+                return;
+            }
+            const msg = errorText(err, t("adminAuthPasskeyError"));
+            toast.error(msg);
+            setInlineError(msg);
+        }
+    }, [navigate, t]);
+
+    const startConditionalAutofill = useCallback(async (signalGuard?: { active: boolean }) => {
+        if (recovering || googleChallenge) return;
+        const caps = await getPasskeyCapabilities();
+        if (signalGuard && !signalGuard.active) return;
+        setPasskeySupported(caps.supported);
+        if (!caps.supported || !caps.conditionalGet || !passkeyEnabled) return;
+        conditionalAbortRef.current?.abort();
+        const controller = new AbortController();
+        conditionalAbortRef.current = controller;
+        try {
+            const rawOptions = await apiPost<Record<string, unknown>>("/auth/passkeys/login/options", {});
+            if (controller.signal.aborted || (signalGuard && !signalGuard.active)) return;
+            const publicKey = parseRequestOptions(rawOptions);
+            const credential = (await navigator.credentials.get({
+                publicKey,
+                signal: controller.signal,
+                mediation: "conditional",
+            })) as PublicKeyCredential | null;
+            if (!credential || controller.signal.aborted || (signalGuard && !signalGuard.active)) return;
+            await verifyPasskeyAssertion(credential, publicKey.rpId);
+        } catch (err) {
+            const name = err instanceof Error ? err.name : "";
+            if (name === "NotAllowedError" || name === "AbortError") return;
+        }
+    }, [recovering, googleChallenge, passkeyEnabled, verifyPasskeyAssertion]);
+
+    useEffect(() => {
+        if (recovering || googleChallenge || !passkeyEnabled) return;
+        const guard = { active: true };
+        void Promise.resolve().then(() => {
+            if (guard.active) void startConditionalAutofill(guard);
+        });
+        return () => {
+            guard.active = false;
+            conditionalAbortRef.current?.abort();
+            conditionalAbortRef.current = null;
+        };
+    }, [recovering, googleChallenge, passkeyEnabled, startConditionalAutofill]);
+
+    const signInWithPasskey = async () => {
+        if (busy || passkeyBusy || cooldown > 0) return;
+        conditionalAbortRef.current?.abort();
+        const controller = new AbortController();
+        conditionalAbortRef.current = controller;
+        setInlineError("");
+        setPasskeyBusy(true);
+        try {
+            const rawOptions = await apiPost<Record<string, unknown>>("/auth/passkeys/login/options", {});
+            const publicKey = parseRequestOptions(rawOptions);
+            let credential: PublicKeyCredential | null = null;
+            try {
+                credential = (await navigator.credentials.get({
+                    publicKey,
+                    signal: controller.signal,
+                })) as PublicKeyCredential | null;
+            } catch (err) {
+                const name = err instanceof Error ? err.name : "";
+                if (name === "NotAllowedError" || name === "AbortError") {
+                    void startConditionalAutofill();
+                    return;
+                }
+                const msg = t("adminAuthPasskeyError");
+                toast.error(msg);
+                setInlineError(msg);
+                return;
+            }
+            if (!credential) {
+                void startConditionalAutofill();
+                return;
+            }
+            await verifyPasskeyAssertion(credential, publicKey.rpId);
+        } catch (err) {
+            const msg = errorText(err, t("adminAuthPasskeyError"));
+            toast.error(msg);
+            setInlineError(msg);
+        } finally {
+            setPasskeyBusy(false);
+        }
+    };
 
     const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -309,7 +427,7 @@ export default function AdminLogin() {
                         type="text"
                         className="tnl-field"
                         required
-                        autoComplete="username"
+                        autoComplete="username webauthn"
                         autoCapitalize="none"
                         autoCorrect="off"
                         spellCheck={false}
@@ -429,12 +547,24 @@ export default function AdminLogin() {
                         {t("adminAuthRateLimitWait").replace("{seconds}", String(cooldown))}
                     </p>
                 ) : null}
-                <button type="submit" className="tnl-btn tnl-btn-primary tnl-login-submit w-full" disabled={busy || cooldown > 0} data-testid="login-submit-button">
+                <button type="submit" className="tnl-btn tnl-btn-primary tnl-login-submit w-full" disabled={busy || passkeyBusy || cooldown > 0} data-testid="login-submit-button">
                     {busy ? <span className="tnl-login-spinner" aria-hidden="true" /> : null}
                     {busy ? t("adminAuthSigningIn") : t("adminAuthSignIn")}
                     {!busy ? <ArrowRight className="tnl-login-submit-icon h-4 w-4" aria-hidden="true" /> : null}
                 </button>
             </form>
+            {passkeySupported && passkeyConfig?.enabled !== false && !googleChallenge ? (
+                <button
+                    type="button"
+                    onClick={() => void signInWithPasskey()}
+                    disabled={busy || passkeyBusy || cooldown > 0}
+                    className="tnl-btn tnl-btn-outline mt-3 h-11 min-h-11 w-full"
+                    data-testid="login-passkey-button"
+                >
+                    {passkeyBusy ? <span className="tnl-login-spinner" aria-hidden="true" /> : <Fingerprint className="h-4 w-4" aria-hidden="true" />}
+                    {t(passkeyBusy ? "adminAuthPasskeyBusy" : "adminAuthPasskeySignIn")}
+                </button>
+            ) : null}
             {!googleChallenge ? (
                 <div className="mt-3 flex justify-center">
                     <button

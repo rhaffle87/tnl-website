@@ -68,7 +68,7 @@ describe("Login self-service recovery, username support, and 2026 divisional RBA
 
     const identifierInput = screen.getByTestId("login-email-input");
     expect(identifierInput).toHaveAttribute("type", "text");
-    expect(identifierInput).toHaveAttribute("autocomplete", "username");
+    expect(identifierInput).toHaveAttribute("autocomplete", "username webauthn");
 
     fireEvent.change(identifierInput, { target: { value: "admin" } });
     fireEvent.change(screen.getByTestId("login-password-input"), { target: { value: "secret123" } });

@@ -1,9 +1,20 @@
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { apiPost } from "@/lib/api/api";
+import { Fingerprint, Pencil } from "lucide-react";
+import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api/api";
 import { useMe } from "@/lib/api/hooks";
 import { endSession } from "@/lib/api/session";
+import {
+    getPasskeyCapabilities,
+    parseCreationOptions,
+    serializeCredential,
+    signalAllAcceptedCredentialsSafe,
+    signalUnknownCredentialSafe,
+    suggestPasskeyName,
+    type PasskeyCredentialItem,
+    type PasskeyListResponse,
+} from "@/lib/auth/passkeys";
 import { useAdminLocale, useAdminT } from "@/lib/i18n/admin-i18n";
 import { AdminCard, AdminErrorBanner, AdminSectionHeader, ConfirmButton, adminError } from "@/pages/admin/AdminUI";
 import { PasswordField } from "@/components/admin/PasswordField";
@@ -31,7 +42,126 @@ export function AccountSecurity() {
     const [emailStatus, setEmailStatus] = useState("");
     const [error, setError] = useState("");
     const [enabled, setEnabled] = useState<boolean | null>(null);
+    const [passkeys, setPasskeys] = useState<PasskeyCredentialItem[]>([]);
+    const [passkeyRpId, setPasskeyRpId] = useState("");
+    const [passkeyUserId, setPasskeyUserId] = useState("");
+    const [passkeySupported, setPasskeySupported] = useState(false);
+    const [passkeyBusy, setPasskeyBusy] = useState(false);
+    const [editingPasskeyId, setEditingPasskeyId] = useState<string | null>(null);
+    const [editingPasskeyName, setEditingPasskeyName] = useState("");
     const isEnabled = enabled ?? me?.totp_enabled ?? false;
+
+    const loadPasskeys = useCallback(async (syncSignal = true, guard?: { active: boolean }) => {
+        if (!me?.id) return;
+        try {
+            const data = await apiGet<PasskeyListResponse>("/auth/passkeys");
+            if (guard && !guard.active) return;
+            setPasskeyRpId(data.rp_id);
+            setPasskeyUserId(data.user_id);
+            setPasskeys(data.credentials);
+            if (syncSignal) {
+                await signalAllAcceptedCredentialsSafe(
+                    data.rp_id,
+                    data.user_id,
+                    data.credentials.map((c) => c.id),
+                );
+            }
+        } catch {
+            // Keep existing list quiet if endpoint unavailable
+        }
+    }, [me?.id]);
+
+    useEffect(() => {
+        const guard = { active: true };
+        void getPasskeyCapabilities().then((caps) => {
+            if (guard.active) setPasskeySupported(caps.supported);
+        });
+        if (me?.id) {
+            void Promise.resolve().then(() => {
+                if (guard.active) void loadPasskeys(true, guard);
+            });
+        }
+        return () => { guard.active = false; };
+    }, [me?.id, loadPasskeys]);
+
+    const addPasskey = async () => {
+        if (passkeyBusy || !passkeySupported) return;
+        setPasskeyBusy(true);
+        setError("");
+        setMessage("");
+        let creationRpId = passkeyRpId;
+        let encodedId: unknown = "";
+        try {
+            const rawOptions = await apiPost<Record<string, unknown>>("/auth/passkeys/register/options", {});
+            const publicKey = parseCreationOptions(rawOptions);
+            creationRpId = publicKey.rp?.id ?? passkeyRpId;
+            let credential: PublicKeyCredential | null = null;
+            try {
+                credential = (await navigator.credentials.create({ publicKey })) as PublicKeyCredential | null;
+            } catch (err) {
+                const name = err instanceof Error ? err.name : "";
+                if (name === "InvalidStateError") {
+                    setError(t("adminPasskeyExists"));
+                } else if (name !== "NotAllowedError" && name !== "AbortError") {
+                    setError(t("adminPasskeyError"));
+                }
+                return;
+            }
+            if (!credential) return;
+            const encoded = serializeCredential(credential);
+            encodedId = encoded.id;
+            try {
+                await apiPost<PasskeyCredentialItem>("/auth/passkeys/register/verify", {
+                    credential: encoded,
+                    name: suggestPasskeyName(),
+                });
+            } catch (verifyErr) {
+                await signalUnknownCredentialSafe(creationRpId, encodedId);
+                throw verifyErr;
+            }
+            setMessage(t("adminPasskeyAdded"));
+            await loadPasskeys(true);
+        } catch (err) {
+            setError(adminError(err, t("adminPasskeyError")));
+        } finally {
+            setPasskeyBusy(false);
+        }
+    };
+
+    const savePasskeyName = async (credId: string) => {
+        const clean = editingPasskeyName.trim();
+        if (!clean || passkeyBusy) return;
+        setPasskeyBusy(true);
+        setError("");
+        setMessage("");
+        try {
+            await apiPut<PasskeyCredentialItem>(`/auth/passkeys/${encodeURIComponent(credId)}`, { name: clean });
+            setEditingPasskeyId(null);
+            setEditingPasskeyName("");
+            setMessage(t("adminPasskeyRenamed"));
+            await loadPasskeys(false);
+        } catch (err) {
+            setError(adminError(err, t("adminPasskeyError")));
+        } finally {
+            setPasskeyBusy(false);
+        }
+    };
+
+    const removePasskey = async (credId: string) => {
+        if (passkeyBusy) return;
+        setPasskeyBusy(true);
+        setError("");
+        setMessage("");
+        try {
+            await apiDelete(`/auth/passkeys/${encodeURIComponent(credId)}`);
+            setMessage(t("adminPasskeyDeleted"));
+            await loadPasskeys(true);
+        } catch (err) {
+            setError(adminError(err, t("adminPasskeyError")));
+        } finally {
+            setPasskeyBusy(false);
+        }
+    };
     const act = async (action: "totp-setup" | "totp-confirm" | "totp-recovery-codes" | "totp-disable") => {
         if (!me || busy) return;
         setBusy(true);
@@ -234,5 +364,115 @@ export function AccountSecurity() {
         </form>
         {error ? <div className="mt-4"><AdminErrorBanner message={error} /></div> : null}
         {message ? <p className="mt-3 text-sm" role="status">{message}</p> : null}
+        <section className="mt-6 space-y-3 border-t border-[var(--tnl-border)] pt-4" aria-label={t("adminPasskeyTitle")} data-testid="account-passkeys">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--tnl-heading)]">
+                        <Fingerprint className="h-4 w-4 text-[var(--tnl-tan-text)]" aria-hidden="true" />
+                        <span>{t("adminPasskeyTitle")}</span>
+                    </h3>
+                    <p className="mt-1 text-xs text-[var(--tnl-body)]">{t("adminPasskeyDescription")}</p>
+                </div>
+                {passkeySupported ? (
+                    <button
+                        type="button"
+                        onClick={() => void addPasskey()}
+                        disabled={passkeyBusy}
+                        className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm"
+                        data-testid="account-passkey-add"
+                    >
+                        <Fingerprint className="h-4 w-4" aria-hidden="true" />
+                        {t(passkeyBusy ? "adminPasskeyAdding" : "adminPasskeyAdd")}
+                    </button>
+                ) : null}
+            </div>
+            {!passkeySupported ? (
+                <p className="text-xs text-[var(--tnl-muted)]" data-testid="account-passkey-unsupported">
+                    {t("adminPasskeyUnsupported")}
+                </p>
+            ) : null}
+            {passkeys.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-[var(--tnl-border)] px-3.5 py-3 text-xs text-[var(--tnl-muted)]" data-testid="account-passkey-empty">
+                    {t("adminPasskeyEmpty")}
+                </p>
+            ) : (
+                <ul className="space-y-2" data-testid="account-passkey-list">
+                    {passkeys.map((pk) => {
+                        const isEditing = editingPasskeyId === pk.id;
+                        const registeredLabel = pk.registered_at
+                            ? t("adminPasskeyRegistered").replace("{date}", new Date(pk.registered_at).toLocaleDateString(loc))
+                            : "";
+                        const usedLabel = pk.last_used_at
+                            ? t("adminPasskeyLastUsed").replace("{date}", new Date(pk.last_used_at).toLocaleDateString(loc))
+                            : "";
+                        return (
+                            <li
+                                key={pk.id}
+                                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--tnl-border)] px-3.5 py-2.5"
+                                data-testid={`passkey-row-${pk.id}`}
+                            >
+                                <div className="min-w-0 flex-1">
+                                    {isEditing ? (
+                                        <form
+                                            className="flex flex-wrap items-center gap-2"
+                                            onSubmit={(e) => { e.preventDefault(); void savePasskeyName(pk.id); }}
+                                        >
+                                            <label className="sr-only" htmlFor={`pk-name-${pk.id}`}>{t("adminPasskeyNameLabel")}</label>
+                                            <input
+                                                id={`pk-name-${pk.id}`}
+                                                className="tnl-field h-10 max-w-xs text-sm"
+                                                maxLength={80}
+                                                value={editingPasskeyName}
+                                                onChange={(e) => setEditingPasskeyName(e.target.value)}
+                                                autoFocus
+                                            />
+                                            <button type="submit" className="tnl-btn tnl-btn-primary h-10 min-h-10 px-3 text-xs" disabled={passkeyBusy}>
+                                                {t("adminPasskeySaveName")}
+                                            </button>
+                                        </form>
+                                    ) : (
+                                        <>
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span className="truncate text-sm font-medium text-[var(--tnl-heading)]">{pk.name}</span>
+                                                <span className="rounded-full border border-[var(--tnl-border)] bg-[var(--gsm-bg-recessed)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[var(--tnl-tan-text)]">
+                                                    {t(pk.backed_up || pk.device_type === "multiDevice" ? "adminPasskeySynced" : "adminPasskeyDeviceBound")}
+                                                </span>
+                                            </div>
+                                            <p className="mt-0.5 text-xs text-[var(--tnl-muted)]">
+                                                {[registeredLabel, usedLabel].filter(Boolean).join(" · ")}
+                                            </p>
+                                        </>
+                                    )}
+                                </div>
+                                {!isEditing ? (
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                            type="button"
+                                            className="tnl-btn tnl-btn-outline h-11 min-h-11 px-3 text-xs"
+                                            onClick={() => {
+                                                setEditingPasskeyId(pk.id);
+                                                setEditingPasskeyName(pk.name);
+                                            }}
+                                            data-testid={`passkey-rename-${pk.id}`}
+                                        >
+                                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                            {t("adminPasskeyRename")}
+                                        </button>
+                                        <ConfirmButton
+                                            label={t("adminPasskeyDelete")}
+                                            question={t("adminPasskeyDeleteQuestion")}
+                                            confirmLabel={t("adminConfirm")}
+                                            onConfirm={() => removePasskey(pk.id)}
+                                            testId={`passkey-delete-${pk.id}`}
+                                        />
+                                    </div>
+                                ) : null}
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+            <span className="hidden" data-rp-id={passkeyRpId} data-user-handle={passkeyUserId} />
+        </section>
     </AdminCard>;
 }

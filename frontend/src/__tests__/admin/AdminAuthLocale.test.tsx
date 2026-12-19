@@ -100,7 +100,7 @@ describe.each(locales)("auth copy: %s", (locale) => {
     expect(screen.queryByTestId("login-surface-kicker")).not.toBeInTheDocument();
     expect(screen.getByTestId("login-field-label-email")).toHaveTextContent(id ? "EMAIL ATAU USERNAME" : "EMAIL OR USERNAME");
     expect(screen.getByTestId("login-field-label-password")).toHaveTextContent(id ? "KATA SANDI" : "PASSWORD");
-    expect(screen.getByLabelText(id ? "Email atau username" : "Email or username", { selector: "input" })).toHaveAttribute("autocomplete", "username");
+    expect(screen.getByLabelText(id ? "Email atau username" : "Email or username", { selector: "input" })).toHaveAttribute("autocomplete", "username webauthn");
     expect(screen.getByLabelText(id ? "Kata sandi" : "Password", { selector: "input" })).toHaveAttribute("autocomplete", "current-password");
     expect(screen.getByRole("button", { name: id ? "Masuk" : "Sign in" })).toBeEnabled();
     expect(await screen.findByRole("button", { name: id ? "Lanjutkan dengan Google" : "Continue with Google" })).toBeInTheDocument();

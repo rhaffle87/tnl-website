@@ -21,7 +21,7 @@ from lib.rate_limit import close_rate_limiter, get_rate_limiter  # noqa: E402
 from lib.workflow_worker import run_workflow_worker  # noqa: E402
 from redis.exceptions import RedisError  # noqa: E402
 from routers import (  # noqa: E402
-    apiv1, auth, content, figma, google_auth, labphotos, media, performance, public, pubimport, registrar, seo, siteadmin,
+    apiv1, auth, content, figma, google_auth, labphotos, media, passkey_auth, performance, public, pubimport, registrar, seo, siteadmin,
 )
 
 
@@ -119,6 +119,8 @@ api_router.include_router(performance.router)
 api_router.include_router(auth.router)
 # Direct Google OIDC (domain-allowlisted, invite-only; credentials required).
 api_router.include_router(google_auth.router)
+# Phishing-resistant WebAuthn / Passkey registration, sign-in and management.
+api_router.include_router(passkey_auth.router)
 # Admin content CRUD across every content type + admin-defined Collections.
 api_router.include_router(content.router)
 # Page builder, settings, theme tokens, audit log, dashboard.
