@@ -3,7 +3,6 @@ certificate issuing, and UU PDP tools (delete / anonymize per registrant, retent
 Plus the contact inbox with local triage and reply-by-email."""
 
 import csv
-import html
 import io
 import math
 import re
@@ -134,10 +133,17 @@ async def bulk_email(payload: BulkEmailIn, request: Request):
             or reg.get("event_title")
             or ""
         )
-        body = (
+        from lib.email_templates import bulk_announcement_email
+        personalized = (
             payload.body
-            .replace("{name}", html.escape(_display_name(reg)))
-            .replace("{event}", html.escape(ev_title))
+            .replace("{name}", _display_name(reg))
+            .replace("{event}", ev_title)
+        )
+        body = bulk_announcement_email(
+            payload.subject,
+            personalized,
+            ev_title,
+            locale="id" if is_id else "en",
         )
         try:
             job = await send_email(reg["email"], payload.subject, body, registration_id=reg["id"], category="bulk")
@@ -977,9 +983,16 @@ async def update_message(msg_id: str, payload: MessagePatch, request: Request):
     if reply:
         if len(reply.strip()) > 20000 or not reply.strip():
             raise HTTPException(422, "Reply must contain 1 to 20000 characters.")
-        default_subj = "Pertanyaan" if msg.get("consent_locale") == "id" else "Inquiry"
+        from lib.email_templates import inbox_reply_email
+        locale = "id" if msg.get("consent_locale") == "id" else "en"
+        default_subj = "Pertanyaan" if locale == "id" else "Inquiry"
         safe_subject = (re.sub(r"[\r\n]+", " ", str(msg.get("subject") or "")).strip() or default_subj)[:496]
-        safe_html = "<p>" + html.escape(reply.strip()).replace("\n", "<br>") + "</p>"
+        safe_html = inbox_reply_email(
+            safe_subject,
+            reply.strip(),
+            recipient_name=str(msg.get("name") or ""),
+            locale=locale,
+        )
         job = await send_email(msg.get("email", ""), f"Re: {safe_subject}", safe_html, message_id=msg_id, category="transactional")
         patch["reply_delivery"] = job["status"]
         patch["reply_notification_id"] = job["id"]

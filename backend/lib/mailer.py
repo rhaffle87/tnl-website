@@ -43,11 +43,15 @@ def redact_for_outbox(html: str) -> str:
 
 
 def _html_to_text(markup: str) -> str:
-    text = re.sub(r"(?i)<br\s*/?>", "\n", markup or "")
+    cleaned = markup or ""
+    cleaned = re.sub(r"(?is)<(?:head|style|script)\b[^>]*>.*?</(?:head|style|script)>", "", cleaned)
+    cleaned = re.sub(r'(?is)<div\b[^>]*data-preheader="true"[^>]*>.*?</div>', "", cleaned)
+    text = re.sub(r"(?i)<br\s*/?>", "\n", cleaned)
     text = re.sub(r"(?i)</(?:p|div|li|h[1-6]|tr)>", "\n", text)
     text = re.sub(r"<[^>]+>", "", text)
     text = _html.unescape(text)
-    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    lines = [re.sub(r"[ \t\u00a0]+", " ", line).strip() for line in text.splitlines()]
+    lines = [line for line in lines if line]
     return "\n".join(lines) or (
         "Please view this message in an HTML-capable email client. / "
         "Silakan buka pesan ini pada aplikasi email yang mendukung HTML."

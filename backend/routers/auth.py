@@ -6,7 +6,6 @@ User management is restricted to Super Admin (action "users:manage").
 """
 
 import os
-import html
 import secrets
 from urllib.parse import quote
 from uuid import uuid4
@@ -155,12 +154,11 @@ async def _update_security(user: dict, patch: dict, request: Request, *, conditi
 
 
 async def _send_invitation(user: dict) -> dict:
+    from lib.email_templates import invitation_email
     link = _app_link(f"/admin/invite/{quote(user['invite_token'], safe='')}")
     return await send_email(
         user["email"], "You are invited to TNL Studio",
-        f"<p>Hello {html.escape(user['name'])},</p><p>You have been invited to manage TNL Studio as "
-        f"<b>{html.escape(user['role'])}</b>. Set your password here:</p>"
-        f'<p><a href="{html.escape(link, quote=True)}">Set your password</a></p>',
+        invitation_email(user["name"], user["role"], link),
         category="auth",
     )
 
@@ -525,9 +523,10 @@ async def request_password_reset(payload: PasswordResetRequest, request: Request
         return_document=ReturnDocument.AFTER,
     )
     if user:
+        from lib.email_templates import password_reset_email
         link = _app_link(f"/admin/reset-password?token={quote(token, safe='')}")
         await send_email(email, "Reset your TNL Studio password",
-                         f'<p>A password reset was requested for your account.</p><p><a href="{html.escape(link, quote=True)}">Reset password</a></p><p>This link expires in 30 minutes. Your two-factor authentication remains enabled.</p>',
+                         password_reset_email(link),
                          category="auth")
         await audit(request, "password-reset-request", "users", user["id"], actor={"id": user["id"]})
     return {"ok": True, "message": "If this active account exists, a password reset link has been queued."}
@@ -650,14 +649,12 @@ async def request_email_change(payload: EmailChangeRequest, request: Request, re
     )
     if not updated:
         raise HTTPException(409, detail="Account authentication changed. Try again.")
+    from lib.email_templates import email_change_confirm_email, email_change_notice_email
     link = _app_link(f"/admin/confirm-email?token={quote(token, safe='')}")
     await send_email(
         new_email,
         "Confirm your new TNL Studio email address",
-        f"<p>Hello {html.escape(user.get('name') or 'Staff')},</p>"
-        f"<p>Confirm updating your TNL Studio account email to <b>{html.escape(new_email)}</b>:</p>"
-        f'<p><a href="{html.escape(link, quote=True)}">Confirm email address</a></p>'
-        "<p>This link expires in 30 minutes.</p>",
+        email_change_confirm_email(user.get("name") or "Staff", new_email, link),
         category="auth",
     )
     old_email = (user.get("email") or "").strip().lower()
@@ -665,8 +662,7 @@ async def request_email_change(payload: EmailChangeRequest, request: Request, re
         await send_email(
             old_email,
             "Security notice: TNL Studio email change requested",
-            f"<p>An email change to <b>{html.escape(new_email)}</b> was requested for your TNL Studio account.</p>"
-            "<p>If this was not you, sign in immediately and change your password.</p>",
+            email_change_notice_email(new_email),
             category="auth",
         )
     await audit(request, "email-change-request", "users", user["id"], actor={"id": user["id"]})
