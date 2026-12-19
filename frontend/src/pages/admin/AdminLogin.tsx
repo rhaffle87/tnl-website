@@ -412,6 +412,7 @@ export default function AdminLogin() {
                 <div
                     id="login-error-message"
                     className="min-h-5 text-sm leading-relaxed"
+                    data-state={inlineError ? "error" : undefined}
                     style={{ color: "var(--tnl-danger)" }}
                     role="alert"
                     aria-live="polite"
@@ -429,6 +430,7 @@ export default function AdminLogin() {
                     </p>
                 ) : null}
                 <button type="submit" className="tnl-btn tnl-btn-primary tnl-login-submit w-full" disabled={busy || cooldown > 0} data-testid="login-submit-button">
+                    {busy ? <span className="tnl-login-spinner" aria-hidden="true" /> : null}
                     {busy ? t("adminAuthSigningIn") : t("adminAuthSignIn")}
                     {!busy ? <ArrowRight className="tnl-login-submit-icon h-4 w-4" aria-hidden="true" /> : null}
                 </button>

@@ -332,3 +332,60 @@
   border-color: var(--gsm-accent);
   color: var(--gsm-obsidian);
 }
+
+/* Field focus glow, in-button spinner, and a gentle shake when sign-in fails. */
+.tnl-login-card .tnl-field {
+  transition:
+    border-color 180ms var(--signal-ease),
+    box-shadow 220ms var(--signal-ease),
+    background-color 180ms var(--signal-ease);
+}
+
+.tnl-login-card .tnl-field:focus-visible {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--gsm-accent) 22%, transparent);
+}
+
+.tnl-login-spinner {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  margin-inline-end: 0.5rem;
+  border-radius: 9999px;
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-top-color: currentColor;
+}
+
+@keyframes tnl-login-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes tnl-login-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tnl-login-spinner {
+    animation: tnl-login-spin 700ms linear infinite;
+  }
+
+  form:has(#login-error-message[data-state="error"]) .tnl-field {
+    animation: tnl-login-shake 380ms var(--signal-ease) both;
+  }
+}
