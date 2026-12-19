@@ -9,8 +9,8 @@
     --footer-rule: color-mix(in srgb, var(--footer-ink) 13%, transparent);
     --footer-rule-gold: color-mix(in srgb, var(--footer-accent) 42%, transparent);
     --footer-display: "Lora Variable", Georgia, "Times New Roman", serif;
-    --footer-ease: cubic-bezier(0.16, 1, 0.3, 1);
-    --footer-reveal: 340ms;
+    --footer-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --footer-reveal: 500ms;
     --footer-nav-height: 4.5rem;
     --chrome-focus: var(--footer-accent);
     position: relative;
@@ -312,15 +312,15 @@
 @media (prefers-reduced-motion: no-preference) {
     .signal-footer::before { animation: signalFooterDrift 26s ease-in-out infinite alternate; }
     .signal-footer-link { transition: color 300ms var(--footer-ease), opacity 300ms ease; }
-    .signal-footer-utility::before { transition: transform 360ms var(--footer-ease) 40ms; }
+    .signal-footer-utility::before { transition: transform 500ms var(--footer-ease) 40ms; }
     .signal-footer[data-footer-reveal-ready="true"] .signal-footer-utility:not([data-revealed="true"])::before { transform: scaleX(0); }
-    .signal-footer-group li { transition: opacity 260ms var(--footer-ease) calc(var(--reveal-delay, 0ms) + var(--i, 0) * 35ms), transform 260ms var(--footer-ease) calc(var(--reveal-delay, 0ms) + var(--i, 0) * 35ms); }
+    .signal-footer-group li { transition: opacity 380ms var(--footer-ease) calc(var(--reveal-delay, 0ms) + var(--i, 0) * 45ms), transform 380ms var(--footer-ease) calc(var(--reveal-delay, 0ms) + var(--i, 0) * 45ms); }
     .signal-footer-group li:nth-child(2) { --i: 1; }
     .signal-footer-group li:nth-child(3) { --i: 2; }
     .signal-footer-group li:nth-child(4) { --i: 3; }
     .signal-footer-group li:nth-child(5) { --i: 4; }
     .signal-footer-group li:nth-child(6) { --i: 5; }
-    .signal-footer[data-footer-reveal-ready="true"] .signal-footer-group:not([data-revealed="true"]) li { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.96); }
+    .signal-footer[data-footer-reveal-ready="true"] .signal-footer-group:not([data-revealed="true"]) li { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.98); }
     .signal-footer [data-reveal] {
         transition:
             opacity var(--footer-reveal) var(--footer-ease) var(--reveal-delay, 0ms),
@@ -328,10 +328,10 @@
     }
     .signal-footer[data-footer-reveal-ready="true"] [data-reveal]:not([data-revealed="true"]) {
         opacity: 0;
-        transform: translate3d(0, 24px, 0) scale(0.955);
+        transform: translate3d(0, 16px, 0) scale(0.98);
     }
-    .signal-footer-top-row > :nth-child(2) { --reveal-delay: 40ms; }
-    .signal-footer-top-row > :nth-child(3) { --reveal-delay: 80ms; }
+    .signal-footer-top-row > :nth-child(2) { --reveal-delay: 60ms; }
+    .signal-footer-top-row > :nth-child(3) { --reveal-delay: 120ms; }
     @supports ((animation-timeline: view()) and (animation-range: entry)) {
         .signal-footer {
             view-timeline: --footer-view block;

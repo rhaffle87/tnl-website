@@ -247,19 +247,19 @@
 @keyframes signal-pulse { from { stroke-dashoffset: .05; } to { stroke-dashoffset: -1; } }
 @keyframes signal-copy-exit {
   from { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
-  to { transform: translate3d(0, -24px, 0) scale(0.96); opacity: 0; }
+  to { transform: translate3d(0, -16px, 0) scale(0.98); opacity: 0; }
 }
 @keyframes signal-photo-drift { from { transform: translateY(-6%); } to { transform: translateY(6%); } }
 @media (prefers-reduced-motion: no-preference) {
-  .signal-kicker { animation: signal-enter .38s var(--signal-ease) both; }
+  .signal-kicker { animation: signal-enter .48s var(--signal-ease) both; }
   .signal-kicker > span { animation: signal-rule-draw .45s var(--signal-ease) .04s both; }
-  .signal-word > span { animation: signal-word-rise .52s var(--signal-ease) calc(40ms + var(--word-index, 0) * 42ms) both; }
+  .signal-word > span { animation: signal-word-rise .60s var(--signal-ease) calc(40ms + var(--word-index, 0) * 48ms) both; }
   .signal-hero-foot::before { animation: signal-rule-draw .55s var(--signal-ease) .14s both; }
-  .signal-hero-intro { animation: signal-enter .38s var(--signal-ease) .16s both; }
-  .signal-hero-actions { animation: signal-enter .38s var(--signal-ease) .22s both; }
-  .signal-hero-photo { animation: signal-photo-settle .58s var(--signal-ease) .06s both; }
-  .signal-hero-figure figcaption { animation: signal-enter .36s var(--signal-ease) .24s both; }
-  .signal-network { animation: signal-enter .42s var(--signal-ease) .18s both; }
+  .signal-hero-intro { animation: signal-enter .48s var(--signal-ease) .16s both; }
+  .signal-hero-actions { animation: signal-enter .48s var(--signal-ease) .22s both; }
+  .signal-hero-photo { animation: signal-photo-settle .66s var(--signal-ease) .06s both; }
+  .signal-hero-figure figcaption { animation: signal-enter .46s var(--signal-ease) .24s both; }
+  .signal-network { animation: signal-enter .52s var(--signal-ease) .18s both; }
   .signal-network .signal-network-links, .signal-network .signal-network-wave { stroke-dasharray: 1; animation: signal-trace 1.3s cubic-bezier(.4, .1, .2, 1) .3s both; }
   .signal-network .signal-network-pulse { stroke-opacity: .95; stroke-dasharray: .05 2; animation: signal-pulse 2s cubic-bezier(.45, .05, .25, 1) 1.6s both; }
   .signal-network-node { animation: signal-network-node-in .34s var(--signal-ease) var(--node-delay, 0ms) both; }
@@ -277,7 +277,7 @@
   .signal-hero-actions { justify-content: flex-start; }
   .signal-hero-frame { block-size: auto; aspect-ratio: 16 / 9; min-block-size: 10.5rem; max-block-size: 30svh; }
 }
-@keyframes signal-enter { from { opacity: 0; transform: translate3d(0, 24px, 0) scale(0.955); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+@keyframes signal-enter { from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.98); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
 @media (prefers-reduced-motion: reduce) {
   .signal-inner-hero h1,
   .signal-inner-hero p,

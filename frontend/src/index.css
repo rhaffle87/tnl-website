@@ -250,13 +250,13 @@
     --tnl-tactile-ring: color-mix(in srgb, var(--gsm-accent) 20%, transparent);
     --tnl-tactile-wash: color-mix(in srgb, var(--gsm-accent) 5%, transparent);
 
-    /* Unified public motion system (fast hero-grade pop-slide-in / pop-slide-out tokens). */
-    --signal-ease: cubic-bezier(0.16, 1, 0.3, 1);
-    --signal-ease-leave: cubic-bezier(0.4, 0, 1, 1);
-    --signal-dur-enter: 340ms;
-    --signal-dur-leave: 210ms;
-    --signal-rise: 28px;
-    --signal-stagger: 38ms;
+    /* Unified public motion system (silky editorial pop-slide-in / pop-slide-out tokens). */
+    --signal-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --signal-ease-leave: cubic-bezier(0.4, 0, 0.2, 1);
+    --signal-dur-enter: 520ms;
+    --signal-dur-leave: 360ms;
+    --signal-rise: 16px;
+    --signal-stagger: 55ms;
 
     --background: var(--gsm-bg-page);
     --foreground: var(--gsm-text-primary);
@@ -727,7 +727,7 @@
   @keyframes signal-reveal-rise {
     from {
       opacity: 0;
-      transform: translate3d(0, var(--signal-rise), 0) scale(0.955);
+      transform: translate3d(0, var(--signal-rise), 0) scale(0.98);
     }
     to {
       opacity: 1;
@@ -738,7 +738,7 @@
   @keyframes signal-pop-in-down {
     from {
       opacity: 0;
-      transform: translate3d(0, calc(var(--signal-rise) * -0.85), 0) scale(0.965);
+      transform: translate3d(0, calc(var(--signal-rise) * -0.85), 0) scale(0.985);
     }
     to {
       opacity: 1;
@@ -753,7 +753,7 @@
     }
     to {
       opacity: 0;
-      transform: translate3d(0, calc(var(--signal-rise) * -0.9), 0) scale(0.955);
+      transform: translate3d(0, calc(var(--signal-rise) * -0.9), 0) scale(0.98);
     }
   }
 
@@ -764,7 +764,7 @@
     }
     to {
       opacity: 0;
-      transform: translate3d(0, var(--signal-rise), 0) scale(0.955);
+      transform: translate3d(0, var(--signal-rise), 0) scale(0.98);
     }
   }
 
@@ -772,7 +772,7 @@
     from {
       opacity: 0;
       clip-path: inset(0 0 18% 0);
-      transform: translate3d(0, var(--signal-rise), 0) scale(0.965);
+      transform: translate3d(0, var(--signal-rise), 0) scale(0.985);
     }
     to {
       opacity: 1;
@@ -806,13 +806,13 @@
   @media (prefers-reduced-motion: no-preference) {
     :where(.tnl-scroll-reveal, .signal-reveal-rise, .signal-pop)[data-reveal-state="pending"] {
       opacity: 0;
-      transform: translate3d(0, var(--signal-rise), 0) scale(0.955);
+      transform: translate3d(0, var(--signal-rise), 0) scale(0.98);
     }
     :where(.tnl-scroll-reveal, .signal-reveal-rise, .signal-pop)[data-reveal-state="revealed"] {
       animation: signal-reveal-rise var(--signal-dur-enter) var(--signal-ease) calc(min(var(--reveal-i, 0), 5) * var(--signal-stagger)) both;
     }
     :where(.tnl-scroll-reveal, .signal-reveal-rise, .signal-reveal-clip, .signal-pop)[data-reveal-state="entered-down"] {
-      animation: signal-pop-in-down 280ms var(--signal-ease) calc(min(var(--reveal-i, 0), 5) * var(--signal-stagger)) both;
+      animation: signal-pop-in-down 440ms var(--signal-ease) calc(min(var(--reveal-i, 0), 5) * var(--signal-stagger)) both;
     }
     :where(.tnl-scroll-reveal, .signal-reveal-rise, .signal-reveal-clip, .signal-pop)[data-reveal-state="exited-top"] {
       animation: signal-pop-out-up var(--signal-dur-leave) var(--signal-ease-leave) both;
@@ -824,7 +824,7 @@
     .signal-reveal-clip[data-reveal-state="pending"] {
       opacity: 0;
       clip-path: inset(0 0 18% 0);
-      transform: translate3d(0, var(--signal-rise), 0) scale(0.965);
+      transform: translate3d(0, var(--signal-rise), 0) scale(0.985);
     }
     .signal-reveal-clip[data-reveal-state="revealed"] {
       animation: signal-reveal-clip var(--signal-dur-enter) var(--signal-ease) calc(min(var(--reveal-i, 0), 5) * var(--signal-stagger)) both;
@@ -854,7 +854,7 @@
     from {
       opacity: 0;
       translate: 0 var(--signal-rise);
-      scale: 0.955;
+      scale: 0.98;
     }
     to {
       opacity: 1;
@@ -872,7 +872,7 @@
     to {
       opacity: 0;
       translate: 0 calc(var(--signal-rise) * -0.9);
-      scale: 0.955;
+      scale: 0.98;
     }
   }
 
@@ -883,7 +883,7 @@
           signal-pop-in-scroll auto linear backwards,
           signal-pop-out-scroll auto linear forwards;
         animation-timeline: view(), view();
-        animation-range: entry 0% entry 30%, exit 70% exit 100%;
+        animation-range: entry 0% entry 36%, exit 64% exit 100%;
       }
     }
   }
