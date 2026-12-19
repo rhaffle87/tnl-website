@@ -97,7 +97,7 @@ describe.each(locales)("auth copy: %s", (locale) => {
       ? "Pengelola konten situs web laboratorium. Seluruh konten situs publik — berita, anggota, program, halaman, dan warna — disunting di sini dengan bahasa yang mudah dipahami."
       : "The content manager for the laboratory website. Everything on the public site — news, members, programmes, pages and colours — is edited here in plain language.")).toBeInTheDocument();
     expect(screen.queryByTestId("login-meta")).not.toBeInTheDocument();
-    expect(screen.getByTestId("login-surface-kicker")).toHaveTextContent(id ? "AKSES AMAN" : "SECURE ACCESS");
+    expect(screen.queryByTestId("login-surface-kicker")).not.toBeInTheDocument();
     expect(screen.getByTestId("login-field-label-email")).toHaveTextContent(id ? "EMAIL ATAU USERNAME" : "EMAIL OR USERNAME");
     expect(screen.getByTestId("login-field-label-password")).toHaveTextContent(id ? "KATA SANDI" : "PASSWORD");
     expect(screen.getByLabelText(id ? "Email atau username" : "Email or username", { selector: "input" })).toHaveAttribute("autocomplete", "username");
@@ -215,7 +215,7 @@ describe.each(locales)("auth copy: %s", (locale) => {
       ? "Pilih kata sandi untuk akun TNL Studio Anda."
       : "Choose a password for your TNL Studio account.")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: id ? "Identitas TNL Studio" : "TNL Studio brand" })).toBeInTheDocument();
-    expect(screen.getByTestId("login-surface-kicker")).toHaveTextContent(id ? "AKSES AMAN" : "SECURE ACCESS");
+    expect(screen.queryByTestId("login-surface-kicker")).not.toBeInTheDocument();
     expect(screen.queryByTestId("login-meta")).not.toBeInTheDocument();
     expect(screen.getByTestId("invite-field-label-password")).toHaveTextContent(id ? "KATA SANDI BARU" : "NEW PASSWORD");
     expect(screen.getByTestId("invite-field-label-confirm")).toHaveTextContent(id ? "ULANGI KATA SANDI" : "REPEAT PASSWORD");

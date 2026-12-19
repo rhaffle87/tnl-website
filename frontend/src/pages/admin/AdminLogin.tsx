@@ -150,14 +150,10 @@ function Shell({ title, subtitle, viewKey, children }: { title: string; subtitle
                                     </span>
                                 </div>
                             </div>
-                            <span className="tnl-login-kicker" data-testid="login-surface-kicker">
-                                <span className="tnl-login-kicker-dot" aria-hidden="true" />
-                                {t("adminAuthSecureAccess")}
-                            </span>
                             <h1
                                 ref={headingRef}
                                 tabIndex={-1}
-                                className="tnl-h4 mt-3.5 text-[28px] font-semibold leading-[1.15] tracking-[-0.025em] focus:outline-none"
+                                className="tnl-h4 text-[28px] font-semibold leading-[1.15] tracking-[-0.025em] focus:outline-none"
                             >
                                 {title}
                             </h1>

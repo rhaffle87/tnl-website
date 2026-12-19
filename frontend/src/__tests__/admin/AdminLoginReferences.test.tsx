@@ -61,7 +61,7 @@ describe("AdminLogin — editorial auth reference contract", () => {
   it("uses the restrained form card with micro-labels and a password visibility control", () => {
     renderWithProviders(<AdminLogin />, { route: "/admin/login" });
 
-    expect(screen.getByTestId("login-surface-kicker")).toHaveTextContent("SECURE ACCESS");
+    expect(screen.queryByTestId("login-surface-kicker")).not.toBeInTheDocument();
     expect(screen.getByTestId("login-mobile-brand")).toBeInTheDocument();
     expect(screen.getByTestId("login-field-label-email")).toHaveTextContent("EMAIL OR USERNAME");
     expect(screen.getByTestId("login-field-label-password")).toHaveTextContent("PASSWORD");

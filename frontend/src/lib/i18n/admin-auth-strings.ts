@@ -3,7 +3,6 @@ export const ADMIN_AUTH_STRINGS = {
   en: {
     adminAuthBrandLabel: "TNL Studio brand",
     adminAuthDescription: "The content manager for the laboratory website. Everything on the public site — news, members, programmes, pages and colours — is edited here in plain language.",
-    adminAuthSecureAccess: "SECURE ACCESS",
     adminAuthSignIn: "Sign in",
     adminAuthLoginSubtitle: "Use your TNL Studio account to manage the laboratory website.",
     adminAuthSigningIn: "Signing in…",
@@ -49,7 +48,6 @@ export const ADMIN_AUTH_STRINGS = {
   id: {
     adminAuthBrandLabel: "Identitas TNL Studio",
     adminAuthDescription: "Pengelola konten situs web laboratorium. Seluruh konten situs publik — berita, anggota, program, halaman, dan warna — disunting di sini dengan bahasa yang mudah dipahami.",
-    adminAuthSecureAccess: "AKSES AMAN",
     adminAuthSignIn: "Masuk",
     adminAuthLoginSubtitle: "Gunakan akun TNL Studio Anda untuk mengelola situs web laboratorium.",
     adminAuthSigningIn: "Sedang masuk…",

@@ -1,4 +1,4 @@
-﻿/* Dedicated editorial authentication styles (light/dark token-only, compositor-friendly animations). */
+/* Dedicated editorial authentication styles (light/dark token-only, compositor-friendly animations). */
 
 .tnl-login-brand {
   position: relative;
@@ -232,30 +232,6 @@
     opacity: 0;
     translate: 0 6px;
   }
-}
-
-.tnl-login-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  white-space: nowrap;
-  border-radius: 9999px;
-  border: 1px solid var(--tnl-border);
-  background: var(--gsm-bg-recessed);
-  padding: 0.28rem 0.7rem;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--tnl-tan-text);
-}
-
-.tnl-login-kicker-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background: var(--gsm-emerald);
 }
 
 /* Micro-interaction on primary sign-in button */
