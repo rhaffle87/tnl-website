@@ -56,14 +56,17 @@ export function AccountSecurity() {
         try {
             const data = await apiGet<PasskeyListResponse>("/auth/passkeys");
             if (guard && !guard.active) return;
-            setPasskeyRpId(data.rp_id);
-            setPasskeyUserId(data.user_id);
-            setPasskeys(data.credentials);
-            if (syncSignal) {
+            const rpId = typeof data?.rp_id === "string" ? data.rp_id : "";
+            const userId = typeof data?.user_id === "string" ? data.user_id : "";
+            const list = Array.isArray(data?.credentials) ? data.credentials : [];
+            setPasskeyRpId(rpId);
+            setPasskeyUserId(userId);
+            setPasskeys(list);
+            if (syncSignal && rpId && userId) {
                 await signalAllAcceptedCredentialsSafe(
-                    data.rp_id,
-                    data.user_id,
-                    data.credentials.map((c) => c.id),
+                    rpId,
+                    userId,
+                    list.map((c) => c.id),
                 );
             }
         } catch {
