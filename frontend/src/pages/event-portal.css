@@ -72,7 +72,7 @@
 .event-portal .utility-button { min-block-size: 48px; border-radius: 0; padding-inline: 1.5rem; }
 .event-portal .portal-note { font-size: .875rem; line-height: 1.8; max-inline-size: 38rem; color: var(--tnl-body); }
 .event-portal .portal-poster { margin: 2rem 0 0; padding: .75rem; border: 1px solid var(--tnl-border); background: var(--tnl-surface); }
-.event-portal .portal-poster > img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 4 / 3; object-fit: contain; background: var(--gsm-bg-elevated); }
+.event-portal .portal-poster img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 4 / 3; object-fit: contain; background: var(--gsm-bg-elevated); }
 .event-portal .portal-poster figcaption { display: flex; justify-content: space-between; gap: 1rem; padding-block: .875rem .125rem; }
 .event-portal .portal-facts { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); border-top: 1px solid var(--tnl-border); padding-block: 1.75rem; gap: 1.75rem 2.5rem; }
 .event-portal .portal-hero-facts { grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); width: 100%; border-top: 1px solid var(--tnl-inverse-border); padding-block: 1.25rem 2rem; }
