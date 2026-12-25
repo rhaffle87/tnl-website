@@ -206,7 +206,9 @@ jobs:
         run: python -m pip install --require-hashes -r backend/requirements-dev-py312.lock
 
       - name: Audit production Python requirements
-        run: python -m pip_audit -r backend/requirements.txt --progress-spinner off
+        # Temporary waiver: CVE-2026-137940 affects PIL.ImageMath (unused in backend/)
+        # and Pillow 13.1.0 is not yet published on PyPI (13.0.0 is latest). Remove once 13.1.0 lands.
+        run: python -m pip_audit -r backend/requirements.txt --progress-spinner off --ignore-vuln CVE-2026-137940
 
   docker-build:
     name: Docker Build (${{ matrix.service }})
