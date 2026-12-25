@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { AnnouncementPopup, MobileRegistrationBar, SiteFooter, SiteHeader } from "@/components/site/Chrome";
+import { BackToTop } from "@/components/site/BackToTop";
 import { ReadingProgressBar } from "@/components/site/ReadingProgressBar";
 import { SmoothScrollProvider } from "@/components/site/SmoothScrollProvider";
 import { useSignalScrollReveal } from "@/lib/motion/reveal";
@@ -370,6 +371,7 @@ export default function SiteLayout() {
                     <Outlet />
                 </main>
                 <SiteFooter />
+                <BackToTop />
                 <AnnouncementPopup onOpenChange={setAnnouncementOpen} />
                 <MobileRegistrationBar announcementOpen={announcementOpen} />
             </div>

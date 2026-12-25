@@ -802,6 +802,8 @@ export default function ContentEditor() {
     // Live preview states
     const [previewOpen, setPreviewOpen] = useState(false);
     const [previewDevice, setPreviewDevice] = useState<PreviewDevice>(() => typeof window !== "undefined" && window.innerWidth < 640 ? "mobile" : typeof window !== "undefined" && window.innerWidth < 1100 ? "tablet" : "desktop");
+    const [customPreviewWidth, setCustomPreviewWidth] = useState<number | null>(null);
+    const [diffRevId, setDiffRevId] = useState<string | null>(null);
     const [previewLang, setPreviewLang] = useState<"en" | "id">("en");
     const { locale: interfaceLocale } = useAdminLocale();
     const dateLoc = interfaceLocale === "id" ? "id-ID" : "en-GB";
@@ -1424,23 +1426,68 @@ export default function ContentEditor() {
                                         <ul className="space-y-2">
                                             {(revisionsData?.items ?? []).map((rev) => {
                                                 const revTitle = String(rev[spec.titleField] ?? rev.title ?? rev.name ?? rev.id);
+                                                const isDiffOpen = diffRevId === rev.id;
+                                                const ignoreKeys = new Set(["id", "saved_at", "saved_by", "updated_at", "created_at", "doc_id", "resource"]);
+                                                const formatDiffVal = (v: unknown) => {
+                                                    if (v === null || v === undefined || v === "") return "—";
+                                                    const raw = typeof v === "string" ? v : JSON.stringify(v);
+                                                    return raw.length > 120 ? `${raw.slice(0, 117)}…` : raw;
+                                                };
+                                                const diffRows = isDiffOpen
+                                                    ? [...new Set([...Object.keys(rev), ...Object.keys(form)])]
+                                                        .filter((k) => !ignoreKeys.has(k))
+                                                        .map((k) => ({ key: k, before: formatDiffVal(rev[k]), after: formatDiffVal(form[k]) }))
+                                                        .filter((r) => r.before !== r.after)
+                                                    : [];
                                                 return (
-                                                    <li key={rev.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2.5 text-xs" style={{ borderColor: "var(--tnl-border)" }} data-testid={`content-revision-${rev.id}`}>
-                                                        <div className="min-w-0">
-                                                            <p className="truncate font-medium text-[var(--tnl-heading)]">{revTitle}</p>
-                                                            <p className="text-[11px] text-[var(--tnl-body)]">
-                                                                {rev.saved_by || t("adminContentRevisionsUnknownAuthor")}
-                                                                {rev.saved_at ? ` · ${new Date(rev.saved_at).toLocaleString(dateLoc)}` : ""}
-                                                            </p>
+                                                    <li key={rev.id} className="space-y-2 rounded-lg border p-2.5 text-xs" style={{ borderColor: "var(--tnl-border)" }} data-testid={`content-revision-${rev.id}`}>
+                                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                                            <div className="min-w-0">
+                                                                <p className="truncate font-medium text-[var(--tnl-heading)]">{revTitle}</p>
+                                                                <p className="text-[11px] text-[var(--tnl-body)]">
+                                                                    {rev.saved_by || t("adminContentRevisionsUnknownAuthor")}
+                                                                    {rev.saved_at ? ` · ${new Date(rev.saved_at).toLocaleString(dateLoc)}` : ""}
+                                                                </p>
+                                                            </div>
+                                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setDiffRevId(isDiffOpen ? null : rev.id)}
+                                                                    aria-expanded={isDiffOpen}
+                                                                    className="tnl-btn tnl-btn-outline min-h-10 px-2.5 text-xs"
+                                                                    data-testid={`content-revision-compare-${rev.id}`}
+                                                                >
+                                                                    {t(isDiffOpen ? "adminEditorRevHideDiff" : "adminEditorRevCompare")}
+                                                                </button>
+                                                                {canEditContent ? (
+                                                                    <ConfirmButton
+                                                                        label={t("adminContentRevisionsRestore")}
+                                                                        confirmLabel={t("adminConfirm")}
+                                                                        question={t("adminContentRevisionsRestoreQuestion")}
+                                                                        onConfirm={async () => { await restoreRevision.mutateAsync(rev.id); }}
+                                                                        testId={`content-revision-restore-${rev.id}`}
+                                                                    />
+                                                                ) : null}
+                                                            </div>
                                                         </div>
-                                                        {canEditContent ? (
-                                                            <ConfirmButton
-                                                                label={t("adminContentRevisionsRestore")}
-                                                                confirmLabel={t("adminConfirm")}
-                                                                question={t("adminContentRevisionsRestoreQuestion")}
-                                                                onConfirm={async () => { await restoreRevision.mutateAsync(rev.id); }}
-                                                                testId={`content-revision-restore-${rev.id}`}
-                                                            />
+                                                        {isDiffOpen ? (
+                                                            <div className="rounded-md border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-2.5 space-y-2" data-testid={`content-revision-diff-${rev.id}`}>
+                                                                {diffRows.length === 0 ? (
+                                                                    <p className="text-[11px] text-[var(--tnl-muted)]">{t("adminEditorRevNoDiff")}</p>
+                                                                ) : (
+                                                                    diffRows.slice(0, 12).map((row) => (
+                                                                        <div key={row.key} className="space-y-1 border-b border-[var(--tnl-border)] pb-2 last:border-0 last:pb-0 font-mono text-[11px]">
+                                                                            <p className="font-semibold text-[var(--tnl-heading)]">{row.key}</p>
+                                                                            <p className="rounded px-1.5 py-0.5 break-words" style={{ background: "color-mix(in srgb, var(--tnl-danger) 12%, transparent)", color: "var(--tnl-danger)" }}>
+                                                                                − {row.before}
+                                                                            </p>
+                                                                            <p className="rounded px-1.5 py-0.5 break-words" style={{ background: "color-mix(in srgb, var(--gsm-emerald) 14%, transparent)", color: "var(--tnl-emerald-text, var(--gsm-emerald))" }}>
+                                                                                + {row.after}
+                                                                            </p>
+                                                                        </div>
+                                                                    ))
+                                                                )}
+                                                            </div>
                                                         ) : null}
                                                     </li>
                                                 );
@@ -1464,11 +1511,11 @@ export default function ContentEditor() {
                                 /{resource === "events" ? "activity/events" : resource}/{String(form.slug || routeId || "preview")}
                             </span>
                         </div>
-                        <div className="cms-preview-controls flex items-center gap-2">
+                        <div className="cms-preview-controls flex flex-wrap items-center gap-2">
                             <div className="inline-flex items-center rounded-lg border border-[var(--tnl-border)] p-1">
                                 <button
                                     type="button"
-                                    onClick={() => setPreviewDevice("desktop")}
+                                    onClick={() => { setPreviewDevice("desktop"); setCustomPreviewWidth(null); }}
                                     aria-pressed={previewDevice === "desktop"}
                                     className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-colors ${
                                         previewDevice === "desktop" ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
@@ -1477,12 +1524,12 @@ export default function ContentEditor() {
                                 >
                                     <Monitor className="h-3.5 w-3.5" /> {t("adminEditorDesktopLabel")}
                                 </button>
-                                <button type="button" onClick={() => setPreviewDevice("tablet")} aria-pressed={previewDevice === "tablet"}
+                                <button type="button" onClick={() => { setPreviewDevice("tablet"); setCustomPreviewWidth(null); }} aria-pressed={previewDevice === "tablet"}
                                     className={`inline-flex min-h-11 items-center rounded-md px-3 text-xs font-medium transition-colors ${previewDevice === "tablet" ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"}`}
                                     data-testid="content-preview-device-tablet">Tablet</button>
                                 <button
                                     type="button"
-                                    onClick={() => setPreviewDevice("mobile")}
+                                    onClick={() => { setPreviewDevice("mobile"); setCustomPreviewWidth(null); }}
                                     aria-pressed={previewDevice === "mobile"}
                                     className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-colors ${
                                         previewDevice === "mobile" ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
@@ -1492,6 +1539,25 @@ export default function ContentEditor() {
                                     <Smartphone className="h-3.5 w-3.5" /> {t("adminEditorMobileLabel")}
                                 </button>
                             </div>
+                            <label className="hidden lg:inline-flex items-center gap-2 rounded-lg border border-[var(--tnl-border)] px-2.5 h-11 text-[11px] font-mono text-[var(--tnl-muted)]">
+                                <span>{t("adminEditorPreviewWidth")}</span>
+                                <input
+                                    type="range"
+                                    min={360}
+                                    max={1280}
+                                    step={10}
+                                    value={customPreviewWidth ?? (previewDevice === "mobile" ? 390 : previewDevice === "tablet" ? 768 : 1120)}
+                                    onChange={(e) => {
+                                        const val = Number(e.target.value);
+                                        setCustomPreviewWidth(val);
+                                        setPreviewDevice(val <= 520 ? "mobile" : val <= 900 ? "tablet" : "desktop");
+                                    }}
+                                    aria-label={t("adminEditorPreviewWidth")}
+                                    className="w-24 accent-[var(--tnl-green)]"
+                                    data-testid="content-preview-width-slider"
+                                />
+                                <span className="tabular-nums w-11 text-right">{customPreviewWidth ?? (previewDevice === "mobile" ? 390 : previewDevice === "tablet" ? 768 : 1120)}px</span>
+                            </label>
                             <div className="inline-flex items-center rounded-lg border border-[var(--tnl-border)] p-1">
                                 <button
                                     type="button"
@@ -1526,7 +1592,10 @@ export default function ContentEditor() {
                         <p className="cms-preview-notice">{interfaceLocale === "id" ? "Pratinjau portal editorial langsung memakai gambar sampul atau hero kustom Anda." : "Live editorial portal preview using your cover image or custom hero artwork."}</p>
                         <ArticlePortalPreview post={postForPreview(toPayload(form, spec))} device={previewDevice} locale={previewLang} onClose={() => setPreviewOpen(false)} />
                     </div> : <div className="flex-1 overflow-y-auto p-6 bg-black/[0.02] dark:bg-white/[0.02]" data-testid="content-preview-body">
-                        <div className={previewDevice === "mobile" ? "w-[390px] max-w-full mx-auto rounded-2xl border shadow-xl bg-[var(--card)] p-5 overflow-hidden transition-all" : "max-w-3xl mx-auto bg-[var(--card)] rounded-xl border p-8 shadow-sm"}>
+                        <div
+                            style={customPreviewWidth ? { width: `${customPreviewWidth}px`, maxWidth: "100%" } : undefined}
+                            className={customPreviewWidth ? "mx-auto rounded-xl border shadow-sm bg-[var(--card)] p-6 transition-[width] duration-150" : previewDevice === "mobile" ? "w-[390px] max-w-full mx-auto rounded-2xl border shadow-xl bg-[var(--card)] p-5 overflow-hidden transition-all" : "max-w-3xl mx-auto bg-[var(--card)] rounded-xl border p-8 shadow-sm"}
+                        >
                             <div className="space-y-4">
                                 <div className="text-xs uppercase font-mono tracking-wider text-[var(--tnl-muted)]">{t("adminEditorPreviewHeader").replace("{label}", spec.label)}</div>
                                 <h1 className="tnl-h2 text-2xl font-bold">{title}</h1>

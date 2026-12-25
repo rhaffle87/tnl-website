@@ -4,7 +4,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, UploadCloud } from "lucide-react";
 import { pick, useLocale } from "@/lib/i18n/i18n";
 import { submitRegistrationRequest } from "@/lib/api/api";
 import type { FormField, LabEvent } from "@/lib/types/types";
@@ -56,6 +56,8 @@ export function RegistrationForm({
     const [submitting, setSubmitting] = useState(false);
     const [result, setResult] = useState<SubmitResult | null>(null);
     const [values, setValues] = useState<Record<string, string>>({});
+    const [selectedFiles, setSelectedFiles] = useState<Record<string, { name: string; size: number } | null>>({});
+    const [dragFieldKey, setDragFieldKey] = useState<string | null>(null);
     const [errors, setErrors] = useState<string[]>([]);
     const formRef = useRef<HTMLFormElement>(null);
 
@@ -229,7 +231,57 @@ export function RegistrationForm({
                         data-testid={testId}
                     />
                 ) : f.type === "file" ? (
-                    <input id={id} name={key} type="file" className="tnl-field pt-3" required={f.required} {...invalidProps} data-testid={testId} />
+                    <div
+                        className="tnl-t-dropzone"
+                        data-dragging={dragFieldKey === key ? "true" : "false"}
+                        data-has-file={selectedFiles[key] ? "true" : "false"}
+                        data-testid={`registration-dropzone-${key}`}
+                        onDragOver={(e) => {
+                            e.preventDefault();
+                            if (dragFieldKey !== key) setDragFieldKey(key);
+                        }}
+                        onDragLeave={() => {
+                            if (dragFieldKey === key) setDragFieldKey(null);
+                        }}
+                        onDrop={(e) => {
+                            e.preventDefault();
+                            setDragFieldKey(null);
+                            const dropped = e.dataTransfer?.files?.[0];
+                            if (!dropped) return;
+                            const input = formRef.current?.elements.namedItem(key);
+                            if (input instanceof HTMLInputElement && typeof DataTransfer !== "undefined") {
+                                const dt = new DataTransfer();
+                                dt.items.add(dropped);
+                                input.files = dt.files;
+                            }
+                            setSelectedFiles((prev) => ({ ...prev, [key]: { name: dropped.name, size: dropped.size } }));
+                        }}
+                    >
+                        <div className="flex items-center gap-2 text-xs text-[var(--tnl-body)]">
+                            {selectedFiles[key] ? (
+                                <CheckCircle2 className="h-4 w-4 shrink-0" style={{ color: "var(--tnl-emerald-text, var(--gsm-emerald))" }} aria-hidden="true" />
+                            ) : (
+                                <UploadCloud className="h-4 w-4 shrink-0" style={{ color: "var(--tnl-link)" }} aria-hidden="true" />
+                            )}
+                            <span className="truncate font-medium">
+                                {selectedFiles[key]
+                                    ? `${selectedFiles[key]!.name} (${(selectedFiles[key]!.size / 1024).toFixed(selectedFiles[key]!.size >= 1024 * 1024 ? 0 : 1)} KB)`
+                                    : (locale === "id" ? "Seret & lepas berkas di sini, atau pilih dari perangkat" : "Drag & drop a file here, or choose from your device")}
+                            </span>
+                        </div>
+                        <input
+                            id={id}
+                            name={key}
+                            type="file"
+                            required={f.required}
+                            onChange={(e) => {
+                                const picked = e.target.files?.[0];
+                                setSelectedFiles((prev) => ({ ...prev, [key]: picked ? { name: picked.name, size: picked.size } : null }));
+                            }}
+                            {...invalidProps}
+                            data-testid={testId}
+                        />
+                    </div>
                 ) : f.type === "checkbox" ? (
                     <input
                         id={id}
@@ -295,7 +347,10 @@ export function RegistrationForm({
         <SignalStateSwap stateKey={stateKey}>
         {result ? (
             <div className="px-7 py-10 text-center space-y-6" data-testid="registration-success" role="status" aria-live="polite">
-                <CheckCircle2 className="mx-auto h-12 w-12" style={{ color: "var(--tnl-link)" }} aria-hidden="true" />
+                <svg className="tnl-t-check-draw mx-auto h-14 w-14" viewBox="0 0 56 56" fill="none" aria-hidden="true">
+                    <circle className="tnl-t-check-ring" cx="28" cy="28" r="24" stroke="var(--tnl-link)" strokeWidth="2.75" />
+                    <path className="tnl-t-check-mark" d="M18 29.5L25 36.5L39 21.5" stroke="var(--tnl-link)" strokeWidth="3.25" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
                 <div>
                     <h3 className="tnl-h5 mt-2 text-[20px]">
                         {result.status === "waitlisted" ? t("waitlisted_title") : t("registration_received")}
@@ -316,7 +371,7 @@ export function RegistrationForm({
                 ) : (
                     <button
                         type="button"
-                        onClick={() => { setValues({}); setErrors([]); setResult(null); }}
+                        onClick={() => { setValues({}); setSelectedFiles({}); setErrors([]); setResult(null); }}
                         className="tnl-btn tnl-btn-outline text-sm font-medium"
                     >
                         {locale === "id" ? "Daftar Lagi untuk Rekan" : "Register Another Participant"}
@@ -408,8 +463,13 @@ export function RegistrationForm({
                 ) : null}
             </div>
 
-            <button type="submit" className="tnl-btn tnl-btn-primary w-full" disabled={submitting} data-testid="registration-submit-button">
-                {submitting ? t("submitting") : t("submit_registration")}
+            <button type="submit" className="tnl-btn tnl-btn-primary tnl-t-btn-loading w-full" disabled={submitting} aria-busy={submitting || undefined} data-testid="registration-submit-button">
+                {submitting ? (
+                    <>
+                        <span className="tnl-t-btn-spinner" aria-hidden="true" />
+                        <span>{t("submitting")}</span>
+                    </>
+                ) : t("submit_registration")}
             </button>
         </form>
         )}

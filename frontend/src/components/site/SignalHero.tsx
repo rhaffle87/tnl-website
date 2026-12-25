@@ -67,8 +67,8 @@ export function SignalHero({ props }: { props: Record<string, unknown> }) {
                     <div className="signal-hero-foot">
                         <p className="signal-hero-intro" data-testid="hero-intro">{pickProp(locale, props, "intro")}</p>
                         <div className="signal-hero-actions">
-                            <Link to={text(props, "primary_url", "/activity")} viewTransition className="tnl-btn tnl-btn-tan" data-testid="hero-primary-cta-button">{pickProp(locale, props, "primary_label") || t("see_all")}<ArrowRight aria-hidden="true" className="signal-cta-arrow h-4 w-4" /></Link>
-                            <Link to={text(props, "secondary_url", "/contact")} viewTransition className="tnl-btn tnl-btn-ghost-light" data-testid="hero-secondary-cta-button">{pickProp(locale, props, "secondary_label") || t("join_us")}<ArrowRight aria-hidden="true" className="signal-cta-arrow h-4 w-4" /></Link>
+                            <Link to={text(props, "primary_url", "/activity")} viewTransition className="tnl-btn tnl-btn-tan tnl-t-chevron-hover" data-testid="hero-primary-cta-button">{pickProp(locale, props, "primary_label") || t("see_all")}<ArrowRight aria-hidden="true" className="signal-cta-arrow tnl-t-arrow h-4 w-4" /></Link>
+                            <Link to={text(props, "secondary_url", "/contact")} viewTransition className="tnl-btn tnl-btn-ghost-light tnl-t-chevron-hover" data-testid="hero-secondary-cta-button">{pickProp(locale, props, "secondary_label") || t("join_us")}<ArrowRight aria-hidden="true" className="signal-cta-arrow tnl-t-arrow h-4 w-4" /></Link>
                         </div>
                     </div>
                 </div>

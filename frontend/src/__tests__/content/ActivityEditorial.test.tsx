@@ -57,15 +57,15 @@ describe("Activity editorial collection", () => {
     expect(screen.getByRole("link", { name: /(?:Event portal|Portal acara).*CMS workshop/ })).toHaveAttribute("href", "/activity/events/cms-workshop");
     expect(screen.getByRole("link", { name: /(?:Event portal|Portal acara).*CMS no slug/ })).toHaveAttribute("href", "/activity/events/event-without-slug");
   });
-  it("keeps the upper header links as the only activity navigation, with no orphan tab semantics", () => {
+  it("keeps header links synchronized with the accessible in-page sliding tab bar", () => {
     renderWithProviders(<><SiteHeader /><ActivityPage /></>, { route: "/activity?tab=rd&source=header" });
     expect(screen.getByText("CMS notice")).toBeInTheDocument();
     expect(screen.getByText("CMS research")).toBeInTheDocument();
     expect(screen.getByText("CMS testbed")).toBeInTheDocument();
     expect(screen.getByText("CMS radio")).toBeInTheDocument();
     expect(screen.getByText("CMS outreach")).toBeInTheDocument();
-    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
-    expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
+    expect(screen.getByTestId("activity-inpage-tabs")).toHaveAttribute("role", "tablist");
+    expect(screen.getByTestId("activity-inpage-tab-rd")).toHaveAttribute("aria-selected", "true");
     expect(screen.getByTestId("mobile-menu-button")).toHaveAttribute("aria-haspopup", "dialog");
     for (const { navKey, tab } of [
       { navKey: "training", tab: "practicum" },
@@ -106,11 +106,12 @@ describe("Activity editorial collection", () => {
     expect(screen.getByRole("table")).toHaveAccessibleName(/CMS practicum/);
     expect(screen.getByRole("link", { name: /CMS module/ })).toHaveAttribute("download");
   });
-  it.each(["rd", "practicum", "events", "assistant", "training", "unknown"])("supports direct ?tab=%s entry without lower tabs", (key) => {
+  it.each(["rd", "practicum", "events", "assistant", "training", "unknown"])("supports direct ?tab=%s entry with synced in-page sliding tabs", (key) => {
     renderWithProviders(<ActivityPage />, { route: `/activity?tab=${key}` });
     const active = key === "training" ? "practicum" : key === "unknown" ? "rd" : key;
     expect(screen.getByTestId(`activity-panel-${active}`)).toHaveAttribute("aria-label");
-    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    expect(screen.getByTestId("activity-inpage-tabs")).toHaveAttribute("role", "tablist");
+    expect(screen.getByTestId(`activity-inpage-tab-${active}`)).toHaveAttribute("aria-selected", "true");
   });
   it("hides download links and prompts contacting an assistant when available_to_download is false", async () => {
     const { usePracticum } = await import("@/lib/api/hooks");
@@ -283,17 +284,16 @@ describe("Activity editorial collection", () => {
     fireEvent.click(screen.getByRole("button", { name: /Previous|Sebelumnya/i }));
     expect(screen.getByTestId("assistant-media-counter")).toHaveTextContent("02 / 03");
 
-    // Clicking fullscreen opens the active slide (2 / 3) and locks body scroll; Escape closes cleanly
+    // Clicking fullscreen opens the active slide (2 / 3) in a native modal <dialog>; Escape closes cleanly
     const fullscreenTrigger = screen.getByTestId("assistant-media-fullscreen");
     fireEvent.click(fullscreenTrigger);
     const dialog = screen.getByRole("dialog");
     expect(dialog).toBeInTheDocument();
+    expect(dialog.tagName).toBe("DIALOG");
     expect(within(dialog).getAllByRole("img")[0]).toHaveAttribute("src", "/rack.jpg");
-    expect(document.body.style.overflow).toBe("hidden");
 
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(document.body.style.overflow).toBe("");
   });
 
   it("omits carousel nav, dots, and mask attributes when an assistant activity has only one image", () => {

@@ -1251,12 +1251,29 @@ function PracticumCard({ mod, index }: { mod: PracticumModule; index: number }) 
 export function ActivityCollection() {
     const { locale, t } = useLocale();
     const reducedMotion = useReducedMotion();
-    const [params] = useSearchParams();
-    // The approved header owns navigation; the URL is the single selection source.
+    const [params, setParams] = useSearchParams();
+    // URL remains the single selection source; in-page sliding tabs also update it.
     const tab = normalizeTab(params.get("tab"));
+    const tabList: { key: TabKey; label: string }[] = [
+        { key: "rd", label: t("nav_rd") },
+        { key: "practicum", label: t("nav_practicum") },
+        { key: "events", label: t("nav_events") },
+        { key: "assistant", label: t("nav_assistant") },
+    ];
+    const selectTab = (next: TabKey) => {
+        const updated = new URLSearchParams(params);
+        updated.set("tab", next);
+        setParams(updated, { replace: false });
+    };
     const [equipCat, setEquipCat] = useState<string>("all");
     const [equipCabinet, setEquipCabinet] = useState<CabinetKey>("all");
     const [equipQuery, setEquipQuery] = useState("");
+    const [debouncedEquipQuery, setDebouncedEquipQuery] = useState("");
+
+    useEffect(() => {
+        const timer = window.setTimeout(() => setDebouncedEquipQuery(equipQuery.trim().toLowerCase()), 180);
+        return () => window.clearTimeout(timer);
+    }, [equipQuery]);
 
 
     const projectsQuery = useProjects(undefined, { enabled: tab === "rd" });
@@ -1363,7 +1380,7 @@ export function ActivityCollection() {
         cabinetStats.byCabinet["lemari-1"].items > 0 ||
         cabinetStats.byCabinet["lemari-2"].items > 0 ||
         cabinetStats.byCabinet["lemari-3"].items > 0;
-    const equipFilterStateKey = `${equipCat}-${equipCabinet}-${equipQuery.trim().toLowerCase()}-${Boolean(equipLoading && !equipment)}`;
+    const equipFilterStateKey = `${equipCat}-${equipCabinet}-${debouncedEquipQuery}-${Boolean(equipLoading && !equipment)}`;
     const equipResultsNode = (
         <>
             {equipError ? (
@@ -1460,6 +1477,56 @@ export function ActivityCollection() {
     return (
             <section className="tnl-section activity-editorial activity-collection">
                 <div className="tnl-container">
+                    <div
+                        role="tablist"
+                        aria-label={t("nav_activity")}
+                        className="activity-inpage-tablist"
+                        data-testid="activity-inpage-tabs"
+                        onKeyDown={(event) => {
+                            const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+                            const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
+                            if (current < 0) return;
+                            let next = current;
+                            if (event.key === "ArrowRight") next = (current + 1) % buttons.length;
+                            else if (event.key === "ArrowLeft") next = (current - 1 + buttons.length) % buttons.length;
+                            else if (event.key === "Home") next = 0;
+                            else if (event.key === "End") next = buttons.length - 1;
+                            else return;
+                            event.preventDefault();
+                            buttons[next].focus();
+                            buttons[next].click();
+                        }}
+                    >
+                        {tabList.map((item) => {
+                            const active = tab === item.key;
+                            return (
+                                <button
+                                    key={item.key}
+                                    type="button"
+                                    role="tab"
+                                    id={`activity-tab-${item.key}`}
+                                    aria-selected={active}
+                                    aria-controls={`activity-panel-${item.key}`}
+                                    tabIndex={active ? 0 : -1}
+                                    onClick={() => selectTab(item.key)}
+                                    className="activity-inpage-tab"
+                                    data-testid={`activity-inpage-tab-${item.key}`}
+                                >
+                                    {active && !reducedMotion ? (
+                                        <m.span
+                                            layoutId="activity-tab-pill"
+                                            className="activity-inpage-tab-pill"
+                                            aria-hidden="true"
+                                            transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                                        />
+                                    ) : active ? (
+                                        <span className="activity-inpage-tab-pill" aria-hidden="true" />
+                                    ) : null}
+                                    <span className="relative z-10">{item.label}</span>
+                                </button>
+                            );
+                        })}
+                    </div>
                     <SignalStateSwap stateKey={tab}>
                     {tab === "rd" ? (
                         <div role="region" id="activity-panel-rd" aria-label={t("nav_rd")} data-testid="activity-panel-rd">
@@ -1613,6 +1680,37 @@ export function ActivityCollection() {
                                         </div>
                                     ) : null}
                                 </div>
+
+                                {(equipCat !== "all" || equipCabinet !== "all" || equipQuery.trim()) ? (
+                                    <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label={locale === "id" ? "Filter peralatan aktif" : "Active equipment filters"} data-testid="equipment-active-chips">
+                                        {equipCat !== "all" ? (
+                                            <button type="button" className="tnl-filter-chip-active" onClick={() => setEquipCat("all")}>
+                                                <span>{equipmentCategories.find((c) => c.key === equipCat)?.label ?? equipCat}</span>
+                                                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                            </button>
+                                        ) : null}
+                                        {equipCabinet !== "all" ? (
+                                            <button type="button" className="tnl-filter-chip-active" onClick={() => setEquipCabinet("all")}>
+                                                <span>{t(CABINET_BENTO_META.find((c) => c.key === equipCabinet)?.titleKey ?? "equipment_overview")}</span>
+                                                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                            </button>
+                                        ) : null}
+                                        {equipQuery.trim() ? (
+                                            <button type="button" className="tnl-filter-chip-active" onClick={() => setEquipQuery("")}>
+                                                <span>{locale === "id" ? "Cari" : "Search"}: {equipQuery.trim()}</span>
+                                                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                            </button>
+                                        ) : null}
+                                        <button
+                                            type="button"
+                                            onClick={() => { setEquipCat("all"); setEquipCabinet("all"); setEquipQuery(""); }}
+                                            className="min-h-[36px] px-2 text-xs font-semibold hover:underline"
+                                            style={{ color: "var(--tnl-link)" }}
+                                        >
+                                            {t("equipment_reset_filters")}
+                                        </button>
+                                    </div>
+                                ) : null}
 
                                 {reducedMotion ? (
                                     <div key={equipFilterStateKey}>{equipResultsNode}</div>

@@ -95,6 +95,7 @@ export function ImageLightboxModal({
     const [zoomed, setZoomed] = useState(false);
     const dialogRef = useRef<HTMLDialogElement>(null);
     const closeButtonRef = useRef<HTMLButtonElement>(null);
+    const stageSwipeX = useRef<number | null>(null);
     const onCloseRef = useRef(onClose);
     const imageCountRef = useRef(renderedImages.length);
     useLayoutEffect(() => {
@@ -109,18 +110,16 @@ export function ImageLightboxModal({
         setZoomed(false);
     }
 
-    // Handle ESC and arrows
+    // Handle ESC and arrows; scroll containment is handled natively via dialog:modal CSS.
     useEffect(() => {
         if (!isOpen || !imageCountRef.current) return;
         const dialog = dialogRef.current;
         const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        const previousOverflow = document.body.style.overflow;
         if (dialog && !dialog.open) {
             if (typeof dialog.showModal === "function") dialog.showModal();
             else dialog.setAttribute("open", "");
         }
         closeButtonRef.current?.focus();
-        document.body.style.overflow = "hidden";
 
         const handleKeyDown = (e: KeyboardEvent) => {
             const total = imageCountRef.current;
@@ -144,7 +143,6 @@ export function ImageLightboxModal({
                 if (typeof dialog.close === "function") dialog.close();
                 else dialog.removeAttribute("open");
             }
-            document.body.style.overflow = previousOverflow;
             if (opener?.isConnected) opener.focus();
         };
     }, [isOpen]);
@@ -207,8 +205,29 @@ export function ImageLightboxModal({
 
             {/* Main Stage */}
             <div
-                className="relative flex flex-1 w-full max-w-7xl items-center justify-center overflow-hidden py-2"
+                className={cn(
+                    "relative flex flex-1 w-full max-w-7xl items-center justify-center py-2 touch-pan-y",
+                    zoomed ? "overflow-auto" : "overflow-hidden",
+                )}
                 onClick={(e) => e.stopPropagation()}
+                onPointerDown={(e) => {
+                    if (zoomed || (e.target as HTMLElement).closest(".tnl-carousel-control")) return;
+                    stageSwipeX.current = e.clientX;
+                }}
+                onPointerUp={(e) => {
+                    if (stageSwipeX.current === null) return;
+                    const delta = e.clientX - stageSwipeX.current;
+                    stageSwipeX.current = null;
+                    if (renderedImages.length > 1 && Math.abs(delta) >= 48) {
+                        setCurrentIndex((prev) =>
+                            delta < 0
+                                ? (prev < renderedImages.length - 1 ? prev + 1 : 0)
+                                : (prev > 0 ? prev - 1 : renderedImages.length - 1),
+                        );
+                        setZoomed(false);
+                    }
+                }}
+                onPointerCancel={() => { stageSwipeX.current = null; }}
             >
                 {renderedImages.length > 1 && (
                     <button

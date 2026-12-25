@@ -1,8 +1,8 @@
 // Publications: filter by year and type, link out to DOI / publisher.
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ExternalLink, FileText, Copy, Users } from "lucide-react";
+import { Check, Copy, ExternalLink, FileText, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { usePublications } from "@/lib/api/hooks";
 import type { Publication } from "@/lib/types/types";
@@ -19,6 +19,12 @@ export function PublicationsCatalogue() {
     const [year, setYear] = useState<string>("");
     const [ptype, setPtype] = useState<string>("");
     const [search, setSearch] = useState<string>("");
+    const [copiedId, setCopiedId] = useState<string | null>(null);
+    const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    useEffect(() => () => {
+        if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    }, []);
 
     const list = useMemo(() => publications ?? [], [publications]);
     const years = useMemo(
@@ -46,6 +52,9 @@ export function PublicationsCatalogue() {
         const citation = `${authors}${pub.title}. ${year}${venue}${link}`.replace(/\s+/g, " ").trim();
         try {
             await navigator.clipboard.writeText(citation);
+            setCopiedId(pub.id);
+            if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+            copyTimerRef.current = setTimeout(() => setCopiedId((curr) => (curr === pub.id ? null : curr)), 2000);
             toast.success(locale === "id" ? "Sitasi disalin ke papan klip." : "Citation copied to clipboard.");
         } catch {
             toast.error(locale === "id" ? "Gagal menyalin sitasi." : "Failed to copy citation.");
@@ -101,6 +110,37 @@ export function PublicationsCatalogue() {
                                     </option>
                                 ))}
                             </select>
+                        </div>
+                    ) : null}
+
+                    {list.length && (search.trim() || year || ptype) ? (
+                        <div className="mb-5 flex flex-wrap items-center gap-2" role="group" aria-label={locale === "id" ? "Filter aktif" : "Active filters"} data-testid="publications-active-chips">
+                            {search.trim() ? (
+                                <button type="button" className="tnl-filter-chip-active" onClick={() => setSearch("")} data-testid="publications-chip-search">
+                                    <span>{locale === "id" ? "Cari" : "Search"}: {search.trim()}</span>
+                                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                </button>
+                            ) : null}
+                            {year ? (
+                                <button type="button" className="tnl-filter-chip-active" onClick={() => setYear("")} data-testid="publications-chip-year">
+                                    <span>{t("year")}: {year}</span>
+                                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                </button>
+                            ) : null}
+                            {ptype ? (
+                                <button type="button" className="tnl-filter-chip-active" onClick={() => setPtype("")} data-testid="publications-chip-type">
+                                    <span>{localizePublicationType(ptype, locale)}</span>
+                                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                </button>
+                            ) : null}
+                            <button
+                                type="button"
+                                onClick={() => { setYear(""); setPtype(""); setSearch(""); }}
+                                className="min-h-[36px] px-2 text-xs font-semibold hover:underline"
+                                style={{ color: "var(--tnl-link)" }}
+                            >
+                                {locale === "id" ? "Hapus semua" : "Clear all"}
+                            </button>
                         </div>
                     ) : null}
 
@@ -205,8 +245,11 @@ export function PublicationsCatalogue() {
                                             style={{ color: "var(--tnl-link)" }}
                                             data-testid={`publication-copy-citation-${pub.id}`}
                                         >
-                                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                                            {locale === "id" ? "Salin sitasi" : "Copy citation"}
+                                            <span className="tnl-t-copy-swap" data-copied={copiedId === pub.id ? "true" : "false"} aria-hidden="true">
+                                                <Copy className="tnl-t-copy-icon h-3.5 w-3.5" />
+                                                <Check className="tnl-t-check-icon h-3.5 w-3.5" />
+                                            </span>
+                                            <span>{copiedId === pub.id ? (locale === "id" ? "Tersalin" : "Copied") : (locale === "id" ? "Salin sitasi" : "Copy citation")}</span>
                                         </button>
                                     </div>
                                 </article>

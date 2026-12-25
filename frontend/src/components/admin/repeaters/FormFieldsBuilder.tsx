@@ -3,6 +3,7 @@ import {
     ChevronDown,
     ChevronUp,
     Copy,
+    GripVertical,
     Plus,
     Trash2,
     Code,
@@ -71,6 +72,8 @@ export function FormFieldsBuilder({
     const [rawJsonText, setRawJsonText] = useState("");
     const [jsonError, setJsonError] = useState<AdminStringKey | null>(null);
     const [collapsedMap, setCollapsedMap] = useState<Record<number, boolean>>({});
+    const [dragIdx, setDragIdx] = useState<number | null>(null);
+    const [dropIdx, setDropIdx] = useState<number | null>(null);
 
     // Normalize value to FormField[]
     const fields: FormField[] = (() => {
@@ -356,15 +359,40 @@ export function FormFieldsBuilder({
                             return (
                                 <div
                                     key={idx}
+                                    draggable
+                                    onDragStart={() => setDragIdx(idx)}
+                                    onDragOver={(e) => {
+                                        e.preventDefault();
+                                        if (dropIdx !== idx) setDropIdx(idx);
+                                    }}
+                                    onDragLeave={() => {
+                                        if (dropIdx === idx) setDropIdx(null);
+                                    }}
+                                    onDrop={(e) => {
+                                        e.preventDefault();
+                                        if (dragIdx !== null && dragIdx !== idx) {
+                                            const next = [...fields];
+                                            const [moved] = next.splice(dragIdx, 1);
+                                            next.splice(idx, 0, moved);
+                                            onChange(next);
+                                        }
+                                        setDragIdx(null);
+                                        setDropIdx(null);
+                                    }}
+                                    onDragEnd={() => { setDragIdx(null); setDropIdx(null); }}
                                     className="rounded-lg border transition-all"
                                     style={{
                                         backgroundColor: "var(--tnl-surface-2)",
-                                        borderColor: "var(--tnl-border)",
+                                        borderColor: dropIdx === idx && dragIdx !== idx ? "var(--tnl-link)" : "var(--tnl-border)",
+                                        opacity: dragIdx === idx ? 0.65 : 1,
                                     }}
                                     data-testid={`${testId}-question-${idx}`}
                                 >
                                      {/* Question Card Header */}
                                      <div className="flex items-center justify-between px-3.5 py-2.5 select-none bg-[var(--tnl-surface-2)] rounded-t-lg">
+                                         <span className="mr-1.5 inline-flex cursor-grab items-center text-[var(--tnl-muted)] active:cursor-grabbing" aria-hidden="true">
+                                             <GripVertical className="h-4 w-4" />
+                                         </span>
                                          <button
                                              type="button"
                                              className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 text-left"

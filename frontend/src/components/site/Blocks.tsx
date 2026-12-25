@@ -308,8 +308,8 @@ function NumberedCardsBlock({ props }: { props: Record<string, unknown> }) {
                             <div><h3>{pick(locale, card.title ?? card.name, card.title_id ?? card.name_id)}</h3><p>{pick(locale, card.description, card.description_id)}</p></div>
                         </article>
                     ))}
-                    <Link to={str(props, "see_all_url", "/activity?tab=rd")} viewTransition className="signal-research-more" data-testid="numbered-cards-see-all-card">
-                        {pickProp(locale, props, "see_all_label") || t("see_all")}<ArrowRight className="h-5 w-5" aria-hidden="true" />
+                    <Link to={str(props, "see_all_url", "/activity?tab=rd")} viewTransition className="signal-research-more tnl-t-chevron-hover" data-testid="numbered-cards-see-all-card">
+                        {pickProp(locale, props, "see_all_label") || t("see_all")}<ArrowRight className="tnl-t-arrow h-5 w-5" aria-hidden="true" />
                     </Link>
                 </div>
             </div>
@@ -390,7 +390,7 @@ function QuickLinksBlock({ props }: { props: Record<string, unknown> }) {
                             key={i}
                             to={card.url ?? "/"}
                             viewTransition
-                            className="signal-directory-link tnl-scroll-reveal group"
+                            className="signal-directory-link tnl-scroll-reveal tnl-t-chevron-hover group"
                             data-testid={`quick-link-card-${i}`}
                         >
                             <h3 className="text-[21px] font-bold">{pick(locale, card.title, card.title_id)}</h3>

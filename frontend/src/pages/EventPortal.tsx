@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Calendar, MapPin } from "lucide-react";
 import { useSubmitRegistration } from "@/lib/api/hooks";
@@ -6,6 +7,7 @@ import { localizeEventType } from "@/lib/i18n/categoryLabels";
 import type { LabEvent } from "@/lib/types/types";
 import { TnlLogo } from "@/components/site/TnlLogo";
 import { formatDate, handlePreviewAnchorClick } from "@/components/site/Primitives";
+import { ImageLightboxModal } from "@/components/site/MediaCarousel";
 import { getRegistrationCopy, getRegistrationState, RegistrationForm } from "@/components/site/RegistrationForm";
 import "./utility-editorial.css";
 import "./activity-editorial.css";
@@ -27,6 +29,7 @@ function EventPortalContent({ event, preview = false, submitRegistration }: {
     submitRegistration?: { mutateAsync: (data: FormData) => Promise<unknown> };
 }) {
     const { locale, t } = useLocale();
+    const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
     const key = event.slug || event.id;
     const title = pick(locale, event.title, event.title_id);
     const description = pick(locale, event.description, event.description_id);
@@ -116,7 +119,13 @@ function EventPortalContent({ event, preview = false, submitRegistration }: {
                 <div className="tnl-container portal-section-grid">
                     <div className="portal-section-heading"><p className="portal-label">{locale === "id" ? "Kenali programnya" : "The experience"}</p><h2 id="event-overview" tabIndex={-1}>{overviewLabel}</h2>
                         {images.length ? <figure className="open-house-figure portal-poster">
-                            <img src={images[0]} alt={title} loading="lazy" width={800} height={1000} />
+                            {preview ? (
+                                <img src={images[0]} alt={title} loading="lazy" width={800} height={1000} />
+                            ) : (
+                                <button type="button" onClick={() => setLightboxIndex(0)} className="block w-full border-0 bg-transparent p-0 text-left cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gsm-border-focus)]" aria-label={`${t("carousel_zoom_in")}: ${title}`}>
+                                    <img src={images[0]} alt={title} loading="lazy" width={800} height={1000} />
+                                </button>
+                            )}
                             <figcaption><span>{locale === "id" ? "Acara TNL" : "A TNL event"}</span><span>{type}</span></figcaption>
                         </figure> : null}
                     </div>
@@ -124,8 +133,22 @@ function EventPortalContent({ event, preview = false, submitRegistration }: {
                 </div>
             </section> : null}
             {images.length > 1 ? <section className="portal-gallery tnl-container" aria-label={locale === "id" ? "Galeri acara" : "Event gallery"}>
-                {images.slice(1).map((url, i) => <img key={url} src={url} alt={`${title} — ${i + 2}`} loading="lazy" width={800} height={1000} />)}
+                {images.slice(1).map((url, i) => preview ? (
+                    <img key={url} src={url} alt={`${title} — ${i + 2}`} loading="lazy" width={800} height={1000} />
+                ) : (
+                    <button key={url} type="button" onClick={() => setLightboxIndex(i + 1)} className="block w-full border-0 bg-transparent p-0 cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gsm-border-focus)]" aria-label={`${t("carousel_zoom_in")}: ${title} — ${i + 2}`}>
+                        <img src={url} alt={`${title} — ${i + 2}`} loading="lazy" width={800} height={1000} />
+                    </button>
+                ))}
             </section> : null}
+            {!preview && images.length > 0 ? (
+                <ImageLightboxModal
+                    images={images.map((url, idx) => ({ url, alt: idx === 0 ? title : `${title} — ${idx + 1}` }))}
+                    initialIndex={lightboxIndex ?? 0}
+                    isOpen={lightboxIndex !== null}
+                    onClose={() => setLightboxIndex(null)}
+                />
+            ) : null}
             {event.modules?.length ? <section className="portal-section" aria-labelledby="event-program-title"><div className="tnl-container portal-section-grid">
                 <div className="portal-section-heading"><p className="portal-label">{locale === "id" ? "Rangkaian acara" : "On the programme"}</p><h2 id="event-program-title" tabIndex={-1}>{t("modules")}</h2></div>
                 <ol className="portal-program">{event.modules.map((module, i) => <li key={i} data-testid={`event-module-${key}-${i}`}>

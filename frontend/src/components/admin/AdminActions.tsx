@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils/utils";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
+import { SlideToConfirm } from "@/components/admin/SlideToConfirm";
 
 export const ADMIN_ACTION_BUTTON_CLASS = "tnl-btn tnl-btn-outline h-11 min-h-11 px-3 text-sm";
 
@@ -150,6 +151,17 @@ export function AdminActionMenu({ label, items, testId, primary = false, iconOnl
                         <DialogDescription>{confirmation?.confirm?.question}</DialogDescription>
                     </DialogHeader>
                     {error ? <p role="alert" className="text-sm text-[var(--tnl-danger)]">{error}</p> : null}
+                    {confirmation?.danger ? (
+                        <div className="pt-1">
+                            <SlideToConfirm
+                                label={t("adminSlideToConfirm")}
+                                confirmedLabel={t("adminSlideConfirmed")}
+                                disabled={pending || confirmationUnavailable}
+                                onConfirm={() => void accept()}
+                                testId={`${confirmation?.testId ?? confirmation?.id}-slide`}
+                            />
+                        </div>
+                    ) : null}
                     <DialogFooter>
                         <button ref={cancelRef} type="button" disabled={pending} onClick={() => setConfirmation(null)} className={ADMIN_ACTION_BUTTON_CLASS} data-testid={`${confirmation?.testId ?? confirmation?.id}-cancel`}>
                             {t("adminCancel")}

@@ -227,6 +227,9 @@ export function RegistrarPage() {
     const [inspectReg, setInspectReg] = useState<Registration | null>(null);
     const [previewFile, setPreviewFile] = useState<AttachmentValue | null>(null);
     const [expandedCell, setExpandedCell] = useState<{ label: string; value: string; reg: Registration } | null>(null);
+    const [dateFrom, setDateFrom] = useState("");
+    const [dateTo, setDateTo] = useState("");
+    const [sortBy, setSortBy] = useState<"newest" | "name" | "status">("newest");
 
     const { data: events } = useQuery({
         queryKey: ["admin", "content", "events", "all"],
@@ -344,8 +347,34 @@ export function RegistrarPage() {
         onError: (err) => toast.error(adminError(err, t("adminRegistrarIssuedError"))),
     });
 
-    const items = data?.items ?? [];
+    const rawItems = data?.items ?? [];
+    const items = [...rawItems]
+        .filter((reg) => {
+            if (!dateFrom && !dateTo) return true;
+            const day = toDayKey(reg.created_at);
+            if (!day) return false;
+            if (dateFrom && day < dateFrom) return false;
+            if (dateTo && day > dateTo) return false;
+            return true;
+        })
+        .sort((a, b) => {
+            if (sortBy === "name") return displayNameFor(a).localeCompare(displayNameFor(b));
+            if (sortBy === "status") return a.status.localeCompare(b.status);
+            return (b.created_at || "").localeCompare(a.created_at || "");
+        });
     const counts = data?.counts ?? {};
+    const totalAcrossStatuses = Object.values(counts).reduce((sum, n) => sum + (typeof n === "number" ? n : 0), 0);
+    const applyDatePreset = (days: number | null) => {
+        if (days === null) {
+            setDateFrom("");
+            setDateTo("");
+            return;
+        }
+        const now = new Date();
+        const start = new Date(now.getTime() - (days - 1) * 86_400_000);
+        setDateFrom(start.toISOString().slice(0, 10));
+        setDateTo(now.toISOString().slice(0, 10));
+    };
     const registered = data?.total ?? items.length;
     const allEvents = events?.items ?? [];
     const selectedEvent = eventId ? allEvents.find((ev) => ev.id === eventId) : undefined;
@@ -656,23 +685,97 @@ export function RegistrarPage() {
             {selectedEvent ? <RegistrationTimelineChart event={selectedEvent} items={items} /> : null}
 
             <AdminCard>
-                <div className="grid gap-3 lg:grid-cols-2">
-                    <AdminSelect value={eventId} onChange={(e) => setEventId(e.target.value)} aria-label={t("adminRegistrarEventLabel")} data-testid="registrations-event-filter">
-                        <option value="">{t("adminRegistrarAllEvents")}</option>
-                        {allEvents.map((ev) => (
-                            <option key={ev.id} value={ev.id}>
-                                {ev.title}
-                            </option>
+                <div className="space-y-3">
+                    <div className="admin-segmented" role="group" aria-label={t("adminRegistrarStatusLabel")} data-testid="registrations-status-segmented">
+                        {[
+                            { value: "", label: t("adminRegistrarAllStatuses"), count: totalAcrossStatuses || data?.total },
+                            ...["pending", "accepted", "attended", "waitlisted", "rejected"].map((s) => ({
+                                value: s,
+                                label: statusLabel(s),
+                                count: counts[s],
+                            })),
+                        ].map((opt) => (
+                            <button
+                                key={opt.value || "all"}
+                                type="button"
+                                aria-pressed={status === opt.value}
+                                onClick={() => setStatus(opt.value)}
+                                className="admin-segmented-btn"
+                                data-testid={`registrations-seg-${opt.value || "all"}`}
+                            >
+                                <span>{opt.label}</span>
+                                {typeof opt.count === "number" ? (
+                                    <span className="rounded-full bg-[var(--tnl-border)]/70 px-1.5 py-0.5 text-[10px] font-mono tabular-nums text-[var(--tnl-heading)]">
+                                        {opt.count}
+                                    </span>
+                                ) : null}
+                            </button>
                         ))}
-                    </AdminSelect>
-                    <AdminSelect value={status} onChange={(e) => setStatus(e.target.value)} aria-label={t("adminRegistrarStatusLabel")} data-testid="registrations-status-filter">
-                        <option value="">{t("adminRegistrarAllStatuses")}</option>
-                        {["pending", "accepted", "rejected", "attended", "waitlisted"].map((s) => (
-                            <option key={s} value={s}>
-                                {statusLabel(s)} {data?.counts?.[s] !== undefined ? `(${data.counts[s]})` : ""}
-                            </option>
-                        ))}
-                    </AdminSelect>
+                    </div>
+
+                    <div className="grid gap-3 lg:grid-cols-2">
+                        <AdminSelect value={eventId} onChange={(e) => setEventId(e.target.value)} aria-label={t("adminRegistrarEventLabel")} data-testid="registrations-event-filter">
+                            <option value="">{t("adminRegistrarAllEvents")}</option>
+                            {allEvents.map((ev) => (
+                                <option key={ev.id} value={ev.id}>
+                                    {ev.title}
+                                </option>
+                            ))}
+                        </AdminSelect>
+                        <AdminSelect value={status} onChange={(e) => setStatus(e.target.value)} aria-label={t("adminRegistrarStatusLabel")} data-testid="registrations-status-filter">
+                            <option value="">{t("adminRegistrarAllStatuses")}</option>
+                            {["pending", "accepted", "rejected", "attended", "waitlisted"].map((s) => (
+                                <option key={s} value={s}>
+                                    {statusLabel(s)} {data?.counts?.[s] !== undefined ? `(${data.counts[s]})` : ""}
+                                </option>
+                            ))}
+                        </AdminSelect>
+                    </div>
+
+                    <div className="flex flex-wrap items-end justify-between gap-3 border-t border-[var(--tnl-border)] pt-3" data-testid="registrations-date-sort-bar">
+                        <div className="flex flex-wrap items-end gap-2">
+                            <label className="text-[11px] font-medium text-[var(--tnl-tan-text)]">
+                                <span className="block mb-1">{t("adminRegistrarDateFrom")}</span>
+                                <input
+                                    type="date"
+                                    value={dateFrom}
+                                    onChange={(e) => setDateFrom(e.target.value)}
+                                    className="tnl-field h-10 min-h-10 py-1 text-xs"
+                                    data-testid="registrations-date-from"
+                                />
+                            </label>
+                            <label className="text-[11px] font-medium text-[var(--tnl-tan-text)]">
+                                <span className="block mb-1">{t("adminRegistrarDateTo")}</span>
+                                <input
+                                    type="date"
+                                    value={dateTo}
+                                    onChange={(e) => setDateTo(e.target.value)}
+                                    className="tnl-field h-10 min-h-10 py-1 text-xs"
+                                    data-testid="registrations-date-to"
+                                />
+                            </label>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                                <button type="button" onClick={() => applyDatePreset(7)} className="inline-flex min-h-10 items-center rounded-md border border-[var(--tnl-border)] px-2.5 text-xs font-medium hover:border-[var(--tnl-link)]" data-testid="registrations-date-preset-7d">{t("adminRegistrarDate7d")}</button>
+                                <button type="button" onClick={() => applyDatePreset(30)} className="inline-flex min-h-10 items-center rounded-md border border-[var(--tnl-border)] px-2.5 text-xs font-medium hover:border-[var(--tnl-link)]" data-testid="registrations-date-preset-30d">{t("adminRegistrarDate30d")}</button>
+                                {(dateFrom || dateTo) ? (
+                                    <button type="button" onClick={() => applyDatePreset(null)} className="inline-flex min-h-10 items-center rounded-md border border-[var(--tnl-border)] px-2.5 text-xs font-medium text-[var(--tnl-link)] hover:border-[var(--tnl-link)]" data-testid="registrations-date-preset-all">{t("adminRegistrarDateAll")}</button>
+                                ) : null}
+                            </div>
+                        </div>
+                        <label className="text-[11px] font-medium text-[var(--tnl-tan-text)] min-w-[140px]">
+                            <span className="block mb-1">{t("adminRegistrarSortLabel")}</span>
+                            <AdminSelect
+                                value={sortBy}
+                                onChange={(e) => setSortBy(e.target.value as "newest" | "name" | "status")}
+                                aria-label={t("adminRegistrarSortLabel")}
+                                data-testid="registrations-sort-select"
+                            >
+                                <option value="newest">{t("adminRegistrarSortNewest")}</option>
+                                <option value="name">{t("adminRegistrarSortName")}</option>
+                                <option value="status">{t("adminRegistrarSortStatus")}</option>
+                            </AdminSelect>
+                        </label>
+                    </div>
                 </div>
                 {canManage && FEATURES.doorCheckIn ? (
                 <div className="mt-4 rounded-xl border border-[var(--tnl-green)]/40 bg-[var(--tnl-green)]/5 p-3">
@@ -809,7 +912,7 @@ export function RegistrarPage() {
                                 const name = displayNameFor(reg, t("adminRegistrarParticipantFallback"));
                                 const sub = reg.email || (reg.nim ? `NRP ${reg.nim}` : "");
                                 return (
-                                <tr key={reg.id} className="align-top" data-testid={`registration-row-${reg.id}`}>
+                                <tr key={reg.id} className="tnl-t-row-enter align-top" data-testid={`registration-row-${reg.id}`}>
                                     <td className="pr-4">
                                         <span className="font-medium">{name}</span>
                                         {sub ? <span className="block text-xs" style={{ color: "var(--tnl-tan-text)" }}>{sub}</span> : null}

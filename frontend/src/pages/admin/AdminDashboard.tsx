@@ -129,6 +129,14 @@ export default function AdminDashboard() {
                                     ) : null}
                                 </div>
                                 <div className="mt-2 text-sm font-medium text-[var(--tnl-heading)]">{card.label}</div>
+                                {typeof card.total === "number" && card.total > 0 ? (
+                                    <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--tnl-border)]" aria-hidden="true">
+                                        <div
+                                            className="h-full rounded-full bg-[var(--tnl-green)] transition-[width] duration-300"
+                                            style={{ width: `${Math.min(100, Math.round(((card.value ?? 0) / card.total) * 100))}%` }}
+                                        />
+                                    </div>
+                                ) : null}
                                 {typeof card.extra === "number" && card.extra > 0 ? (
                                     <div className="mt-1 text-xs text-[var(--tnl-muted)]">
                                         {card.extra} {t("adminDashPendingReviewSuffix")}
@@ -153,21 +161,41 @@ export default function AdminDashboard() {
                         }
                     />
                     <div className="mt-3 space-y-3" data-testid="dashboard-recent-activity">
-                        {auditData?.items?.length ? (
-                            auditData.items.slice(0, 5).map((entry) => (
-                                <div key={entry.id} className="flex items-start justify-between gap-3 text-xs border-b border-[var(--tnl-border)] pb-2.5 last:border-0 last:pb-0">
-                                    <div className="min-w-0">
-                                        <p className="font-medium text-[var(--tnl-heading)] truncate">
-                                            {entry.action} <span className="text-[var(--tnl-muted)] font-mono">[{entry.resource}]</span>
-                                        </p>
-                                        <p className="text-xs text-[var(--tnl-body)] truncate">{entry.actor_email}</p>
+                        {auditData?.items?.length ? (() => {
+                            const countsByResource = new Map<string, number>();
+                            for (const entry of auditData.items) {
+                                countsByResource.set(entry.resource, (countsByResource.get(entry.resource) ?? 0) + 1);
+                            }
+                            return (
+                                <>
+                                    <div className="flex flex-wrap items-center gap-1.5 pb-1" aria-label={t("adminDashChangeSummary")} data-testid="dashboard-change-summary">
+                                        <span className="text-[11px] font-medium text-[var(--tnl-tan-text)] mr-1">{t("adminDashChangeSummary")}:</span>
+                                        {[...countsByResource.entries()].slice(0, 5).map(([resource, count]) => (
+                                            <span
+                                                key={resource}
+                                                className="inline-flex items-center gap-1 rounded-full border border-[var(--tnl-border)] bg-[var(--tnl-surface-2,var(--muted))] px-2 py-0.5 text-[11px] font-mono text-[var(--tnl-heading)]"
+                                            >
+                                                <span>{resource}</span>
+                                                <span className="font-bold text-[var(--tnl-link)]">{count}</span>
+                                            </span>
+                                        ))}
                                     </div>
-                                    <span className="shrink-0 text-xs text-[var(--tnl-muted)] font-mono tabular-nums">
-                                        {new Date(entry.created_at).toLocaleDateString(loc, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-                                    </span>
-                                </div>
-                            ))
-                        ) : (
+                                    {auditData.items.slice(0, 5).map((entry) => (
+                                        <div key={entry.id} className="tnl-t-row-enter flex items-start justify-between gap-3 text-xs border-b border-[var(--tnl-border)] pb-2.5 last:border-0 last:pb-0">
+                                            <div className="min-w-0">
+                                                <p className="font-medium text-[var(--tnl-heading)] truncate">
+                                                    {entry.action} <span className="text-[var(--tnl-muted)] font-mono">[{entry.resource}]</span>
+                                                </p>
+                                                <p className="text-xs text-[var(--tnl-body)] truncate">{entry.actor_email}</p>
+                                            </div>
+                                            <span className="shrink-0 text-xs text-[var(--tnl-muted)] font-mono tabular-nums">
+                                                {new Date(entry.created_at).toLocaleDateString(loc, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                                            </span>
+                                        </div>
+                                    ))}
+                                </>
+                            );
+                        })() : (
                             <p className="text-xs text-[var(--tnl-muted)]">{t("adminDashNoRecentActivity")}</p>
                         )}
                     </div>

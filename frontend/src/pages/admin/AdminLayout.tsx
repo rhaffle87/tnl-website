@@ -45,6 +45,7 @@ import { useApplyThemeTokens, useThemeMode } from "@/lib/theme/theme";
 import { endSession } from "@/lib/api/session";
 import { Spinner } from "@/components/site/Primitives";
 import { TnlLogo } from "@/components/site/TnlLogo";
+import { AdminCommandPalette } from "@/components/admin/AdminCommandPalette";
 import type { AuthUser } from "@/lib/types/types";
 
 const ROLE_LABEL_KEYS: Record<AuthUser["role"], AdminStringKey> = {
@@ -161,6 +162,7 @@ export default function AdminLayout() {
     const [searchQuery, setSearchQuery] = useState("");
     const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(loadCollapsedState);
     const [mobileOpen, setMobileOpen] = useState(false);
+    const [commandOpen, setCommandOpen] = useState(false);
     const [drawerPath, setDrawerPath] = useState(location.pathname);
     if (drawerPath !== location.pathname) {
         setDrawerPath(location.pathname);
@@ -537,7 +539,20 @@ export default function AdminLayout() {
                         </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-3">
+                    <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+                        <button
+                            type="button"
+                            onClick={() => setCommandOpen(true)}
+                            className="inline-flex h-11 min-h-11 min-w-11 items-center gap-2 rounded-[var(--tnl-radius-button)] border border-[var(--tnl-border)] bg-[var(--card)] px-2.5 sm:px-3 text-xs font-medium text-[var(--tnl-body)] transition-colors hover:border-[var(--tnl-link)] hover:text-[var(--tnl-heading)]"
+                            aria-label={t("adminCmdTitle")}
+                            data-testid="admin-command-palette-trigger"
+                        >
+                            <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            <span className="hidden md:inline">{t("adminCmdTriggerLabel")}</span>
+                            <kbd className="hidden lg:inline-flex items-center rounded border border-[var(--tnl-border)] bg-[var(--tnl-surface-2,var(--muted))] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--tnl-muted)]">
+                                Ctrl K
+                            </kbd>
+                        </button>
                         <button
                             type="button"
                             onClick={() => setLocale(locale === "id" ? "en" : "id")}
@@ -599,6 +614,12 @@ export default function AdminLayout() {
                     </div>
                 </main>
             </div>
+            <AdminCommandPalette
+                open={commandOpen}
+                onOpenChange={setCommandOpen}
+                user={user}
+                navGroups={NAV_GROUPS}
+            />
         </div>
     );
 }

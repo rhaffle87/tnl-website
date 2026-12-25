@@ -1,14 +1,15 @@
 // Utility public pages: legal pages (CMS-driven), certificate verification, 404.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import "./utility-editorial.css";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
-import { BadgeCheck, Download, QrCode, RotateCcw, Search, ShieldAlert, ShieldCheck } from "lucide-react";
+import { ArrowRight, BadgeCheck, Check, Copy, Download, QrCode, RotateCcw, Search, ShieldAlert, ShieldCheck } from "lucide-react";
 import { apiGet, apiUrl, ApiError } from "@/lib/api/api";
 import { PublicRequestError } from "@/components/site/PublicRequestError";
 import { pick, useLocale } from "@/lib/i18n/i18n";
 import { SignalStateSwap, Spinner, formatDate } from "@/components/site/Primitives";
 import { TnlLogo } from "@/components/site/TnlLogo";
+import { VerifyQrCode } from "@/components/site/VerifyQrCode";
 import { CmsPage } from "@/pages/Home";
 export { TermsPage, PrivacyPage } from "@/pages/LegalPages";
 
@@ -55,7 +56,12 @@ export function VerifyPage() {
     const [loading, setLoading] = useState(Boolean(code));
     const [searched, setSearched] = useState(Boolean(code));
     const [requestFailed, setRequestFailed] = useState(false);
+    const [linkCopied, setLinkCopied] = useState(false);
+    const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const [request, setRequest] = useState({ code: code || "", attempt: 0 });
+    useEffect(() => () => {
+        if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    }, []);
     const [previousRoute, setPreviousRoute] = useState({ code, locale });
     if (previousRoute.code !== code || previousRoute.locale !== locale) {
         const codeChanged = previousRoute.code !== code;
@@ -170,7 +176,7 @@ export function VerifyPage() {
                                         className="tnl-field pr-10 font-mono text-sm uppercase"
                                         data-testid="verify-input-code"
                                     />
-                                    <QrCode className="absolute right-3 top-3 h-5 w-5 text-[var(--tnl-body)] pointer-events-none" />
+                                    <QrCode className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-[var(--tnl-body)] pointer-events-none" aria-hidden="true" />
                                 </div>
                                 <p id="verify-code-help" className="mt-2 text-xs text-[var(--tnl-body)]">
                                     {locale === "id"
@@ -206,12 +212,14 @@ export function VerifyPage() {
                     ) : searched && data ? (
                         data.valid ? (
                             <div role="status" aria-live="polite" className="verify-result" data-testid="verify-valid">
-                                <TnlLogo variant="auto" className="mb-4 h-12 w-12" />
-                                <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold" style={{ background: "var(--tnl-status-open-bg)", color: "var(--tnl-status-open-fg)" }}>
-                                    <BadgeCheck className="h-4 w-4" aria-hidden="true" />
-                                    <span>{t("certificate_valid")}</span>
+                                <div className="flex flex-wrap items-center gap-3">
+                                    <TnlLogo variant="auto" className="h-11 w-11 shrink-0" />
+                                    <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold" style={{ background: "var(--tnl-status-open-bg)", color: "var(--tnl-status-open-fg)" }}>
+                                        <BadgeCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                        <span>{t("certificate_valid")}</span>
+                                    </div>
                                 </div>
-                                <p className="utility-record-name mt-4">{data.name}</p>
+                                <p className="utility-record-name mt-3">{data.name}</p>
                                 <p className="mt-1 text-sm font-medium text-[var(--tnl-body)]">{pick(locale, data.event_title, data.event_title_id)}</p>
                                 {data.event_date && (
                                     <p className="mt-1 text-xs" style={{ color: "var(--tnl-tan-text)" }}>
@@ -219,7 +227,52 @@ export function VerifyPage() {
                                     </p>
                                 )}
                                 <div className="my-4 border-t border-dashed" style={{ borderColor: "var(--tnl-border)" }} />
-                                {data.code ? <p className="verify-record-code">{data.code}</p> : null}
+                                {data.code ? (
+                                    <>
+                                        <p className="verify-record-code">{data.code}</p>
+                                        <div className="verify-qr-panel" data-testid="verify-qr-panel">
+                                            <div className="verify-qr-frame">
+                                                <VerifyQrCode
+                                                    value={`${typeof window !== "undefined" ? window.location.origin : "https://labtnl.site"}/verify/${encodeURIComponent(data.code)}`}
+                                                    label={locale === "id" ? `Kode QR verifikasi untuk ${data.code}` : `Verification QR code for ${data.code}`}
+                                                    size={108}
+                                                />
+                                            </div>
+                                            <div className="min-w-0 flex-1 space-y-2">
+                                                <p className="text-xs font-semibold text-[var(--tnl-heading)]">
+                                                    {locale === "id" ? "Pindai atau bagikan tautan verifikasi" : "Scan or share verification link"}
+                                                </p>
+                                                <p className="text-xs text-[var(--tnl-body)]">
+                                                    {locale === "id"
+                                                        ? "Tautan ini membuka catatan keaslian resmi sertifikat secara langsung."
+                                                        : "This link opens the official certificate authenticity record directly."}
+                                                </p>
+                                                <button
+                                                    type="button"
+                                                    onClick={async () => {
+                                                        const url = `${typeof window !== "undefined" ? window.location.origin : "https://labtnl.site"}/verify/${encodeURIComponent(data.code!)}`;
+                                                        try {
+                                                            await navigator.clipboard.writeText(url);
+                                                            setLinkCopied(true);
+                                                            if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+                                                            copyTimerRef.current = setTimeout(() => setLinkCopied(false), 2000);
+                                                        } catch {
+                                                            setLinkCopied(false);
+                                                        }
+                                                    }}
+                                                    className="inline-flex min-h-[44px] items-center gap-2 rounded border border-[var(--tnl-border)] bg-[var(--gsm-bg-page)] px-3 text-xs font-semibold text-[var(--tnl-heading)] transition-colors hover:border-[var(--tnl-link)]"
+                                                    data-testid="verify-copy-link-button"
+                                                >
+                                                    <span className="tnl-t-copy-swap" data-copied={linkCopied ? "true" : "false"} aria-hidden="true">
+                                                        <Copy className="tnl-t-copy-icon h-3.5 w-3.5" />
+                                                        <Check className="tnl-t-check-icon h-3.5 w-3.5" />
+                                                    </span>
+                                                    <span>{linkCopied ? (locale === "id" ? "Tautan tersalin" : "Link copied") : (locale === "id" ? "Salin tautan" : "Copy link")}</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </>
+                                ) : null}
                                 <div className="mt-6 flex flex-col flex-wrap items-start justify-start gap-3 sm:flex-row sm:items-center">
                                     {data.code ? (
                                         <a
@@ -243,7 +296,7 @@ export function VerifyPage() {
                                 </div>
                             </div>
                         ) : (
-                            <div role="status" aria-live="polite" className="verify-result" data-testid="verify-invalid">
+                            <div role="status" aria-live="polite" className="verify-result tnl-t-shake" data-testid="verify-invalid">
                                 <ShieldAlert className="h-10 w-10 text-[var(--destructive)]" aria-hidden="true" />
                                 <h2 className="utility-title mt-4">
                                     {t("certificate_invalid")}
@@ -285,6 +338,7 @@ export function VerifyPage() {
 
 export function NotFoundPage() {
     const { t, locale } = useLocale();
+    const location = useLocation();
     return (
         <div className="utility-editorial not-found-editorial" data-testid="not-found-page">
             <div className="tnl-container">
@@ -292,6 +346,17 @@ export function NotFoundPage() {
                 <div data-testid="not-found-empty-state">
                     <h1 className="utility-title">{t("not_found_title")}</h1>
                     <p>{t("not_found_body")}</p>
+                </div>
+                <div className="not-found-terminal" data-testid="not-found-terminal" aria-label={locale === "id" ? "Diagnostik rute" : "Route diagnostic"}>
+                    <div className="not-found-terminal-bar">
+                        <span>tnl-router · b-301</span>
+                        <span className="not-found-terminal-err">HTTP 404</span>
+                    </div>
+                    <div className="not-found-terminal-body">
+                        <p><span className="not-found-terminal-key">$ lookup </span><span>{location.pathname || "/unknown"}</span></p>
+                        <p><span className="not-found-terminal-key">status  </span><span className="not-found-terminal-err">ROUTE_NOT_FOUND</span></p>
+                        <p><span className="not-found-terminal-key">node    </span><span className="not-found-terminal-ok">labtnl.site · ONLINE</span></p>
+                    </div>
                 </div>
                 <div className="not-found-actions">
                     <Link to="/" viewTransition className="utility-button utility-button-primary" data-testid="not-found-home-button">
@@ -301,6 +366,12 @@ export function NotFoundPage() {
                         {locale === "id" ? "Hubungi laboratorium" : "Contact the laboratory"}
                     </Link>
                 </div>
+                <nav className="not-found-quick-links" aria-label={locale === "id" ? "Tautan cepat" : "Quick links"}>
+                    <Link to="/activity" viewTransition className="tnl-t-chevron-hover">{t("nav_activity")}<ArrowRight className="tnl-t-arrow h-4 w-4" aria-hidden="true" /></Link>
+                    <Link to="/member" viewTransition className="tnl-t-chevron-hover">{t("nav_member")}<ArrowRight className="tnl-t-arrow h-4 w-4" aria-hidden="true" /></Link>
+                    <Link to="/publications" viewTransition className="tnl-t-chevron-hover">{t("nav_publications")}<ArrowRight className="tnl-t-arrow h-4 w-4" aria-hidden="true" /></Link>
+                    <Link to="/verify" viewTransition className="tnl-t-chevron-hover">{locale === "id" ? "Verifikasi Sertifikat" : "Verify Certificate"}<ArrowRight className="tnl-t-arrow h-4 w-4" aria-hidden="true" /></Link>
+                </nav>
             </div>
         </div>
     );

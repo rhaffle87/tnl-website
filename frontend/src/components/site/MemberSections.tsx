@@ -865,11 +865,34 @@ export function MemberSections() {
                         <div className="space-y-12">
                             {groups.map((group) => (
                                 <div key={group.label} data-testid={`division-group-${group.label.toLowerCase().replace(/\s+/g, "-")}`}>
-                                    <div className="mb-4 flex items-center gap-3">
-                                        <h3 className="text-[19px] font-bold">{group.displayLabel}</h3>
-                                        <span className="tnl-count-chip">
-                                            {group.members.length} {t("members_count")}
-                                        </span>
+                                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                                        <div className="flex items-center gap-3">
+                                            <h3 className="text-[19px] font-bold">{group.displayLabel}</h3>
+                                            <span className="tnl-count-chip">
+                                                {group.members.length} {t("members_count")}
+                                            </span>
+                                        </div>
+                                        <div className="tnl-t-avatar-stack" aria-label={group.displayLabel}>
+                                            {group.members.slice(0, 5).map((member) => (
+                                                <button
+                                                    key={member.id}
+                                                    type="button"
+                                                    onClick={() => openMember(member, null)}
+                                                    title={member.name}
+                                                    aria-label={member.name}
+                                                    className="tnl-t-avatar-item"
+                                                >
+                                                    {member.photo_url ? (
+                                                        <img src={member.photo_url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                                                    ) : (
+                                                        <span aria-hidden="true">{getInitials(member.name)}</span>
+                                                    )}
+                                                </button>
+                                            ))}
+                                            {group.members.length > 5 ? (
+                                                <span className="tnl-t-avatar-overflow" aria-hidden="true">+{group.members.length - 5}</span>
+                                            ) : null}
+                                        </div>
                                     </div>
                                     {/* Consistent 5-column grid for ALL divisions */}
                                     <div className="member-directory-grid">

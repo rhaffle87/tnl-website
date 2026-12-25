@@ -58,10 +58,10 @@ describe("MediaCarousel & Activity Components", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("ActivityPage uses deep-link navigation and preserves the shift table without duplicate tabs", () => {
+  it("ActivityPage uses deep-link navigation synced with in-page sliding tabs and preserves the shift table", () => {
     renderWithProviders(<ActivityPage />, { route: "/activity?tab=practicum" });
-    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
-    expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
+    expect(screen.getByTestId("activity-inpage-tabs")).toHaveAttribute("role", "tablist");
+    expect(screen.getByTestId("activity-inpage-tab-practicum")).toHaveAttribute("aria-selected", "true");
     expect(screen.getByTestId("activity-panel-practicum")).toHaveAttribute("role", "region");
     expect(screen.getByRole("table")).toHaveAccessibleName(/Jaringan Komputer Lanjut/);
     expect(screen.getByText("Jaringan Komputer Lanjut")).toBeInTheDocument();
