@@ -63,7 +63,8 @@
 .legal-editorial aside { padding-right: 1rem; }
 .utility-editorial .legal-toc-summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; cursor: pointer; list-style: none; }
 .utility-editorial .legal-toc-summary::-webkit-details-marker { display: none; }
-.utility-editorial [data-testid="privacy-help-card"] .utility-button { white-space: normal; overflow-wrap: break-word; text-align: center; }
+.utility-editorial [data-testid="privacy-help-card"] .utility-button { flex-wrap: wrap; max-inline-size: 100%; padding-inline: min(1.1rem, 16px); white-space: normal; text-align: center; }
+.utility-editorial [data-testid="privacy-help-card"] .utility-button > span { min-inline-size: 0; overflow-wrap: anywhere; }
 @media (min-width: 1024px) {
   .legal-editorial aside { max-block-size: calc(100dvh - 7rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 }

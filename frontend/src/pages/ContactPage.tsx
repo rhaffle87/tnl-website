@@ -780,7 +780,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                     <div className="tnl-card tnl-scroll-reveal overflow-hidden p-0">
                         {/* Map Header */}
                         <div className="tnl-card-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                            <div>
+                            <div className="min-w-0">
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--tnl-emerald-text)]">
                                     {isId ? "PETA LOKASI" : "LOCATION MAP"}
                                 </span>
@@ -793,7 +793,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                             </div>
 
                             {/* Direct Action Buttons */}
-                            <div className="flex flex-wrap items-center gap-2.5">
+                            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2.5">
                                 <a
                                     href={mapLinks.openUrl}
                                     target="_blank"

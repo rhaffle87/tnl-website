@@ -63,8 +63,8 @@
   flex-shrink: 0;
 }
 .event-portal .portal-masthead .portal-title { font-family: var(--font-quote,Georgia,serif); font-size: clamp(3.25rem,1.75rem + 5vw,8rem); line-height: 1.04; font-weight: 500; letter-spacing: inherit; margin: 0; max-inline-size: 17ch; }
-.event-portal .portal-host { display: flex; gap: .875rem; align-items: center; margin-block-start: 2rem; }
-.event-portal .portal-host p { font-size: .8125rem; line-height: 1.6; }
+.event-portal .portal-host { display: flex; flex-wrap: wrap; min-inline-size: 0; max-inline-size: 100%; gap: .875rem; align-items: center; margin-block-start: 2rem; }
+.event-portal .portal-host p { min-inline-size: 0; flex: 1 1 10rem; overflow-wrap: anywhere; font-size: .8125rem; line-height: 1.6; }
 .event-portal .portal-host span { display: block; font-size: .75rem; }
 .event-portal .portal-hero-action { display: grid; justify-items: start; gap: 1rem; margin-block-start: 2rem; }
 .event-portal .portal-masthead .utility-button-primary { background: var(--portal-accent); border-color: var(--portal-accent); color: var(--gsm-accent-ink); }

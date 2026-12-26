@@ -164,6 +164,8 @@ dialog::backdrop {
 /* Overlapping avatar stack with neighbor distance-falloff hover lift */
 .tnl-t-avatar-stack {
     display: inline-flex;
+    flex-wrap: wrap;
+    max-inline-size: 100%;
     align-items: center;
     padding-inline-start: 0.25rem;
 }
