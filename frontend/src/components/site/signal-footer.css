@@ -4,7 +4,7 @@
     --footer-surface: var(--gsm-obsidian);
     --footer-ink: var(--tnl-inverse-foreground);
     --footer-muted: color-mix(in srgb, var(--footer-ink) 76%, var(--footer-surface));
-    --footer-dim: color-mix(in srgb, var(--footer-ink) 58%, var(--footer-surface));
+    --footer-dim: color-mix(in srgb, var(--footer-ink) 68%, var(--footer-surface));
     --footer-accent: var(--gsm-accent);
     --footer-rule: color-mix(in srgb, var(--footer-ink) 13%, transparent);
     --footer-rule-gold: color-mix(in srgb, var(--footer-accent) 42%, transparent);
@@ -13,10 +13,10 @@
     --footer-reveal: 500ms;
     --footer-nav-height: 4.5rem;
     --chrome-focus: var(--footer-accent);
+    container: signal-footer / inline-size;
     position: relative;
     display: flex;
     flex-direction: column;
-    min-block-size: clamp(28rem, 62dvh, 44rem);
     overflow: clip;
     margin-top: auto;
     border-top: 1px solid var(--footer-rule);
@@ -24,7 +24,7 @@
     color: var(--footer-muted);
     font-size: 1rem;
     line-height: 1.6;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 }
 
 /* Soft gold light behind the content; it drifts slowly and follows the cursor. */
@@ -33,9 +33,27 @@
     position: absolute;
     inset: -3rem;
     background: radial-gradient(38rem circle at calc(var(--glow-x, 68%) + 3rem) calc(var(--glow-y, 32%) + 3rem),
-        color-mix(in srgb, var(--footer-accent) 16%, transparent), transparent 62%);
+        color-mix(in srgb, var(--footer-accent) 12%, transparent), transparent 62%);
     pointer-events: none;
 }
+
+/* Decorative 1px signal accent hairline along the top boundary. */
+.signal-footer::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    block-size: 1px;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        color-mix(in srgb, var(--footer-accent) 55%, transparent) 28%,
+        color-mix(in srgb, var(--gsm-emerald) 48%, transparent) 72%,
+        transparent
+    );
+    pointer-events: none;
+    z-index: 2;
+}
+
 .signal-footer > .tnl-container {
     container-type: inline-size;
     position: relative;
@@ -44,29 +62,39 @@
     inline-size: 100%;
     flex: 1 1 auto;
     flex-direction: column;
-    padding-block: clamp(2.5rem, 6dvh, 4rem) calc(clamp(1.25rem, 3dvh, 2rem) + env(safe-area-inset-bottom));
+    padding-block: clamp(2.75rem, 5vw, 4.5rem) calc(clamp(1.5rem, 3vw, 2.25rem) + env(safe-area-inset-bottom));
 }
-.signal-footer-top-row { margin-block: auto; }
+
+@supports (padding: 1cqi) {
+    .signal-footer > .tnl-container {
+        padding-block: clamp(2.75rem, 5cqi, 4.5rem) calc(clamp(1.5rem, 3cqi, 2.25rem) + env(safe-area-inset-bottom));
+    }
+}
 
 /* Statement + two link groups */
 .signal-footer-top-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 2rem clamp(1.5rem, 4vw, 4rem);
+    gap: 2rem 1.5rem;
 }
 .signal-footer-top-row > * { min-inline-size: 0; }
 .signal-footer-lead {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-column: 1 / -1;
     align-content: start;
-    gap: 1rem;
+    gap: .95rem;
+    min-inline-size: 0;
 }
 .signal-footer-home {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: .7rem;
+    gap: .35rem .7rem;
     inline-size: fit-content;
     max-inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 44px;
     color: var(--footer-muted);
     font-size: .9375rem;
     font-weight: 500;
@@ -76,15 +104,16 @@
 }
 .signal-footer-home:is(:hover, :focus-visible) { color: var(--footer-ink); }
 .signal-footer-mark { display: block; flex: 0 0 auto; }
-.signal-footer-name { min-inline-size: 0; }
+.signal-footer-name { min-inline-size: 0; max-inline-size: 100%; }
 .signal-footer-statement {
-    max-inline-size: 16ch;
+    max-inline-size: min(16ch, 100%);
+    min-inline-size: 0;
     margin: 0;
     color: var(--footer-ink);
     font-family: var(--footer-display);
-    font-size: clamp(2rem, 1.4rem + 2.6vw, 3.5rem);
+    font-size: clamp(1.375rem, 1.1rem + 2.2vw, 3.25rem);
     font-weight: 400;
-    line-height: 1.08;
+    line-height: 1.1;
     letter-spacing: -.025em;
     text-wrap: balance;
 }
@@ -98,13 +127,14 @@
     gap: .6rem;
     inline-size: fit-content;
     max-inline-size: 100%;
+    min-inline-size: 0;
     min-block-size: 44px;
     position: relative;
     color: var(--footer-ink);
     font-size: clamp(1rem, .9rem + .4vw, 1.25rem);
     text-decoration: none;
 }
-.signal-footer-mail span { min-inline-size: 0; }
+.signal-footer-mail span { min-inline-size: 0; overflow-wrap: anywhere; }
 .signal-footer-mail::after {
     content: "";
     position: absolute;
@@ -122,10 +152,18 @@
 .signal-footer-mail:is(:hover, :focus-visible)::after { background: var(--footer-accent); }
 .signal-footer-mail:is(:hover, :focus-visible) .signal-footer-mail-arrow { transform: translate(3px, -3px); }
 
-.signal-footer-group { display: grid; align-content: start; gap: .1rem; }
+.signal-footer-group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: .1rem;
+    min-inline-size: 0;
+}
 .signal-footer-group ul { list-style: none; padding: 0; margin: 0; }
 .signal-footer-group-label {
-    margin: 0 0 .6rem;
+    margin: 0 0 .65rem;
+    padding-block-end: .55rem;
+    border-bottom: 1px solid var(--footer-rule);
     color: var(--footer-dim);
     font: 500 .75rem/1.5 var(--font-mono);
     letter-spacing: .14em;
@@ -137,6 +175,8 @@
     display: inline-flex;
     align-items: center;
     inline-size: fit-content;
+    max-inline-size: 100%;
+    min-inline-size: 0;
     min-block-size: 44px;
     color: var(--footer-muted);
     font-size: .9375rem;
@@ -162,21 +202,27 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: .25rem 1.5rem;
-    margin-top: clamp(1rem, 3dvh, 2rem);
+    gap: .5rem 1.5rem;
+    margin-top: clamp(2rem, 4.5vw, 3.25rem);
     position: relative;
-    padding-block: .35rem;
+    padding-block: 1.5rem .35rem;
     color: var(--footer-dim);
     font-size: .8125rem;
 }
-.signal-footer-institution { margin: 0; flex: 1 1 100%; }
+@supports (margin-top: 1cqi) {
+    .signal-footer-utility {
+        margin-top: clamp(2rem, 4.5cqi, 3.25rem);
+    }
+}
+.signal-footer-institution { margin: 0; flex: 1 1 100%; min-inline-size: 0; max-inline-size: 100%; }
 .signal-footer-address {
     display: inline-flex;
     align-items: flex-start;
     gap: .5rem;
-    max-inline-size: 36ch;
+    max-inline-size: min(36ch, 100%);
     margin: 0;
     min-inline-size: 0;
+    overflow-wrap: anywhere;
     color: var(--footer-dim);
     font-size: .8125rem;
     line-height: 1.6;
@@ -188,13 +234,16 @@
     display: inline-flex;
     align-items: center;
     gap: .5rem;
+    max-inline-size: 100%;
+    min-inline-size: 0;
     min-block-size: 44px;
     color: var(--footer-dim);
     text-decoration: none;
     transition: color 250ms ease;
 }
+.signal-footer-icon-link span { min-inline-size: 0; overflow-wrap: anywhere; }
 .signal-footer-icon-link:is(:hover, :focus-visible) { color: var(--footer-ink); }
-.signal-footer-legal { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; }
+.signal-footer-legal { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; max-inline-size: 100%; min-inline-size: 0; }
 .signal-footer-legal .signal-footer-link {
     color: var(--footer-dim);
     font-size: .8125rem;
@@ -211,8 +260,10 @@
     display: inline-flex;
     align-items: center;
     gap: .75rem;
+    max-inline-size: 100%;
+    min-inline-size: 0;
     min-block-size: 44px;
-    margin-inline-start: auto;
+    margin-inline-start: 0;
     padding: 0;
     border: 0;
     background: none;
@@ -225,6 +276,7 @@
 .signal-footer-top-icon {
     display: inline-grid;
     place-items: center;
+    flex: 0 0 auto;
     inline-size: 2rem;
     block-size: 2rem;
     border: 1px solid var(--footer-rule-gold);
@@ -238,47 +290,64 @@
     transform: translateY(-3px);
 }
 
-/* Full-height unclipped ambient wordmark spanning top-to-bottom in the background, fading to full transparent on the right */
+/* Whole, undistorted background wordmark anchored inside the editorial container width. */
 .signal-footer-wordmark {
     position: absolute;
     inset: 0;
     z-index: 0;
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     justify-content: flex-end;
     gap: 0;
-    padding-inline: 0 clamp(1rem, 3vw, 3rem);
+    inline-size: 100%;
+    max-inline-size: 1290px;
+    margin-inline: auto;
+    padding-inline: 1rem;
+    padding-block: clamp(.75rem, 2vw, 1.75rem);
     overflow: clip;
     user-select: none;
     pointer-events: none;
-    transform: translateY(.02em) scaleY(3.2);
-    -webkit-mask-image: linear-gradient(90deg, black 0%, black 46%, transparent 99%);
-    mask-image: linear-gradient(90deg, black 0%, black 46%, transparent 99%);
+}
+@media (min-width: 640px) {
+    .signal-footer-wordmark { padding-inline: 1.5rem; }
+}
+@media (min-width: 1024px) {
+    .signal-footer-wordmark { padding-inline: 2rem; }
+}
+@supports (padding: 1cqi) {
+    .signal-footer-wordmark {
+        padding-block: clamp(.75rem, 2cqi, 1.75rem);
+    }
 }
 .signal-footer-letter {
     display: block;
     font-family: var(--footer-display);
-    font-size: clamp(8rem, min(58vw, calc((100dvh - var(--footer-nav-height)) * 0.96)), 64rem);
+    font-size: clamp(60px, 21vw, 232px);
     font-weight: 500;
-    line-height: .82;
-    letter-spacing: -.06em;
-    /* Translucent fill lets the gold light show through without competing with foreground links. */
-    color: color-mix(in srgb, var(--footer-ink) 7.5%, transparent);
+    line-height: .95;
+    letter-spacing: -.04em;
+    /* Subtle translucent fill keeps foreground links crisp over the wordmark and radial glow. */
+    color: color-mix(in srgb, var(--footer-ink) 6.5%, transparent);
 }
-
-@media (min-width: 480px) {
-    .signal-footer-wordmark { transform: translateY(.02em) scaleY(2.2); }
+@supports (font-size: 1cqi) {
+    .signal-footer-letter {
+        font-size: clamp(60px, 21cqi, 232px);
+    }
 }
 
 @media (min-width: 768px) {
-    .signal-footer-top-row { grid-template-columns: minmax(0, 1.6fr) minmax(0, .7fr) minmax(0, 1fr); }
+    .signal-footer-top-row {
+        grid-template-columns: minmax(0, 1.55fr) minmax(0, .75fr) minmax(0, .95fr);
+        gap: 2.25rem clamp(1.75rem, 4vw, 4.5rem);
+    }
     .signal-footer-lead { grid-column: auto; }
     .signal-footer-institution { flex: 0 1 auto; }
-    .signal-footer-wordmark { transform: translateY(.02em) scaleY(1.34); }
+    .signal-footer-top { margin-inline-start: auto; }
 }
 @media (min-width: 1024px) and (pointer: fine) {
-    .signal-footer-link { min-block-size: 32px; }
-    .signal-footer-group .signal-footer-link::after { inset: auto 0 .2rem; }
+    .signal-footer-home,
+    .signal-footer-link { min-block-size: 36px; }
+    .signal-footer-group .signal-footer-link::after { inset: auto 0 .3rem; }
     .signal-footer-icon-link,
     .signal-footer-top { min-block-size: 36px; }
     .signal-footer-legal .signal-footer-link { min-block-size: 36px; }
@@ -288,13 +357,24 @@
         --footer-nav-height: calc(4.5rem + 46px);
     }
 }
-@media (max-width: 767px) {
+
+/* Step down cleanly to 2 columns on narrow viewports or 200% text-only zoom. */
+@container signal-footer (inline-size < 44rem) {
+    .signal-footer-top-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 2rem 1.5rem;
+    }
+    .signal-footer-lead { grid-column: 1 / -1; }
+    .signal-footer-institution { flex: 1 1 100%; }
     .signal-footer-top { margin-inline-start: 0; }
 }
-/* Keep readable link columns when visitors enlarge text without narrowing the viewport. */
-@container (inline-size < 43rem) {
-    .signal-footer-top-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-    .signal-footer-lead { grid-column: 1 / -1; }
+
+/* Collapse link groups to 1 column at 320px or high zoom levels. */
+@container signal-footer (inline-size < 22.5rem) {
+    .signal-footer-top-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1.75rem;
+    }
 }
 
 .signal-footer-utility::before {
@@ -339,37 +419,39 @@
         .signal-footer-letter {
             animation: signalFooterWordmarkScroll auto linear both;
             animation-timeline: --footer-view;
-            animation-range: entry 8% entry 72%;
+            animation-range: entry 0% entry 45%;
         }
         .signal-footer-letter:nth-child(2) {
-            animation-range: entry 16% entry 80%;
+            animation-range: entry 4% entry 52%;
         }
         .signal-footer-letter:nth-child(3) {
-            animation-range: entry 24% entry 88%;
+            animation-range: entry 8% entry 58%;
         }
     }
     @supports not ((animation-timeline: view()) and (animation-range: entry)) {
         .signal-footer[data-wordmark-scroll-fallback="true"] .signal-footer-letter {
             --letter-p: clamp(0, calc((var(--wordmark-progress, 1) - var(--letter-index, 0) * 0.12) / 0.76), 1);
             opacity: var(--letter-p);
-            transform: translate3d(
-                calc((1 - var(--letter-p)) * 4rem),
-                calc((1 - var(--letter-p)) * 1.25rem),
-                0
-            ) scale(calc(0.95 + var(--letter-p) * 0.05));
+            transform: translate3d(0, calc((1 - var(--letter-p)) * 0.75rem), 0);
             transition: opacity 160ms linear, transform 160ms linear;
         }
     }
 }
 
+.signal-footer[data-wordmark-settled="true"] .signal-footer-letter {
+    animation: none;
+    opacity: 1;
+    transform: none;
+}
+
 @keyframes signalFooterWordmarkScroll {
     from {
         opacity: 0;
-        transform: translate3d(4.5rem, 1.5rem, 0) scale(0.95);
+        transform: translate3d(0, 0.75rem, 0);
     }
     to {
         opacity: 1;
-        transform: translate3d(0, 0, 0) scale(1);
+        transform: translate3d(0, 0, 0);
     }
 }
 
@@ -399,4 +481,11 @@
     .signal-footer-top-icon { transition: none; }
     .signal-footer-mail:hover .signal-footer-mail-arrow,
     .signal-footer-top:hover .signal-footer-top-icon { transform: none; }
+}
+
+@media (forced-colors: active) {
+    .signal-footer::after,
+    .signal-footer-wordmark {
+        display: none;
+    }
 }

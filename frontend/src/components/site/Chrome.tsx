@@ -538,6 +538,7 @@ export function SiteFooter({
     const { scrollTo } = useSmoothScroll();
     const [copyrightYear] = useState(() => new Date().getFullYear());
     const footerRef = useRef<HTMLElement>(null);
+    const location = useLocation();
     const reducedMotion = useReducedMotion();
     const [footerRevealed, setFooterRevealed] = useState(() => {
         if (typeof window === "undefined" || typeof IntersectionObserver === "undefined") return true;
@@ -563,6 +564,14 @@ export function SiteFooter({
                 setFooterRevealed(true);
             }
         };
+        const sweepPassedTargets = () => {
+            for (const el of Array.from(remaining)) {
+                const rect = el.getBoundingClientRect();
+                if (rect && rect.bottom < 0) {
+                    reveal(el);
+                }
+            }
+        };
         const focus = (event: FocusEvent) => {
             if (!(event.target instanceof Element)) return;
             const block = event.target.closest("[data-reveal]");
@@ -572,8 +581,9 @@ export function SiteFooter({
             observer = new IntersectionObserver(
                 (entries) => {
                     for (const entry of entries) {
-                        if (entry.isIntersecting) {
+                        if (entry.isIntersecting || (entry.boundingClientRect?.bottom ?? 0) < 0) {
                             reveal(entry.target);
+                            sweepPassedTargets();
                         } else if ((entry.boundingClientRect?.top ?? 0) > (window.innerHeight || 800)) {
                             entry.target.removeAttribute("data-revealed");
                         }
@@ -655,10 +665,16 @@ export function SiteFooter({
                 (entries) => {
                     if (!active) return;
                     for (const entry of entries) {
-                        const rootH = entry.rootBounds?.height || window.innerHeight || 1;
+                        const viewportH = window.innerHeight || 800;
+                        const rootH = entry.rootBounds?.height || viewportH;
                         const boxH = entry.boundingClientRect.height || rootH;
                         const maxRatio = Math.min(1, rootH / boxH);
-                        const progress = Math.min(1, Math.max(0, entry.intersectionRatio / (maxRatio * 0.85)));
+                        const nonScrollable = document.documentElement.scrollHeight <= viewportH + 2;
+                        const footerFullyInView = entry.boundingClientRect.bottom <= viewportH + 24;
+                        const settledByRatio = entry.intersectionRatio >= maxRatio * 0.6;
+                        const progress = (nonScrollable || footerFullyInView || settledByRatio)
+                            ? 1
+                            : Math.min(1, Math.max(0, entry.intersectionRatio / (maxRatio * 0.6)));
                         root.style.setProperty("--wordmark-progress", progress.toFixed(3));
                     }
                 },
@@ -678,6 +694,40 @@ export function SiteFooter({
             root.style.removeProperty("--wordmark-progress");
         };
     }, [reducedMotion]);
+
+    // Short or initially visible pages can stall CSS view() timelines at opacity: 0;
+    // mark the wordmark settled immediately when the footer starts in view or the page cannot scroll.
+    useEffect(() => {
+        const root = footerRef.current;
+        if (!root) return;
+        if (reducedMotion) {
+            delete root.dataset.wordmarkSettled;
+            return;
+        }
+        const evaluate = (forceReset: boolean) => {
+            const viewportHeight = window.innerHeight || 800;
+            const nonScrollable = document.documentElement.scrollHeight <= viewportHeight + 2;
+            const initiallyInView = window.scrollY <= 2 && root.getBoundingClientRect().top < viewportHeight;
+            if (nonScrollable || initiallyInView) {
+                root.dataset.wordmarkSettled = "true";
+            } else if (forceReset || window.scrollY <= 2) {
+                delete root.dataset.wordmarkSettled;
+            }
+        };
+        evaluate(true);
+        const frame = window.requestAnimationFrame(() => evaluate(true));
+        const onResize = () => evaluate(false);
+        window.addEventListener("resize", onResize, { passive: true });
+        const resizeObserver = typeof ResizeObserver === "function"
+            ? new ResizeObserver(onResize)
+            : undefined;
+        if (document.body) resizeObserver?.observe(document.body);
+        return () => {
+            window.cancelAnimationFrame(frame);
+            window.removeEventListener("resize", onResize);
+            resizeObserver?.disconnect();
+        };
+    }, [reducedMotion, location.pathname, location.search]);
 
     return (
         <footer

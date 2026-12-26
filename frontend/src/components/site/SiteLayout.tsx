@@ -365,7 +365,7 @@ export default function SiteLayout() {
                 <a href="#main-content" className="tnl-skip-link">{t("skip_to_content")}</a>
                 <MaintenanceNotice />
                 <SiteHeader />
-                <main id="main-content" data-public-motion="true" tabIndex={-1} className="min-h-[calc(100dvh-var(--tnl-header-height,73px))] flex-1 focus:outline-none">
+                <main id="main-content" data-public-motion="true" tabIndex={-1} className="flex-1 focus:outline-none">
                     <Outlet />
                 </main>
                 <SiteFooter />

@@ -636,3 +636,294 @@ test.describe("InlineMediaField 320px pane", () => {
         expect(probe.pageOverflow).toBeLessThanOrEqual(1);
     });
 });
+
+test.describe("Signal footer geometry & wordmark", () => {
+    for (const locale of ["en", "id"] as const) {
+        test(`${locale}: preserves proportional height, responsive grid, Back-to-top alignment, and whole TNL wordmark`, async ({ page }, testInfo) => {
+            const pageErrors: string[] = [];
+            page.on("pageerror", (error) => pageErrors.push(error.message));
+            await page.emulateMedia({ reducedMotion: "no-preference" });
+            await page.addInitScript((value) => localStorage.setItem("tnl-locale", value), locale);
+            await page.goto("/geom.html?only=footer");
+            const footer = page.getByTestId("site-footer");
+            await expect(footer).toBeVisible();
+            await page.evaluate(() => document.fonts.ready);
+
+            const cases: Array<{ width: number; scale: 100 | 200 }> = testInfo.project.name === "desktop"
+                ? [
+                    { width: 1440, scale: 100 },
+                    { width: 1280, scale: 100 },
+                    { width: 1280, scale: 200 },
+                    { width: 768, scale: 100 },
+                    { width: 640, scale: 200 },
+                    { width: 375, scale: 100 },
+                    { width: 320, scale: 100 },
+                    { width: 320, scale: 200 },
+                ]
+                : [
+                    { width: 375, scale: 100 },
+                    { width: 375, scale: 200 },
+                    { width: 320, scale: 100 },
+                    { width: 320, scale: 200 },
+                ];
+
+            for (const { width, scale } of cases) {
+                await page.setViewportSize({ width, height: 900 });
+                await page.evaluate(async (pct) => {
+                    document.documentElement.style.setProperty("font-size", `${pct}%`, "important");
+                    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+                }, scale);
+                await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe((16 * scale) / 100);
+                await page.evaluate(() => document.fonts.ready);
+
+                await expect(footer).toHaveAttribute("data-wordmark-settled", "true");
+
+                const metrics = await footer.evaluate((root) => {
+                    const footerRect = root.getBoundingClientRect();
+                    const container = root.querySelector<HTMLElement>(":scope > .tnl-container")!;
+                    const row = root.querySelector<HTMLElement>(".signal-footer-top-row")!;
+                    const rowRect = row.getBoundingClientRect();
+                    const lead = row.querySelector<HTMLElement>(".signal-footer-lead")!;
+                    const navs = Array.from(row.querySelectorAll<HTMLElement>(":scope > nav"));
+                    const utility = root.querySelector<HTMLElement>(".signal-footer-utility")!;
+                    const topBtn = root.querySelector<HTMLElement>('[data-testid="footer-back-to-top-button"]')!;
+                    const wordmark = root.querySelector<HTMLElement>('[data-testid="footer-wordmark"]')!;
+                    const letters = Array.from(wordmark.querySelectorAll<HTMLElement>(".signal-footer-letter"));
+
+                    const rectObj = (el: Element) => {
+                        const r = el.getBoundingClientRect();
+                        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
+                    };
+                    const overlaps = (a: ReturnType<typeof rectObj>, b: ReturnType<typeof rectObj>) =>
+                        a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+
+                    const topItems = [lead, ...navs].map(rectObj);
+                    let topOverlap = false;
+                    for (let i = 0; i < topItems.length; i++) {
+                        for (let j = i + 1; j < topItems.length; j++) {
+                            if (overlaps(topItems[i], topItems[j])) topOverlap = true;
+                        }
+                    }
+
+                    const utilChildren = Array.from(utility.children).map(rectObj);
+                    let utilOverlap = false;
+                    for (let i = 0; i < utilChildren.length; i++) {
+                        for (let j = i + 1; j < utilChildren.length; j++) {
+                            if (overlaps(utilChildren[i], utilChildren[j])) utilOverlap = true;
+                        }
+                    }
+
+                    const splitWords: string[] = [];
+                    for (const textHost of root.querySelectorAll(".signal-footer-statement, .signal-footer-group-label, .signal-footer-group a")) {
+                        const walker = document.createTreeWalker(textHost, NodeFilter.SHOW_TEXT);
+                        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+                            for (const match of node.textContent!.matchAll(/[^\s-]+/g)) {
+                                const range = document.createRange();
+                                range.setStart(node, match.index!);
+                                range.setEnd(node, match.index! + match[0].length);
+                                if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) {
+                                    splitWords.push(match[0]);
+                                }
+                            }
+                        }
+                    }
+
+                    const wordmarkStyle = getComputedStyle(wordmark);
+                    const parseTransformScale = (transform: string) => {
+                        if (!transform || transform === "none") return { scaleX: 1, scaleY: 1 };
+                        const m = transform.match(/^matrix\(([^)]+)\)$/);
+                        if (!m) return { scaleX: NaN, scaleY: NaN };
+                        const parts = m[1].split(",").map((v) => Number.parseFloat(v.trim()));
+                        return { scaleX: parts[0], scaleY: parts[3] };
+                    };
+
+                    const letterBoxes = letters.map((el) => {
+                        const r = el.getBoundingClientRect();
+                        const st = getComputedStyle(el);
+                        return {
+                            text: el.textContent,
+                            opacity: Number.parseFloat(st.opacity),
+                            transform: parseTransformScale(st.transform),
+                            left: r.left,
+                            right: r.right,
+                            top: r.top,
+                            bottom: r.bottom,
+                            width: r.width,
+                            height: r.height,
+                        };
+                    });
+
+                    const interactive = Array.from(
+                        root.querySelectorAll<HTMLElement>(".signal-footer-home, .signal-footer-mail, .signal-footer-link, .signal-footer-icon-link, .signal-footer-top"),
+                    );
+                    const minTargetHeight = Math.min(...interactive.map((el) => el.offsetHeight));
+                    const utilityRect = rectObj(utility);
+                    const containerRect = rectObj(container);
+                    const overflowingChildren = Array.from(root.querySelectorAll<HTMLElement>("*"))
+                        .filter((el) => !el.closest('[data-testid="footer-wordmark"]'))
+                        .map((el) => {
+                            const r = el.getBoundingClientRect();
+                            return { tag: el.tagName, cls: el.className, rightOverflow: Math.round(r.right - containerRect.right) };
+                        })
+                        .filter((item) => item.rightOverflow > 1)
+                        .slice(0, 5);
+
+                    return {
+                        docOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                        containerOverflow: container.scrollWidth - container.clientWidth,
+                        overflowingChildren,
+                        footerHeight: root.offsetHeight,
+                        topGap: rowRect.top - footerRect.top,
+                        bottomGap: footerRect.bottom - utilityRect.bottom,
+                        footerRect: rectObj(root),
+                        columns: getComputedStyle(row).gridTemplateColumns.split(" ").length,
+                        leadTop: lead.offsetTop,
+                        navTops: navs.map((n) => n.offsetTop),
+                        navRects: navs.map(rectObj),
+                        utilityRect,
+                        topBtnRect: rectObj(topBtn),
+                        topBtnMarginStart: getComputedStyle(topBtn).marginInlineStart,
+                        topOverlap,
+                        utilOverlap,
+                        splitWords,
+                        minTargetHeight,
+                        wordmarkRect: rectObj(wordmark),
+                        wordmarkTransform: parseTransformScale(wordmarkStyle.transform),
+                        wordmarkMask: wordmarkStyle.maskImage,
+                        wordmarkWebkitMask: wordmarkStyle.webkitMaskImage,
+                        letters: letterBoxes,
+                    };
+                });
+
+                const ctx = `${locale} ${width}px @ ${scale}% (overflowing=${JSON.stringify(metrics.overflowingChildren)})`;
+                expect(metrics.docOverflow, ctx).toBeLessThanOrEqual(1);
+                expect(metrics.containerOverflow, ctx).toBeLessThanOrEqual(1);
+                if (scale === 100) {
+                    expect(metrics.topGap, `${ctx}: proportional top padding without auto-margin void`).toBeLessThanOrEqual(80);
+                    expect(metrics.bottomGap, `${ctx}: proportional bottom padding without auto-margin void`).toBeLessThanOrEqual(48);
+                }
+                expect(metrics.topOverlap, ctx).toBe(false);
+                expect(metrics.utilOverlap, ctx).toBe(false);
+                expect(metrics.splitWords, ctx).toEqual([]);
+                expect(metrics.minTargetHeight, ctx).toBeGreaterThanOrEqual(width >= 1024 ? 35.9 : 43.9);
+
+                const remWidth = width / ((16 * scale) / 100);
+                if (width >= 768 && remWidth >= 44) {
+                    expect(metrics.columns, ctx).toBe(3);
+                    expect(Math.max(metrics.leadTop, ...metrics.navTops) - Math.min(metrics.leadTop, ...metrics.navTops), ctx).toBeLessThanOrEqual(2);
+                    expect(Math.abs(metrics.topBtnRect.right - metrics.utilityRect.right), `${ctx}: desktop Back-to-top right-aligned`).toBeLessThanOrEqual(2);
+                } else if (remWidth < 22.5) {
+                    expect(metrics.columns, ctx).toBe(1);
+                    expect(metrics.navRects[1].top, ctx).toBeGreaterThanOrEqual(metrics.navRects[0].bottom - 1);
+                    expect(metrics.topBtnMarginStart, ctx).toBe("0px");
+                } else {
+                    expect(metrics.columns, ctx).toBe(2);
+                    expect(Math.min(...metrics.navTops), ctx).toBeGreaterThan(metrics.leadTop);
+                    expect(metrics.topBtnMarginStart, ctx).toBe("0px");
+                }
+
+                expect(metrics.wordmarkMask, ctx).toBe("none");
+                expect(metrics.wordmarkWebkitMask === "none" || metrics.wordmarkWebkitMask === "", ctx).toBe(true);
+                expect(metrics.wordmarkTransform.scaleX, ctx).toBeCloseTo(1, 2);
+                expect(metrics.wordmarkTransform.scaleY, ctx).toBeCloseTo(1, 2);
+                expect(metrics.letters.map((l) => l.text), ctx).toEqual(["T", "N", "L"]);
+                for (const letter of metrics.letters) {
+                    expect(letter.opacity, `${ctx} ${letter.text}`).toBe(1);
+                    expect(letter.transform.scaleX, `${ctx} ${letter.text}`).toBeCloseTo(1, 2);
+                    expect(letter.transform.scaleY, `${ctx} ${letter.text}`).toBeCloseTo(1, 2);
+                    expect(letter.width, `${ctx} ${letter.text}`).toBeGreaterThan(10);
+                    expect(letter.height, `${ctx} ${letter.text}`).toBeGreaterThan(10);
+                    expect(letter.left, `${ctx} ${letter.text}`).toBeGreaterThanOrEqual(metrics.wordmarkRect.left - 1);
+                    expect(letter.right, `${ctx} ${letter.text}`).toBeLessThanOrEqual(metrics.wordmarkRect.right + 1);
+                    expect(letter.top, `${ctx} ${letter.text}`).toBeGreaterThanOrEqual(metrics.footerRect.top - 1);
+                    expect(letter.bottom, `${ctx} ${letter.text}`).toBeLessThanOrEqual(metrics.footerRect.bottom + 1);
+                }
+                expect(metrics.letters[0].left, ctx).toBeLessThan(metrics.letters[1].left);
+                expect(metrics.letters[1].left, ctx).toBeLessThan(metrics.letters[2].left);
+            }
+
+            await page.emulateMedia({ forcedColors: "active" });
+            await expect(page.getByTestId("footer-wordmark")).toBeHidden();
+            await page.emulateMedia({ forcedColors: "none", reducedMotion: "reduce" });
+            await page.evaluate(() => document.documentElement.style.removeProperty("font-size"));
+            const checkWidth = testInfo.project.name === "desktop" ? 1440 : 375;
+            await page.setViewportSize({ width: checkWidth, height: 700 });
+            await expect.poll(() => page.evaluate(() => [window.innerWidth, window.innerHeight, parseFloat(getComputedStyle(document.documentElement).fontSize)])).toEqual([checkWidth, 700, 16]);
+            await page.evaluate(() => document.fonts.ready);
+            await page.waitForTimeout(150);
+            const h700 = await footer.evaluate((el) => (el as HTMLElement).offsetHeight);
+            await page.setViewportSize({ width: checkWidth, height: 1400 });
+            await expect.poll(() => page.evaluate(() => [window.innerWidth, window.innerHeight])).toEqual([checkWidth, 1400]);
+            await page.waitForTimeout(150);
+            const h1400 = await footer.evaluate((el) => (el as HTMLElement).offsetHeight);
+            expect(Math.abs(h1400 - h700), `footer height must be content-driven, not 62dvh (h700=${h700} h1400=${h1400})`).toBeLessThanOrEqual(2);
+            const reduced = await page.getByTestId("footer-wordmark").evaluate((el) =>
+                Array.from(el.querySelectorAll<HTMLElement>(".signal-footer-letter")).map((l) => ({
+                    opacity: getComputedStyle(l).opacity,
+                    animation: getComputedStyle(l).animationName,
+                }))
+            );
+            expect(reduced).toEqual([
+                { opacity: "1", animation: "none" },
+                { opacity: "1", animation: "none" },
+                { opacity: "1", animation: "none" },
+            ]);
+            expect(pageErrors).toEqual([]);
+        });
+    }
+
+    test("wraps worst-case long CMS instagram_handle cleanly at 320px without horizontal overflow", async ({ page }) => {
+        await page.addInitScript(() => {
+            let realFetch = window.fetch;
+            Object.defineProperty(window, "fetch", {
+                configurable: true,
+                get: () => async (input: RequestInfo | URL, init?: RequestInit) => {
+                    const res = await realFetch(input, init);
+                    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+                    if (url.includes("/public/settings")) {
+                        const json = await res.json();
+                        return new Response(
+                            JSON.stringify({
+                                ...json,
+                                instagram_handle: "@telecommunication_network_laboratory_its_surabaya",
+                                social: { ...(json?.social ?? {}), instagram: "telecommunication_network_laboratory_its_surabaya" },
+                            }),
+                            { status: res.status, headers: res.headers },
+                        );
+                    }
+                    return res;
+                },
+                set: (fn) => { realFetch = fn; },
+            });
+        });
+
+        await page.goto("/geom.html?only=footer");
+        const igLink = page.getByTestId("footer-instagram-link");
+        await expect(igLink).toContainText("@telecommunication_network_laboratory_its_surabaya");
+        await page.evaluate(() => document.fonts.ready);
+
+        for (const scale of [100, 200] as const) {
+            await page.setViewportSize({ width: 320, height: 900 });
+            await page.evaluate(async (pct) => {
+                document.documentElement.style.setProperty("font-size", `${pct}%`, "important");
+                await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+            }, scale);
+            const metrics = await page.getByTestId("site-footer").evaluate((root) => {
+                const container = root.querySelector<HTMLElement>(":scope > .tnl-container")!;
+                const ig = root.querySelector<HTMLElement>('[data-testid="footer-instagram-link"]')!;
+                const cr = container.getBoundingClientRect();
+                const ir = ig.getBoundingClientRect();
+                return {
+                    docOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                    containerOverflow: container.scrollWidth - container.clientWidth,
+                    igContained: ir.left >= cr.left - 1 && ir.right <= cr.right + 1,
+                    igHeight: ig.offsetHeight,
+                };
+            });
+            expect(metrics.docOverflow, `320px @ ${scale}%`).toBeLessThanOrEqual(1);
+            expect(metrics.containerOverflow, `320px @ ${scale}%`).toBeLessThanOrEqual(1);
+            expect(metrics.igContained, `320px @ ${scale}%`).toBe(true);
+            expect(metrics.igHeight, `320px @ ${scale}%`).toBeGreaterThanOrEqual(44);
+        }
+    });
+});

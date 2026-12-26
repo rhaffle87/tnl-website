@@ -595,4 +595,78 @@ for (const locale of ["en", "id"] as const) {
             };
         })).toEqual({ overflowX: false, nonOverlapping: true });
     });
+
+    test(`footer keeps proportional short-page height, settled TNL wordmark, and AA contrast (${locale})`, async ({ context, page, baseURL }, info) => {
+        await context.route(/^https?:\/\//, route => new URL(route.request().url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort());
+        await page.addInitScript(value => localStorage.setItem("tnl-locale", value), locale);
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        const isDesktop = info.project.name.startsWith("desktop");
+        await page.setViewportSize(isDesktop ? { width: 1440, height: 1400 } : { width: 375, height: 1400 });
+
+        // Short page (/verify): <main> must not force a 100dvh void pushing the footer off-screen.
+        await page.goto("verify");
+        const footer = page.getByTestId("site-footer");
+        await expect(page.getByTestId("verify-page")).toBeVisible();
+        await expect(footer).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+
+        await expect(footer).toHaveAttribute("data-wordmark-settled", "true");
+        const shortPage = await page.evaluate(() => {
+            const main = document.getElementById("main-content")!;
+            const footerEl = document.querySelector<HTMLElement>('[data-testid="site-footer"]')!;
+            const wordmark = footerEl.querySelector<HTMLElement>('[data-testid="footer-wordmark"]')!;
+            const letters = Array.from(wordmark.querySelectorAll<HTMLElement>(".signal-footer-letter"));
+            const fb = footerEl.getBoundingClientRect();
+            const wb = wordmark.getBoundingClientRect();
+            return {
+                overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
+                mainHeight: main.getBoundingClientRect().height,
+                footerTop: fb.top,
+                viewportHeight: window.innerHeight,
+                wordmarkMask: getComputedStyle(wordmark).maskImage,
+                letters: letters.map((el) => {
+                    const r = el.getBoundingClientRect();
+                    return {
+                        text: el.textContent,
+                        opacity: Number.parseFloat(getComputedStyle(el).opacity),
+                        inside: r.left >= wb.left - 1 && r.right <= wb.right + 1 && r.top >= fb.top - 1 && r.bottom <= fb.bottom + 1,
+                    };
+                }),
+            };
+        });
+        expect(shortPage.overflowX).toBe(false);
+        expect(shortPage.mainHeight, "short page <main> should not force 100dvh height").toBeLessThan(shortPage.viewportHeight - 90);
+        expect(shortPage.footerTop, "footer should enter the tall viewport on short pages").toBeLessThan(shortPage.viewportHeight);
+        expect(shortPage.wordmarkMask).toBe("none");
+        expect(shortPage.letters.map((l) => l.text)).toEqual(["T", "N", "L"]);
+        for (const letter of shortPage.letters) {
+            expect(letter.opacity, letter.text ?? "").toBe(1);
+            expect(letter.inside, letter.text ?? "").toBe(true);
+        }
+
+        const footerAxe = await new AxeBuilder({ page }).include('[data-testid="site-footer"]').withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+        expect(footerAxe.violations, JSON.stringify(footerAxe.violations)).toEqual([]);
+
+        // Long page (/): scrolling to footer settles all 3 wordmark letters with clean layout.
+        await page.setViewportSize(isDesktop ? { width: 1280, height: 800 } : { width: 375, height: 812 });
+        await page.goto("");
+        await expect(page.getByTestId("home-page")).toBeVisible();
+        await footer.scrollIntoViewIfNeeded();
+        await expect.poll(async () => footer.evaluate((el) =>
+            Array.from(el.querySelectorAll<HTMLElement>(".signal-footer-letter")).map((l) => Number.parseFloat(getComputedStyle(l).opacity))
+        )).toEqual([1, 1, 1]);
+        const longLayout = await footer.evaluate((el) => {
+            const row = el.querySelector<HTMLElement>(".signal-footer-top-row")!;
+            const topBtn = el.querySelector<HTMLElement>('[data-testid="footer-back-to-top-button"]')!;
+            return {
+                overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
+                columns: getComputedStyle(row).gridTemplateColumns.split(" ").length,
+                topBtnMarginStart: getComputedStyle(topBtn).marginInlineStart,
+            };
+        });
+        expect(longLayout.overflowX).toBe(false);
+        expect(longLayout.columns).toBe(isDesktop ? 3 : 2);
+        if (isDesktop) expect(longLayout.topBtnMarginStart).not.toBe("0px");
+        else expect(longLayout.topBtnMarginStart).toBe("0px");
+    });
 }

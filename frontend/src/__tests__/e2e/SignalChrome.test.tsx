@@ -369,4 +369,88 @@ describe("Signal Editorial chrome", () => {
       vi.stubGlobal("matchMedia", origMatchMedia);
     }
   });
+
+  it("manages data-wordmark-settled across short and below-the-fold routes", () => {
+    const origScrollHeight = Object.getOwnPropertyDescriptor(document.documentElement, "scrollHeight");
+    const origGetBoundingClientRect = HTMLElement.prototype.getBoundingClientRect;
+    Object.defineProperty(window, "scrollY", { value: 0, writable: true, configurable: true });
+    vi.stubGlobal("innerHeight", 900);
+
+    try {
+      // Short / non-scrollable page settles immediately
+      Object.defineProperty(document.documentElement, "scrollHeight", { value: 820, configurable: true });
+      const shortRender = renderWithProviders(<SiteFooter />, { route: "/verify" });
+      expect(screen.getByTestId("site-footer")).toHaveAttribute("data-wordmark-settled", "true");
+      shortRender.unmount();
+
+      // Long page with footer starting below the fold leaves data-wordmark-settled unset
+      Object.defineProperty(document.documentElement, "scrollHeight", { value: 2600, configurable: true });
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+        if (this.dataset?.testid === "site-footer") {
+          return { top: 1950, bottom: 2350, left: 0, right: 1280, width: 1280, height: 400, x: 0, y: 1950, toJSON: () => ({}) };
+        }
+        return origGetBoundingClientRect.call(this);
+      });
+      const longRender = renderWithProviders(<SiteFooter />, { route: "/" });
+      expect(screen.getByTestId("site-footer")).not.toHaveAttribute("data-wordmark-settled");
+      longRender.unmount();
+    } finally {
+      vi.restoreAllMocks();
+      if (origScrollHeight) Object.defineProperty(document.documentElement, "scrollHeight", origScrollHeight);
+      else Reflect.deleteProperty(document.documentElement, "scrollHeight");
+    }
+  });
+
+  it("settles the wordmark progress fallback to 1.000 on non-scrollable pages without view timelines", () => {
+    const origScrollHeight = Object.getOwnPropertyDescriptor(document.documentElement, "scrollHeight");
+    const origCssSupports = CSS.supports;
+    let observerCallback: IntersectionObserverCallback | undefined;
+    vi.stubGlobal("innerHeight", 900);
+    Object.defineProperty(document.documentElement, "scrollHeight", { value: 850, configurable: true });
+    CSS.supports = vi.fn(() => false);
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(cb: IntersectionObserverCallback) { observerCallback = cb; }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    });
+
+    try {
+      renderWithProviders(<SiteFooter />, { route: "/verify" });
+      const footer = screen.getByTestId("site-footer");
+      expect(footer).toHaveAttribute("data-wordmark-scroll-fallback", "true");
+      expect(observerCallback).toBeDefined();
+      observerCallback!([{
+        target: footer,
+        isIntersecting: true,
+        intersectionRatio: 0.2,
+        boundingClientRect: { top: 480, bottom: 850, left: 0, right: 1280, width: 1280, height: 370, x: 0, y: 480, toJSON: () => ({}) },
+        rootBounds: { top: 0, bottom: 900, left: 0, right: 1280, width: 1280, height: 900, x: 0, y: 0, toJSON: () => ({}) },
+        intersectionRect: { top: 480, bottom: 850, left: 0, right: 1280, width: 1280, height: 370, x: 0, y: 480, toJSON: () => ({}) },
+        time: 0,
+      } as IntersectionObserverEntry], {} as IntersectionObserver);
+      expect(footer.style.getPropertyValue("--wordmark-progress")).toBe("1.000");
+    } finally {
+      CSS.supports = origCssSupports;
+      if (origScrollHeight) Object.defineProperty(document.documentElement, "scrollHeight", origScrollHeight);
+      else Reflect.deleteProperty(document.documentElement, "scrollHeight");
+    }
+  });
+
+  it.each(["en", "id"] as const)("preserves all footer testids, links, and 3-letter TNL wordmark in %s", (lang) => {
+    localStorage.setItem("tnl-locale", lang);
+    renderWithProviders(<SiteFooter lang={lang} />, { route: "/" });
+    const requiredIds = [
+      "site-footer", "footer-wordmark", "footer-brand", "footer-email-link", "footer-address",
+      "footer-home-link", "footer-member-link", "footer-activity-link", "footer-news-link",
+      "footer-publications-link", "footer-contact-link", "footer-institution-line",
+      "footer-instagram-link", "footer-terms-link", "footer-privacy-link", "footer-back-to-top-button",
+    ];
+    for (const id of requiredIds) {
+      expect(screen.getByTestId(id), id).toBeInTheDocument();
+    }
+    const letters = Array.from(screen.getByTestId("footer-wordmark").querySelectorAll(".signal-footer-letter"))
+      .map((el) => el.textContent);
+    expect(letters).toEqual(["T", "N", "L"]);
+  });
 });
