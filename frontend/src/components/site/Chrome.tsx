@@ -450,12 +450,7 @@ const FOOTER_COPY = {
         labName: "Telecommunication Network Laboratory",
         labShortDesc:
             "Teaching, research, and network engineering innovation under the Department of Electrical Engineering, ITS Surabaya.",
-        leadBefore: "Let’s build resilient ",
-        leadAccent: "networks",
-        leadAfter: " together.",
-        reachLabel: "Write to the lab",
         exploreTitle: "Explore",
-        resourcesTitle: "Lab & resources",
         verifyBadge: "Verify e-Certificate",
         backToTop: "Back to top",
         rights:
@@ -463,18 +458,11 @@ const FOOTER_COPY = {
         terms: "Terms of Use",
         privacy: "Privacy Policy",
         navLinks: [
-            { label: "Home", to: "/" },
             { label: "Member", to: "/member" },
             { label: "Activity", to: "/activity" },
             { label: "News", to: "/news" },
             { label: "Publications", to: "/publications" },
             { label: "Contact", to: "/contact" },
-        ],
-        resourceLinks: [
-            { label: "Research & Testbeds", to: "/activity?tab=rd" },
-            { label: "Training & Shifts", to: "/activity?tab=practicum" },
-            { label: "Events & Registration", to: "/activity?tab=events" },
-            { label: "Lab Equipment (B-301)", to: "/activity?tab=rd#equipment" },
             { label: "Verify Certificate", to: "/verify" },
         ],
     },
@@ -482,12 +470,7 @@ const FOOTER_COPY = {
         labName: "Laboratorium Jaringan Telekomunikasi",
         labShortDesc:
             "Pendidikan, penelitian, dan inovasi rekayasa jaringan di bawah Departemen Teknik Elektro, ITS Surabaya.",
-        leadBefore: "Mari membangun ",
-        leadAccent: "jaringan",
-        leadAfter: " yang tangguh, bersama.",
-        reachLabel: "Hubungi laboratorium",
         exploreTitle: "Jelajahi",
-        resourcesTitle: "Lab & sumber daya",
         verifyBadge: "Verifikasi e-Sertifikat",
         backToTop: "Kembali ke atas",
         rights:
@@ -495,24 +478,17 @@ const FOOTER_COPY = {
         terms: "Ketentuan Penggunaan",
         privacy: "Kebijakan Privasi",
         navLinks: [
-            { label: "Beranda", to: "/" },
             { label: "Anggota", to: "/member" },
             { label: "Kegiatan", to: "/activity" },
             { label: "Berita", to: "/news" },
             { label: "Publikasi", to: "/publications" },
             { label: "Kontak", to: "/contact" },
-        ],
-        resourceLinks: [
-            { label: "Riset & Testbed", to: "/activity?tab=rd" },
-            { label: "Pelatihan & Shift", to: "/activity?tab=practicum" },
-            { label: "Event & Registrasi", to: "/activity?tab=events" },
-            { label: "Perangkat Lab (B-301)", to: "/activity?tab=rd#equipment" },
             { label: "Verifikasi Sertifikat", to: "/verify" },
         ],
     },
 } as const;
 
-// The closing wordmark is decorative; each letter rises on its own when the footer is reached.
+// The closing wordmark is decorative; its letters rise one after another when the footer is reached.
 const FOOTER_WORDMARK = ["T", "N", "L"] as const;
 
 export function SiteFooter({
@@ -538,7 +514,6 @@ export function SiteFooter({
     const { scrollTo } = useSmoothScroll();
     const [copyrightYear] = useState(() => new Date().getFullYear());
     const footerRef = useRef<HTMLElement>(null);
-    const location = useLocation();
     const reducedMotion = useReducedMotion();
     const [footerRevealed, setFooterRevealed] = useState(() => {
         if (typeof window === "undefined" || typeof IntersectionObserver === "undefined") return true;
@@ -607,128 +582,6 @@ export function SiteFooter({
         };
     }, [reducedMotion]);
 
-    // A soft gold light follows the cursor across the footer; it is skipped for touch and reduced motion.
-    useEffect(() => {
-        const root = footerRef.current;
-        if (!root || reducedMotion || !window.matchMedia?.("(pointer: fine)").matches) return;
-        let frame = 0;
-        let point: { x: number; y: number } | null = null;
-        let box: DOMRect | null = null;
-        const invalidateBox = () => {
-            box = null;
-        };
-        const refreshBox = () => {
-            box = root.getBoundingClientRect();
-        };
-        const paint = () => {
-            frame = 0;
-            if (!point) return;
-            const currentBox = box ?? root.getBoundingClientRect();
-            box = currentBox;
-            root.style.setProperty("--glow-x", `${point.x - currentBox.left}px`);
-            root.style.setProperty("--glow-y", `${point.y - currentBox.top}px`);
-        };
-        const move = (event: PointerEvent) => {
-            if (event.pointerType === "touch") return;
-            point = { x: event.clientX, y: event.clientY };
-            if (!frame) frame = requestAnimationFrame(paint);
-        };
-        root.addEventListener("pointerenter", refreshBox, { passive: true });
-        root.addEventListener("pointermove", move, { passive: true });
-        window.addEventListener("resize", invalidateBox, { passive: true });
-        window.addEventListener("scroll", invalidateBox, { passive: true });
-        return () => {
-            root.removeEventListener("pointerenter", refreshBox);
-            root.removeEventListener("pointermove", move);
-            window.removeEventListener("resize", invalidateBox);
-            window.removeEventListener("scroll", invalidateBox);
-            if (frame) cancelAnimationFrame(frame);
-            root.style.removeProperty("--glow-x");
-            root.style.removeProperty("--glow-y");
-        };
-    }, [reducedMotion]);
-
-    // Scroll-linked wordmark fallback for browsers without CSS view() timelines.
-    useEffect(() => {
-        const root = footerRef.current;
-        if (!root || reducedMotion || typeof IntersectionObserver === "undefined") return;
-        const supportsViewTimeline =
-            typeof CSS !== "undefined" &&
-            typeof CSS.supports === "function" &&
-            CSS.supports("(animation-timeline: view()) and (animation-range: entry)");
-        if (supportsViewTimeline) return;
-        let active = true;
-        let observer: IntersectionObserver | undefined;
-        root.style.removeProperty("--wordmark-progress");
-        try {
-            observer = new IntersectionObserver(
-                (entries) => {
-                    if (!active) return;
-                    for (const entry of entries) {
-                        const viewportH = window.innerHeight || 800;
-                        const rootH = entry.rootBounds?.height || viewportH;
-                        const boxH = entry.boundingClientRect.height || rootH;
-                        const maxRatio = Math.min(1, rootH / boxH);
-                        const nonScrollable = document.documentElement.scrollHeight <= viewportH + 2;
-                        const footerFullyInView = entry.boundingClientRect.bottom <= viewportH + 24;
-                        const settledByRatio = entry.intersectionRatio >= maxRatio * 0.6;
-                        const progress = (nonScrollable || footerFullyInView || settledByRatio)
-                            ? 1
-                            : Math.min(1, Math.max(0, entry.intersectionRatio / (maxRatio * 0.6)));
-                        root.style.setProperty("--wordmark-progress", progress.toFixed(3));
-                    }
-                },
-                { threshold: Array.from({ length: 21 }, (_, i) => i / 20) },
-            );
-            root.dataset.wordmarkScrollFallback = "true";
-            observer.observe(root);
-        } catch {
-            observer?.disconnect();
-            delete root.dataset.wordmarkScrollFallback;
-            root.style.removeProperty("--wordmark-progress");
-        }
-        return () => {
-            active = false;
-            observer?.disconnect();
-            delete root.dataset.wordmarkScrollFallback;
-            root.style.removeProperty("--wordmark-progress");
-        };
-    }, [reducedMotion]);
-
-    // Short or initially visible pages can stall CSS view() timelines at opacity: 0;
-    // mark the wordmark settled immediately when the footer starts in view or the page cannot scroll.
-    useEffect(() => {
-        const root = footerRef.current;
-        if (!root) return;
-        if (reducedMotion) {
-            delete root.dataset.wordmarkSettled;
-            return;
-        }
-        const evaluate = (forceReset: boolean) => {
-            const viewportHeight = window.innerHeight || 800;
-            const nonScrollable = document.documentElement.scrollHeight <= viewportHeight + 2;
-            const initiallyInView = window.scrollY <= 2 && root.getBoundingClientRect().top < viewportHeight;
-            if (nonScrollable || initiallyInView) {
-                root.dataset.wordmarkSettled = "true";
-            } else if (forceReset || window.scrollY <= 2) {
-                delete root.dataset.wordmarkSettled;
-            }
-        };
-        evaluate(true);
-        const frame = window.requestAnimationFrame(() => evaluate(true));
-        const onResize = () => evaluate(false);
-        window.addEventListener("resize", onResize, { passive: true });
-        const resizeObserver = typeof ResizeObserver === "function"
-            ? new ResizeObserver(onResize)
-            : undefined;
-        if (document.body) resizeObserver?.observe(document.body);
-        return () => {
-            window.cancelAnimationFrame(frame);
-            window.removeEventListener("resize", onResize);
-            resizeObserver?.disconnect();
-        };
-    }, [reducedMotion, location.pathname, location.search]);
-
     return (
         <footer
             ref={footerRef}
@@ -736,36 +589,17 @@ export function SiteFooter({
             data-footer-revealed={footerRevealed ? "true" : "false"}
             data-testid="site-footer"
         >
-            <div className="signal-footer-wordmark" aria-hidden="true" data-testid="footer-wordmark">
-                {FOOTER_WORDMARK.map((letter, index) => (
-                    <span key={letter} className="signal-footer-letter" style={{ "--letter-index": index } as CSSProperties}>{letter}</span>
-                ))}
-            </div>
             <div className="tnl-container">
-                <div className="signal-footer-top-row">
-                    <div className="signal-footer-lead" data-reveal>
+                <div className="signal-footer-bar" data-reveal>
+                    <h2 className="signal-footer-heading">
                         <Link to="/" viewTransition className="signal-footer-home" data-testid="footer-brand">
                             <span className="signal-footer-mark" aria-hidden="true">
-                                <TnlLogo variant="light" className="h-6 w-6" />
+                                <TnlLogo variant="auto" alt="" className="h-6 w-6" />
                             </span>
                             <span className="signal-footer-name">{title}</span>
                         </Link>
-                        <h2 className="signal-footer-statement">
-                            {t.leadBefore}<em>{t.leadAccent}</em>{t.leadAfter}
-                        </h2>
-                        <a href={`mailto:${email}`} className="signal-footer-mail" data-testid="footer-email-link">
-                            <span>{email}</span>
-                            <ArrowUpRight className="signal-footer-mail-arrow h-5 w-5" aria-hidden="true" />
-                        </a>
-
-                    <p className="signal-footer-address">
-                        <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span data-testid="footer-address">{address}</span>
-                    </p>
-                    </div>
-
-                    <nav className="signal-footer-group" aria-label={t.exploreTitle} data-reveal>
-                        <h3 className="signal-footer-group-label">{t.exploreTitle}</h3>
+                    </h2>
+                    <nav className="signal-footer-nav" aria-label={t.exploreTitle}>
                         <ul>
                             {t.navLinks.map((item) => (
                                 <li key={item.to}>
@@ -773,21 +607,8 @@ export function SiteFooter({
                                         to={item.to}
                                         viewTransition
                                         className="signal-footer-link"
-                                        data-testid={`footer-${item.to === "/" ? "home" : item.to.slice(1)}-link`}
+                                        data-testid={`footer-${item.to.slice(1)}-link`}
                                     >
-                                        {item.label}
-                                    </Link>
-                                </li>
-                            ))}
-                        </ul>
-                    </nav>
-
-                    <nav className="signal-footer-group" aria-label={t.resourcesTitle} data-reveal>
-                        <h3 className="signal-footer-group-label">{t.resourcesTitle}</h3>
-                        <ul>
-                            {t.resourceLinks.map((item) => (
-                                <li key={item.to}>
-                                    <Link to={item.to} viewTransition className="signal-footer-link">
                                         {item.label}
                                     </Link>
                                 </li>
@@ -796,10 +617,12 @@ export function SiteFooter({
                     </nav>
                 </div>
 
-                <div className="signal-footer-utility" data-reveal>
-                    <p className="signal-footer-institution" data-testid="footer-institution-line">
-                        © {copyrightYear} {lang === "id" ? "Departemen Teknik Elektro, ITS Surabaya." : "Department of Electrical Engineering, ITS Surabaya."}
-                    </p>                    <a
+                <div className="signal-footer-contact" data-reveal>
+                    <a href={`mailto:${email}`} className="signal-footer-mail" data-testid="footer-email-link">
+                        <span>{email}</span>
+                        <ArrowUpRight className="signal-footer-mail-arrow" aria-hidden="true" />
+                    </a>
+                    <a
                         href={igUrl}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -807,9 +630,19 @@ export function SiteFooter({
                         className="signal-footer-icon-link"
                         data-testid="footer-instagram-link"
                     >
-                        <Instagram className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Instagram className="h-4 w-4" aria-hidden="true" />
                         <span>{igHandle}</span>
                     </a>
+                </div>
+
+                <div className="signal-footer-utility" data-reveal>
+                    <p className="signal-footer-institution" data-testid="footer-institution-line">
+                        © {copyrightYear} {lang === "id" ? "Departemen Teknik Elektro, ITS Surabaya." : "Department of Electrical Engineering, ITS Surabaya."}
+                    </p>
+                    <p className="signal-footer-address">
+                        <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span data-testid="footer-address">{address}</span>
+                    </p>
                     <div className="signal-footer-legal">
                         <Link to="/terms" viewTransition className="signal-footer-link" data-testid="footer-terms-link">{t.terms}</Link>
                         <Link to="/privacy" viewTransition className="signal-footer-link" data-testid="footer-privacy-link">{t.privacy}</Link>
@@ -823,6 +656,12 @@ export function SiteFooter({
                             <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                         </span>
                     </button>
+                </div>
+
+                <div className="signal-footer-wordmark" aria-hidden="true" data-testid="footer-wordmark" data-reveal>
+                    {FOOTER_WORDMARK.map((letter, index) => (
+                        <span key={letter} className="signal-footer-letter" style={{ "--letter-index": index } as CSSProperties}>{letter}</span>
+                    ))}
                 </div>
             </div>
         </footer>

@@ -1,19 +1,18 @@
-/* Signal footer: a quiet closing statement, two short link groups, and a tone-on-tone wordmark. */
+/* Signal footer, in the manner of the Cronicle footer: flat, calm and monochromatic.
+   One quiet row of links, a large line to write to the lab, a hairline strip of fine print,
+   and a big flat TNL wordmark closing the page. It follows the light and dark themes. */
 
 .signal-footer {
-    --footer-surface: var(--gsm-obsidian);
-    --footer-ink: var(--tnl-inverse-foreground);
-    --footer-muted: color-mix(in srgb, var(--footer-ink) 76%, var(--footer-surface));
-    --footer-dim: color-mix(in srgb, var(--footer-ink) 68%, var(--footer-surface));
-    --footer-accent: var(--gsm-accent);
-    --footer-rule: color-mix(in srgb, var(--footer-ink) 13%, transparent);
-    --footer-rule-gold: color-mix(in srgb, var(--footer-accent) 42%, transparent);
+    --footer-surface: var(--gsm-bg-elevated);
+    --footer-ink: var(--gsm-text-primary);
+    --footer-muted: var(--gsm-text-secondary);
+    --footer-dim: color-mix(in srgb, var(--footer-ink) 72%, var(--footer-surface));
+    --footer-rule: var(--gsm-border-hairline);
+    --footer-accent: var(--tnl-tan-text);
     --footer-display: "Lora Variable", Georgia, "Times New Roman", serif;
     --footer-ease: cubic-bezier(0.22, 1, 0.36, 1);
-    --footer-reveal: 500ms;
-    --footer-nav-height: 4.5rem;
-    --chrome-focus: var(--footer-accent);
-    container: signal-footer / inline-size;
+    --footer-reveal: 600ms;
+    --chrome-focus: var(--gsm-border-focus);
     position: relative;
     display: flex;
     flex-direction: column;
@@ -27,223 +26,158 @@
     overflow-wrap: break-word;
 }
 
-/* Soft gold light behind the content; it drifts slowly and follows the cursor. */
-.signal-footer::before {
-    content: "";
-    position: absolute;
-    inset: -3rem;
-    background: radial-gradient(38rem circle at calc(var(--glow-x, 68%) + 3rem) calc(var(--glow-y, 32%) + 3rem),
-        color-mix(in srgb, var(--footer-accent) 12%, transparent), transparent 62%);
-    pointer-events: none;
-}
-
-/* Decorative 1px signal accent hairline along the top boundary. */
-.signal-footer::after {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto;
-    block-size: 1px;
-    background: linear-gradient(
-        90deg,
-        transparent,
-        color-mix(in srgb, var(--footer-accent) 55%, transparent) 28%,
-        color-mix(in srgb, var(--gsm-emerald) 48%, transparent) 72%,
-        transparent
-    );
-    pointer-events: none;
-    z-index: 2;
-}
-
 .signal-footer > .tnl-container {
     container-type: inline-size;
-    position: relative;
-    z-index: 1;
     display: flex;
+    flex-direction: column;
     inline-size: 100%;
     flex: 1 1 auto;
-    flex-direction: column;
-    padding-block: clamp(2.75rem, 5vw, 4.5rem) calc(clamp(1.5rem, 3vw, 2.25rem) + env(safe-area-inset-bottom));
+    padding-block: clamp(3rem, 7vw, 5.5rem) 0;
 }
 
-@supports (padding: 1cqi) {
-    .signal-footer > .tnl-container {
-        padding-block: clamp(2.75rem, 5cqi, 4.5rem) calc(clamp(1.5rem, 3cqi, 2.25rem) + env(safe-area-inset-bottom));
-    }
-}
-
-/* Statement + two link groups */
-.signal-footer-top-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 2rem 1.5rem;
-}
-.signal-footer-top-row > * { min-inline-size: 0; }
-.signal-footer-lead {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-column: 1 / -1;
-    align-content: start;
-    gap: .95rem;
-    min-inline-size: 0;
-}
-.signal-footer-home {
-    display: inline-flex;
+/* Brand left, one row of links right. */
+.signal-footer-bar {
+    display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: .35rem .7rem;
-    inline-size: fit-content;
-    max-inline-size: 100%;
-    min-inline-size: 0;
-    min-block-size: 44px;
-    color: var(--footer-muted);
-    font-size: .9375rem;
-    font-weight: 500;
-    letter-spacing: .01em;
-    text-decoration: none;
-    transition: color 300ms ease;
+    justify-content: space-between;
+    gap: .75rem clamp(1.5rem, 5vw, 4rem);
 }
-.signal-footer-home:is(:hover, :focus-visible) { color: var(--footer-ink); }
-.signal-footer-mark { display: block; flex: 0 0 auto; }
-.signal-footer-name { min-inline-size: 0; max-inline-size: 100%; }
-.signal-footer-statement {
-    max-inline-size: min(16ch, 100%);
-    min-inline-size: 0;
-    margin: 0;
-    color: var(--footer-ink);
-    font-family: var(--footer-display);
-    font-size: clamp(1.375rem, 1.1rem + 2.2vw, 3.25rem);
-    font-weight: 400;
-    line-height: 1.1;
-    letter-spacing: -.025em;
-    text-wrap: balance;
-}
-.signal-footer-statement em {
-    font-style: italic;
-    color: var(--footer-accent);
-}
-.signal-footer-mail {
+.signal-footer-heading { margin: 0; font: inherit; min-inline-size: 0; }
+.signal-footer-home {
     display: inline-flex;
     align-items: center;
-    gap: .6rem;
+    gap: .7rem;
     inline-size: fit-content;
     max-inline-size: 100%;
-    min-inline-size: 0;
     min-block-size: 44px;
-    position: relative;
     color: var(--footer-ink);
-    font-size: clamp(1rem, .9rem + .4vw, 1.25rem);
+    font-size: .9375rem;
+    font-weight: 600;
+    letter-spacing: .01em;
     text-decoration: none;
 }
-.signal-footer-mail span { min-inline-size: 0; overflow-wrap: anywhere; }
-.signal-footer-mail::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 .55rem;
-    block-size: 1px;
-    background: var(--footer-rule-gold);
-    transform-origin: left;
-    transition: background-color 300ms ease;
-}
-.signal-footer-mail-arrow {
-    flex: 0 0 auto;
-    color: var(--footer-accent);
-    transition: transform 400ms var(--footer-ease);
-}
-.signal-footer-mail:is(:hover, :focus-visible)::after { background: var(--footer-accent); }
-.signal-footer-mail:is(:hover, :focus-visible) .signal-footer-mail-arrow { transform: translate(3px, -3px); }
+.signal-footer-mark { display: block; flex: 0 0 auto; }
+.signal-footer-name { min-inline-size: 0; }
 
-.signal-footer-group {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    gap: .1rem;
-    min-inline-size: 0;
+.signal-footer-nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 clamp(1.25rem, 2.6vw, 2.25rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
-.signal-footer-group ul { list-style: none; padding: 0; margin: 0; }
-.signal-footer-group-label {
-    margin: 0 0 .65rem;
-    padding-block-end: .55rem;
-    border-bottom: 1px solid var(--footer-rule);
-    color: var(--footer-dim);
-    font: 500 .75rem/1.5 var(--font-mono);
-    letter-spacing: .14em;
-    text-transform: uppercase;
-}
-
 .signal-footer-link {
     position: relative;
     display: inline-flex;
     align-items: center;
-    inline-size: fit-content;
-    max-inline-size: 100%;
-    min-inline-size: 0;
     min-block-size: 44px;
-    color: var(--footer-muted);
-    font-size: .9375rem;
-    line-height: 1.5;
+    color: var(--footer-ink);
     text-decoration: none;
-    transition: color 300ms var(--footer-ease);
+    transition: opacity 300ms ease;
 }
-.signal-footer-group .signal-footer-link::after {
+.signal-footer-nav .signal-footer-link {
+    font-family: var(--footer-display);
+    font-size: clamp(1.125rem, 1rem + .6vw, 1.5rem);
+    letter-spacing: -.01em;
+}
+/* The underline draws in from the left; its neighbours step back. */
+.signal-footer-nav .signal-footer-link::after,
+.signal-footer-mail::after {
     content: "";
     position: absolute;
-    inset: auto 0 .5rem;
+    inset: auto 0 .6rem;
     block-size: 1px;
-    background: var(--footer-accent);
+    background: currentColor;
     transform: scaleX(0);
     transform-origin: left;
-    transition: transform 400ms var(--footer-ease);
+    transition: transform 500ms var(--footer-ease);
 }
-.signal-footer-link:is(:hover, :focus-visible) { color: var(--footer-ink); }
-.signal-footer-group .signal-footer-link:is(:hover, :focus-visible)::after { transform: scaleX(1); }
+.signal-footer-nav .signal-footer-link:is(:hover, :focus-visible)::after,
+.signal-footer-mail:is(:hover, :focus-visible)::after { transform: scaleX(1); }
+@media (hover: hover) {
+    .signal-footer-nav ul:has(.signal-footer-link:hover) .signal-footer-link:not(:hover) { opacity: .45; }
+}
 
-/* Utility strip: copyright, desk, Instagram, legal, back to top */
-.signal-footer-utility {
+/* The one large line: the address to write to. */
+.signal-footer-contact {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: .5rem 1.5rem;
-    margin-top: clamp(2rem, 4.5vw, 3.25rem);
+    gap: .5rem clamp(1.5rem, 4vw, 3rem);
+    margin-top: clamp(2.5rem, 7vw, 5rem);
+}
+.signal-footer-mail {
     position: relative;
-    padding-block: 1.5rem .35rem;
-    color: var(--footer-dim);
-    font-size: .8125rem;
-}
-@supports (margin-top: 1cqi) {
-    .signal-footer-utility {
-        margin-top: clamp(2rem, 4.5cqi, 3.25rem);
-    }
-}
-.signal-footer-institution { margin: 0; flex: 1 1 100%; min-inline-size: 0; max-inline-size: 100%; }
-.signal-footer-address {
     display: inline-flex;
-    align-items: flex-start;
-    gap: .5rem;
-    max-inline-size: min(36ch, 100%);
-    margin: 0;
-    min-inline-size: 0;
-    overflow-wrap: anywhere;
-    color: var(--footer-dim);
-    font-size: .8125rem;
-    line-height: 1.6;
+    align-items: center;
+    gap: .6rem;
+    max-inline-size: 100%;
+    min-block-size: 44px;
+    color: var(--footer-ink);
+    font-family: var(--footer-display);
+    font-size: clamp(1.125rem, .65rem + 3vw, 3.25rem);
+    letter-spacing: -.025em;
+    line-height: 1.15;
+    text-decoration: none;
 }
-.signal-footer-address svg { margin-top: .3em; }
-.signal-footer-address svg,
-.signal-footer-icon-link svg { flex: 0 0 auto; color: var(--footer-accent); }
+.signal-footer-mail span { min-inline-size: 0; overflow-wrap: anywhere; }
+.signal-footer-mail::after { inset-block-end: .1em; }
+.signal-footer-mail-arrow {
+    flex: 0 0 auto;
+    inline-size: .7em;
+    block-size: .7em;
+    color: var(--footer-accent);
+    transition: transform 500ms var(--footer-ease);
+}
+.signal-footer-mail:is(:hover, :focus-visible) .signal-footer-mail-arrow { transform: translate(.12em, -.12em); }
 .signal-footer-icon-link {
     display: inline-flex;
     align-items: center;
     gap: .5rem;
-    max-inline-size: 100%;
-    min-inline-size: 0;
     min-block-size: 44px;
-    color: var(--footer-dim);
+    color: var(--footer-muted);
+    font-size: .9375rem;
     text-decoration: none;
     transition: color 250ms ease;
 }
-.signal-footer-icon-link span { min-inline-size: 0; overflow-wrap: anywhere; }
 .signal-footer-icon-link:is(:hover, :focus-visible) { color: var(--footer-ink); }
-.signal-footer-legal { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; max-inline-size: 100%; min-inline-size: 0; }
+.signal-footer-icon-link svg { flex: 0 0 auto; }
+.signal-footer-icon-link span { min-inline-size: 0; overflow-wrap: anywhere; }
+
+/* Fine print on a single hairline. */
+.signal-footer-utility {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem 1.5rem;
+    margin-top: clamp(2.5rem, 6vw, 4.5rem);
+    padding-block: 1rem .25rem;
+    color: var(--footer-dim);
+    font-size: .8125rem;
+}
+.signal-footer-utility::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    block-size: 1px;
+    background: var(--footer-rule);
+    transform-origin: left;
+}
+.signal-footer-institution { flex: 1 1 100%; margin: 0; min-inline-size: 0; }
+.signal-footer-address {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: .5rem;
+    max-inline-size: min(40ch, 100%);
+    margin: 0;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+}
+.signal-footer-address svg { flex: 0 0 auto; margin-top: .3em; color: var(--footer-accent); }
+.signal-footer-legal { display: flex; flex-wrap: wrap; gap: 0 1.5rem; min-inline-size: 0; }
 .signal-footer-legal .signal-footer-link {
     color: var(--footer-dim);
     font-size: .8125rem;
@@ -260,10 +194,7 @@
     display: inline-flex;
     align-items: center;
     gap: .75rem;
-    max-inline-size: 100%;
-    min-inline-size: 0;
     min-block-size: 44px;
-    margin-inline-start: 0;
     padding: 0;
     border: 0;
     background: none;
@@ -275,132 +206,57 @@
 }
 .signal-footer-top-icon {
     display: inline-grid;
-    place-items: center;
     flex: 0 0 auto;
+    place-items: center;
     inline-size: 2rem;
     block-size: 2rem;
-    border: 1px solid var(--footer-rule-gold);
+    border: 1px solid var(--footer-rule);
     border-radius: 50%;
-    transition: transform 400ms var(--footer-ease), border-color 300ms ease, background-color 300ms ease;
+    transition: transform 400ms var(--footer-ease), border-color 300ms ease;
 }
 .signal-footer-top:is(:hover, :focus-visible) { color: var(--footer-ink); box-shadow: none; }
 .signal-footer-top:is(:hover, :focus-visible) .signal-footer-top-icon {
-    border-color: var(--footer-accent);
-    background: color-mix(in srgb, var(--footer-accent) 14%, transparent);
+    border-color: var(--footer-ink);
     transform: translateY(-3px);
 }
 
-/* Whole, undistorted background wordmark anchored inside the editorial container width. */
+/* The big flat wordmark: full width, cropped by the bottom edge. */
 .signal-footer-wordmark {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
+    --wordmark-size: min(46cqi, 60dvh);
     display: flex;
-    align-items: flex-end;
-    justify-content: flex-end;
-    gap: 0;
-    inline-size: 100%;
-    max-inline-size: 1290px;
-    margin-inline: auto;
-    padding-inline: 1rem;
-    padding-block: clamp(.75rem, 2vw, 1.75rem);
+    justify-content: center;
+    gap: min(1.5cqi, 2dvh);
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    margin: clamp(1.5rem, 4vw, 3rem) auto 0;
+    block-size: calc(var(--wordmark-size) * .58);
     overflow: clip;
     user-select: none;
     pointer-events: none;
 }
-@media (min-width: 640px) {
-    .signal-footer-wordmark { padding-inline: 1.5rem; }
-}
-@media (min-width: 1024px) {
-    .signal-footer-wordmark { padding-inline: 2rem; }
-}
-@supports (padding: 1cqi) {
-    .signal-footer-wordmark {
-        padding-block: clamp(.75rem, 2cqi, 1.75rem);
-    }
-}
 .signal-footer-letter {
     display: block;
     font-family: var(--footer-display);
-    font-size: clamp(60px, 21vw, 232px);
+    font-size: var(--wordmark-size);
     font-weight: 500;
-    line-height: .95;
+    line-height: .8;
     letter-spacing: -.04em;
-    /* Subtle translucent fill keeps foreground links crisp over the wordmark and radial glow. */
-    color: color-mix(in srgb, var(--footer-ink) 6.5%, transparent);
-}
-@supports (font-size: 1cqi) {
-    .signal-footer-letter {
-        font-size: clamp(60px, 21cqi, 232px);
-    }
+    color: var(--footer-ink);
 }
 
+@media (min-width: 1024px) and (pointer: fine) {
+    .signal-footer-link,
+    .signal-footer-home,
+    .signal-footer-icon-link,
+    .signal-footer-top { min-block-size: 36px; }
+}
 @media (min-width: 768px) {
-    .signal-footer-top-row {
-        grid-template-columns: minmax(0, 1.55fr) minmax(0, .75fr) minmax(0, .95fr);
-        gap: 2.25rem clamp(1.75rem, 4vw, 4.5rem);
-    }
-    .signal-footer-lead { grid-column: auto; }
     .signal-footer-institution { flex: 0 1 auto; }
     .signal-footer-top { margin-inline-start: auto; }
 }
-@media (min-width: 1024px) and (pointer: fine) {
-    .signal-footer-home,
-    .signal-footer-link { min-block-size: 36px; }
-    .signal-footer-group .signal-footer-link::after { inset: auto 0 .3rem; }
-    .signal-footer-icon-link,
-    .signal-footer-top { min-block-size: 36px; }
-    .signal-footer-legal .signal-footer-link { min-block-size: 36px; }
-}
-@media (min-width: 1280px) {
-    :root:has(.signal-desktop-subnav:not([hidden])) .signal-footer {
-        --footer-nav-height: calc(4.5rem + 46px);
-    }
-}
 
-/* Step down cleanly to 2 columns on narrow viewports or 200% text-only zoom. */
-@container signal-footer (inline-size < 44rem) {
-    .signal-footer-top-row {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        gap: 2rem 1.5rem;
-    }
-    .signal-footer-lead { grid-column: 1 / -1; }
-    .signal-footer-institution { flex: 1 1 100%; }
-    .signal-footer-top { margin-inline-start: 0; }
-}
-
-/* Collapse link groups to 1 column at 320px or high zoom levels. */
-@container signal-footer (inline-size < 22.5rem) {
-    .signal-footer-top-row {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 1.75rem;
-    }
-}
-
-.signal-footer-utility::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto;
-    block-size: 1px;
-    background: var(--footer-rule);
-    transform-origin: left;
-}
-@media (hover: hover) {
-    .signal-footer-group:has(.signal-footer-link:hover) .signal-footer-link:not(:hover) { opacity: .45; }
-}
-
+/* Calm motion: blocks settle upward, letters rise one after another. */
 @media (prefers-reduced-motion: no-preference) {
-    .signal-footer::before { animation: signalFooterDrift 26s ease-in-out infinite alternate; }
-    .signal-footer-link { transition: color 300ms var(--footer-ease), opacity 300ms ease; }
-    .signal-footer-utility::before { transition: transform 500ms var(--footer-ease) 40ms; }
-    .signal-footer[data-footer-reveal-ready="true"] .signal-footer-utility:not([data-revealed="true"])::before { transform: scaleX(0); }
-    .signal-footer-group li { transition: opacity 380ms var(--footer-ease) calc(var(--reveal-delay, 0ms) + var(--i, 0) * 45ms), transform 380ms var(--footer-ease) calc(var(--reveal-delay, 0ms) + var(--i, 0) * 45ms); }
-    .signal-footer-group li:nth-child(2) { --i: 1; }
-    .signal-footer-group li:nth-child(3) { --i: 2; }
-    .signal-footer-group li:nth-child(4) { --i: 3; }
-    .signal-footer-group li:nth-child(5) { --i: 4; }
-    .signal-footer-group li:nth-child(6) { --i: 5; }
-    .signal-footer[data-footer-reveal-ready="true"] .signal-footer-group:not([data-revealed="true"]) li { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.98); }
     .signal-footer [data-reveal] {
         transition:
             opacity var(--footer-reveal) var(--footer-ease) var(--reveal-delay, 0ms),
@@ -408,75 +264,44 @@
     }
     .signal-footer[data-footer-reveal-ready="true"] [data-reveal]:not([data-revealed="true"]) {
         opacity: 0;
-        transform: translate3d(0, 16px, 0) scale(0.98);
+        transform: translate3d(0, 16px, 0);
     }
-    .signal-footer-top-row > :nth-child(2) { --reveal-delay: 60ms; }
-    .signal-footer-top-row > :nth-child(3) { --reveal-delay: 120ms; }
-    @supports ((animation-timeline: view()) and (animation-range: entry)) {
-        .signal-footer {
-            view-timeline: --footer-view block;
-        }
-        .signal-footer-letter {
-            animation: signalFooterWordmarkScroll auto linear both;
-            animation-timeline: --footer-view;
-            animation-range: entry 0% entry 45%;
-        }
-        .signal-footer-letter:nth-child(2) {
-            animation-range: entry 4% entry 52%;
-        }
-        .signal-footer-letter:nth-child(3) {
-            animation-range: entry 8% entry 58%;
-        }
+    .signal-footer-contact { --reveal-delay: 80ms; }
+    .signal-footer-utility { --reveal-delay: 120ms; }
+    .signal-footer-utility::before { transition: transform 1100ms var(--footer-ease) 200ms; }
+    .signal-footer[data-footer-reveal-ready="true"] .signal-footer-utility:not([data-revealed="true"])::before {
+        transform: scaleX(0);
     }
-    @supports not ((animation-timeline: view()) and (animation-range: entry)) {
-        .signal-footer[data-wordmark-scroll-fallback="true"] .signal-footer-letter {
-            --letter-p: clamp(0, calc((var(--wordmark-progress, 1) - var(--letter-index, 0) * 0.12) / 0.76), 1);
-            opacity: var(--letter-p);
-            transform: translate3d(0, calc((1 - var(--letter-p)) * 0.75rem), 0);
-            transition: opacity 160ms linear, transform 160ms linear;
-        }
-    }
-}
 
-.signal-footer[data-wordmark-settled="true"] .signal-footer-letter {
-    animation: none;
-    opacity: 1;
-    transform: none;
-}
-
-@keyframes signalFooterWordmarkScroll {
-    from {
-        opacity: 0;
-        transform: translate3d(0, 0.75rem, 0);
-    }
-    to {
+    /* Each letter rises from below the crop line while the wordmark's own fade stays still. */
+    .signal-footer-wordmark[data-reveal] { transition: none; }
+    .signal-footer[data-footer-reveal-ready="true"] .signal-footer-wordmark[data-reveal]:not([data-revealed="true"]) {
         opacity: 1;
-        transform: translate3d(0, 0, 0);
+        transform: none;
+    }
+    .signal-footer-letter {
+        transition: transform 1100ms var(--footer-ease) calc(var(--letter-index, 0) * 110ms);
+    }
+    .signal-footer[data-footer-reveal-ready="true"] .signal-footer-wordmark:not([data-revealed="true"]) .signal-footer-letter {
+        transform: translateY(80%);
     }
 }
 
 /* Keyboard navigation never waits for a decorative reveal. */
-.signal-footer [data-reveal]:focus-within,
-.signal-footer [data-reveal]:focus-within li {
+.signal-footer [data-reveal]:focus-within {
     opacity: 1 !important;
     transform: none !important;
     translate: none !important;
     transition: none !important;
 }
 
-@keyframes signalFooterDrift {
-    from { transform: translate3d(-2rem, -1.5rem, 0); }
-    to { transform: translate3d(2rem, 1.5rem, 0); }
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .signal-footer::before { animation: none; }
-    .signal-footer-letter { will-change: auto; }
     .signal-footer a,
     .signal-footer button,
     .signal-footer svg,
     .signal-footer-letter,
-    .signal-footer-group .signal-footer-link::after,
+    .signal-footer-nav .signal-footer-link::after,
+    .signal-footer-mail::after,
     .signal-footer-mail-arrow,
     .signal-footer-top-icon { transition: none; }
     .signal-footer-mail:hover .signal-footer-mail-arrow,
@@ -484,8 +309,6 @@
 }
 
 @media (forced-colors: active) {
-    .signal-footer::after,
-    .signal-footer-wordmark {
-        display: none;
-    }
+    .signal-footer-wordmark { forced-color-adjust: none; color: CanvasText; }
+    .signal-footer-letter { color: CanvasText; }
 }

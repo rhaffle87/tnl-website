@@ -191,10 +191,15 @@ describe("Signal Editorial chrome", () => {
     expect(toggle).toHaveAttribute("aria-label", "Dark mode");
   });
 
-  it("links footer research and equipment to the rd tab", () => {
+  it("links the footer row to the main sections and certificate verification", () => {
     renderWithProviders(<SiteFooter />);
-    expect(screen.getByRole("link", { name: "Research & Testbeds" })).toHaveAttribute("href", "/activity?tab=rd");
-    expect(screen.getByRole("link", { name: "Lab Equipment (B-301)" })).toHaveAttribute("href", "/activity?tab=rd#equipment");
+    const nav = within(screen.getByRole("navigation", { name: "Explore" }));
+    expect(nav.getByRole("link", { name: "Member" })).toHaveAttribute("href", "/member");
+    expect(nav.getByRole("link", { name: "Activity" })).toHaveAttribute("href", "/activity");
+    expect(nav.getByRole("link", { name: "News" })).toHaveAttribute("href", "/news");
+    expect(nav.getByRole("link", { name: "Publications" })).toHaveAttribute("href", "/publications");
+    expect(nav.getByRole("link", { name: "Contact" })).toHaveAttribute("href", "/contact");
+    expect(nav.getByRole("link", { name: "Verify Certificate" })).toHaveAttribute("href", "/verify");
   });
 
   it("does not embed a collaboration CTA section inside the footer", () => {
@@ -259,55 +264,52 @@ describe("Signal Editorial chrome", () => {
     expect(footer.getByTestId("footer-address")).toHaveTextContent("Gedung C");
   });
 
-  it("keeps the footer to a statement, two short link groups and one utility strip", () => {
+  it("keeps the footer to a brand row, one link row, one contact line and one utility strip", () => {
     renderWithProviders(<SiteFooter />, { route: "/" });
     const footer = screen.getByTestId("site-footer");
-    const row = footer.querySelector(".signal-footer-top-row")!;
-    const columns = Array.from(row.children);
-    expect(columns).toHaveLength(3);
-    expect(columns[0]).toHaveClass("signal-footer-lead");
-    expect(columns[1]).toHaveProperty("tagName", "NAV");
-    expect(columns[2]).toHaveProperty("tagName", "NAV");
+    const bar = footer.querySelector(".signal-footer-bar")!;
+    expect(Array.from(bar.children).map((child) => child.tagName)).toEqual(["H2", "NAV"]);
     expect(footer.querySelectorAll("h2")).toHaveLength(1);
-    expect(footer.querySelector(".signal-footer-lead .signal-footer-statement")).toHaveTextContent(/networks/i);
-    expect(footer.querySelector(".signal-footer-lead .signal-footer-mark")).not.toBeNull();
-    expect(footer.querySelector(".signal-footer-lead .signal-footer-name")?.textContent?.trim()).not.toBe("");
+    expect(footer.querySelectorAll("h3")).toHaveLength(0);
+    expect(footer.querySelectorAll("nav")).toHaveLength(1);
+    expect(bar.querySelector(".signal-footer-heading .signal-footer-mark")).not.toBeNull();
+    expect(bar.querySelector(".signal-footer-heading .signal-footer-name")?.textContent?.trim()).not.toBe("");
+    expect(footer.querySelector(".signal-footer-contact")).toContainElement(screen.getByTestId("footer-email-link"));
+    expect(footer.querySelector(".signal-footer-contact")).toContainElement(screen.getByTestId("footer-instagram-link"));
   });
 
-  it("gives every footer group the same label level and link hook", () => {
+  it("gives every footer link the same hook in a single row of six", () => {
     renderWithProviders(<SiteFooter />, { route: "/" });
-    const footer = screen.getByTestId("site-footer");
-    expect(footer.querySelectorAll("h3.signal-footer-group-label")).toHaveLength(2);
-    const links = footer.querySelectorAll("nav a");
-    expect(links.length).toBeGreaterThan(8);
+    const links = screen.getByTestId("site-footer").querySelectorAll("nav a");
+    expect(links).toHaveLength(6);
     for (const link of Array.from(links)) expect(link).toHaveClass("signal-footer-link");
   });
 
-  it("orders the utility strip as institution, social, legal pair, back to top", () => {
+  it("orders the utility strip as institution, desk, legal pair, back to top", () => {
     renderWithProviders(<SiteFooter />, { route: "/" });
     const utility = screen.getByTestId("site-footer").querySelector(".signal-footer-utility")!;
     expect(Array.from(utility.children).map((child) => child.className.split(" ")[0])).toEqual([
       "signal-footer-institution",
-      "signal-footer-icon-link",
+      "signal-footer-address",
       "signal-footer-legal",
       "signal-footer-top",
     ]);
-    expect(screen.getByTestId("footer-address")).toBeInTheDocument();
-    expect(within(utility as HTMLElement).getAllByRole("link")).toHaveLength(3);
+    expect(within(utility as HTMLElement).getByTestId("footer-address")).toBeInTheDocument();
+    expect(within(utility as HTMLElement).getAllByRole("link")).toHaveLength(2);
   });
 
-  it("renders a decorative full TNL background wordmark", () => {
+  it("closes with a decorative flat TNL wordmark below the fine print", () => {
     renderWithProviders(<SiteFooter />, { route: "/" });
     const footer = screen.getByTestId("site-footer");
     const wordmark = footer.querySelector('[data-testid="footer-wordmark"]')!;
     expect(wordmark).toHaveAttribute("aria-hidden", "true");
+    expect(wordmark).toHaveAttribute("data-reveal");
     expect(wordmark).toHaveTextContent("TNL");
     expect(wordmark.querySelectorAll(".signal-footer-letter")).toHaveLength(3);
+    expect(footer.querySelector(".signal-footer-utility")!.compareDocumentPosition(wordmark) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     for (const icon of Array.from(footer.querySelectorAll("nav a svg"))) {
       expect(icon).toHaveAttribute("aria-hidden", "true");
     }
-    expect(footer.querySelectorAll("h2")).toHaveLength(1);
-    expect(footer.querySelectorAll("h3")).toHaveLength(2);
   });
 
   it("toggles the header scrolled appearance when the window scrolls past 24px", () => {
@@ -325,125 +327,13 @@ describe("Signal Editorial chrome", () => {
     expect(header).not.toHaveAttribute("data-scrolled");
   });
 
-  it("moves the footer glow for mouse pointers but ignores touch on hybrid devices", () => {
-    const origMatchMedia = window.matchMedia;
-    vi.stubGlobal("matchMedia", vi.fn((query: string) => ({
-      matches: query === "(pointer: fine)",
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })));
-    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
-      cb(0);
-      return 1;
-    });
-    vi.stubGlobal("cancelAnimationFrame", vi.fn());
-
-    try {
-      renderWithProviders(<SiteFooter />, { route: "/" });
-      const footer = screen.getByTestId("site-footer");
-      vi.spyOn(footer, "getBoundingClientRect").mockReturnValue({
-        left: 10, top: 20, right: 810, bottom: 620, width: 800, height: 600, x: 10, y: 20, toJSON: () => ({}),
-      });
-
-      const touchMove = new Event("pointermove", { bubbles: true });
-      Object.defineProperty(touchMove, "pointerType", { value: "touch" });
-      Object.defineProperty(touchMove, "clientX", { value: 120 });
-      Object.defineProperty(touchMove, "clientY", { value: 140 });
-      fireEvent(footer, touchMove);
-      expect(footer.style.getPropertyValue("--glow-x")).toBe("");
-      expect(footer.style.getPropertyValue("--glow-y")).toBe("");
-
-      const mouseMove = new Event("pointermove", { bubbles: true });
-      Object.defineProperty(mouseMove, "pointerType", { value: "mouse" });
-      Object.defineProperty(mouseMove, "clientX", { value: 120 });
-      Object.defineProperty(mouseMove, "clientY", { value: 140 });
-      fireEvent(footer, mouseMove);
-      expect(footer.style.getPropertyValue("--glow-x")).toBe("110px");
-      expect(footer.style.getPropertyValue("--glow-y")).toBe("120px");
-    } finally {
-      vi.stubGlobal("matchMedia", origMatchMedia);
-    }
-  });
-
-  it("manages data-wordmark-settled across short and below-the-fold routes", () => {
-    const origScrollHeight = Object.getOwnPropertyDescriptor(document.documentElement, "scrollHeight");
-    const origGetBoundingClientRect = HTMLElement.prototype.getBoundingClientRect;
-    Object.defineProperty(window, "scrollY", { value: 0, writable: true, configurable: true });
-    vi.stubGlobal("innerHeight", 900);
-
-    try {
-      // Short / non-scrollable page settles immediately
-      Object.defineProperty(document.documentElement, "scrollHeight", { value: 820, configurable: true });
-      const shortRender = renderWithProviders(<SiteFooter />, { route: "/verify" });
-      expect(screen.getByTestId("site-footer")).toHaveAttribute("data-wordmark-settled", "true");
-      shortRender.unmount();
-
-      // Long page with footer starting below the fold leaves data-wordmark-settled unset
-      Object.defineProperty(document.documentElement, "scrollHeight", { value: 2600, configurable: true });
-      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-        if (this.dataset?.testid === "site-footer") {
-          return { top: 1950, bottom: 2350, left: 0, right: 1280, width: 1280, height: 400, x: 0, y: 1950, toJSON: () => ({}) };
-        }
-        return origGetBoundingClientRect.call(this);
-      });
-      const longRender = renderWithProviders(<SiteFooter />, { route: "/" });
-      expect(screen.getByTestId("site-footer")).not.toHaveAttribute("data-wordmark-settled");
-      longRender.unmount();
-    } finally {
-      vi.restoreAllMocks();
-      if (origScrollHeight) Object.defineProperty(document.documentElement, "scrollHeight", origScrollHeight);
-      else Reflect.deleteProperty(document.documentElement, "scrollHeight");
-    }
-  });
-
-  it("settles the wordmark progress fallback to 1.000 on non-scrollable pages without view timelines", () => {
-    const origScrollHeight = Object.getOwnPropertyDescriptor(document.documentElement, "scrollHeight");
-    const origCssSupports = CSS.supports;
-    let observerCallback: IntersectionObserverCallback | undefined;
-    vi.stubGlobal("innerHeight", 900);
-    Object.defineProperty(document.documentElement, "scrollHeight", { value: 850, configurable: true });
-    CSS.supports = vi.fn(() => false);
-    vi.stubGlobal("IntersectionObserver", class {
-      constructor(cb: IntersectionObserverCallback) { observerCallback = cb; }
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    });
-
-    try {
-      renderWithProviders(<SiteFooter />, { route: "/verify" });
-      const footer = screen.getByTestId("site-footer");
-      expect(footer).toHaveAttribute("data-wordmark-scroll-fallback", "true");
-      expect(observerCallback).toBeDefined();
-      observerCallback!([{
-        target: footer,
-        isIntersecting: true,
-        intersectionRatio: 0.2,
-        boundingClientRect: { top: 480, bottom: 850, left: 0, right: 1280, width: 1280, height: 370, x: 0, y: 480, toJSON: () => ({}) },
-        rootBounds: { top: 0, bottom: 900, left: 0, right: 1280, width: 1280, height: 900, x: 0, y: 0, toJSON: () => ({}) },
-        intersectionRect: { top: 480, bottom: 850, left: 0, right: 1280, width: 1280, height: 370, x: 0, y: 480, toJSON: () => ({}) },
-        time: 0,
-      } as IntersectionObserverEntry], {} as IntersectionObserver);
-      expect(footer.style.getPropertyValue("--wordmark-progress")).toBe("1.000");
-    } finally {
-      CSS.supports = origCssSupports;
-      if (origScrollHeight) Object.defineProperty(document.documentElement, "scrollHeight", origScrollHeight);
-      else Reflect.deleteProperty(document.documentElement, "scrollHeight");
-    }
-  });
-
   it.each(["en", "id"] as const)("preserves all footer testids, links, and 3-letter TNL wordmark in %s", (lang) => {
     localStorage.setItem("tnl-locale", lang);
     renderWithProviders(<SiteFooter lang={lang} />, { route: "/" });
     const requiredIds = [
       "site-footer", "footer-wordmark", "footer-brand", "footer-email-link", "footer-address",
-      "footer-home-link", "footer-member-link", "footer-activity-link", "footer-news-link",
-      "footer-publications-link", "footer-contact-link", "footer-institution-line",
+      "footer-member-link", "footer-activity-link", "footer-news-link",
+      "footer-publications-link", "footer-contact-link", "footer-verify-link", "footer-institution-line",
       "footer-instagram-link", "footer-terms-link", "footer-privacy-link", "footer-back-to-top-button",
     ];
     for (const id of requiredIds) {

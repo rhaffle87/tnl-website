@@ -56,7 +56,7 @@ describe("Chrome and Layout Components", () => {
     // The closing signature is decorative; identity text stays in semantic headings and links.
     expect(container.querySelector(".signal-footer-wordmark")).toHaveAttribute("aria-hidden", "true");
     expect(footer.querySelectorAll("svg text")).toHaveLength(0);
-    expect(footer.querySelectorAll("nav")).toHaveLength(2);
+    expect(footer.querySelectorAll("nav")).toHaveLength(1);
 
     // Ensure no old ITS dot gradient or floating pill remains
     expect(container.querySelector("#tnlDotGrad")).toBeNull();

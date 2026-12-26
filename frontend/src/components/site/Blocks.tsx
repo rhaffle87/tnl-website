@@ -108,12 +108,14 @@ function InnerHeroBlock({ props }: { props: Record<string, unknown> }) {
     return (
         <section className="signal-inner-hero" data-testid="block-inner-hero">
             <div className="tnl-container py-14 lg:py-20">
-                <h1 className="tnl-hero-title font-bold" style={{ color: "var(--tnl-heading)" }} data-testid="inner-hero-title">
+                <h1 className="tnl-hero-title" data-testid="inner-hero-title">
                     {pickProp(locale, props, "title")}
                 </h1>
-                <p className="mt-4 max-w-3xl text-base sm:text-lg" style={{ color: "var(--tnl-body)" }} data-testid="inner-hero-description">
-                    {pickProp(locale, props, "description")}
-                </p>
+                {pickProp(locale, props, "description") && (
+                    <p className="signal-inner-intro" data-testid="inner-hero-description">
+                        <span>{pickProp(locale, props, "description")}</span>
+                    </p>
+                )}
             </div>
         </section>
     );

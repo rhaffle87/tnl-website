@@ -65,29 +65,30 @@ for (const locale of ["en", "id"] as const) {
     await page.evaluate(() => document.fonts.ready);
     const footer = page.getByTestId("site-footer");
     const geometry = await footer.evaluate(node => {
-      const navs = [...node.querySelectorAll<HTMLElement>("nav")];
+      const nav = node.querySelector<HTMLElement>(".signal-footer-nav")!;
+      const bar = node.querySelector<HTMLElement>(".signal-footer-bar")!;
       const splitWords: string[] = [];
-      for (const label of node.querySelectorAll("nav h3, nav a > span")) {
+      for (const label of node.querySelectorAll(".signal-footer-nav a")) {
         for (const text of [...label.childNodes].filter(child => child.nodeType === Node.TEXT_NODE)) {
           for (const match of text.textContent!.matchAll(/\S+/g)) {
             const range = document.createRange();
             range.setStart(text, match.index!);
             range.setEnd(text, match.index! + match[0].length);
-            if (new Set([...range.getClientRects()].map(rect => rect.top)).size > 1) splitWords.push(match[0]);
+            if (new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size > 1) splitWords.push(match[0]);
           }
         }
       }
       return {
-        columns: getComputedStyle(node.querySelector(".signal-footer-top-row")!).gridTemplateColumns.split(" ").length,
-        narrowestNav: Math.min(...navs.map(nav => nav.getBoundingClientRect().width)),
+        barVisible: bar.getBoundingClientRect().height > 0,
+        navWidth: nav.getBoundingClientRect().width,
         fontSize: parseFloat(getComputedStyle(document.documentElement).fontSize),
         splitWords,
         documentWidth: document.documentElement.scrollWidth,
       };
     });
     await info.attach("enlarged-footer-geometry", { body: JSON.stringify(geometry), contentType: "application/json" });
-    expect(geometry.columns).toBe(2);
-    expect(geometry.narrowestNav).toBeGreaterThanOrEqual(geometry.fontSize * 10);
+    expect(geometry.barVisible).toBe(true);
+    expect(geometry.navWidth).toBeGreaterThanOrEqual(geometry.fontSize * 10);
     expect(geometry.splitWords).toEqual([]);
     expect(geometry.documentWidth).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
     await footer.locator("nav").first().scrollIntoViewIfNeeded();

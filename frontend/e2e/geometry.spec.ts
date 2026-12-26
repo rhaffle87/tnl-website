@@ -676,15 +676,15 @@ test.describe("Signal footer geometry & wordmark", () => {
                 await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe((16 * scale) / 100);
                 await page.evaluate(() => document.fonts.ready);
 
-                await expect(footer).toHaveAttribute("data-wordmark-settled", "true");
+                await page.getByTestId("footer-wordmark").scrollIntoViewIfNeeded();
+                await expect(page.getByTestId("footer-wordmark")).toHaveAttribute("data-revealed", "true");
 
                 const metrics = await footer.evaluate((root) => {
                     const footerRect = root.getBoundingClientRect();
                     const container = root.querySelector<HTMLElement>(":scope > .tnl-container")!;
-                    const row = root.querySelector<HTMLElement>(".signal-footer-top-row")!;
-                    const rowRect = row.getBoundingClientRect();
-                    const lead = row.querySelector<HTMLElement>(".signal-footer-lead")!;
-                    const navs = Array.from(row.querySelectorAll<HTMLElement>(":scope > nav"));
+                    const bar = root.querySelector<HTMLElement>(".signal-footer-bar")!;
+                    const barRect = bar.getBoundingClientRect();
+                    const contact = root.querySelector<HTMLElement>(".signal-footer-contact")!;
                     const utility = root.querySelector<HTMLElement>(".signal-footer-utility")!;
                     const topBtn = root.querySelector<HTMLElement>('[data-testid="footer-back-to-top-button"]')!;
                     const wordmark = root.querySelector<HTMLElement>('[data-testid="footer-wordmark"]')!;
@@ -696,25 +696,18 @@ test.describe("Signal footer geometry & wordmark", () => {
                     };
                     const overlaps = (a: ReturnType<typeof rectObj>, b: ReturnType<typeof rectObj>) =>
                         a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
-
-                    const topItems = [lead, ...navs].map(rectObj);
-                    let topOverlap = false;
-                    for (let i = 0; i < topItems.length; i++) {
-                        for (let j = i + 1; j < topItems.length; j++) {
-                            if (overlaps(topItems[i], topItems[j])) topOverlap = true;
+                    const anyOverlap = (els: Element[]) => {
+                        const boxes = els.map(rectObj);
+                        for (let i = 0; i < boxes.length; i++) {
+                            for (let j = i + 1; j < boxes.length; j++) {
+                                if (overlaps(boxes[i], boxes[j])) return true;
+                            }
                         }
-                    }
-
-                    const utilChildren = Array.from(utility.children).map(rectObj);
-                    let utilOverlap = false;
-                    for (let i = 0; i < utilChildren.length; i++) {
-                        for (let j = i + 1; j < utilChildren.length; j++) {
-                            if (overlaps(utilChildren[i], utilChildren[j])) utilOverlap = true;
-                        }
-                    }
+                        return false;
+                    };
 
                     const splitWords: string[] = [];
-                    for (const textHost of root.querySelectorAll(".signal-footer-statement, .signal-footer-group-label, .signal-footer-group a")) {
+                    for (const textHost of root.querySelectorAll(".signal-footer-nav a")) {
                         const walker = document.createTreeWalker(textHost, NodeFilter.SHOW_TEXT);
                         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
                             for (const match of node.textContent!.matchAll(/[^\s-]+/g)) {
@@ -746,8 +739,6 @@ test.describe("Signal footer geometry & wordmark", () => {
                             transform: parseTransformScale(st.transform),
                             left: r.left,
                             right: r.right,
-                            top: r.top,
-                            bottom: r.bottom,
                             width: r.width,
                             height: r.height,
                         };
@@ -772,25 +763,18 @@ test.describe("Signal footer geometry & wordmark", () => {
                         docOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
                         containerOverflow: container.scrollWidth - container.clientWidth,
                         overflowingChildren,
-                        footerHeight: root.offsetHeight,
-                        topGap: rowRect.top - footerRect.top,
-                        bottomGap: footerRect.bottom - utilityRect.bottom,
-                        footerRect: rectObj(root),
-                        columns: getComputedStyle(row).gridTemplateColumns.split(" ").length,
-                        leadTop: lead.offsetTop,
-                        navTops: navs.map((n) => n.offsetTop),
-                        navRects: navs.map(rectObj),
+                        topGap: barRect.top - footerRect.top,
                         utilityRect,
                         topBtnRect: rectObj(topBtn),
                         topBtnMarginStart: getComputedStyle(topBtn).marginInlineStart,
-                        topOverlap,
-                        utilOverlap,
+                        barOverlap: anyOverlap(Array.from(bar.children)),
+                        contactOverlap: anyOverlap(Array.from(contact.children)),
+                        utilOverlap: anyOverlap(Array.from(utility.children)),
                         splitWords,
                         minTargetHeight,
                         wordmarkRect: rectObj(wordmark),
+                        wordmarkOverflow: wordmarkStyle.overflow,
                         wordmarkTransform: parseTransformScale(wordmarkStyle.transform),
-                        wordmarkMask: wordmarkStyle.maskImage,
-                        wordmarkWebkitMask: wordmarkStyle.webkitMaskImage,
                         letters: letterBoxes,
                     };
                 });
@@ -799,31 +783,21 @@ test.describe("Signal footer geometry & wordmark", () => {
                 expect(metrics.docOverflow, ctx).toBeLessThanOrEqual(1);
                 expect(metrics.containerOverflow, ctx).toBeLessThanOrEqual(1);
                 if (scale === 100) {
-                    expect(metrics.topGap, `${ctx}: proportional top padding without auto-margin void`).toBeLessThanOrEqual(80);
-                    expect(metrics.bottomGap, `${ctx}: proportional bottom padding without auto-margin void`).toBeLessThanOrEqual(48);
+                    expect(metrics.topGap, `${ctx}: proportional top padding without auto-margin void`).toBeLessThanOrEqual(96);
                 }
-                expect(metrics.topOverlap, ctx).toBe(false);
+                expect(metrics.barOverlap, ctx).toBe(false);
+                expect(metrics.contactOverlap, ctx).toBe(false);
                 expect(metrics.utilOverlap, ctx).toBe(false);
                 expect(metrics.splitWords, ctx).toEqual([]);
                 expect(metrics.minTargetHeight, ctx).toBeGreaterThanOrEqual(width >= 1024 ? 35.9 : 43.9);
 
-                const remWidth = width / ((16 * scale) / 100);
-                if (width >= 768 && remWidth >= 44) {
-                    expect(metrics.columns, ctx).toBe(3);
-                    expect(Math.max(metrics.leadTop, ...metrics.navTops) - Math.min(metrics.leadTop, ...metrics.navTops), ctx).toBeLessThanOrEqual(2);
-                    expect(Math.abs(metrics.topBtnRect.right - metrics.utilityRect.right), `${ctx}: desktop Back-to-top right-aligned`).toBeLessThanOrEqual(2);
-                } else if (remWidth < 22.5) {
-                    expect(metrics.columns, ctx).toBe(1);
-                    expect(metrics.navRects[1].top, ctx).toBeGreaterThanOrEqual(metrics.navRects[0].bottom - 1);
-                    expect(metrics.topBtnMarginStart, ctx).toBe("0px");
+                if (width >= 768) {
+                    expect(metrics.topBtnMarginStart, `${ctx}: desktop Back-to-top pushed right`).not.toBe("0px");
                 } else {
-                    expect(metrics.columns, ctx).toBe(2);
-                    expect(Math.min(...metrics.navTops), ctx).toBeGreaterThan(metrics.leadTop);
                     expect(metrics.topBtnMarginStart, ctx).toBe("0px");
                 }
 
-                expect(metrics.wordmarkMask, ctx).toBe("none");
-                expect(metrics.wordmarkWebkitMask === "none" || metrics.wordmarkWebkitMask === "", ctx).toBe(true);
+                expect(metrics.wordmarkOverflow, ctx).toBe("clip");
                 expect(metrics.wordmarkTransform.scaleX, ctx).toBeCloseTo(1, 2);
                 expect(metrics.wordmarkTransform.scaleY, ctx).toBeCloseTo(1, 2);
                 expect(metrics.letters.map((l) => l.text), ctx).toEqual(["T", "N", "L"]);
@@ -835,39 +809,29 @@ test.describe("Signal footer geometry & wordmark", () => {
                     expect(letter.height, `${ctx} ${letter.text}`).toBeGreaterThan(10);
                     expect(letter.left, `${ctx} ${letter.text}`).toBeGreaterThanOrEqual(metrics.wordmarkRect.left - 1);
                     expect(letter.right, `${ctx} ${letter.text}`).toBeLessThanOrEqual(metrics.wordmarkRect.right + 1);
-                    expect(letter.top, `${ctx} ${letter.text}`).toBeGreaterThanOrEqual(metrics.footerRect.top - 1);
-                    expect(letter.bottom, `${ctx} ${letter.text}`).toBeLessThanOrEqual(metrics.footerRect.bottom + 1);
                 }
                 expect(metrics.letters[0].left, ctx).toBeLessThan(metrics.letters[1].left);
                 expect(metrics.letters[1].left, ctx).toBeLessThan(metrics.letters[2].left);
             }
 
             await page.emulateMedia({ forcedColors: "active" });
-            await expect(page.getByTestId("footer-wordmark")).toBeHidden();
+            await expect(page.getByTestId("footer-wordmark")).toBeVisible();
+            const forced = await page.getByTestId("footer-wordmark").evaluate((el) => getComputedStyle(el).forcedColorAdjust);
+            expect(forced).toBe("none");
+
             await page.emulateMedia({ forcedColors: "none", reducedMotion: "reduce" });
             await page.evaluate(() => document.documentElement.style.removeProperty("font-size"));
-            const checkWidth = testInfo.project.name === "desktop" ? 1440 : 375;
-            await page.setViewportSize({ width: checkWidth, height: 700 });
-            await expect.poll(() => page.evaluate(() => [window.innerWidth, window.innerHeight, parseFloat(getComputedStyle(document.documentElement).fontSize)])).toEqual([checkWidth, 700, 16]);
-            await page.evaluate(() => document.fonts.ready);
-            await page.waitForTimeout(150);
-            const h700 = await footer.evaluate((el) => (el as HTMLElement).offsetHeight);
-            await page.setViewportSize({ width: checkWidth, height: 1400 });
-            await expect.poll(() => page.evaluate(() => [window.innerWidth, window.innerHeight])).toEqual([checkWidth, 1400]);
-            await page.waitForTimeout(150);
-            const h1400 = await footer.evaluate((el) => (el as HTMLElement).offsetHeight);
-            expect(Math.abs(h1400 - h700), `footer height must be content-driven, not 62dvh (h700=${h700} h1400=${h1400})`).toBeLessThanOrEqual(2);
             const reduced = await page.getByTestId("footer-wordmark").evaluate((el) =>
                 Array.from(el.querySelectorAll<HTMLElement>(".signal-footer-letter")).map((l) => ({
                     opacity: getComputedStyle(l).opacity,
-                    animation: getComputedStyle(l).animationName,
+                    duration: Number.parseFloat(getComputedStyle(l).transitionDuration),
                 }))
             );
-            expect(reduced).toEqual([
-                { opacity: "1", animation: "none" },
-                { opacity: "1", animation: "none" },
-                { opacity: "1", animation: "none" },
-            ]);
+            expect(reduced).toHaveLength(3);
+            for (const letter of reduced) {
+                expect(letter.opacity).toBe("1");
+                expect(letter.duration).toBeLessThanOrEqual(0.001);
+            }
             expect(pageErrors).toEqual([]);
         });
     }

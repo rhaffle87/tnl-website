@@ -6,7 +6,10 @@ import "./signal-editorial.css";
 
 const text = (props: Record<string, unknown>, key: string, fallback = "") => typeof props[key] === "string" ? props[key] as string : fallback;
 
-/* Fallback motif for a hero without a photo: one amplitude-modulated carrier travelling a link of eight
+/* The hero shares the footer's voice: flat theme surface, one ink, a serif display line with one italic
+ * accent, hairlines and a single filled action. See signal-footer.css.
+ *
+ * Fallback motif for a hero without a photo: one amplitude-modulated carrier travelling a link of eight
  * relay points. It is drawn from a formula, not from data, and is labelled as an illustration below. */
 const VIEW_W = 1200;
 const VIEW_H = 160;
@@ -67,17 +70,15 @@ export function SignalHero({ props }: { props: Record<string, unknown> }) {
                     <div className="signal-hero-foot">
                         <p className="signal-hero-intro" data-testid="hero-intro">{pickProp(locale, props, "intro")}</p>
                         <div className="signal-hero-actions">
-                            <Link to={text(props, "primary_url", "/activity")} viewTransition className="tnl-btn tnl-btn-tan tnl-t-chevron-hover" data-testid="hero-primary-cta-button">{pickProp(locale, props, "primary_label") || t("see_all")}<ArrowRight aria-hidden="true" className="signal-cta-arrow tnl-t-arrow h-4 w-4" /></Link>
-                            <Link to={text(props, "secondary_url", "/contact")} viewTransition className="tnl-btn tnl-btn-ghost-light tnl-t-chevron-hover" data-testid="hero-secondary-cta-button">{pickProp(locale, props, "secondary_label") || t("join_us")}<ArrowRight aria-hidden="true" className="signal-cta-arrow tnl-t-arrow h-4 w-4" /></Link>
+                            <Link to={text(props, "primary_url", "/activity")} viewTransition className="tnl-btn signal-hero-cta" data-testid="hero-primary-cta-button">{pickProp(locale, props, "primary_label") || t("see_all")}<ArrowRight aria-hidden="true" className="signal-cta-arrow h-4 w-4" /></Link>
+                            <Link to={text(props, "secondary_url", "/contact")} viewTransition className="signal-hero-link" data-testid="hero-secondary-cta-button"><span>{pickProp(locale, props, "secondary_label") || t("join_us")}</span><ArrowRight aria-hidden="true" className="signal-cta-arrow h-4 w-4" /></Link>
                         </div>
                     </div>
                 </div>
                 <figure className="signal-hero-figure" data-testid="hero-emblem-container">
                     {image ? <>
                         <div className="signal-hero-frame">
-                            <div className="signal-hero-parallax">
-                                <img className="signal-hero-photo" src={image} alt={props.decorative === true ? "" : pick(locale, text(props, "image_alt"), text(props, "image_alt_id"))} fetchPriority="high" width="1600" height="686" />
-                            </div>
+                            <img className="signal-hero-photo" src={image} alt={props.decorative === true ? "" : pick(locale, text(props, "image_alt"), text(props, "image_alt_id"))} fetchPriority="high" width="1600" height="686" />
                         </div>
                         {caption && <figcaption>{caption}</figcaption>}
                     </> : <>

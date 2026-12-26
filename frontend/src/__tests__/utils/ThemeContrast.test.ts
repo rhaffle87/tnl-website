@@ -10,9 +10,11 @@ describe("Semantic interactive text palette",()=>{
   const ratio=(Math.max(lum(token!),lum(bg))+.05)/(Math.min(lum(token!),lum(bg))+.05);
   expect(ratio).toBeGreaterThanOrEqual(4.5);
  });
- it("keeps inverse hero headings readable inside editorial CMS pages",()=>{
+ it("keeps theme-surface hero headings readable inside editorial CMS pages",()=>{
   const hero=readFileSync("src/components/site/signal-editorial.css","utf8");
-  expect(hero).toMatch(/\.signal-hero h1,\s*\.editorial-content \.signal-hero h1\s*\{\s*color:\s*#F1F3EE/i);
+  expect(hero).toMatch(/\.signal-hero\s*\{[^}]*--hero-surface:\s*var\(--gsm-bg-elevated\)/);
+  expect(hero).toMatch(/\.signal-hero\s*\{[^}]*--hero-ink:\s*var\(--gsm-text-primary\)/);
+  expect(hero).toMatch(/\.signal-hero h1,\s*\.editorial-content \.signal-hero h1\s*\{\s*color:\s*var\(--hero-ink\)/);
  });
  it("pairs configurable contact control backgrounds with semantic foregrounds",()=>{
   const content=readFileSync("src/pages/editorial-content.css","utf8");
