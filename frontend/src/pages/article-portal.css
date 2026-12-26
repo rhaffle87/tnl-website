@@ -226,11 +226,17 @@
 }
 .article-portal .article-host {
   display: flex;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   gap: 0.75rem;
   align-items: center;
   margin-block-start: clamp(0.85rem, 1.9dvh, 1.35rem);
 }
 .article-portal .article-host p {
+  min-inline-size: 0;
+  flex: 1 1 10rem;
+  overflow-wrap: anywhere;
   font-size: .8125rem;
   line-height: 1.45;
   margin: 0;
