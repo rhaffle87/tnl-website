@@ -216,8 +216,22 @@
     --tnl-danger: #b91c1c;
     --tnl-danger-border: #fecaca;
     --tnl-warning: #854d0e;
+    --tnl-warning-bg: color-mix(in srgb, var(--tnl-warning) 12%, var(--tnl-surface));
+    --tnl-warning-border: color-mix(in srgb, var(--tnl-warning) 38%, var(--tnl-border));
+    --tnl-warning-ink: var(--tnl-warning);
     --tnl-info: var(--gsm-emerald);
     --tnl-emerald-text: color-mix(in srgb, var(--gsm-emerald) 45%, var(--gsm-obsidian));
+    /* Primary action tokens: forest green in light, warm sand in dark. */
+    --tnl-action-bg: var(--tnl-green);
+    --tnl-action-fg: var(--tnl-inverse-foreground);
+    --tnl-action-hover: var(--tnl-green-hover);
+    /* Shared layout & z-index ladder tokens. */
+    --tnl-header-height: 73px;
+    --z-floating: 40;
+    --z-header: 50;
+    --z-dialog: 60;
+    --z-overlay: 100;
+    --z-skip-link: 200;
     /* Badge surfaces: one declaration per status, referenced by StatusBadge. */
     --tnl-status-open-bg: #43594A;
     --tnl-status-open-fg: #ffffff;
@@ -328,11 +342,20 @@
     --tnl-danger: #FCA5A5;
     --tnl-danger-border: rgba(248, 113, 113, 0.45);
     --tnl-warning: #FBBF24;
+    --tnl-warning-bg: color-mix(in srgb, var(--tnl-warning) 16%, var(--gsm-bg-surface));
+    --tnl-warning-border: color-mix(in srgb, var(--tnl-warning) 44%, transparent);
+    --tnl-warning-ink: var(--tnl-warning);
     --tnl-info: #9EC4AE;
     --tnl-emerald-text: color-mix(in srgb, var(--gsm-emerald) 72%, white);
+    /* Primary action tokens: GSM warm sand with obsidian ink in dark mode. */
+    --tnl-action-bg: var(--gsm-accent);
+    --tnl-action-fg: var(--gsm-accent-ink);
+    --tnl-action-hover: var(--gsm-accent-hover);
     /* Badge surfaces tuned for dark cards; upcoming keeps dark ink on tan in both themes. */
     --tnl-status-open-bg: #2F6B4F;
     --tnl-status-open-fg: #F1F3EE;
+    --tnl-status-upcoming-bg: var(--gsm-accent);
+    --tnl-status-upcoming-fg: var(--gsm-accent-ink);
     --tnl-status-neutral-bg: #2A2E2B;
     --tnl-status-neutral-fg: #D6DBD4;
     --tnl-status-full-bg: #6C5F4C;
@@ -408,7 +431,7 @@
 
   /* Brand type scale from the design system */
   .tnl-h1 { font-size: var(--tnl-type-h1); }
-  .tnl-h2 { font-size: var(--tnl-type-h2); }
+  .tnl-h2 { font-size: var(--tnl-type-h2); overflow-wrap: break-word; hyphens: auto; }
   .tnl-h3 { font-size: var(--tnl-type-h3); }
   .tnl-h4 { font-size: var(--tnl-type-h4); }
   .tnl-h5 { font-size: var(--tnl-type-h5); }
@@ -614,7 +637,7 @@
     position: fixed;
     top: -100px;
     left: 8px;
-    z-index: 100;
+    z-index: var(--z-skip-link, 200);
     padding: 10px 18px;
     border-radius: 10px;
     background: var(--tnl-surface);
@@ -644,8 +667,8 @@
   .tnl-btn:focus-visible { outline: 2px solid var(--tnl-link); outline-offset: 2px; }
   .tnl-btn:active:not(:disabled) { transform: translateY(1px); }
   .tnl-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-  .tnl-btn-primary { background: var(--tnl-green); color: var(--tnl-inverse-foreground); }
-  .tnl-btn-primary:hover:not(:disabled) { background: var(--tnl-green-hover); transform: translateY(-1px); }
+  .tnl-btn-primary { background: var(--tnl-action-bg); color: var(--tnl-action-fg); }
+  .tnl-btn-primary:hover:not(:disabled) { background: var(--tnl-action-hover); color: var(--tnl-action-fg); transform: translateY(-1px); }
   .tnl-btn-tan { background: var(--tnl-tan); color: var(--gsm-accent-ink); }
   .tnl-btn-tan:hover:not(:disabled) { background: var(--gsm-accent-hover); color: var(--gsm-accent-ink); transform: translateY(-1px); }
   .tnl-btn-outline { border: 1px solid var(--gsm-border-input); background: transparent; color: var(--foreground); }
@@ -696,18 +719,17 @@
      GPU Compositor Thread — 0 KB JavaScript Overhead
      ------------------------------------------------------------------------- */
 
-  /* 1. Reading Progress Bar */
+  /* 1. Reading Progress Bar (docked to bottom of .signal-header) */
   .tnl-reading-progress {
-    position: fixed;
-    top: 72px;
-    left: 0;
-    right: 0;
+    position: absolute;
+    inset-inline: 0;
+    bottom: -1px;
     height: 2px;
     background: var(--gsm-accent);
     transform-origin: 0 50%;
     transform: scaleX(0);
     pointer-events: none;
-    z-index: 50;
+    z-index: 2;
   }
 
   @supports (animation-timeline: scroll()) {

@@ -121,25 +121,36 @@ function LegalTocNav({
     ariaLabel: string;
     onSelect: (id: string) => void;
 }) {
+    const [open, setOpen] = useState(() =>
+        typeof window === "undefined" || typeof window.matchMedia !== "function"
+            ? true
+            : window.matchMedia("(min-width: 1024px)").matches,
+    );
     return (
-        <nav className="mt-4 space-y-1 text-xs" aria-label={ariaLabel}>
-            {sections.map((sec) => (
-                <button
-                    key={sec.id}
-                    type="button"
-                    onClick={() => onSelect(sec.id)}
-                    className={`w-full text-left py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-between ${
-                        activeSection === sec.id
-                            ? "text-[var(--tnl-heading)] font-bold"
-                            : "text-[var(--tnl-body)] hover:bg-[var(--gsm-bg-elevated)] hover:text-[var(--tnl-heading)]"
-                    }`}
-                    aria-current={activeSection === sec.id ? "location" : undefined}
-                    data-testid={`toc-link-${sec.id}`}
-                >
-                    <span className="truncate">{isId ? sec.title_id : sec.title_en}</span>
-                </button>
-            ))}
-        </nav>
+        <details open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
+            <summary className="legal-toc-summary text-xs font-mono font-bold uppercase tracking-widest text-[var(--tnl-tan-text)]">
+                <span>{isId ? "DAFTAR ISI" : "TABLE OF CONTENTS"}</span>
+                <span aria-hidden="true" className="lg:hidden">{open ? "−" : "+"}</span>
+            </summary>
+            <nav className="mt-2 space-y-1 text-xs" aria-label={ariaLabel}>
+                {sections.map((sec) => (
+                    <button
+                        key={sec.id}
+                        type="button"
+                        onClick={() => onSelect(sec.id)}
+                        className={`w-full text-left py-1.5 px-2.5 rounded-lg transition-colors flex items-center justify-between ${
+                            activeSection === sec.id
+                                ? "text-[var(--tnl-heading)] font-bold"
+                                : "text-[var(--tnl-body)] hover:bg-[var(--gsm-bg-elevated)] hover:text-[var(--tnl-heading)]"
+                        }`}
+                        aria-current={activeSection === sec.id ? "location" : undefined}
+                        data-testid={`toc-link-${sec.id}`}
+                    >
+                        <span className="truncate">{isId ? sec.title_id : sec.title_en}</span>
+                    </button>
+                ))}
+            </nav>
+        </details>
     );
 }
 
@@ -235,9 +246,6 @@ function CurrentPrivacyPage() {
                     <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-6 print:hidden" data-lenis-prevent>
                         {/* Table of Contents */}
                         <div className="legal-note p-5 sm:p-6" data-testid="privacy-toc">
-                            <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--tnl-tan-text)]">
-                                {isId ? "DAFTAR ISI KEBIJAKAN" : "TABLE OF CONTENTS"}
-                            </span>
                             <LegalTocNav
                                 sections={sections}
                                 activeSection={activeSection}
@@ -899,9 +907,6 @@ export function TermsPage() {
                     <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-6 print:hidden" data-lenis-prevent>
                         {/* Table of Contents */}
                         <div className="legal-note p-5 sm:p-6" data-testid="terms-toc">
-                            <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--tnl-tan-text)]">
-                                {isId ? "DAFTAR ISI KETENTUAN" : "TABLE OF CONTENTS"}
-                            </span>
                             <LegalTocNav
                                 sections={sections}
                                 activeSection={activeSection}

@@ -148,7 +148,7 @@
 }
 @media (prefers-reduced-motion: reduce) { .editorial-content *, .editorial-content *::before, .editorial-content *::after { animation: none !important; transition: none !important; } }
 /* Bibliography: a narrow research index beside a ruled citation list. */
-.editorial-bibliography-layout { display: grid; grid-template-columns: minmax(0,.65fr) minmax(0,2fr); grid-template-rows: auto 1fr; column-gap: clamp(2rem,6vw,6rem); align-items: start; }
+.editorial-bibliography-layout { display: grid; grid-template-columns: minmax(16.5rem,.75fr) minmax(0,2fr); grid-template-rows: auto 1fr; column-gap: clamp(2rem,6vw,6rem); align-items: start; }
 .editorial-bibliography-layout > [data-testid="publications-heading"] { grid-column: 1; margin-bottom: 1.5rem; }
 .editorial-bibliography-layout .tnl-accent-bar { display: none; }
 .editorial-bibliography-layout [data-testid="publications-heading"] h2 { font-size: var(--tnl-type-h3); font-weight: 500; }

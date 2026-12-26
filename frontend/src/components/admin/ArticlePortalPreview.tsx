@@ -68,11 +68,13 @@ export function ArticlePortalPreview({
     device,
     locale,
     onClose,
+    customWidth,
 }: {
     post: Post;
     device: PreviewDevice;
     locale: Locale;
     onClose?: () => void;
+    customWidth?: number | null;
 }) {
     const frame = useRef<HTMLIFrameElement>(null);
     const [mount, setMount] = useState<HTMLElement | null>(null);
@@ -126,7 +128,7 @@ export function ArticlePortalPreview({
                 title={locale === "id" ? "Pratinjau artikel editorial" : "Editorial article preview"}
                 data-testid="article-portal-preview-frame"
                 className={device === "mobile" ? "cms-portal-preview-frame w-[390px]" : "cms-portal-preview-frame"}
-                style={{ width: ARTICLE_PREVIEW_WIDTHS[device] }}
+                style={{ width: customWidth ?? ARTICLE_PREVIEW_WIDTHS[device] }}
             />
             {mount
                 ? createPortal(

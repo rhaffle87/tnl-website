@@ -350,7 +350,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                         <span className="block text-xs font-mono uppercase tracking-wider text-[var(--tnl-tan-text)]">
                                             Instagram
                                         </span>
-                                        <span className="text-sm font-semibold text-[var(--foreground)] truncate block">
+                                        <span className="block text-sm font-semibold text-[var(--foreground)] [overflow-wrap:anywhere]">
                                             {igHandle}
                                         </span>
                                     </div>
@@ -717,7 +717,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                                         aria-invalid={!!errors.consent}
                                                         aria-describedby={errors.consent ? "contact-consent-error" : undefined}
                                                     />
-                                                    <label htmlFor="contact-pdp-consent" className="min-w-0 flex-1 break-words text-xs leading-relaxed text-[var(--tnl-body)]">
+                                                    <label htmlFor="contact-pdp-consent" className="min-h-[44px] min-w-0 flex-1 break-words py-1 text-xs leading-relaxed text-[var(--tnl-body)]">
                                                         {isId ? (
                                                              <>
                                                                 Saya menyetujui pemrosesan data pribadi ini untuk keperluan korespondensi sesuai{" "}
@@ -776,7 +776,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
     const renderMap = (props: Record<string, unknown>) => {
         const mapLabel = pickProp(locale, props, "label");
         return (
-                <section className="tnl-container tnl-section tnl-scroll-reveal" data-testid="contact-map-section">
+                <section className="tnl-container tnl-section pt-0 tnl-scroll-reveal" data-testid="contact-map-section">
                     <div className="tnl-card tnl-scroll-reveal overflow-hidden p-0">
                         {/* Map Header */}
                         <div className="tnl-card-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">

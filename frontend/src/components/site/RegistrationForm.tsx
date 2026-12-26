@@ -283,18 +283,20 @@ export function RegistrationForm({
                         />
                     </div>
                 ) : f.type === "checkbox" ? (
-                    <input
-                        id={id}
-                        name={key}
-                        type="checkbox"
-                        value="yes"
-                        className="h-5 w-5"
-                        required={f.required}
-                        checked={normalizeCheckboxValue(values[key]) === "true"}
-                        onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.checked ? "yes" : "" }))}
-                        {...invalidProps}
-                        data-testid={testId}
-                    />
+                    <label htmlFor={id} className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center">
+                        <input
+                            id={id}
+                            name={key}
+                            type="checkbox"
+                            value="yes"
+                            className="h-5 w-5 shrink-0"
+                            required={f.required}
+                            checked={normalizeCheckboxValue(values[key]) === "true"}
+                            onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.checked ? "yes" : "" }))}
+                            {...invalidProps}
+                            data-testid={testId}
+                        />
+                    </label>
                 ) : (
                     <input
                         id={id}

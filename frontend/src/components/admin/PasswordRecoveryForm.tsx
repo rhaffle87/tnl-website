@@ -201,7 +201,7 @@ export function PasswordRecoveryForm({ token, onBack }: { token?: string | null;
             <div
                 role="tablist"
                 aria-label={t("adminRecoveryTitle")}
-                className="grid grid-cols-3 gap-1.5 rounded-xl border border-[var(--tnl-border)] bg-[var(--gsm-bg-recessed)] p-1.5"
+                className="grid grid-cols-1 gap-1.5 rounded-xl border border-[var(--tnl-border)] bg-[var(--gsm-bg-recessed)] p-1.5 min-[380px]:grid-cols-3"
             >
                 {tabs.map((item) => {
                     const selected = tab === item.id;
@@ -215,7 +215,7 @@ export function PasswordRecoveryForm({ token, onBack }: { token?: string | null;
                             onClick={() => switchTab(item.id)}
                             className={`min-h-11 rounded-lg px-2 py-2 text-xs font-semibold transition-all duration-150 ${
                                 selected
-                                    ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)] shadow-sm"
+                                    ? "bg-[var(--tnl-action-bg)] text-[var(--tnl-action-fg)] shadow-sm"
                                     : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
                             }`}
                         >

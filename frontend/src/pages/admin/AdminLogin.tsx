@@ -65,7 +65,7 @@ function Shell({ title, subtitle, viewKey, children }: { title: string; subtitle
         }
     }, [viewKey]);
     return (
-        <div className="flex h-svh max-h-svh overflow-hidden" style={{ background: "var(--tnl-surface)" }} data-testid="login-shell">
+        <div className="flex h-dvh max-h-dvh overflow-hidden" style={{ background: "var(--tnl-surface)" }} data-testid="login-shell">
             <section
                 className="tnl-hero-gradient tnl-login-brand hidden w-[46%] flex-col justify-center p-12 lg:flex"
                 data-testid="login-brand-panel"
@@ -584,7 +584,7 @@ export default function AdminLogin() {
                         {t("adminAuthOr")}
                         <span className="h-px flex-1" style={{ background: "var(--tnl-border)" }} />
                     </div>
-                    <button type="button" onClick={signInWithGoogle} className="tnl-btn tnl-btn-outline w-full" data-testid="login-google-button">
+                    <button type="button" onClick={signInWithGoogle} className="tnl-btn tnl-btn-outline h-11 min-h-11 w-full" data-testid="login-google-button">
                         {t("adminAuthGoogleContinue")}
                     </button>
                     <p className="mt-3 text-xs text-[var(--tnl-body)]">
@@ -721,7 +721,7 @@ export function AdminInviteAccept() {
                             onClick={() => setShowPassword((value) => !value)}
                             aria-pressed={showPassword}
                             aria-label={showPassword ? t("adminAuthHidePassword") : t("adminAuthShowPassword")}
-                            className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-[var(--tnl-body)]"
+                            className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-[var(--tnl-tan-text)] transition-colors hover:text-[var(--tnl-heading)]"
                             data-testid="invite-password-toggle"
                         >
                             {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
@@ -741,7 +741,7 @@ export function AdminInviteAccept() {
                             onClick={() => setShowConfirm((value) => !value)}
                             aria-pressed={showConfirm}
                             aria-label={showConfirm ? t("adminAuthHidePassword") : t("adminAuthShowPassword")}
-                            className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-[var(--tnl-body)]"
+                            className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-[var(--tnl-tan-text)] transition-colors hover:text-[var(--tnl-heading)]"
                             data-testid="invite-confirm-toggle"
                         >
                             {showConfirm ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
@@ -751,7 +751,7 @@ export function AdminInviteAccept() {
                 <div role="alert" aria-live="polite" className="min-h-5 text-sm" style={{ color: "var(--tnl-danger)" }} data-testid="invite-error">
                     {inlineError}
                 </div>
-                <button type="submit" className="tnl-btn tnl-btn-primary w-full" disabled={busy} data-testid="invite-submit-button">
+                <button type="submit" className="tnl-btn tnl-btn-primary tnl-login-submit w-full" disabled={busy} data-testid="invite-submit-button">
                     {busy ? t("adminAuthSavingPassword") : t("adminAuthSetPassword")}
                     {!busy ? <KeyRound className="h-4 w-4" aria-hidden="true" /> : null}
                 </button>

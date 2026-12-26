@@ -28,7 +28,7 @@ describe("FilterChip selection", () => {
     const onSelect = vi.fn();
     renderWithProviders(<FilterChip label="Research" active onSelect={onSelect} />);
     const chip = screen.getByRole("button", { name: "Research", pressed: true });
-    expect(chip.style.background).toBe("var(--primary)");
+    expect(chip.style.background).toBe("var(--tnl-action-bg)");
     expect(chip).not.toHaveAttribute("aria-selected");
     fireEvent.click(chip);
     expect(onSelect).toHaveBeenCalledOnce();

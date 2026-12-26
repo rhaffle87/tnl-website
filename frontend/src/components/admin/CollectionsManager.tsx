@@ -198,7 +198,7 @@ export function CollectionsManager() {
                                 <div className="space-y-2.5">
                                     {visualFields.map((f, idx) => (
                                         <AdminCard key={idx} className="!p-3 space-y-2.5">
-                                            <div className="grid gap-2.5 sm:grid-cols-[1.2fr_1fr_1fr_auto] sm:items-end">
+                                            <div className="grid gap-2.5 lg:grid-cols-[1.2fr_1fr_1fr_auto] lg:items-end">
                                                 <div>
                                                     <label htmlFor={`${schemaId}-${idx}-label`} className="mb-1 block text-xs font-medium text-[var(--tnl-tan-text)]">{t("adminCollectionsFieldLabel")}</label>
                                                     <input

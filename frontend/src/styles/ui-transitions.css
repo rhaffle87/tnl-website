@@ -36,7 +36,7 @@ dialog::backdrop {
     transform: scale(1);
 }
 .tnl-lightbox-dialog::backdrop {
-    background: rgb(0 0 0 / 0);
+    background: color-mix(in oklab, var(--gsm-obsidian) 0%, transparent);
     transition:
         background-color 0.2s ease-out,
         display 0.2s,
@@ -44,7 +44,7 @@ dialog::backdrop {
     transition-behavior: allow-discrete;
 }
 .tnl-lightbox-dialog[open]::backdrop {
-    background: rgb(0 0 0 / 0.88);
+    background: color-mix(in oklab, var(--gsm-obsidian) 88%, transparent);
 }
 @starting-style {
     .tnl-lightbox-dialog[open] {
@@ -52,7 +52,7 @@ dialog::backdrop {
         transform: scale(0.975);
     }
     .tnl-lightbox-dialog[open]::backdrop {
-        background: rgb(0 0 0 / 0);
+        background: color-mix(in oklab, var(--gsm-obsidian) 0%, transparent);
     }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -129,7 +129,7 @@ dialog::backdrop {
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    min-inline-size: 10rem;
+    min-inline-size: min(10rem, 100%);
 }
 .tnl-t-btn-spinner {
     width: 1rem;
@@ -188,6 +188,17 @@ dialog::backdrop {
 }
 .tnl-t-avatar-item:first-child {
     margin-inline-start: 0;
+}
+@media (pointer: coarse) {
+    .tnl-t-avatar-stack {
+        gap: 0.35rem;
+        padding-inline-start: 0;
+    }
+    .tnl-t-avatar-item {
+        min-inline-size: 44px;
+        min-block-size: 44px;
+        margin-inline-start: 0;
+    }
 }
 .tnl-t-avatar-item:focus-visible {
     outline: 2px solid var(--gsm-border-focus);
@@ -256,8 +267,8 @@ dialog::backdrop {
 }
 .tnl-t-dropzone input[type="file"]::file-selector-button {
     margin-inline-end: 0.75rem;
-    min-height: 36px;
-    padding: 0.35rem 0.75rem;
+    min-height: 44px;
+    padding: 0.45rem 0.85rem;
     border-radius: 6px;
     border: 1px solid var(--tnl-border);
     background: var(--gsm-bg-elevated);
@@ -314,8 +325,8 @@ dialog::backdrop {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    min-height: 36px;
-    padding: 0.25rem 0.65rem 0.25rem 0.75rem;
+    min-height: 44px;
+    padding: 0.35rem 0.75rem 0.35rem 0.85rem;
     border-radius: 9999px;
     border: 1px solid var(--tnl-border);
     background: color-mix(in srgb, var(--gsm-primary) 10%, var(--tnl-surface));
@@ -358,6 +369,7 @@ dialog::backdrop {
     align-items: center;
     justify-content: center;
     min-height: 44px;
+    max-inline-size: 100%;
     padding: 0.5rem 1rem;
     border-radius: 9999px;
     border: 0;
@@ -365,8 +377,9 @@ dialog::backdrop {
     color: var(--tnl-body);
     font-size: 0.875rem;
     font-weight: 500;
-    white-space: nowrap;
-    flex-shrink: 0;
+    white-space: normal;
+    text-align: center;
+    overflow-wrap: break-word;
     cursor: pointer;
     transition: color 0.18s ease;
 }
@@ -374,7 +387,7 @@ dialog::backdrop {
     color: var(--tnl-heading);
 }
 .activity-inpage-tab[aria-selected="true"] {
-    color: var(--primary-foreground);
+    color: var(--tnl-action-fg);
     font-weight: 600;
 }
 .activity-inpage-tab:focus-visible {
@@ -385,7 +398,7 @@ dialog::backdrop {
     position: absolute;
     inset: 0;
     border-radius: 9999px;
-    background: var(--primary);
+    background: var(--tnl-action-bg);
     z-index: 0;
 }
 
@@ -393,8 +406,8 @@ dialog::backdrop {
 .tnl-back-to-top {
     position: fixed;
     right: max(1rem, env(safe-area-inset-right));
-    bottom: max(1.25rem, env(safe-area-inset-bottom));
-    z-index: 40;
+    bottom: calc(max(1rem, env(safe-area-inset-bottom)) + var(--tnl-registration-bar-height, 0px));
+    z-index: var(--z-floating, 40);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -419,7 +432,7 @@ dialog::backdrop {
 }
 @media (max-width: 767px) {
     .tnl-back-to-top {
-        bottom: max(4.75rem, calc(env(safe-area-inset-bottom) + 4rem));
+        bottom: calc(max(1rem, env(safe-area-inset-bottom)) + var(--tnl-registration-bar-height, 0px));
     }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -443,8 +456,8 @@ dialog::backdrop {
 .verify-qr-frame {
     padding: 0.45rem;
     border-radius: 6px;
-    background: #ffffff;
-    border: 1px solid #d4d4d0;
+    background: var(--tnl-inverse-foreground);
+    border: 1px solid var(--tnl-border);
     flex-shrink: 0;
 }
 .not-found-terminal {
@@ -453,7 +466,7 @@ dialog::backdrop {
     border: 1px solid var(--tnl-border);
     border-radius: 8px;
     background: var(--gsm-obsidian);
-    color: #e6ebe7;
+    color: var(--tnl-inverse-foreground);
     font-family: var(--font-mono, monospace);
     font-size: 0.78rem;
     overflow: hidden;
@@ -463,8 +476,8 @@ dialog::backdrop {
     align-items: center;
     justify-content: space-between;
     padding: 0.55rem 0.9rem;
-    border-bottom: 1px solid rgb(255 255 255 / 0.12);
-    color: #b7c0ba;
+    border-bottom: 1px solid var(--tnl-inverse-border);
+    color: var(--tnl-inverse-muted);
     font-size: 0.68rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -476,13 +489,13 @@ dialog::backdrop {
     line-height: 1.55;
 }
 .not-found-terminal-key {
-    color: #b7c0ba;
+    color: var(--tnl-inverse-muted);
 }
 .not-found-terminal-ok {
-    color: #8fd1a8;
+    color: var(--gsm-emerald);
 }
 .not-found-terminal-err {
-    color: #f3a6a6;
+    color: var(--tnl-danger);
 }
 .not-found-quick-links {
     display: flex;
@@ -556,12 +569,15 @@ dialog::backdrop {
     height: 40px;
     border-radius: 9999px;
     background: var(--tnl-danger);
-    color: #ffffff;
+    color: var(--tnl-inverse-foreground);
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: grab;
-    box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
+    box-shadow: 0 2px 8px color-mix(in oklab, var(--gsm-obsidian) 20%, transparent);
+}
+.dark .tnl-slide-confirm-thumb {
+    color: var(--gsm-accent-ink);
 }
 .tnl-slide-confirm-thumb:active {
     cursor: grabbing;
@@ -572,45 +588,4 @@ dialog::backdrop {
 }
 .tnl-slide-confirm[data-confirmed="true"] .tnl-slide-confirm-thumb {
     background: var(--tnl-emerald-text, var(--gsm-emerald));
-}
-
-/* Segmented control for Registrar status */
-.admin-segmented {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-    padding: 0.25rem;
-    border-radius: 10px;
-    border: 1px solid var(--tnl-border);
-    background: var(--tnl-surface-2, var(--muted));
-}
-.admin-segmented-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-height: 40px;
-    padding: 0.35rem 0.75rem;
-    border-radius: 7px;
-    border: 0;
-    background: transparent;
-    color: var(--tnl-body);
-    font-size: 0.75rem;
-    font-weight: 500;
-    white-space: nowrap;
-    flex-shrink: 0;
-    cursor: pointer;
-    transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
-}
-.admin-segmented-btn:hover {
-    color: var(--tnl-heading);
-}
-.admin-segmented-btn[aria-pressed="true"] {
-    background: var(--card);
-    color: var(--tnl-heading);
-    font-weight: 600;
-    box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
-}
-.admin-segmented-btn:focus-visible {
-    outline: 2px solid var(--gsm-border-focus);
-    outline-offset: -2px;
 }

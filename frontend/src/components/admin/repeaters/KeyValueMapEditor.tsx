@@ -324,7 +324,7 @@ export function KeyValueMapEditor({
                                             value={currentVal}
                                             onChange={(e) => updateKey(item.key, e.target.value)}
                                             placeholder={presetPlaceholder}
-                                            className="w-full rounded-lg border px-3 py-1.5 text-xs outline-none transition-colors focus:ring-2 focus:ring-[var(--gsm-emerald)]/30 focus:border-[var(--gsm-emerald)]"
+                                            className="tnl-field h-11 min-h-11 text-xs"
                                             style={{
                                                 backgroundColor: "var(--tnl-surface-2)",
                                                 borderColor: isInvalidUrl ? "var(--tnl-danger)" : "var(--tnl-border)",

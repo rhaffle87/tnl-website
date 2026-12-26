@@ -1,7 +1,7 @@
 // Admin shell: auth guard, categorized dual-scroll layout with viewport-locked shell.
 // Independent scroll between sidebar navigation and main content canvas.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
     ArrowLeft,
@@ -173,10 +173,11 @@ export default function AdminLayout() {
     const sidebarScrollRef = useRef<HTMLElement>(null);
 
     // Mobile drawer a11y: focus the panel on open, hand focus back to the toggle on close.
-    // Without this, keyboard and screen-reader users are stranded behind the overlay.
+    // On route navigation, move focus to the main landmark instead of the toggle.
     const drawerRef = useRef<HTMLDivElement>(null);
     const menuToggleRef = useRef<HTMLButtonElement>(null);
     const drawerWasOpen = useRef(false);
+    const lastPathname = useRef(location.pathname);
 
     // Shared modal trap: keeps Tab inside the drawer, handles Escape and
     // restores focus to whatever opened it. Declared before the focus effect
@@ -184,13 +185,19 @@ export default function AdminLayout() {
     useFocusTrap(mobileOpen, drawerRef, { onEscape: () => setMobileOpen(false) });
 
     useEffect(() => {
+        const navigated = lastPathname.current !== location.pathname;
+        lastPathname.current = location.pathname;
         if (mobileOpen) {
             drawerRef.current?.focus();
         } else if (drawerWasOpen.current) {
-            menuToggleRef.current?.focus();
+            if (navigated) {
+                mainScrollRef.current?.focus({ preventScroll: true });
+            } else {
+                menuToggleRef.current?.focus();
+            }
         }
         drawerWasOpen.current = mobileOpen;
-    }, [mobileOpen]);
+    }, [mobileOpen, location.pathname]);
 
     useEffect(() => {
         document.title = "TNL Studio";
@@ -357,7 +364,7 @@ export default function AdminLayout() {
                 ref={sidebarScrollRef}
                 data-testid="admin-sidebar-scroll"
                 data-lenis-prevent
-                className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-3 space-y-4 tnl-admin-sidebar-scroll"
+                className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 pt-3 pb-8 space-y-4 tnl-admin-sidebar-scroll"
                 aria-label={t("adminNavigation")}
             >
                 {filteredGroups.length === 0 ? (
@@ -429,7 +436,7 @@ export default function AdminLayout() {
             </nav>
 
             {/* Zone 3: Pinned Account Footer */}
-            <div className="shrink-0 border-t border-white/10 px-3.5 py-3 bg-[var(--gsm-obsidian)]" data-testid="admin-sidebar-footer">
+            <div className="relative z-10 shrink-0 border-t border-[var(--tnl-inverse-border)] px-3.5 py-3 bg-[var(--gsm-obsidian)] shadow-[0_-12px_20px_-10px_color-mix(in_oklab,var(--gsm-obsidian)_85%,transparent)]" data-testid="admin-sidebar-footer">
                 <div className="flex items-center justify-between gap-2">
                     <Link
                         to="/admin/account"
@@ -470,7 +477,7 @@ export default function AdminLayout() {
             <a href="#admin-main" className="tnl-skip-link">{t("adminSkipToContent")}</a>
             {/* Desktop Viewport-Locked Sidebar */}
             <aside
-                className="hidden lg:flex w-64 shrink-0 h-full flex-col overflow-hidden border-r border-white/10"
+                className="hidden lg:flex w-64 shrink-0 h-full flex-col overflow-hidden border-r border-[var(--tnl-inverse-border)]"
                 data-testid="admin-sidebar"
             >
                 {renderSidebarContent(false)}
@@ -481,7 +488,7 @@ export default function AdminLayout() {
                 <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label={t("adminNavigation")} data-testid="admin-mobile-drawer">
                     {/* Dark Backdrop */}
                     <div
-                        className="fixed inset-0 bg-black/60 backdrop-blur-[2px] transition-opacity"
+                        className="fixed inset-0 bg-[color-mix(in_oklab,var(--gsm-obsidian)_60%,transparent)] backdrop-blur-[2px] transition-opacity"
                         onClick={() => setMobileOpen(false)}
                         aria-hidden="true"
                         data-testid="admin-mobile-backdrop"
@@ -501,10 +508,10 @@ export default function AdminLayout() {
             <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
                 {/* Zone 1: Sticky Top Header Bar */}
                 <header
-                    className="h-14 shrink-0 flex items-center justify-between border-b px-4 lg:px-6 bg-[var(--card)] border-[var(--tnl-border)]"
+                    className="h-14 shrink-0 flex items-center justify-between gap-1.5 sm:gap-2 border-b px-2.5 sm:px-4 lg:px-6 bg-[var(--card)] border-[var(--tnl-border)]"
                     data-testid="admin-topbar"
                 >
-                    <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+                    <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-3">
                         <button
                             ref={menuToggleRef}
                             type="button"
@@ -539,7 +546,7 @@ export default function AdminLayout() {
                         </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+                    <div className="flex shrink-0 items-center gap-1 sm:gap-3">
                         <button
                             type="button"
                             onClick={() => setCommandOpen(true)}
@@ -576,7 +583,7 @@ export default function AdminLayout() {
                         <button
                             type="button"
                             onClick={signOut}
-                            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--tnl-body)] hover:text-[var(--tnl-danger)] transition-colors sm:hidden"
+                            className="hidden min-[400px]:inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--tnl-body)] hover:text-[var(--tnl-danger)] transition-colors sm:hidden"
                             aria-label={t("adminSignOut")}
                             data-testid="admin-mobile-sign-out"
                         >
@@ -610,7 +617,9 @@ export default function AdminLayout() {
                                 </Link>
                             </div>
                         ) : null}
-                        <Outlet />
+                        <Suspense fallback={<div className="py-12"><Spinner label={t("adminLoading")} /></div>}>
+                            <Outlet />
+                        </Suspense>
                     </div>
                 </main>
             </div>

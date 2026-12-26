@@ -41,7 +41,7 @@ export function PublicationsCatalogue() {
     });
 
     // Built as single strings: a multi-expression child inside <option> is invalid HTML.
-    const yearAllLabel = `${t("year")}: ${t("all_categories")}`;
+    const yearAllLabel = `${t("year")}: ${locale === "id" ? "Semua" : "All"}`;
     const typeAllLabel = `${t("category")}: ${t("all_categories")}`;
 
     const copyCitation = async (pub: Publication) => {
@@ -67,7 +67,7 @@ export function PublicationsCatalogue() {
                     <SectionHeading
                         title={t("nav_publications")}
                         count={filtered.length}
-                        countLabel={t("nav_publications").toLowerCase()}
+                        countLabel={locale === "id" ? "publikasi" : filtered.length === 1 ? "publication" : "publications"}
                         testId="publications-heading"
                     />
 
@@ -99,7 +99,7 @@ export function PublicationsCatalogue() {
                             <select
                                 value={ptype}
                                 onChange={(e) => setPtype(e.target.value)}
-                                className="tnl-field sm:max-w-[200px]"
+                                className="tnl-field pr-8 sm:max-w-[235px]"
                                 aria-label={t("category")}
                                 data-testid="publications-type-filter"
                             >
@@ -113,6 +113,7 @@ export function PublicationsCatalogue() {
                         </div>
                     ) : null}
 
+                    <div className="editorial-bibliography-results">
                     {list.length && (search.trim() || year || ptype) ? (
                         <div className="mb-5 flex flex-wrap items-center gap-2" role="group" aria-label={locale === "id" ? "Filter aktif" : "Active filters"} data-testid="publications-active-chips">
                             {search.trim() ? (
@@ -136,15 +137,13 @@ export function PublicationsCatalogue() {
                             <button
                                 type="button"
                                 onClick={() => { setYear(""); setPtype(""); setSearch(""); }}
-                                className="min-h-[36px] px-2 text-xs font-semibold hover:underline"
+                                className="min-h-[44px] px-2 text-xs font-semibold hover:underline"
                                 style={{ color: "var(--tnl-link)" }}
                             >
                                 {locale === "id" ? "Hapus semua" : "Clear all"}
                             </button>
                         </div>
                     ) : null}
-
-                    <div className="editorial-bibliography-results">
                     <SignalStateSwap stateKey={`${year}|${ptype}|${q}|${Boolean(isLoading && !publications)}|${Boolean(isError && !publications)}|${filtered.length === 0}`}>
                     {isError ? <PublicRequestError locale={locale} onRetry={() => void refetch()} retrying={isFetching} stale={Boolean(publications)} testId="publications-request-error" /> : null}
                     {isLoading && !publications ? (

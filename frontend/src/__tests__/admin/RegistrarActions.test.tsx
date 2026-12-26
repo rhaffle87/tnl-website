@@ -137,7 +137,7 @@ describe("registrar grouped controls", () => {
         const { user } = mount();
         await screen.findByTestId("registration-row-reg-1");
         if (event) fireEvent.change(screen.getByTestId("registrations-event-filter"), { target: { value: event } });
-        if (status) fireEvent.change(screen.getByTestId("registrations-status-filter"), { target: { value: status } });
+        if (status) await user.click(screen.getByTestId(`registrations-seg-${status}`));
         const menu = await openMenu(user, "registrations-export-menu");
         expect(within(menu).getAllByRole("menuitem")).toHaveLength(2);
         expect(screen.getByTestId("registrations-export-excel-button")).toHaveAttribute("href", `/api/admin/registrations/export-excel${query}`);
@@ -369,7 +369,7 @@ describe("registrar permissions and existing flows", () => {
         const { user } = mount("en", "/admin/registrations?event_id=event-1&status=accepted");
         await screen.findByTestId("registration-row-reg-1");
         expect(screen.getByTestId("registrations-event-filter")).toHaveValue("event-1");
-        expect(screen.getByTestId("registrations-status-filter")).toHaveValue("accepted");
+        expect(screen.getByTestId("registrations-seg-accepted")).toHaveAttribute("aria-pressed", "true");
         await openMenu(user, "registrations-export-menu");
         const excelBtn = screen.getByTestId("registrations-export-excel-button");
         expect(excelBtn).toHaveAttribute("href", "/api/admin/registrations/export-excel?event_id=event-1&status=accepted");

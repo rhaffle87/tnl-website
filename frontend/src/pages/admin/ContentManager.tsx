@@ -934,11 +934,7 @@ function ContentList({ resource }: { resource: string }) {
                                     setSelected([]); // a hidden row must never survive a filter switch
                                 }}
                                 aria-pressed={active}
-                                className={`min-w-11 px-3 py-1.5 text-sm font-medium transition-colors ${
-                                    active
-                                        ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]"
-                                        : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
-                                }`}
+                                className={`min-w-11 px-3 py-1.5 text-sm font-medium transition-colors ${active ? "" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"}`}
                                 data-testid={`content-tab-${t.id}`}
                             >
                                 {t.label}{active && totalRows !== undefined && !error ? ` (${totalRows})` : ""}
@@ -999,11 +995,7 @@ function ContentList({ resource }: { resource: string }) {
                                         setSelected([]);
                                     }}
                                     aria-pressed={active}
-                                    className={`px-3 py-1.5 text-sm font-medium transition-colors ${
-                                        active
-                                            ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]"
-                                            : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
-                                    }`}
+                                    className={`px-3 py-1.5 text-sm font-medium transition-colors ${active ? "" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"}`}
                                     data-testid={`content-location-filter-${loc.testId}`}
                                 >
                                     {loc.value === "" ? t("adminContentAllLocations") : loc.label}

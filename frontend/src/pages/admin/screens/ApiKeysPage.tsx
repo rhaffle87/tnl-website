@@ -119,7 +119,7 @@ export function ApiKeysPage() {
                 </AdminCard>
             ) : (
                 <AdminCard>
-                    <div className="cms-content-table-region overflow-x-auto">
+                    <div className="cms-content-table-region overflow-x-auto" role="region" tabIndex={0} aria-label={t("adminApiKeysTitle")}>
                     <table className="cms-content-table w-full min-w-[40rem] text-sm" data-sticky-actions="" data-testid="api-keys-table">
                         <thead>
                             <tr className="text-left text-[var(--tnl-tan-text)]">

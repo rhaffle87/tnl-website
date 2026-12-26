@@ -75,7 +75,8 @@ export function ContactForm() {
 
     return (
         <section className="tnl-section pt-0" data-testid="block-contact-form">
-            <div className="tnl-container max-w-2xl">
+            <div className="tnl-container">
+                <div className="max-w-2xl">
                 <SectionHeading title={t("send_message")} testId="contact-form-heading" />
                 <AnimatePresence initial={false}>
                     {done ? (
@@ -257,6 +258,7 @@ export function ContactForm() {
                         {!sending ? <Send className="h-4 w-4" aria-hidden="true" /> : null}
                     </button>
                 </form>
+                </div>
             </div>
         </section>
     );

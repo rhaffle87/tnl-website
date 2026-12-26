@@ -363,7 +363,7 @@ export function RichTextField({
                     <Redo2 className="h-4 w-4" />
                 </ToolButton>
 
-                <div className="ml-auto flex items-center gap-1" role="group" aria-label={t("adminBuilderEditorMode")}>
+                <div className="ml-auto flex flex-wrap items-center gap-1" role="group" aria-label={t("adminBuilderEditorMode")}>
                     {(["write", "preview", "html"] as Mode[]).map((option) => (
                         <button
                             key={option}
@@ -387,7 +387,7 @@ export function RichTextField({
                 <div className="flex flex-wrap items-center gap-2 border border-t-0 px-2 py-2" style={{ borderColor: "var(--tnl-border)", background: "var(--tnl-surface)" }}>
                     <input
                         id={`${testId}-link-input`}
-                        className="tnl-field h-9 flex-1 text-sm"
+                        className="tnl-field h-11 min-h-11 flex-1 text-sm"
                         value={linkDraft}
                         placeholder={t("adminBuilderLinkPlaceholder")}
                         aria-label={t("adminBuilderLinkUrl")}
@@ -397,7 +397,7 @@ export function RichTextField({
                         onChange={(e) => setLinkDraft(e.target.value)}
                         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyLink(); } }}
                     />
-                    <button type="button" className="tnl-btn tnl-btn-primary h-9 text-sm" data-testid={`${testId}-link-apply`} onClick={applyLink}>
+                    <button type="button" className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm" data-testid={`${testId}-link-apply`} onClick={applyLink}>
                         {t("adminApply")}
                     </button>
                     {linkError ? (

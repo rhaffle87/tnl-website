@@ -52,12 +52,12 @@ export function SectionHeading({
     light?: boolean;
 }) {
     return (
-        <div className="tnl-scroll-reveal mb-8 sm:mb-10" data-testid={testId}>
-            <div className="flex items-stretch gap-3">
+        <div className="tnl-scroll-reveal mb-8 min-w-0 max-w-full sm:mb-10" data-testid={testId}>
+            <div className="flex min-w-0 items-stretch gap-3">
                 <span className={cn("tnl-accent-bar", light && "bg-[var(--tnl-tan)]")} aria-hidden="true" />
                 <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">
                     <h2
-                        className={cn("tnl-h2 min-w-0 font-bold tracking-tight", light && "text-[var(--tnl-inverse-foreground)]")}
+                        className={cn("tnl-h2 min-w-0 max-w-full break-words font-bold tracking-tight", light && "text-[var(--tnl-inverse-foreground)]")}
                     >
                         {title}
                     </h2>
@@ -138,7 +138,7 @@ export function Spinner({ label, variant = "inline" }: { label?: string; variant
         <div className="flex items-center justify-center gap-3 py-12" role="status" data-testid="loading-spinner">
             <span
                 className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--tnl-border)]"
-                style={{ borderTopColor: "var(--tnl-green)" }}
+                style={{ borderTopColor: "var(--tnl-action-bg)" }}
                 aria-hidden="true"
             />
             {label ? <span className="text-sm text-[var(--tnl-body)]">{label}</span> : null}
@@ -150,15 +150,15 @@ export function Breadcrumb({ items }: { items: { label: string; to?: string }[] 
     const { t } = useLocale();
     return (
         <nav aria-label={t("breadcrumb_aria")} className="mb-4" data-testid="breadcrumb">
-            <ol className="flex flex-wrap items-center gap-2 text-sm text-[var(--tnl-muted)]">
+            <ol className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-sm text-[var(--tnl-muted)]">
                 {items.map((item, i) => (
-                    <li key={`${item.label}-${i}`} className="flex items-center gap-2">
+                    <li key={`${item.label}-${i}`} className="flex min-w-0 items-center gap-2">
                         {item.to ? (
                             <a href={item.to} className="transition-colors hover:text-[var(--tnl-link)]">
                                 {item.label}
                             </a>
                         ) : (
-                            <span style={{ color: "var(--tnl-heading)" }}>{item.label}</span>
+                            <span className="break-words" style={{ color: "var(--tnl-heading)" }}>{item.label}</span>
                         )}
                         {i < items.length - 1 ? <span aria-hidden="true">/</span> : null}
                     </li>
@@ -195,7 +195,7 @@ export function FilterChip({
             tabIndex={role === "tab" ? (active ? 0 : -1) : undefined}
             onClick={onSelect}
             className="relative inline-flex min-h-[44px] items-center rounded-full border px-4 py-2 text-sm font-medium transition-colors"
-            style={{ borderColor: active ? "var(--primary)" : "var(--tnl-border)", background: active && !(layoutId && !reduceMotion) ? "var(--primary)" : undefined }}
+            style={{ borderColor: active ? "var(--tnl-action-bg)" : "var(--tnl-border)", background: active && !(layoutId && !reduceMotion) ? "var(--tnl-action-bg)" : undefined }}
             data-testid={testId}
         >
             {active && layoutId && !reduceMotion ? (
@@ -203,11 +203,11 @@ export function FilterChip({
                     layoutId={layoutId}
                     aria-hidden="true"
                     className="absolute inset-0 rounded-full"
-                    style={{ background: "var(--primary)" }}
+                    style={{ background: "var(--tnl-action-bg)" }}
                     transition={SPRING_MICRO}
                 />
             ) : null}
-            <span className="relative z-10" style={{ color: active ? "var(--primary-foreground)" : "inherit" }}>
+            <span className="relative z-10" style={{ color: active ? "var(--tnl-action-fg)" : "inherit" }}>
                 {label}
             </span>
         </button>

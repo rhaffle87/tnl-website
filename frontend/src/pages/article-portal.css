@@ -30,7 +30,7 @@
   --tnl-border: var(--tnl-inverse-border);
   --gsm-border-focus: var(--gsm-accent-hover);
   position: relative;
-  padding-block: calc(clamp(0.65rem, 1.4dvh, 1.15rem) + 73px) 0;
+  padding-block: calc(clamp(0.65rem, 1.4dvh, 1.15rem) + var(--tnl-header-height, 73px)) 0;
   min-block-size: 100dvh;
   display: flex;
   flex-direction: column;
@@ -112,31 +112,32 @@
   margin-block-end: 0;
   min-inline-size: 0;
   max-inline-size: 100%;
-  flex: 1 1 auto;
+  flex: 1 1 0%;
 }
 .article-portal .article-masthead [data-testid="breadcrumb"] ol {
   color: color-mix(in oklab, var(--tnl-inverse-foreground) 72%, transparent);
-  flex-wrap: nowrap;
-  overflow: hidden;
+  flex-wrap: wrap;
+  row-gap: 0.25rem;
   min-inline-size: 0;
+  max-inline-size: 100%;
 }
 .article-portal .article-masthead [data-testid="breadcrumb"] li:last-child {
-  flex: 1 1 0;
   min-inline-size: 0;
-  overflow: hidden;
+  max-inline-size: 100%;
 }
 .article-portal .article-masthead [data-testid="breadcrumb"] li:last-child > span {
-  display: block;
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: inline;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .article-portal .article-masthead [data-testid="breadcrumb"] li:not(:last-child) {
   flex-shrink: 0;
   white-space: nowrap;
 }
 .article-portal .article-masthead [data-testid="breadcrumb"] a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
   color: var(--tnl-inverse-foreground);
 }
 .article-portal .article-masthead [data-testid="breadcrumb"] a:hover {
@@ -355,6 +356,10 @@
   gap: 2rem;
   position: sticky;
   top: 6rem;
+  max-block-size: calc(100dvh - 7rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 .article-portal .article-rail-label {
   font: .75rem/1.6 var(--font-mono, monospace);
@@ -604,6 +609,7 @@
     flex-basis: 100%;
   }
   .article-portal .article-facts > div:nth-child(2) {
+    order: 3;
     grid-column: 1 / -1;
   }
   .article-portal .article-fact-actions {
@@ -615,7 +621,7 @@
 }
 @media (max-height: 44rem) {
   .article-portal .article-masthead {
-    padding-block-start: calc(0.45rem + 73px);
+    padding-block-start: calc(0.45rem + var(--tnl-header-height, 73px));
   }
   .article-portal .article-hero {
     padding-block: 0.65rem;

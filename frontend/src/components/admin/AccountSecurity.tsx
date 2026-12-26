@@ -423,13 +423,13 @@ export function AccountSecurity() {
                                             <label className="sr-only" htmlFor={`pk-name-${pk.id}`}>{t("adminPasskeyNameLabel")}</label>
                                             <input
                                                 id={`pk-name-${pk.id}`}
-                                                className="tnl-field h-10 max-w-xs text-sm"
+                                                className="tnl-field h-11 min-h-11 max-w-xs text-sm"
                                                 maxLength={80}
                                                 value={editingPasskeyName}
                                                 onChange={(e) => setEditingPasskeyName(e.target.value)}
                                                 autoFocus
                                             />
-                                            <button type="submit" className="tnl-btn tnl-btn-primary h-10 min-h-10 px-3 text-xs" disabled={passkeyBusy}>
+                                            <button type="submit" className="tnl-btn tnl-btn-primary h-11 min-h-11 px-3 text-xs" disabled={passkeyBusy}>
                                                 {t("adminPasskeySaveName")}
                                             </button>
                                         </form>

@@ -116,12 +116,6 @@ export function NewsArticleView({
             data-portal-accent={post.portal_accent || "sand"}
             onClickCapture={preview ? handlePreviewAnchorClick : undefined}
         >
-            {staleError ? (
-                <div className="tnl-container pt-4">
-                    <PublicRequestError onRetry={staleError.onRetry} retrying={staleError.retrying} locale={locale} testId="article-request-failure" stale />
-                </div>
-            ) : null}
-
             <header className="article-masthead">
                 <div className="article-backdrop" aria-hidden="true" data-testid="article-hero-backdrop">
                     <img src={heroImage} alt="" fetchPriority="high" width={1600} height={900} />
@@ -210,10 +204,16 @@ export function NewsArticleView({
                 </nav>
             </div>
 
+            {staleError ? (
+                <div className="tnl-container pt-6">
+                    <PublicRequestError onRetry={staleError.onRetry} retrying={staleError.retrying} locale={locale} testId="article-request-failure" stale />
+                </div>
+            ) : null}
+
             <div className="article-body-shell">
                 <div className="tnl-container article-section-grid">
                     {hasRail ? (
-                        <aside className="article-rail" aria-label={locale === "id" ? "Materi pelengkap" : "Supporting materials"}>
+                        <aside className="article-rail" data-lenis-prevent aria-label={locale === "id" ? "Materi pelengkap" : "Supporting materials"}>
                             {post.cover_url ? (
                                 <figure className="article-plate">
                                     <p className="article-rail-label">{locale === "id" ? "Foto utama" : "Lead visual"}</p>

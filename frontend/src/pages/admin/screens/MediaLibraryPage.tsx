@@ -132,7 +132,7 @@ export function MediaLibrary() {
             <div className="flex flex-wrap items-center gap-3">
                 <input
                     type="search"
-                    className="tnl-field sm:max-w-sm"
+                    className="tnl-field tnl-admin-search"
                     placeholder={t("adminMediaLibSearchPlaceholder")}
                     value={search}
                     onChange={(e) => {
@@ -266,7 +266,7 @@ export function MediaLibrary() {
                 </div>
             )}
             {!error && !isLoading && (offset > 0 || total > limit) ? (
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="text-xs text-[var(--tnl-body)]">
                         {offset + 1}-{Math.min(offset + items.length, total)} / {total}
                     </span>
@@ -286,7 +286,7 @@ export function MediaLibrary() {
                     size="xl"
                     showCloseButton={false}
                     data-testid="media-preview-dialog"
-                    className="max-h-[85dvh] overflow-y-auto border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-5 shadow-2xl"
+                    className="max-h-[85dvh] overflow-y-auto border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-5 sm:p-6 shadow-2xl"
                 >
                     {previewAsset ? (
                         <>

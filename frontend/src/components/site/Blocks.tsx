@@ -142,7 +142,7 @@ function StatsBlock() {
                 {items.map((item, idx) => (
                     <div
                         key={item.key}
-                        className={`signal-stats-cell tnl-card-spotlight tnl-scroll-reveal flex min-w-0 flex-col justify-between break-words p-5 sm:p-6 lg:p-7 ${idx === 0 ? "col-span-2 lg:row-span-2 lg:justify-center" : idx === 1 ? "col-span-2" : "col-span-1"}`}
+                        className={`signal-stats-cell tnl-card-spotlight tnl-scroll-reveal flex min-w-0 flex-col justify-between p-3.5 sm:p-6 lg:p-7 ${idx === 0 ? "col-span-2 lg:row-span-2 lg:justify-center" : idx === 1 ? "col-span-2" : "col-span-1"}`}
                         style={{ background: idx === 0 ? "color-mix(in srgb, var(--gsm-primary) 26%, var(--gsm-obsidian))" : "var(--gsm-obsidian)" }}
                         onPointerMove={handleSpotlightPointerMove}
                         data-testid={`stat-${item.key}`}
@@ -150,13 +150,13 @@ function StatsBlock() {
                         <div className={idx === 0 ? "" : "text-left sm:text-right"}>
                             <span className="signal-stats-index" aria-hidden="true">{String(idx + 1).padStart(2, "0")}</span>
                             <div
-                                className={`signal-stats-value font-bold font-mono tracking-tight tabular-nums leading-none ${idx === 0 ? "text-[52px] lg:text-[72px]" : "text-[34px] lg:text-[44px]"}`}
+                                className={`signal-stats-value font-bold font-mono tracking-tight tabular-nums leading-none ${idx === 0 ? "text-[clamp(2.25rem,5vw,4.25rem)]" : "text-[clamp(1.75rem,3vw,2.75rem)]"}`}
                                 style={{ color: idx === 0 ? "var(--gsm-accent)" : "var(--tnl-tan)" }}
                             >
                                 <CountUp value={item.value} />
                             </div>
                             <div
-                                className={`tnl-mono-label mt-2.5 uppercase ${idx === 0 ? "" : "sm:text-right"}`}
+                                className={`tnl-mono-label mt-2.5 break-normal tracking-[0.06em] uppercase sm:tracking-[0.12em] ${idx === 0 ? "" : "sm:text-right"}`}
                                 style={{ color: "var(--tnl-inverse-muted)" }}
                             >
                                 {item.label}
@@ -675,12 +675,12 @@ function PartnersBlock({ props }: { props: Record<string, unknown> }) {
                             />
                         </span>
                     ) : (
-                        <span className="text-center text-sm md:text-base font-bold tracking-tight text-[var(--gsm-accent-ink)] dark:text-[var(--tnl-inverse-foreground)] whitespace-nowrap">
+                        <span className="max-w-[14rem] whitespace-normal text-center text-sm md:text-base font-bold tracking-tight text-[var(--gsm-accent-ink)] dark:text-[var(--tnl-inverse-foreground)]">
                             {p.name}
                         </span>
                     )}
                 </div>
-                <span className="mt-2 text-center text-xs font-semibold text-[var(--tnl-body)] dark:text-[var(--tnl-inverse-muted)] whitespace-nowrap">
+                <span className="mt-2 max-w-[14rem] whitespace-normal text-center text-xs font-semibold text-[var(--tnl-body)] dark:text-[var(--tnl-inverse-muted)]">
                     {p.name.replace("Institut Teknologi Sepuluh Nopember", "ITS Surabaya")}
                 </span>
                 {category ? (
@@ -909,7 +909,7 @@ function ContactPanelBlock() {
                                 {label}
                             </div>
                             {href ? (
-                                <a href={href} target={href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className="mt-1 block text-[15px] font-medium hover:underline">
+                                <a href={href} target={href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className="mt-1 inline-flex min-h-[44px] items-center text-[15px] font-medium [overflow-wrap:anywhere] hover:underline">
                                     {value}
                                 </a>
                             ) : (

@@ -182,7 +182,7 @@ describe("admin core audit fixes (RED first)", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it("K4: all four dialog surfaces call the shared focus trap", () => {
+  it("K4: all four dialog surfaces use either the shared focus trap or portal Dialog", () => {
     const files = [
       "src/pages/admin/AdminUI.tsx",
       "src/pages/admin/screens/UsersPage.tsx",
@@ -191,7 +191,7 @@ describe("admin core audit fixes (RED first)", () => {
     ];
     files.forEach((file) => {
       const source = readFileSync(resolve(process.cwd(), file), "utf8");
-      expect(source, file).toContain("useFocusTrap(");
+      expect(source, file).toMatch(/useFocusTrap\(|<DialogContent\b/);
     });
   });
 });

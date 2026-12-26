@@ -3,8 +3,8 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, Info, TriangleAlert } from "lucide-react";
 import { ApiError } from "@/lib/api/api";
-import { useFocusTrap } from "@/lib/a11y/useFocusTrap";
 import { useAdminT, type AdminStringKey } from "@/lib/i18n/admin-i18n";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils/utils";
 import type { QualityIssue } from "@/lib/types/types";
 import "@/components/admin/admin-editorial.css";
@@ -81,7 +81,7 @@ export function AdminSectionHeader({
     return (
         <div className={cn("flex flex-wrap items-start justify-between gap-3", className)} data-testid={testId}>
             <div className="min-w-0">
-                <h2 className="text-balance text-sm font-semibold leading-6 text-[var(--tnl-heading)]">{title}</h2>
+                <h2 className="text-balance text-base font-semibold leading-6 text-[var(--tnl-heading)]">{title}</h2>
                 {description ? <p className="mt-1 text-pretty text-xs leading-5 text-[var(--tnl-muted)]">{description}</p> : null}
                 {hint ? <p className="mt-1 text-pretty text-xs leading-5 text-[var(--tnl-tan-text)]">{hint}</p> : null}
             </div>
@@ -165,8 +165,8 @@ export function IssueList({ issues, testId }: { issues: QualityIssue[]; testId?:
                         data-testid={`quality-issue-${issue.code}`}
                     >
                         <spec.Icon className="mt-0.5 h-4 w-4 shrink-0" style={{ color: spec.color }} aria-hidden="true" />
-                        <div>
-                            <p className="font-medium">{issue.message}</p>
+                        <div className="min-w-0 flex-1">
+                            <p className="font-medium [overflow-wrap:anywhere]">{issue.message}</p>
                             <p className="mt-0.5 text-xs" style={{ color: "var(--tnl-tan-text)" }}>
                                 {t(spec.label)}
                                 {issue.field ? ` · ${issue.field}` : ""}
@@ -203,7 +203,6 @@ export function ConfirmButton({
     const [error, setError] = useState("");
     const pendingRef = useRef(false);
     const triggerRef = useRef<HTMLButtonElement>(null);
-    const dialogRef = useRef<HTMLDivElement>(null);
     const cancelRef = useRef<HTMLButtonElement>(null);
     const questionId = useId();
 
@@ -211,8 +210,6 @@ export function ConfirmButton({
         setAsking(false);
         requestAnimationFrame(() => triggerRef.current?.focus());
     };
-
-    useFocusTrap(asking, dialogRef, { onEscape: () => { if (!pendingRef.current) close(); }, initialFocusRef: cancelRef });
 
     const accept = async () => {
         if (pendingRef.current) return;
@@ -230,8 +227,8 @@ export function ConfirmButton({
         }
     };
 
-    if (!asking) {
-        return (
+    return (
+        <>
             <button
                 ref={triggerRef}
                 type="button"
@@ -247,47 +244,54 @@ export function ConfirmButton({
             >
                 {label}
             </button>
-        );
-    }
-    return (
-        <div
-            ref={dialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={questionId}
-            className="inline-flex flex-wrap items-center gap-2 rounded-md border px-3 py-1.5"
-            style={{ borderColor: "var(--tnl-danger-border)" }}
-        >
-            <span id={questionId} className="text-xs" style={{ color: "var(--tnl-danger)" }}>
-                {question}
-            </span>
-            <button
-                type="button"
-                disabled={pending || disabled}
-                aria-busy={pending}
-                onClick={() => void accept()}
-                className={cn(
-                    "tnl-btn h-11 min-h-11 min-w-11 px-3 text-sm font-semibold disabled:opacity-50",
-                    variant === "destructive"
-                        ? "border border-[var(--tnl-danger-border)] bg-[color-mix(in_srgb,var(--tnl-danger)_14%,var(--card))] text-[var(--tnl-danger)] hover:bg-[color-mix(in_srgb,var(--tnl-danger)_22%,var(--card))]"
-                        : "bg-[var(--tnl-green)] text-[var(--primary-foreground)]",
-                )}
-                data-testid={`${testId}-confirm`}
-            >
-                {pending ? t("adminWorking") : confirmLabel}
-            </button>
-            <button
-                ref={cancelRef}
-                type="button"
-                disabled={pending}
-                onClick={close}
-                className="tnl-btn tnl-btn-outline h-11 min-h-11 min-w-11 px-3 text-sm disabled:opacity-50"
-                data-testid={`${testId}-cancel`}
-            >
-                {t("adminCancel")}
-            </button>
-            {error ? <span role="alert" className="w-full text-sm text-[var(--tnl-danger)]">{error}</span> : null}
-        </div>
+            <Dialog open={asking} onOpenChange={(next) => { if (!next && !pendingRef.current) close(); }}>
+                <DialogContent
+                    size="sm"
+                    aria-modal="true"
+                    aria-labelledby={questionId}
+                    initialFocus={cancelRef}
+                    className="p-5 sm:p-6"
+                >
+                    <DialogHeader>
+                        <DialogTitle id={questionId} className="text-base font-semibold leading-snug text-[var(--tnl-heading)]">
+                            {question}
+                        </DialogTitle>
+                        <DialogDescription className="text-xs text-[var(--tnl-muted)]">
+                            {label}
+                        </DialogDescription>
+                    </DialogHeader>
+                    {error ? <p role="alert" className="text-sm text-[var(--tnl-danger)]">{error}</p> : null}
+                    <DialogFooter className="mt-2 -mx-5 -mb-5 sm:-mx-6 sm:-mb-6">
+                        <button
+                            ref={cancelRef}
+                            type="button"
+                            autoFocus
+                            disabled={pending}
+                            onClick={close}
+                            className="tnl-btn tnl-btn-outline h-11 min-h-11 min-w-11 px-3 text-sm disabled:opacity-50"
+                            data-testid={`${testId}-cancel`}
+                        >
+                            {t("adminCancel")}
+                        </button>
+                        <button
+                            type="button"
+                            disabled={pending || disabled}
+                            aria-busy={pending}
+                            onClick={() => void accept()}
+                            className={cn(
+                                "tnl-btn h-11 min-h-11 min-w-11 px-3 text-sm font-semibold disabled:opacity-50",
+                                variant === "destructive"
+                                    ? "border border-[var(--tnl-danger-border)] bg-[color-mix(in_srgb,var(--tnl-danger)_14%,var(--card))] text-[var(--tnl-danger)] hover:bg-[color-mix(in_srgb,var(--tnl-danger)_22%,var(--card))]"
+                                    : "tnl-btn-primary",
+                            )}
+                            data-testid={`${testId}-confirm`}
+                        >
+                            {pending ? t("adminWorking") : confirmLabel}
+                        </button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </>
     );
 }
 

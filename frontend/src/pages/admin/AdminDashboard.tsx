@@ -154,7 +154,7 @@ export default function AdminDashboard() {
                     <AdminSectionHeader
                         title={t("adminDashRecentActivity")}
                         actions={
-                            <Link to="/admin/audit" className="text-xs font-medium text-[var(--tnl-link)] hover:underline inline-flex items-center gap-1">
+                            <Link to="/admin/audit" className="inline-flex min-h-11 items-center gap-1 px-2 text-xs font-medium text-[var(--tnl-link)] hover:underline">
                                 <span>{t("adminDashFullLog")}</span>
                                 <ArrowUpRight className="h-3 w-3" />
                             </Link>
@@ -449,7 +449,7 @@ export function AuditLogPage() {
                 <Spinner label={t("adminLoading")} />
             ) : (
                 <AdminCard>
-                    <div className="cms-content-table-region overflow-x-auto">
+                    <div className="cms-content-table-region overflow-x-auto" role="region" tabIndex={0} aria-label={t("adminActivityLog")}>
                     <table className="cms-content-table w-full min-w-[40rem] text-sm" data-testid="audit-table">
                         <thead>
                             <tr className="text-left text-[var(--tnl-tan-text)]">

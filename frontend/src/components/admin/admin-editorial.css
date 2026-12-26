@@ -39,13 +39,12 @@
     max-inline-size: 100%;
     flex-wrap: wrap;
     align-items: stretch;
-    gap: 0;
-    padding: 0;
-    overflow: hidden;
+    gap: 0.25rem;
+    padding: 0.25rem;
     border-radius: var(--tnl-radius-button);
     border: 1px solid var(--tnl-border);
-    background-color: var(--card);
-    min-block-size: 2.875rem;
+    background-color: var(--tnl-surface-2, var(--muted));
+    min-block-size: 2.75rem;
   }
 
   .tnl-admin-segmented > button {
@@ -53,16 +52,45 @@
     align-items: center;
     justify-content: center;
     min-block-size: 2.75rem;
-    border-radius: 0;
+    border-radius: calc(var(--tnl-radius-button) - 3px);
+    padding-inline: 0.75rem;
   }
 
-  .tnl-admin-segmented > button + button {
-    border-inline-start: 1px solid var(--tnl-border);
+  .tnl-admin-segmented > button[aria-pressed="true"],
+  .tnl-admin-segmented > button[aria-selected="true"] {
+    background-color: var(--tnl-action-bg);
+    color: var(--tnl-action-fg);
+    font-weight: 600;
+    box-shadow: 0 1px 3px color-mix(in oklab, var(--gsm-obsidian) 12%, transparent);
   }
 
-  .tnl-admin-filter-bar :is(input.tnl-field, input.tnl-input, .tnl-btn) {
-    block-size: 2.875rem;
-    min-block-size: 2.875rem;
+  @media (max-width: 39.99rem) {
+    .tnl-admin-segmented {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tnl-admin-segmented::-webkit-scrollbar {
+      display: none;
+    }
+    .tnl-admin-segmented > button {
+      flex: 0 0 auto;
+      white-space: nowrap;
+    }
+  }
+
+  .tnl-admin-filter-bar :is(input.tnl-field, input.tnl-input, .tnl-btn, button[role="combobox"]) {
+    block-size: 2.75rem;
+    min-block-size: 2.75rem;
+  }
+
+  .tnl-admin-search {
+    inline-size: 100%;
+  }
+  @media (min-width: 1024px) {
+    .tnl-admin-search {
+      inline-size: 18rem;
+    }
   }
 }
 
@@ -254,6 +282,14 @@
 [data-testid="admin-root-shell"] #admin-main {
   scroll-padding-block-start: 5.5rem;
 }
+@media (max-width: 47.99rem) {
+  [data-testid="admin-root-shell"] #admin-main {
+    scroll-padding-block-start: 7rem;
+  }
+  .tnl-settings-section {
+    scroll-margin-block-start: 7rem;
+  }
+}
 
 @supports (container-type: scroll-state) {
   [data-testid="admin-root-shell"] #admin-main {
@@ -386,9 +422,9 @@
 }
 
 .tnl-settings-spy-link.target-current {
-  color: var(--primary-foreground);
-  background: var(--tnl-green);
-  border-color: var(--tnl-green);
+  color: var(--tnl-action-fg);
+  background: var(--tnl-action-bg);
+  border-color: var(--tnl-action-bg);
   font-weight: 600;
 }
 
@@ -399,9 +435,9 @@
 
 @supports selector(:target-current) {
   .tnl-settings-spy-link:target-current {
-    color: var(--primary-foreground);
-    background: var(--tnl-green);
-    border-color: var(--tnl-green);
+    color: var(--tnl-action-fg);
+    background: var(--tnl-action-bg);
+    border-color: var(--tnl-action-bg);
     font-weight: 600;
   }
 
@@ -455,9 +491,7 @@
 }
 
 .tnl-settings-top-btn:not(.is-scrolled) {
-  opacity: 0;
-  pointer-events: none;
-  transform: scale(0.92);
+  display: none;
 }
 
 .tnl-settings-top-btn.is-scrolled {

@@ -1,10 +1,10 @@
-import { useId, useRef, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Shield, UserPlus, Users } from "lucide-react";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api";
 import { useAdminLocale, useAdminT } from "@/lib/i18n/admin-i18n";
-import { useFocusTrap } from "@/lib/a11y/useFocusTrap";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AdminActionMenu } from "@/components/admin/AdminActions";
 import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, AdminSectionHeader, AdminSelect, AdminStatusBadge, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
@@ -48,29 +48,16 @@ function UsersConfirmDialog({
     onAccept: () => void;
     onCancel: () => void;
 }) {
-    const dialogRef = useRef<HTMLDivElement>(null);
-    const cancelRef = useRef<HTMLButtonElement>(null);
-    const descriptionId = useId();
     const t = useAdminT();
-
-    useFocusTrap(true, dialogRef, { onEscape: onCancel, initialFocusRef: cancelRef });
-
     return (
-        <div
-            ref={dialogRef}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="users-confirm-title"
-            aria-describedby={descriptionId}
-            data-testid="confirm-dialog"
-        >
-            <div className="w-full max-w-md rounded-xl border border-[var(--tnl-border)] bg-[var(--card)] p-6 shadow-xl">
-                <h2 id="users-confirm-title" className="text-lg font-semibold text-[var(--tnl-heading)]">{title}</h2>
-                <p id={descriptionId} className="mt-2 text-sm text-[var(--tnl-body)]">{message}</p>
-                <div className="mt-5 flex flex-wrap justify-end gap-2">
+        <Dialog open onOpenChange={(open) => { if (!open) onCancel(); }}>
+            <DialogContent size="sm" data-testid="confirm-dialog" className="p-5 sm:p-6">
+                <DialogHeader>
+                    <DialogTitle id="users-confirm-title" className="text-lg font-semibold text-[var(--tnl-heading)]">{title}</DialogTitle>
+                    <DialogDescription className="text-sm text-[var(--tnl-body)]">{message}</DialogDescription>
+                </DialogHeader>
+                <DialogFooter className="mt-2 -mx-5 -mb-5 sm:-mx-6 sm:-mb-6">
                     <button
-                        ref={cancelRef}
                         type="button"
                         onClick={onCancel}
                         className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm"
@@ -86,9 +73,9 @@ function UsersConfirmDialog({
                     >
                         {t("adminConfirm")}
                     </button>
-                </div>
-            </div>
-        </div>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 }
 
@@ -205,19 +192,19 @@ export function UsersPage() {
             />
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <AdminCard>
+                <AdminCard className="flex flex-col justify-between">
                     <p className="text-xs font-bold uppercase tracking-wider text-[var(--tnl-tan-text)]">{t("adminUsersTotalAccounts")}</p>
                     <p className="mt-1 text-2xl font-bold tabular-nums">{users.length}</p>
                 </AdminCard>
-                <AdminCard>
+                <AdminCard className="flex flex-col justify-between">
                     <p className="text-xs font-bold uppercase tracking-wider text-[var(--tnl-tan-text)]">{t("adminUsersActiveAccounts")}</p>
                     <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--tnl-emerald-text)]">{activeCount}</p>
                 </AdminCard>
-                <AdminCard>
+                <AdminCard className="flex flex-col justify-between">
                     <p className="text-xs font-bold uppercase tracking-wider text-[var(--tnl-tan-text)]">{t("adminInvitePending")}</p>
                     <p className="mt-1 text-2xl font-bold tabular-nums">{pendingCount}</p>
                 </AdminCard>
-                <AdminCard>
+                <AdminCard className="flex flex-col justify-between">
                     <p className="text-xs font-bold uppercase tracking-wider text-[var(--tnl-tan-text)]">{t("adminUsersAdministrators")}</p>
                     <p className="mt-1 flex items-center gap-1.5 text-2xl font-bold tabular-nums">
                         <Shield className="h-5 w-5 text-[var(--tnl-tan-text)]" aria-hidden="true" />
@@ -265,7 +252,7 @@ export function UsersPage() {
             ) : (
                 <AdminCard className="space-y-4">
                     <div className="tnl-admin-filter-bar flex flex-wrap items-center justify-between gap-3 border-b border-[var(--tnl-border)] pb-4">
-                        <div className="flex w-full items-center gap-2 sm:w-auto">
+                        <div className="flex w-full items-center gap-2 lg:w-auto">
                             <Users className="h-4 w-4 shrink-0 text-[var(--tnl-tan-text)]" aria-hidden="true" />
                             <input
                                 type="search"
@@ -273,7 +260,7 @@ export function UsersPage() {
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder={t("adminUsersFilterPlaceholder")}
                                 aria-label={t("adminUsersFilterAria")}
-                                className="tnl-field h-11 min-h-11 w-full text-sm sm:w-64"
+                                className="tnl-field tnl-admin-search h-11 min-h-11 text-sm"
                             />
                         </div>
                         <div className="tnl-admin-segmented">
@@ -285,11 +272,7 @@ export function UsersPage() {
                                         type="button"
                                         onClick={() => setRoleFilter(r)}
                                         aria-pressed={active}
-                                        className={`inline-flex items-center px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
-                                            active
-                                                ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]"
-                                                : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
-                                        }`}
+                                        className={`inline-flex items-center px-3 py-1.5 text-xs font-medium capitalize transition-colors ${active ? "" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"}`}
                                     >
                                         {r === "all" ? t("adminAll") : roleLabel(r, t)}
                                     </button>
@@ -303,14 +286,14 @@ export function UsersPage() {
                             {t("adminAccountsNoMatch")}
                         </p>
                     ) : (
-                    <div className="cms-content-table-region overflow-x-auto">
-                        <table className="cms-content-table w-full min-w-[44rem] text-sm" data-testid="users-table">
+                    <div className="cms-content-table-region overflow-x-auto" role="region" tabIndex={0} aria-label={t("adminUsersTitle")}>
+                        <table className="cms-content-table w-full min-w-[44rem] text-sm" data-sticky-actions="" data-testid="users-table">
                             <thead>
                                 <tr className="text-left text-[var(--tnl-tan-text)]">
                                     <th scope="col" className="pr-4 font-semibold">{t("adminUsersColName")}</th>
                                     <th scope="col" className="pr-4 font-semibold">{t("adminUsersColRole")}</th>
                                     <th scope="col" className="pr-4 font-semibold">{t("adminUsersColActive")}</th>
-                                    <th scope="col" className="font-semibold">{t("adminUsersColChange")}</th>
+                                    <th scope="col" className="text-center font-semibold">{t("adminUsersColChange")}</th>
                                 </tr>
                             </thead>
                             <tbody>

@@ -107,6 +107,7 @@
 
 .tnl-login-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
@@ -114,6 +115,7 @@
 
 .tnl-login-back-link {
   display: inline-flex;
+  min-width: 0;
   align-items: center;
   gap: 0.45rem;
   min-height: 44px;

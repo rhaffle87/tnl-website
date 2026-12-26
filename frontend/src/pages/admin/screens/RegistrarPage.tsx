@@ -686,7 +686,7 @@ export function RegistrarPage() {
 
             <AdminCard>
                 <div className="space-y-3">
-                    <div className="admin-segmented" role="group" aria-label={t("adminRegistrarStatusLabel")} data-testid="registrations-status-segmented">
+                    <div className="tnl-admin-segmented" role="group" aria-label={t("adminRegistrarStatusLabel")} data-testid="registrations-status-segmented">
                         {[
                             { value: "", label: t("adminRegistrarAllStatuses"), count: totalAcrossStatuses || data?.total },
                             ...["pending", "accepted", "attended", "waitlisted", "rejected"].map((s) => ({
@@ -700,12 +700,18 @@ export function RegistrarPage() {
                                 type="button"
                                 aria-pressed={status === opt.value}
                                 onClick={() => setStatus(opt.value)}
-                                className="admin-segmented-btn"
+                                className="text-xs font-medium"
                                 data-testid={`registrations-seg-${opt.value || "all"}`}
                             >
                                 <span>{opt.label}</span>
                                 {typeof opt.count === "number" ? (
-                                    <span className="rounded-full bg-[var(--tnl-border)]/70 px-1.5 py-0.5 text-[10px] font-mono tabular-nums text-[var(--tnl-heading)]">
+                                    <span
+                                        className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-mono tabular-nums ${
+                                            status === opt.value
+                                                ? "bg-current/15 text-current"
+                                                : "bg-[var(--tnl-border)]/70 text-[var(--tnl-heading)]"
+                                        }`}
+                                    >
                                         {opt.count}
                                     </span>
                                 ) : null}
@@ -713,20 +719,12 @@ export function RegistrarPage() {
                         ))}
                     </div>
 
-                    <div className="grid gap-3 lg:grid-cols-2">
+                    <div className="grid gap-3 lg:max-w-md">
                         <AdminSelect value={eventId} onChange={(e) => setEventId(e.target.value)} aria-label={t("adminRegistrarEventLabel")} data-testid="registrations-event-filter">
                             <option value="">{t("adminRegistrarAllEvents")}</option>
                             {allEvents.map((ev) => (
                                 <option key={ev.id} value={ev.id}>
                                     {ev.title}
-                                </option>
-                            ))}
-                        </AdminSelect>
-                        <AdminSelect value={status} onChange={(e) => setStatus(e.target.value)} aria-label={t("adminRegistrarStatusLabel")} data-testid="registrations-status-filter">
-                            <option value="">{t("adminRegistrarAllStatuses")}</option>
-                            {["pending", "accepted", "rejected", "attended", "waitlisted"].map((s) => (
-                                <option key={s} value={s}>
-                                    {statusLabel(s)} {data?.counts?.[s] !== undefined ? `(${data.counts[s]})` : ""}
                                 </option>
                             ))}
                         </AdminSelect>
@@ -740,7 +738,7 @@ export function RegistrarPage() {
                                     type="date"
                                     value={dateFrom}
                                     onChange={(e) => setDateFrom(e.target.value)}
-                                    className="tnl-field h-10 min-h-10 py-1 text-xs"
+                                    className="tnl-field h-11 min-h-11 py-1 text-xs"
                                     data-testid="registrations-date-from"
                                 />
                             </label>
@@ -750,15 +748,15 @@ export function RegistrarPage() {
                                     type="date"
                                     value={dateTo}
                                     onChange={(e) => setDateTo(e.target.value)}
-                                    className="tnl-field h-10 min-h-10 py-1 text-xs"
+                                    className="tnl-field h-11 min-h-11 py-1 text-xs"
                                     data-testid="registrations-date-to"
                                 />
                             </label>
                             <div className="flex flex-wrap items-center gap-1.5">
-                                <button type="button" onClick={() => applyDatePreset(7)} className="inline-flex min-h-10 items-center rounded-md border border-[var(--tnl-border)] px-2.5 text-xs font-medium hover:border-[var(--tnl-link)]" data-testid="registrations-date-preset-7d">{t("adminRegistrarDate7d")}</button>
-                                <button type="button" onClick={() => applyDatePreset(30)} className="inline-flex min-h-10 items-center rounded-md border border-[var(--tnl-border)] px-2.5 text-xs font-medium hover:border-[var(--tnl-link)]" data-testid="registrations-date-preset-30d">{t("adminRegistrarDate30d")}</button>
+                                <button type="button" onClick={() => applyDatePreset(7)} className="inline-flex min-h-11 items-center rounded-md border border-[var(--tnl-border)] px-3 text-xs font-medium hover:border-[var(--tnl-link)]" data-testid="registrations-date-preset-7d">{t("adminRegistrarDate7d")}</button>
+                                <button type="button" onClick={() => applyDatePreset(30)} className="inline-flex min-h-11 items-center rounded-md border border-[var(--tnl-border)] px-3 text-xs font-medium hover:border-[var(--tnl-link)]" data-testid="registrations-date-preset-30d">{t("adminRegistrarDate30d")}</button>
                                 {(dateFrom || dateTo) ? (
-                                    <button type="button" onClick={() => applyDatePreset(null)} className="inline-flex min-h-10 items-center rounded-md border border-[var(--tnl-border)] px-2.5 text-xs font-medium text-[var(--tnl-link)] hover:border-[var(--tnl-link)]" data-testid="registrations-date-preset-all">{t("adminRegistrarDateAll")}</button>
+                                    <button type="button" onClick={() => applyDatePreset(null)} className="inline-flex min-h-11 items-center rounded-md border border-[var(--tnl-border)] px-3 text-xs font-medium text-[var(--tnl-link)] hover:border-[var(--tnl-link)]" data-testid="registrations-date-preset-all">{t("adminRegistrarDateAll")}</button>
                                 ) : null}
                             </div>
                         </div>
@@ -885,7 +883,7 @@ export function RegistrarPage() {
             </div>
 
                 <AdminCard className="hidden md:block">
-                    <div className="cms-content-table-region overflow-x-auto">
+                    <div className="cms-content-table-region overflow-x-auto" role="region" tabIndex={0} aria-label={t("adminRegistrarTitle")}>
                         <table className="cms-content-table w-full min-w-[44rem] text-sm" data-sticky-actions="" data-testid="registrations-table">
                         <caption className="sr-only">{t("adminRegistrarTitle")}</caption>
                         <thead>
@@ -954,7 +952,7 @@ export function RegistrarPage() {
                     </div>
                 </AdminCard>
                 {offset > 0 || registered > limit ? (
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
                         <span className="text-xs text-[var(--tnl-body)]">
                             {offset + 1}-{Math.min(offset + items.length, registered)} / {registered}
                         </span>
@@ -1023,13 +1021,13 @@ export function RegistrarPage() {
                     size="lg"
                     showCloseButton={false}
                     data-testid="registration-answers-dialog"
-                    className="max-h-[85vh] overflow-y-auto border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-6 shadow-2xl"
+                    className="max-h-[85dvh] overflow-y-auto border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-5 sm:p-6 shadow-2xl"
                 >
                     {inspectReg ? (
                         <>
                             <DialogHeader className="border-b border-[var(--tnl-border)] pb-4">
                                 <div className="flex items-start justify-between gap-4">
-                                    <div>
+                                    <div className="min-w-0 flex-1">
                                         <p className="text-xs font-mono uppercase tracking-wider text-[var(--tnl-tan-text)]">{inspectReg.event_title}</p>
                                         <DialogTitle className="mt-1 text-lg font-bold text-[var(--tnl-heading)]">{displayNameFor(inspectReg, t("adminRegistrarParticipantFallback"))}</DialogTitle>
                                         <DialogDescription className="text-xs text-[var(--tnl-body)]">

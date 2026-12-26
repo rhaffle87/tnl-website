@@ -584,7 +584,7 @@ export function FormFieldsBuilder({
                                                                         value={opt}
                                                                         onChange={(e) => updateOption(idx, optIdx, e.target.value)}
                                                                         placeholder={t("adminBuilderOptionPlaceholder").replace("{number}", String(optIdx + 1))}
-                                                                        className="flex-1 rounded-md border px-2.5 py-1 text-xs outline-none focus:ring-1 focus:ring-[var(--gsm-emerald)] focus:border-[var(--gsm-emerald)]"
+                                                                        className="tnl-field h-11 min-h-11 flex-1 text-xs"
                                                                         style={{ backgroundColor: "var(--tnl-surface-2)", borderColor: "var(--tnl-border)" }}
                                                                         data-testid={`${testId}-option-${idx}-${optIdx}`}
                                                                     />

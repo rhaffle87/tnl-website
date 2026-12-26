@@ -10,8 +10,8 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
     --chrome-muted: var(--gsm-text-secondary);
     --chrome-label: var(--tnl-tan-text);
     --chrome-rule: var(--gsm-border-hairline);
-    --chrome-action: var(--primary);
-    --chrome-on-action: var(--primary-foreground);
+    --chrome-action: var(--tnl-action-bg);
+    --chrome-on-action: var(--tnl-action-fg);
     --chrome-focus: var(--gsm-border-focus);
     color: var(--chrome-ink);
 }
@@ -47,7 +47,7 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
 
 /* The existing navigation overlays loaded event & article portals. Other routes and
    unavailable/loading states retain the normal opaque header. 73px = row + rule. */
-.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal] { margin-block-end: -73px; }
+.site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal] { margin-block-end: calc(-1 * var(--tnl-header-height, 73px)); }
 .site-surface:has(:is(.event-portal, .article-portal)) > .signal-header[data-event-portal]:not([data-scrolled]) {
     --chrome-ink: var(--tnl-inverse-foreground);
     --chrome-muted: var(--tnl-inverse-foreground);
@@ -273,8 +273,8 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
     .signal-brand-title-compact { display: none; }
 }
 
-/* Keep this breakpoint aligned with DESKTOP_NAV_WIDTH in Chrome.tsx. */
-@media (min-width: 1280px) {
+/* Keep this breakpoint aligned with DESKTOP_NAV_MEDIA in Chrome.tsx. */
+@media (min-width: 80rem) {
     .signal-menu-trigger { display: none; }
     .signal-desktop-nav:not([hidden]) {
         display: flex;

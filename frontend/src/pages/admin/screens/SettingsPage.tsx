@@ -329,40 +329,42 @@ export function SettingsPage() {
                             })}
                         </nav>
 
-                        <div className="flex shrink-0 items-center gap-2">
-                            {isDirty && (
-                                <span
-                                    className="inline-flex items-center rounded-full border border-[var(--tnl-warning-border)] bg-[var(--tnl-warning-bg)] px-2.5 py-1 text-xs font-medium text-[var(--tnl-warning-ink)]"
-                                    data-testid="settings-unsaved-badge"
-                                >
-                                    {t("adminSettingsUnsaved")}
-                                </span>
-                            )}
-                            {(isStuck || isDirty) && (
+                        {(isDirty || isStuck || isScrolled) && (
+                            <div className="flex shrink-0 items-center gap-2">
+                                {isDirty && (
+                                    <span
+                                        className="inline-flex items-center rounded-full border border-[var(--tnl-warning-border)] bg-[var(--tnl-warning-bg)] px-2.5 py-1 text-xs font-medium text-[var(--tnl-warning-ink)]"
+                                        data-testid="settings-unsaved-badge"
+                                    >
+                                        {t("adminSettingsUnsaved")}
+                                    </span>
+                                )}
+                                {(isStuck || isDirty) && (
+                                    <button
+                                        type="button"
+                                        onClick={() => void saveSettings()}
+                                        disabled={save.isPending}
+                                        className="tnl-btn tnl-btn-primary h-11 min-h-11 px-3 text-sm"
+                                        data-testid="settings-sticky-save-button"
+                                    >
+                                        {t("adminSettingsSave")}
+                                    </button>
+                                )}
                                 <button
+                                    ref={topBtnRef}
                                     type="button"
-                                    onClick={() => void saveSettings()}
-                                    disabled={save.isPending}
-                                    className="tnl-btn tnl-btn-primary h-11 min-h-11 px-3 text-sm"
-                                    data-testid="settings-sticky-save-button"
+                                    onClick={scrollToTop}
+                                    aria-label={t("adminSettingsBackToTop")}
+                                    title={t("adminSettingsBackToTop")}
+                                    aria-hidden={!isScrolled}
+                                    tabIndex={isScrolled ? 0 : -1}
+                                    className={cn("tnl-settings-top-btn", isScrolled && "is-scrolled")}
+                                    data-testid="settings-back-to-top"
                                 >
-                                    {t("adminSettingsSave")}
+                                    <ArrowUp className="h-4 w-4" aria-hidden="true" />
                                 </button>
-                            )}
-                            <button
-                                ref={topBtnRef}
-                                type="button"
-                                onClick={scrollToTop}
-                                aria-label={t("adminSettingsBackToTop")}
-                                title={t("adminSettingsBackToTop")}
-                                aria-hidden={!isScrolled}
-                                tabIndex={isScrolled ? 0 : -1}
-                                className={cn("tnl-settings-top-btn", isScrolled && "is-scrolled")}
-                                data-testid="settings-back-to-top"
-                            >
-                                <ArrowUp className="h-4 w-4" aria-hidden="true" />
-                            </button>
-                        </div>
+                            </div>
+                        )}
                     </div>
                 </div>
 
@@ -611,7 +613,7 @@ export function SettingsPage() {
                                 <AdminSectionHeader title={t("adminSettingsGsmCardTitle")} />
                                 <div className="mt-3 space-y-3">
                                     <div className="rounded-lg border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-3">
-                                        <div className="flex items-center justify-between gap-2">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
                                             <span className="text-xs font-semibold text-[var(--tnl-heading)]">{t("adminSettingsGsmActive")}</span>
                                             <AdminStatusBadge variant="published">
                                                 {current.theme_tokens?.gsm_edition_label || "GSM Kabinet Keberlanjutan 2026"}
@@ -714,7 +716,7 @@ export function SettingsPage() {
 
                                 <div className="mt-3 space-y-3">
                                     <div className="rounded-lg border border-[var(--tnl-border)] bg-[var(--tnl-surface)] p-3 text-xs space-y-1.5">
-                                        <div className="flex items-center justify-between gap-2">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
                                             <span className="text-[var(--tnl-muted)]">{t("adminSettingsFigmaTokenStatus")}</span>
                                             <AdminStatusBadge variant={figmaStatus?.configured ? "published" : "warning"}>
                                                 {figmaStatus?.configured ? t("adminSettingsFigmaConfigured").replace("{prefix}", figmaStatus.prefix ?? "") : t("adminSettingsFigmaUnconfigured")}
@@ -729,8 +731,8 @@ export function SettingsPage() {
                                     </div>
 
                                     {generatedToken && (
-                                        <div className="rounded-lg border p-3 bg-[var(--tnl-surface-2)] border-[var(--tnl-warning)]/40">
-                                            <span className="text-xs font-bold text-[var(--tnl-warning)] block mb-1">
+                                        <div className="rounded-lg border border-[var(--tnl-warning-border)] bg-[var(--tnl-warning-bg)] p-3">
+                                            <span className="mb-1 block text-xs font-bold text-[var(--tnl-warning-ink)]">
                                                 {t("adminSettingsFigmaSaveTokenNow")}
                                             </span>
                                             <p className="text-xs text-[var(--tnl-body)] mb-2">

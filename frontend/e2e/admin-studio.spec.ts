@@ -336,7 +336,7 @@ for (const locale of ["en", "id"] as const) {
         await expect(grid.getByTestId("checkin-kpi-rejected")).toContainText("3");
         await expect(grid.getByTestId("checkin-kpi-registered")).toContainText(/1\s*\/\s*30/);
         await expectKpiGeometry(2);
-        await page.getByTestId("registrations-status-filter").selectOption("accepted");
+        await page.getByTestId("registrations-seg-accepted").click();
         await page.getByTestId("registrations-export-menu").click();
         await expect(page.getByTestId("registrations-export-excel-button")).toHaveAttribute("href", locale === "en" ? "/api/admin/registrations/export-excel?event_id=fixture-event&status=accepted" : "/api/admin/registrations/export-excel?event_id=fixture-event&status=accepted&lang=id");
         await expect(page.getByTestId("registrations-export-button")).toHaveAttribute("href", "/api/admin/registrations/export?event_id=fixture-event&status=accepted");

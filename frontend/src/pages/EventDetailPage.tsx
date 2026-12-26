@@ -14,8 +14,11 @@ export default function EventDetailPage({ eventSlug }: { eventSlug?: string } = 
     const { data: event, isLoading, isError, error, refetch, isFetching } = useEvent(eventSlug || slug);
 
     if (event) return <div data-testid="event-detail-page">
-        {isError ? <div className="tnl-container py-4"><PublicRequestError locale={locale} onRetry={() => void refetch()} retrying={isFetching} stale testId="event-detail-stale-error" /></div> : null}
-        <EventPortal key={event.id} event={event} />
+        <EventPortal
+            key={event.id}
+            event={event}
+            staleError={isError ? <PublicRequestError locale={locale} onRetry={() => void refetch()} retrying={isFetching} stale testId="event-detail-stale-error" /> : null}
+        />
     </div>;
 
     return (

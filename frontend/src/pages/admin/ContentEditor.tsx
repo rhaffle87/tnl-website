@@ -1454,7 +1454,7 @@ export default function ContentEditor() {
                                                                     type="button"
                                                                     onClick={() => setDiffRevId(isDiffOpen ? null : rev.id)}
                                                                     aria-expanded={isDiffOpen}
-                                                                    className="tnl-btn tnl-btn-outline min-h-10 px-2.5 text-xs"
+                                                                    className="tnl-btn tnl-btn-outline min-h-11 px-2.5 text-xs"
                                                                     data-testid={`content-revision-compare-${rev.id}`}
                                                                 >
                                                                     {t(isDiffOpen ? "adminEditorRevHideDiff" : "adminEditorRevCompare")}
@@ -1512,27 +1512,27 @@ export default function ContentEditor() {
                             </span>
                         </div>
                         <div className="cms-preview-controls flex flex-wrap items-center gap-2">
-                            <div className="inline-flex items-center rounded-lg border border-[var(--tnl-border)] p-1">
+                            <div className="inline-flex flex-wrap items-center rounded-lg border border-[var(--tnl-border)] p-1">
                                 <button
                                     type="button"
                                     onClick={() => { setPreviewDevice("desktop"); setCustomPreviewWidth(null); }}
                                     aria-pressed={previewDevice === "desktop"}
                                     className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-colors ${
-                                        previewDevice === "desktop" ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
+                                        previewDevice === "desktop" ? "bg-[var(--tnl-action-bg)] text-[var(--tnl-action-fg)]" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
                                     }`}
                                     data-testid="content-preview-device-desktop"
                                 >
                                     <Monitor className="h-3.5 w-3.5" /> {t("adminEditorDesktopLabel")}
                                 </button>
                                 <button type="button" onClick={() => { setPreviewDevice("tablet"); setCustomPreviewWidth(null); }} aria-pressed={previewDevice === "tablet"}
-                                    className={`inline-flex min-h-11 items-center rounded-md px-3 text-xs font-medium transition-colors ${previewDevice === "tablet" ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"}`}
+                                    className={`inline-flex min-h-11 items-center rounded-md px-3 text-xs font-medium transition-colors ${previewDevice === "tablet" ? "bg-[var(--tnl-action-bg)] text-[var(--tnl-action-fg)]" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"}`}
                                     data-testid="content-preview-device-tablet">Tablet</button>
                                 <button
                                     type="button"
                                     onClick={() => { setPreviewDevice("mobile"); setCustomPreviewWidth(null); }}
                                     aria-pressed={previewDevice === "mobile"}
                                     className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-colors ${
-                                        previewDevice === "mobile" ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
+                                        previewDevice === "mobile" ? "bg-[var(--tnl-action-bg)] text-[var(--tnl-action-fg)]" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
                                     }`}
                                     data-testid="content-preview-device-mobile"
                                 >
@@ -1564,7 +1564,7 @@ export default function ContentEditor() {
                                     onClick={() => setPreviewLang("en")}
                                     aria-pressed={previewLang === "en"}
                                     className={`inline-flex min-h-11 items-center rounded-md px-3 text-xs font-medium transition-colors ${
-                                        previewLang === "en" ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
+                                        previewLang === "en" ? "bg-[var(--tnl-action-bg)] text-[var(--tnl-action-fg)]" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
                                     }`}
                                     data-testid="content-preview-lang-en"
                                 >
@@ -1575,7 +1575,7 @@ export default function ContentEditor() {
                                     onClick={() => setPreviewLang("id")}
                                     aria-pressed={previewLang === "id"}
                                     className={`inline-flex min-h-11 items-center rounded-md px-3 text-xs font-medium transition-colors ${
-                                        previewLang === "id" ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
+                                        previewLang === "id" ? "bg-[var(--tnl-action-bg)] text-[var(--tnl-action-fg)]" : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
                                     }`}
                                     data-testid="content-preview-lang-id"
                                 >
@@ -1587,11 +1587,11 @@ export default function ContentEditor() {
 
                     {resource === "events" ? <div className="cms-event-preview-body" data-testid="content-preview-body">
                         <p className="cms-preview-notice">{interfaceLocale === "id" ? "Pratinjau tata letak. Formulir dinonaktifkan; ketersediaan tanggal dan kuota tetap dihitung server." : "Layout preview. Forms are disabled; date and capacity availability are calculated by the server."}</p>
-                        <EventPortalPreview event={eventForPreview(toPayload(form, spec))} device={previewDevice} locale={previewLang} onClose={() => setPreviewOpen(false)} />
+                        <EventPortalPreview event={eventForPreview(toPayload(form, spec))} device={previewDevice} locale={previewLang} customWidth={customPreviewWidth} onClose={() => setPreviewOpen(false)} />
                     </div> : resource === "posts" ? <div className="cms-event-preview-body" data-testid="content-preview-body">
                         <p className="cms-preview-notice">{interfaceLocale === "id" ? "Pratinjau portal editorial langsung memakai gambar sampul atau hero kustom Anda." : "Live editorial portal preview using your cover image or custom hero artwork."}</p>
-                        <ArticlePortalPreview post={postForPreview(toPayload(form, spec))} device={previewDevice} locale={previewLang} onClose={() => setPreviewOpen(false)} />
-                    </div> : <div className="flex-1 overflow-y-auto p-6 bg-black/[0.02] dark:bg-white/[0.02]" data-testid="content-preview-body">
+                        <ArticlePortalPreview post={postForPreview(toPayload(form, spec))} device={previewDevice} locale={previewLang} customWidth={customPreviewWidth} onClose={() => setPreviewOpen(false)} />
+                    </div> : <div className="flex-1 overflow-y-auto p-6 bg-[var(--tnl-surface-2)]" data-testid="content-preview-body">
                         <div
                             style={customPreviewWidth ? { width: `${customPreviewWidth}px`, maxWidth: "100%" } : undefined}
                             className={customPreviewWidth ? "mx-auto rounded-xl border shadow-sm bg-[var(--card)] p-6 transition-[width] duration-150" : previewDevice === "mobile" ? "w-[390px] max-w-full mx-auto rounded-2xl border shadow-xl bg-[var(--card)] p-5 overflow-hidden transition-all" : "max-w-3xl mx-auto bg-[var(--card)] rounded-xl border p-8 shadow-sm"}

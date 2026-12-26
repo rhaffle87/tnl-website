@@ -45,7 +45,7 @@ export function eventForPreview(input: Record<string, unknown>): LabEvent {
 }
 
 /** A real viewport with the public renderer; no registration mutation hook mounts. */
-export function EventPortalPreview({ event, device, locale, onClose }: { event: LabEvent; device: PreviewDevice; locale: Locale; onClose?: () => void }) {
+export function EventPortalPreview({ event, device, locale, onClose, customWidth }: { event: LabEvent; device: PreviewDevice; locale: Locale; onClose?: () => void; customWidth?: number | null }) {
     const frame = useRef<HTMLIFrameElement>(null);
     const [mount, setMount] = useState<HTMLElement | null>(null);
     const copyStyles = () => {
@@ -77,7 +77,7 @@ export function EventPortalPreview({ event, device, locale, onClose }: { event: 
     return <div className="cms-preview-canvas" role="region" tabIndex={0} aria-label={locale === "id" ? "Kanvas pratinjau portal acara" : "Event portal preview canvas"}>
         <iframe ref={frame} srcDoc={DOCUMENT} sandbox="allow-same-origin" referrerPolicy="no-referrer" onLoad={copyStyles}
             title={locale === "id" ? "Pratinjau portal acara" : "Event portal preview"} data-testid="event-portal-preview-frame"
-            className="cms-portal-preview-frame" style={{ width: PREVIEW_WIDTHS[device] }} />
+            className="cms-portal-preview-frame" style={{ width: customWidth ?? PREVIEW_WIDTHS[device] }} />
         {mount ? createPortal(<LocaleContext.Provider value={{ locale, setLocale: () => {}, t: key => STRINGS[locale][key] }}>
             <EventPortal event={event} preview />
         </LocaleContext.Provider>, mount) : null}

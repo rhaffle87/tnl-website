@@ -260,7 +260,11 @@ export function ThemePage() {
                                     <span className="text-xs font-bold tracking-wider uppercase opacity-80">{t("adminThemePreviewLightBadge")}</span>
                                     <span
                                         className="px-2 py-0.5 rounded-full text-xs font-bold"
-                                        style={{ backgroundColor: activeEmerald, color: "var(--primary-foreground)" }}
+                                        style={{
+                                            backgroundColor: `color-mix(in srgb, ${activeEmerald} 16%, transparent)`,
+                                            color: `color-mix(in srgb, ${activeEmerald} 35%, ${activeObsidian})`,
+                                            border: `1px solid color-mix(in srgb, ${activeEmerald} 35%, transparent)`,
+                                        }}
                                     >
                                         {t("adminThemeLivePulse")}
                                     </span>
@@ -271,7 +275,7 @@ export function ThemePage() {
                                 <p className="text-xs mt-1 opacity-80 line-clamp-2">
                                     {t("adminThemeSampleDesc")}
                                 </p>
-                                <div className="mt-3.5 flex items-center gap-2">
+                                <div className="mt-3.5 flex flex-wrap items-center gap-2">
                                     <button
                                         type="button"
                                         disabled
@@ -294,15 +298,15 @@ export function ThemePage() {
                                 className="rounded-xl p-4 border transition-colors shadow-sm"
                                 style={{
                                     backgroundColor: activeObsidian,
-                                    color: "var(--gsm-text-secondary)",
-                                    borderColor: "color-mix(in srgb, var(--gsm-emerald) 25%, transparent)",
+                                    color: "var(--tnl-inverse-foreground)",
+                                    borderColor: "color-mix(in oklab, var(--gsm-emerald) 25%, transparent)",
                                 }}
                             >
                                 <div className="flex items-center justify-between pb-2 border-b border-[var(--tnl-inverse-border)]">
                                     <span className="text-xs font-bold tracking-wider uppercase" style={{ color: "var(--tnl-inverse-muted)" }}>{t("adminThemePreviewDarkBadge")}</span>
                                     <span
                                         className="px-2 py-0.5 rounded-full text-xs font-bold"
-                                        style={{ backgroundColor: "color-mix(in srgb, var(--gsm-emerald) 20%, transparent)", color: darkEmerald, border: `1px solid ${darkEmerald}40` }}
+                                        style={{ backgroundColor: "color-mix(in oklab, var(--gsm-emerald) 20%, transparent)", color: darkEmerald, border: `1px solid color-mix(in oklab, ${darkEmerald} 25%, transparent)` }}
                                     >
                                         {t("adminThemeActiveNode")}
                                     </span>
@@ -313,7 +317,7 @@ export function ThemePage() {
                                 <p className="text-xs mt-1 line-clamp-2" style={{ color: "var(--tnl-inverse-muted)" }}>
                                     {t("adminThemeSampleDesc")}
                                 </p>
-                                <div className="mt-3.5 flex items-center gap-2">
+                                <div className="mt-3.5 flex flex-wrap items-center gap-2">
                                     <button
                                         type="button"
                                         disabled
@@ -348,11 +352,11 @@ export function ThemePage() {
                             {checks.map((check) => (
                                 <li
                                     key={check.label}
-                                    className="flex items-center justify-between gap-3 rounded-lg border px-4 py-2.5 text-sm"
+                                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-2.5 text-sm"
                                     style={{ borderColor: check.passes ? "var(--tnl-border)" : "var(--tnl-danger-border)" }}
                                     data-testid={`theme-contrast-${check.passes ? "pass" : "fail"}`}
                                 >
-                                    <span className="font-medium text-xs sm:text-sm">{check.label}</span>
+                                    <span className="min-w-0 font-medium text-xs sm:text-sm [overflow-wrap:anywhere]">{check.label}</span>
                                     <span className="font-semibold text-xs shrink-0" style={{ color: check.passes ? "var(--tnl-emerald-text)" : "var(--tnl-danger)" }}>
                                         {check.ratio} {check.passes ? t("adminThemeContrastPass") : t("adminThemeContrastNeed").replace("{ratio}", String(check.required))}
                                     </span>

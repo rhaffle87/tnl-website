@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Calendar, MapPin } from "lucide-react";
 import { useSubmitRegistration } from "@/lib/api/hooks";
@@ -14,19 +14,20 @@ import "./activity-editorial.css";
 import "./event-portal.css";
 
 /** One editorial portal for every event, populated entirely by its CMS record. */
-export function EventPortal({ event, preview = false }: { event: LabEvent; preview?: boolean }) {
-    return preview ? <EventPortalContent event={event} preview /> : <LiveEventPortal event={event} />;
+export function EventPortal({ event, preview = false, staleError }: { event: LabEvent; preview?: boolean; staleError?: ReactNode }) {
+    return preview ? <EventPortalContent event={event} preview /> : <LiveEventPortal event={event} staleError={staleError} />;
 }
 
-function LiveEventPortal({ event }: { event: LabEvent }) {
+function LiveEventPortal({ event, staleError }: { event: LabEvent; staleError?: ReactNode }) {
     const submitRegistration = useSubmitRegistration(event.id);
-    return <EventPortalContent event={event} submitRegistration={submitRegistration} />;
+    return <EventPortalContent event={event} submitRegistration={submitRegistration} staleError={staleError} />;
 }
 
-function EventPortalContent({ event, preview = false, submitRegistration }: {
+function EventPortalContent({ event, preview = false, submitRegistration, staleError }: {
     event: LabEvent;
     preview?: boolean;
     submitRegistration?: { mutateAsync: (data: FormData) => Promise<unknown> };
+    staleError?: ReactNode;
 }) {
     const { locale, t } = useLocale();
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -108,6 +109,7 @@ function EventPortalContent({ event, preview = false, submitRegistration }: {
                     </dl>
                 </div>
             </header>
+            {staleError ? <div className="tnl-container pt-6">{staleError}</div> : null}
             <div className="portal-nav-shell"><nav className="tnl-container portal-nav" aria-label={locale === "id" ? "Navigasi acara" : "Event navigation"}>
                 {description ? <a href="#event-overview">{overviewLabel}</a> : null}
                 {event.modules?.length ? <a href="#event-program-title">{t("modules")}</a> : null}

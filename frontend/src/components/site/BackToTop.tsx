@@ -5,7 +5,7 @@ import { useLocale } from "@/lib/i18n/i18n";
 const RING_RADIUS = 20;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
-export function BackToTop() {
+export function BackToTop({ hidden = false }: { hidden?: boolean } = {}) {
     const { locale } = useLocale();
     const [visible, setVisible] = useState(false);
     const [progress, setProgress] = useState(0);
@@ -31,7 +31,7 @@ export function BackToTop() {
         };
     }, []);
 
-    if (!visible) return null;
+    if (!visible || hidden) return null;
 
     const scrollToTop = () => {
         const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;

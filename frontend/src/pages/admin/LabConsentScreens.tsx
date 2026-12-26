@@ -89,7 +89,7 @@ function SlotCard({ slot, onChanged }: { slot: LabPhotoSlot; onChanged: () => vo
 
     return (
         <AdminCard testId={`lab-photo-slot-${slot.id}`}>
-            <div className="flex items-start gap-4">
+            <div className="flex flex-col items-start gap-4 sm:flex-row">
                 <div className="h-24 w-32 shrink-0 overflow-hidden rounded-xl bg-[var(--tnl-surface-2)]">
                     {slot.url ? (
                         <img src={slot.url} alt={slot.alt ?? slot.label} className="h-full w-full object-cover" />
@@ -119,7 +119,7 @@ function SlotCard({ slot, onChanged }: { slot: LabPhotoSlot; onChanged: () => vo
                 </div>
             </div>
 
-            <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1.4fr_auto] sm:items-end">
+            <div className="mt-4 grid gap-3 lg:grid-cols-[1fr_1.4fr_auto] lg:items-end">
                     <Labelled label={t("adminPagesPhoto")}>
                         <input
                             ref={fileInputRef}
@@ -130,7 +130,7 @@ function SlotCard({ slot, onChanged }: { slot: LabPhotoSlot; onChanged: () => vo
                                 setFile(nextFile);
                                 if (nextFile) setSelectedMedia(null);
                             }}
-                            className="w-full text-sm"
+                            className="tnl-field h-11 min-h-11 py-1.5 text-sm file:mr-3 file:min-h-[32px] file:rounded-md file:border-0 file:bg-[var(--tnl-surface-2)] file:px-3 file:py-1 file:text-xs file:font-medium file:text-[var(--tnl-heading)]"
                             data-testid={`lab-photo-file-${slot.id}`}
                         />
                         <button
@@ -250,7 +250,7 @@ export function LabPhotosPage() {
             ) : null}
             {data && data.illustrative_count > 0 ? (
                 <div
-                    className="rounded-xl border border-[color-mix(in_srgb,var(--tnl-warning)_35%,transparent)] bg-[color-mix(in_srgb,var(--tnl-warning)_12%,transparent)] px-4 py-3 text-sm text-[var(--tnl-warning)]"
+                    className="rounded-xl border border-[var(--tnl-warning-border)] bg-[var(--tnl-warning-bg)] px-4 py-3 text-sm text-[var(--tnl-warning-ink)]"
                     data-testid="lab-photos-stock-warning"
                 >
                     <strong>{data.illustrative_count}</strong> {t(data.illustrative_count === 1 ? "adminPagesStockSlotSingular" : "adminPagesStockSlotPlural")} {t("adminPagesStockWarning")}
@@ -330,7 +330,7 @@ export function PublicationImportPage() {
                 {t("adminPagesImportSourcePrefix")}<strong>Crossref</strong>{t("adminPagesImportSourceBody")}<strong>{t("adminPagesImportDrafts")}</strong>{t("adminPagesImportSourceSuffix")}
             </AdminCard>
 
-            <AdminCard className="grid gap-3 sm:grid-cols-[1.2fr_1.2fr_0.6fr_auto] sm:items-end">
+            <AdminCard className="grid gap-3 lg:grid-cols-[1.2fr_1.2fr_0.6fr_auto] lg:items-end">
                 <Labelled label={t("adminPagesAuthorName")}>
                     <input
                         value={author}
@@ -393,7 +393,7 @@ export function PublicationImportPage() {
                     </div>
 
                     <AdminCard>
-                        <div className="cms-content-table-region overflow-x-auto">
+                        <div className="cms-content-table-region overflow-x-auto" role="region" tabIndex={0} aria-label={t("adminPagesImportPublications")}>
                         <table className="cms-content-table w-full min-w-[40rem] text-sm">
                             <thead>
                                 <tr className="text-left text-[var(--tnl-tan-text)]">

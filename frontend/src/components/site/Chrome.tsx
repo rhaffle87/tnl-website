@@ -27,6 +27,7 @@ import { parseInstagram } from "@/lib/utils/instagram";
 import { SIGNAL_DUR_LEAVE, SIGNAL_EASE, SIGNAL_EASE_LEAVE, SIGNAL_RISE, SPRING_MICRO } from "@/lib/motion/presets";
 import type { LabEvent, SiteSettings } from "@/lib/types/types";
 import "./signal-chrome.css";
+import { ReadingProgressBar } from "@/components/site/ReadingProgressBar";
 import "./signal-footer.css";
 
 const NAV = [
@@ -48,6 +49,13 @@ const NAV = [
 ] as const;
 
 const DESKTOP_NAV_WIDTH = 1280;
+const DESKTOP_NAV_MEDIA = "(min-width: 80rem)";
+
+function isDesktopNavViewport(): boolean {
+    if (typeof window === "undefined") return false;
+    if (typeof window.matchMedia === "function") return window.matchMedia(DESKTOP_NAV_MEDIA).matches;
+    return window.innerWidth >= DESKTOP_NAV_WIDTH;
+}
 const JOIN_ROUTE = "/activity?tab=events";
 const ACTIVITY = NAV[2];
 
@@ -99,7 +107,7 @@ function MobileNav({ open, id, title, onClose, triggerRef, desktopFocusRef }: {
                 if (typeof dialog.close === "function") dialog.close();
                 else dialog.removeAttribute("open");
             }
-            const focusTarget = window.innerWidth >= DESKTOP_NAV_WIDTH ? desktopFocus : trigger;
+            const focusTarget = isDesktopNavViewport() ? desktopFocus : trigger;
             focusTarget?.focus({ preventScroll: true });
         };
     }, [open, desktopFocusRef, triggerRef]);
@@ -231,7 +239,7 @@ export function SiteHeader() {
     useEffect(() => {
         if (!mobileOpen) return;
         const closeOnDesktop = () => {
-            if (window.innerWidth >= DESKTOP_NAV_WIDTH) setMobileOpen(false);
+            if (isDesktopNavViewport()) setMobileOpen(false);
         };
         closeOnDesktop();
         window.addEventListener("resize", closeOnDesktop);
@@ -246,9 +254,27 @@ export function SiteHeader() {
     const brandMeta = locale === "id" ? "Departemen Teknik Elektro · ITS" : "Electrical Engineering · ITS";
 
 
+    const headerRef = useRef<HTMLElement>(null);
+    useEffect(() => {
+        const el = headerRef.current;
+        if (!el || typeof window === "undefined") return;
+        const apply = () => {
+            const h = Math.round(el.getBoundingClientRect().height);
+            if (h > 0) document.documentElement.style.setProperty("--tnl-header-height", `${h}px`);
+        };
+        apply();
+        if (typeof ResizeObserver === "function") {
+            const ro = new ResizeObserver(apply);
+            ro.observe(el);
+            return () => ro.disconnect();
+        }
+        window.addEventListener("resize", apply);
+        return () => window.removeEventListener("resize", apply);
+    }, [location.pathname, location.search]);
+
     return (
         <>
-            <header className="signal-header" data-event-portal={/^(\/activity\/events\/[^/]+(?:\/announcement)?|\/announcement\/[^/]+|\/open-house|\/news\/[^/]+)\/?$/.test(location.pathname) ? "true" : undefined} data-scrolled={scrolled ? "true" : undefined} data-testid="site-header">
+            <header ref={headerRef} className="signal-header" data-event-portal={/^(\/activity\/events\/[^/]+(?:\/announcement)?|\/announcement\/[^/]+|\/open-house|\/news\/[^/]+)\/?$/.test(location.pathname) ? "true" : undefined} data-scrolled={scrolled ? "true" : undefined} data-testid="site-header">
                 <div className="tnl-container signal-header-row">
                     <Link ref={logoRef} to="/" viewTransition className="signal-brand" title={title} data-testid="header-logo-link">
                         <LogoMark />
@@ -332,7 +358,7 @@ export function SiteHeader() {
                             ref={triggerRef}
                             type="button"
                             onClick={() => {
-                                if (window.innerWidth < DESKTOP_NAV_WIDTH) {
+                                if (!isDesktopNavViewport()) {
                                     setHasOpenedMobile(true);
                                     setMobileOpen(true);
                                 }
@@ -391,6 +417,7 @@ export function SiteHeader() {
                         );
                     })}
                 </nav>
+                <ReadingProgressBar />
             </header>
             {(mobileOpen || hasOpenedMobile) && (
                 <MobileNav

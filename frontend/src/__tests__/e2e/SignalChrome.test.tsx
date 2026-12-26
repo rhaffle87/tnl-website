@@ -21,6 +21,33 @@ beforeEach(() => {
   vi.mocked(useSettings).mockReturnValue({ data: undefined } as ReturnType<typeof useSettings>);
   localStorage.setItem("tnl-locale", "en");
   vi.stubGlobal("innerWidth", 1279);
+  const baseMatchMedia = window.matchMedia;
+  vi.stubGlobal("matchMedia", (query: string) => {
+    const base = typeof baseMatchMedia === "function" ? baseMatchMedia(query) : null;
+    if (query === "(min-width: 80rem)") {
+      return {
+        ...(base ?? {}),
+        matches: window.innerWidth >= 1280,
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(() => false),
+      };
+    }
+    return base ?? {
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(() => false),
+    };
+  });
   // jsdom does not implement the browser top layer.
   for (const [name, value] of Object.entries(dialogMethods)) {
     Object.defineProperty(dialogPrototype, name, { configurable: true, value });

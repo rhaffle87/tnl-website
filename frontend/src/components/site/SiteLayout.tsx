@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { AnnouncementPopup, MobileRegistrationBar, SiteFooter, SiteHeader } from "@/components/site/Chrome";
 import { BackToTop } from "@/components/site/BackToTop";
-import { ReadingProgressBar } from "@/components/site/ReadingProgressBar";
 import { SmoothScrollProvider } from "@/components/site/SmoothScrollProvider";
 import { useSignalScrollReveal } from "@/lib/motion/reveal";
 import { LOCALE_STORAGE_KEY, LocaleContext, STRINGS, pick, useLocale, type Locale, type StringKey } from "@/lib/i18n/i18n";
@@ -366,12 +365,11 @@ export default function SiteLayout() {
                 <a href="#main-content" className="tnl-skip-link">{t("skip_to_content")}</a>
                 <MaintenanceNotice />
                 <SiteHeader />
-                {/^\/news\/[^/]+\/?$/.test(location.pathname) ? <ReadingProgressBar /> : null}
-                <main id="main-content" data-public-motion="true" tabIndex={-1} className="min-h-[calc(100dvh-73px)] flex-1 focus:outline-none">
+                <main id="main-content" data-public-motion="true" tabIndex={-1} className="min-h-[calc(100dvh-var(--tnl-header-height,73px))] flex-1 focus:outline-none">
                     <Outlet />
                 </main>
                 <SiteFooter />
-                <BackToTop />
+                <BackToTop hidden={announcementOpen} />
                 <AnnouncementPopup onOpenChange={setAnnouncementOpen} />
                 <MobileRegistrationBar announcementOpen={announcementOpen} />
             </div>

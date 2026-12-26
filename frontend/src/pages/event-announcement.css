@@ -16,7 +16,7 @@
   display: flex;
   flex-direction: column;
   min-block-size: 100svh;
-  padding-block: calc(.75rem + 73px) 0;
+  padding-block: calc(.75rem + var(--tnl-header-height, 73px)) 0;
   overflow: clip;
   isolation: isolate;
 }

@@ -16,7 +16,7 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    min-block-size: calc(100dvh - var(--footer-nav-height));
+    min-block-size: clamp(28rem, 62dvh, 44rem);
     overflow: clip;
     margin-top: auto;
     border-top: 1px solid var(--footer-rule);

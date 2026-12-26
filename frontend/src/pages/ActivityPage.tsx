@@ -15,10 +15,12 @@ export function ActivityContent({ blocks }: { blocks?: Block[] }) {
     const { t } = useLocale();
     return <div className="activity-editorial" data-testid="activity-page">
         {blocks ? <BlockRenderer blocks={blocks} renderers={{ activity_tabs: () => <ActivityCollection /> }} /> : <>
-            <header className="tnl-container activity-masthead">
-                <p className="activity-kicker">TNL / {t("nav_activity")}</p>
-                <h1>{t("nav_activity")}</h1>
-                <p>{t("events_subtitle")}</p>
+            <header className="activity-masthead">
+                <div className="tnl-container">
+                    <p className="activity-kicker">TNL / {t("nav_activity")}</p>
+                    <h1>{t("nav_activity")}</h1>
+                    <p>{t("events_subtitle")}</p>
+                </div>
             </header>
             <ActivityCollection />
         </>}
