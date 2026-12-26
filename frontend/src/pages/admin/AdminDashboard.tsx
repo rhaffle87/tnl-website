@@ -692,6 +692,26 @@ const GUIDE: GuideCardSpec[] = [
             "Konfigurasikan SMTP di backend/.env (SMTP_HOST, SMTP_PORT=587, SMTP_USER, SMTP_PASS, SMTP_FROM), lalu mulai ulang layanan tnl-backend.",
         ],
     },
+    {
+        title: "Codebase knowledge graph (Graphify)",
+        titleId: "Graf pengetahuan kode (Graphify)",
+        category: "operations",
+        role: "Super Admin",
+        summary: "Internal Tailscale-only AST index and MCP server hosted on CT 117 (labtnl-monitor).",
+        summaryId: "Indeks AST dan server MCP internal khusus Tailscale yang berjalan di CT 117 (labtnl-monitor).",
+        steps: [
+            "Connect to Tailscale first; Graphify is never exposed through public labtnl.site routes.",
+            "Open http://100.114.215.48:8081/graph.html for the interactive architecture graph or /GRAPH_REPORT.md for the summary report.",
+            "Point MCP clients to http://100.114.215.48:8080/mcp using the Bearer token stored in /etc/tnl/graphify.env on CT 117 (never commit the token).",
+            "AST rebuilds run automatically every 6 hours via tnl-graphify-update.timer; Prometheus alerts fire if the endpoint fails or the index exceeds 24 hours.",
+        ],
+        stepsId: [
+            "Sambungkan ke Tailscale terlebih dahulu; Graphify tidak pernah diekspos melalui route publik labtnl.site.",
+            "Buka http://100.114.215.48:8081/graph.html untuk visualisasi arsitektur interaktif atau /GRAPH_REPORT.md untuk ringkasan laporan.",
+            "Arahkan klien MCP ke http://100.114.215.48:8080/mcp menggunakan token Bearer yang disimpan di /etc/tnl/graphify.env pada CT 117 (jangan commit token).",
+            "Pembaruan indeks AST berjalan otomatis setiap 6 jam melalui tnl-graphify-update.timer; alert Prometheus aktif jika layanan mati atau indeks lebih dari 24 jam.",
+        ],
+    },
 ];
 
 export function MaintainerGuidePage() {

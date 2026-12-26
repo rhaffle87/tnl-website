@@ -134,3 +134,41 @@ scrape_configs:
         target_label: instance_url
       - target_label: __address__
         replacement: '127.0.0.1:9115'
+
+  - job_name: 'graphify_mcp'
+    scrape_interval: 30s
+    metrics_path: /probe
+    params:
+      module: [tcp_connect]
+    static_configs:
+      - targets: ['100.114.215.48:8080']
+        labels:
+          instance: 'labtnl-monitor'
+          role: 'tooling-graphify-mcp'
+          ct_id: '117'
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance_url
+      - target_label: __address__
+        replacement: '127.0.0.1:9115'
+
+  - job_name: 'graphify_viewer'
+    scrape_interval: 30s
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets: ['http://100.114.215.48:8081/healthz']
+        labels:
+          instance: 'labtnl-monitor'
+          role: 'tooling-graphify-viewer'
+          ct_id: '117'
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance_url
+      - target_label: __address__
+        replacement: '127.0.0.1:9115'
