@@ -302,7 +302,7 @@ function MemberCard({ member, onOpen, testId }: { member: Member; onOpen: (portr
                     {member.projects && member.projects.length > 0 ? (
                         <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium" style={{ color: "var(--tnl-tan-text)" }}>
                             <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
-                            {member.projects.length} {locale === "id" ? "Proyek Riset" : "Projects"}
+                            {member.projects.length} {locale === "id" ? "Proyek Riset" : member.projects.length === 1 ? "Project" : "Projects"}
                         </span>
                     ) : null}
                 </div>
@@ -763,7 +763,7 @@ export function MemberSections() {
                     <SectionHeading
                         title={t("lecturers")}
                         count={lecturers.length}
-                        countLabel={t("members_count")}
+                        countLabel={lecturers.length === 1 ? t("member_count") : t("members_count")}
                         testId="lecturers-heading"
                     />
                     {isLoading ? (
@@ -785,7 +785,7 @@ export function MemberSections() {
                     <SectionHeading
                         title={t("assistants")}
                         count={currentAssistants.length}
-                        countLabel={t("members_count")}
+                        countLabel={currentAssistants.length === 1 ? t("member_count") : t("members_count")}
                         testId="assistants-heading"
                     />
 
@@ -866,7 +866,7 @@ export function MemberSections() {
                                         <div className="flex items-center gap-3">
                                             <h3 className="text-[19px] font-bold">{group.displayLabel}</h3>
                                             <span className="tnl-count-chip">
-                                                {group.members.length} {t("members_count")}
+                                                {group.members.length} {group.members.length === 1 ? t("member_count") : t("members_count")}
                                             </span>
                                         </div>
                                     </div>

@@ -300,7 +300,7 @@ function NumberedCardsBlock({ props }: { props: Record<string, unknown> }) {
     return (
         <section className="tnl-section signal-research" data-testid="block-numbered-cards">
             <div className="tnl-container signal-research-layout">
-                <SectionHeading title={pickProp(locale, props, "heading")} count={cards.length} countLabel={locale === "id" ? "bidang" : "tracks"} testId="numbered-cards-heading" />
+                <SectionHeading title={pickProp(locale, props, "heading")} count={cards.length} countLabel={locale === "id" ? "bidang" : cards.length === 1 ? "track" : "tracks"} testId="numbered-cards-heading" />
                 <div>
                     {cards.map((card, i) => (
                         <article key={i} className="signal-research-row tnl-scroll-reveal" data-testid={`numbered-card-${i}`}>

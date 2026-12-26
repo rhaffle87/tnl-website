@@ -42,6 +42,22 @@ describe("CMS member editorial directory", () => {
       localStorage.removeItem("tnl-locale");
     }
   });
+  it("uses singular/plural count labels for divisions and section headings", () => {
+    renderWithProviders(<MemberSections />);
+    expect(screen.getByTestId("assistants-heading-count")).toHaveTextContent("2 anggota");
+    expect(within(screen.getByTestId("division-group-research")).getByText("1 anggota")).toBeInTheDocument();
+
+    localStorage.setItem("tnl-locale", "en");
+    try {
+      cleanup();
+      renderWithProviders(<MemberSections />);
+      expect(screen.getByTestId("assistants-heading-count")).toHaveTextContent("2 members");
+      expect(within(screen.getByTestId("division-group-research")).getByText("1 member")).toBeInTheDocument();
+      expect(within(screen.getByTestId("division-group-research")).queryByText("1 members")).not.toBeInTheDocument();
+    } finally {
+      localStorage.removeItem("tnl-locale");
+    }
+  });
   it("keeps contact links outside profile buttons and private fields out of the profile", () => {
     renderWithProviders(<MemberSections />);
     const card = screen.getByTestId("assistant-card-a1");

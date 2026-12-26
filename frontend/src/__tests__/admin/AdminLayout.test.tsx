@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { Routes, Route } from "react-router-dom";
 import AdminLayout, { NAV_GROUPS } from "@/pages/admin/AdminLayout";
+import { AdminLocaleProvider } from "@/lib/i18n/admin-i18n";
 import { renderWithProviders } from "./test-utils";
 import type { AuthUser } from "@/lib/types/types";
 
@@ -384,6 +385,25 @@ describe("AdminLayout App Shell & Categorized Dual-Scroll Navigation", () => {
     );
     expect(document.documentElement).not.toHaveClass("dark");
     expect(toggle).toHaveAttribute("aria-label", "Dark mode");
+  });
+
+  it("wraps long mobile topbar titles cleanly with full title attribute", () => {
+    localStorage.setItem("tnl-locale", "id");
+    renderWithProviders(
+      <AdminLocaleProvider>
+        <Routes>
+          <Route path="/admin/*" element={<AdminLayout />}>
+            <Route path="settings" element={<div>Settings Canvas</div>} />
+          </Route>
+        </Routes>
+      </AdminLocaleProvider>,
+      { route: "/admin/settings" }
+    );
+
+    const title = screen.getByTestId("admin-header-title");
+    expect(title).toHaveTextContent("Pengaturan Situs");
+    expect(title).toHaveAttribute("title", "Pengaturan Situs");
+    expect(title).toHaveClass("line-clamp-2", "sm:truncate");
   });
 
 });

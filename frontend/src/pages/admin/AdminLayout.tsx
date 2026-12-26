@@ -521,7 +521,7 @@ export default function AdminLayout() {
             <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
                 {/* Zone 1: Sticky Top Header Bar */}
                 <header
-                    className="h-14 shrink-0 flex items-center justify-between gap-1.5 sm:gap-2 border-b px-2.5 sm:px-4 lg:px-6 bg-[var(--card)] border-[var(--tnl-border)]"
+                    className="h-14 shrink-0 flex items-center justify-between gap-1.5 sm:gap-2 border-b px-2 sm:px-4 lg:px-6 bg-[var(--card)] border-[var(--tnl-border)]"
                     data-testid="admin-topbar"
                 >
                     <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-3">
@@ -536,7 +536,7 @@ export default function AdminLayout() {
                             <Menu className="h-4 w-4" />
                         </button>
 
-                        <div className="flex min-w-0 items-center gap-2">
+                        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                             {location.pathname !== "/admin" &&
                                 !/^\/admin\/pages\/[^/]+/.test(location.pathname) &&
                                 !/^\/admin\/content\/[^/]+\/[^/]+/.test(location.pathname) && (
@@ -555,7 +555,11 @@ export default function AdminLayout() {
                                 TNL Studio
                             </span>
                             <span className="hidden sm:inline-block text-xs text-[var(--tnl-border)]">/</span>
-                            <span className="truncate text-sm font-medium text-[var(--tnl-heading)]" data-testid="admin-header-title">
+                            <span
+                                className="line-clamp-2 text-[13px] font-medium leading-tight text-[var(--tnl-heading)] sm:truncate sm:text-sm"
+                                title={activeItemLabel}
+                                data-testid="admin-header-title"
+                            >
                                 {activeItemLabel}
                             </span>
                         </div>

@@ -1533,7 +1533,7 @@ export function ActivityCollection() {
                             <SectionHeading
                                 title={t("research_clusters")}
                                 count={clusters.length}
-                                countLabel={locale === "id" ? "klaster" : "clusters"}
+                                countLabel={locale === "id" ? "klaster" : clusters.length === 1 ? "cluster" : "clusters"}
                                 testId="rd-clusters-heading"
                             />
                             {projectsError ? (
@@ -1564,7 +1564,7 @@ export function ActivityCollection() {
 
                             {testbeds.length ? (
                                 <div className="mt-14">
-                                    <SectionHeading title={t("testbeds")} count={testbeds.length} countLabel={t("testbeds").toLowerCase()} testId="testbeds-heading" />
+                                    <SectionHeading title={t("testbeds")} count={testbeds.length} countLabel={locale === "id" ? "testbed" : testbeds.length === 1 ? "testbed" : "testbeds"} testId="testbeds-heading" />
                                     <div className="research-collection research-testbeds">
                                         {testbeds.map((p) => (
                                             <ProjectCard key={p.id} project={p} />
@@ -1575,7 +1575,7 @@ export function ActivityCollection() {
 
                             {outreach.length ? (
                                 <div className="mt-14">
-                                    <SectionHeading title={t("outreach")} count={outreach.length} countLabel={locale === "id" ? "kegiatan" : "programmes"} testId="outreach-heading" />
+                                    <SectionHeading title={t("outreach")} count={outreach.length} countLabel={locale === "id" ? "kegiatan" : outreach.length === 1 ? "programme" : "programmes"} testId="outreach-heading" />
                                     <div className="research-collection research-outreach">
                                         {outreach.map((p) => (
                                             <ProjectCard key={p.id} project={p} />
@@ -1589,7 +1589,7 @@ export function ActivityCollection() {
                                     title={t("lab_equipment")}
                                     description={t("equipment_subtitle")}
                                     count={filteredEquip.length}
-                                    countLabel={locale === "id" ? "perangkat" : "items"}
+                                    countLabel={locale === "id" ? "perangkat" : filteredEquip.length === 1 ? "item" : "items"}
                                     testId="equipment-heading"
                                 />
 
@@ -1738,7 +1738,7 @@ export function ActivityCollection() {
                             <SectionHeading
                                 title={t("practicum_modules")}
                                 count={(practicum ?? []).length}
-                                countLabel={locale === "id" ? "modul" : "modules"}
+                                countLabel={locale === "id" ? "modul" : (practicum ?? []).length === 1 ? "module" : "modules"}
                                 testId="practicum-heading"
                             />
                             {practicumError ? (
@@ -1770,7 +1770,7 @@ export function ActivityCollection() {
                                 title={t("events_heading")}
                                 description={t("events_subtitle")}
                                 count={(events ?? []).length}
-                                countLabel={locale === "id" ? "acara" : "events"}
+                                countLabel={locale === "id" ? "acara" : (events ?? []).length === 1 ? "event" : "events"}
                                 testId="events-heading"
                             />
                             {eventsError ? (
@@ -1806,7 +1806,7 @@ export function ActivityCollection() {
                             <SectionHeading
                                 title={t("nav_assistant")}
                                 count={(activities ?? []).length}
-                                countLabel={locale === "id" ? "kegiatan" : "activities"}
+                                countLabel={locale === "id" ? "kegiatan" : (activities ?? []).length === 1 ? "activity" : "activities"}
                                 testId="assistant-activity-heading"
                             />
                             {activitiesError ? (
