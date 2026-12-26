@@ -199,7 +199,7 @@ describe("Gallery media controls", () => {
         expect(onChange).not.toHaveBeenCalled();
         await openMenu("gallery-actions-1");
         await userEvent.click(screen.getByTestId("gallery-remove-1"));
-        await userEvent.click(screen.getByTestId("gallery-remove-1-confirm"));
+        fireEvent.keyDown(await screen.findByTestId("gallery-remove-1-slide-thumb"), { key: "End" });
         expect(onChange).toHaveBeenCalledExactlyOnceWith([gallery[0], gallery[2]]);
         expect(mocks.fetch).not.toHaveBeenCalled();
         expect(mocks.patch).not.toHaveBeenCalled();

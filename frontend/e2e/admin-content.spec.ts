@@ -115,8 +115,11 @@ for (const locale of ["en", "id"] as const) {
         expect(duplicateRequests).toBe(1);
         expect(saves[0]).toMatchObject({ title: "Independent CMS Workshop", status: "draft" });
         expect(saves[1]).toMatchObject({ title: "Independent CMS Workshop", status: "published" });
+        await expect(page.getByTestId("content-event-portal-link")).toHaveAttribute("href", "/activity/events/cms-workshop-copy");
         await page.getByTestId("content-editor-more-actions").click();
-        await expect(page.getByTestId("content-editor-public-event")).toHaveAttribute("href", "/activity/events/cms-workshop-copy");
+        await expect(page.getByTestId("content-editor-public-event")).toHaveCount(0);
+        await expect(page.getByTestId("content-cancel-button")).toHaveCount(0);
+        await page.keyboard.press("Escape");
         expect(source.title).toBe("CMS Workshop");
         await page.goto("activity/events/cms-workshop-copy");
         await expect(page.getByRole("heading", { level: 1, name: "Independent CMS Workshop" })).toBeVisible();
@@ -293,7 +296,8 @@ for (const locale of ["en", "id"] as const) {
         await page.getByTestId("content-select-live-1").check();
         await page.getByTestId("bulk-actions-menu").click();
         await page.getByTestId("bulk-delete-button").click();
-        await page.getByTestId("bulk-delete-button-confirm").click();
+        await page.getByTestId("bulk-delete-button-slide-thumb").focus();
+        await page.keyboard.press("End");
         await expect(page.getByTestId("content-count")).toHaveText(`50 ${copy.of} 50`);
         await expect(page.getByTestId("content-row-live-0")).toHaveCount(0);
         await expect(page.getByTestId("content-row-live-1")).toHaveCount(0);
@@ -302,7 +306,8 @@ for (const locale of ["en", "id"] as const) {
 
         await page.getByTestId("content-actions-unpublished").click();
         await page.getByTestId("content-delete-unpublished").click();
-        await page.getByTestId("content-delete-unpublished-confirm").click();
+        await page.getByTestId("content-delete-unpublished-slide-thumb").focus();
+        await page.keyboard.press("End");
         await expect(page.getByTestId("content-count")).toHaveText(`49 ${copy.of} 49`);
         await expect(page.getByTestId("content-row-unpublished")).toHaveCount(0);
         await expect(page.getByTestId("content-row-staged")).toHaveCount(1);

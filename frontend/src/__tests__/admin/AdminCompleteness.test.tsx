@@ -257,8 +257,7 @@ describe("account and invitation workflows", () => {
         await waitFor(() => expect(mocks.post).toHaveBeenCalledWith("/admin/users", { name: "New member", email: "new@example.com", role: "contributor", divisions: ["research"] }));
         const row = await screen.findByTestId("user-row-pending");
         fireEvent.click(within(row).getByLabelText("External"));
-        fireEvent.click(within(row).getByTestId("users-actions-pending"));
-        fireEvent.click(await screen.findByTestId("divisions-save-pending")); fireEvent.click(await screen.findByTestId("confirm-accept"));
+        fireEvent.click(within(row).getByTestId("divisions-save-pending")); fireEvent.click(await screen.findByTestId("confirm-accept"));
         await waitFor(() => expect(mocks.patch).toHaveBeenCalledWith("/admin/users/pending", { divisions: ["Academic", "external"] }));
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         fireEvent.click(within(row).getByTestId("users-actions-pending"));
@@ -266,7 +265,8 @@ describe("account and invitation workflows", () => {
         await waitFor(() => expect(mocks.post).toHaveBeenCalledWith("/admin/users/pending/invite", {}));
         await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
         fireEvent.click(within(row).getByTestId("users-actions-pending"));
-        fireEvent.click(await screen.findByTestId("invite-revoke-pending")); fireEvent.click(await screen.findByTestId("invite-revoke-pending-confirm"));
+        fireEvent.click(await screen.findByTestId("invite-revoke-pending"));
+        fireEvent.keyDown(await screen.findByTestId("invite-revoke-pending-slide-thumb"), { key: "End" });
         await waitFor(() => expect(mocks.remove).toHaveBeenCalledWith("/admin/users/pending/invite"));
     });
 });

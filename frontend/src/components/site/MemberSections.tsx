@@ -791,35 +791,32 @@ export function MemberSections() {
 
                     <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
                         {/* Left: Clean batch badge / tab */}
-                        <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("batch")} onKeyDown={(event) => {
-                            const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
-                            const current = tabs.indexOf(document.activeElement as HTMLButtonElement);
-                            if (current < 0) return;
-                            let next: number;
-                            if (event.key === "ArrowRight") next = (current + 1) % tabs.length;
-                            else if (event.key === "ArrowLeft") next = (current - 1 + tabs.length) % tabs.length;
-                            else if (event.key === "Home") next = 0;
-                            else if (event.key === "End") next = tabs.length - 1;
-                            else return;
-                            event.preventDefault();
-                            tabs[next].focus();
-                            tabs[next].click();
-                        }}>
-                            {statusFilter === "active" ? (
-                                <button
-                                    type="button"
-                                    role="tab"
+                        {statusFilter === "active" ? (
+                            <div className="flex flex-wrap gap-2">
+                                <span
                                     id={`${batchId}-active`}
-                                    aria-controls={batchPanelId}
-                                    aria-selected={true}
-                                    className="relative inline-flex min-h-[44px] items-center rounded-full border px-4 py-2 text-sm font-medium transition-colors"
-                                    style={{ background: "var(--primary)", color: "var(--primary-foreground)", borderColor: "var(--primary)" }}
+                                    className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--tnl-border)] bg-[var(--gsm-bg-elevated)] px-4 py-2 text-sm font-medium text-[var(--tnl-heading)]"
                                     data-testid="member-active-batches-tab"
                                 >
                                     {activeBatches.length ? `${t("batch")} ${activeBatches.join(" / ")}` : t("active")}
-                                </button>
-                            ) : (
-                                alumniBatches.map((b, index) => (
+                                </span>
+                            </div>
+                        ) : (
+                            <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("batch")} onKeyDown={(event) => {
+                                const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+                                const current = tabs.indexOf(document.activeElement as HTMLButtonElement);
+                                if (current < 0) return;
+                                let next: number;
+                                if (event.key === "ArrowRight") next = (current + 1) % tabs.length;
+                                else if (event.key === "ArrowLeft") next = (current - 1 + tabs.length) % tabs.length;
+                                else if (event.key === "Home") next = 0;
+                                else if (event.key === "End") next = tabs.length - 1;
+                                else return;
+                                event.preventDefault();
+                                tabs[next].focus();
+                                tabs[next].click();
+                            }}>
+                                {alumniBatches.map((b, index) => (
                                     <FilterChip
                                         key={b}
                                         role="tab"
@@ -831,9 +828,9 @@ export function MemberSections() {
                                         layoutId="member-alumni-batch-pill"
                                         testId={`member-batch-${b.replace("/", "-")}-tab`}
                                     />
-                                ))
-                            )}
-                        </div>
+                                ))}
+                            </div>
+                        )}
 
                         {/* Right: Active vs Alumni toggle */}
                         <div className="flex flex-wrap gap-2">
@@ -872,27 +869,6 @@ export function MemberSections() {
                                                 {group.members.length} {t("members_count")}
                                             </span>
                                         </div>
-                                        <div className="tnl-t-avatar-stack" aria-label={group.displayLabel}>
-                                            {group.members.slice(0, 5).map((member) => (
-                                                <button
-                                                    key={member.id}
-                                                    type="button"
-                                                    onClick={() => openMember(member, null)}
-                                                    title={member.name}
-                                                    aria-label={member.name}
-                                                    className="tnl-t-avatar-item"
-                                                >
-                                                    {member.photo_url ? (
-                                                        <img src={member.photo_url} alt="" className="h-full w-full object-cover" loading="lazy" />
-                                                    ) : (
-                                                        <span aria-hidden="true">{getInitials(member.name)}</span>
-                                                    )}
-                                                </button>
-                                            ))}
-                                            {group.members.length > 5 ? (
-                                                <span className="tnl-t-avatar-overflow" aria-hidden="true">+{group.members.length - 5}</span>
-                                            ) : null}
-                                        </div>
                                     </div>
                                     {/* Consistent 5-column grid for ALL divisions */}
                                     <div className="member-directory-grid">
@@ -914,8 +890,4 @@ export function MemberSections() {
             </AnimatePresence>
         </div>
     );
-}
-
-export function MemberSectionsPlaceholder() {
-    return null;
 }

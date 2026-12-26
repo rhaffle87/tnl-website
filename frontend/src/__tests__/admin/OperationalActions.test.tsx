@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
@@ -70,13 +70,13 @@ describe("operational action safety", () => {
         await user.click(screen.getByTestId("api-key-actions-key-active"));
         await user.click(await screen.findByTestId("api-key-revoke-key-active"));
         expect(mocks.remove).not.toHaveBeenCalled();
-        await user.click(screen.getByTestId("api-key-revoke-key-active-confirm"));
+        fireEvent.keyDown(await screen.findByTestId("api-key-revoke-key-active-slide-thumb"), { key: "End" });
         await waitFor(() => expect(mocks.remove).toHaveBeenCalledExactlyOnceWith("/admin/api-keys/key-active"));
 
         await user.click(screen.getByTestId("api-key-actions-key-revoked"));
         await user.click(await screen.findByTestId("api-key-purge-key-revoked"));
         expect(mocks.remove).toHaveBeenCalledTimes(1);
-        await user.click(screen.getByTestId("api-key-purge-key-revoked-confirm"));
+        fireEvent.keyDown(await screen.findByTestId("api-key-purge-key-revoked-slide-thumb"), { key: "End" });
         await waitFor(() => expect(mocks.remove).toHaveBeenLastCalledWith("/admin/api-keys/key-revoked/purge"));
     });
 
@@ -94,7 +94,7 @@ describe("operational action safety", () => {
         await user.click(screen.getByTestId("users-actions-pending"));
         await user.click(await screen.findByTestId("invite-revoke-pending"));
         expect(mocks.remove).not.toHaveBeenCalled();
-        await user.click(screen.getByTestId("invite-revoke-pending-confirm"));
+        fireEvent.keyDown(await screen.findByTestId("invite-revoke-pending-slide-thumb"), { key: "End" });
         await waitFor(() => expect(mocks.remove).toHaveBeenCalledExactlyOnceWith("/admin/users/pending/invite"));
         expect(row).toBeInTheDocument();
     });

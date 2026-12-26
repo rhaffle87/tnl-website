@@ -149,8 +149,9 @@ describe("Activity editorial collection", () => {
       ],
     } as never);
     renderWithProviders(<ActivityPage />, { route: "/activity?tab=events" });
-    expect(screen.getByTestId("event-seats-pkm-2027")).toHaveTextContent("Registration closed");
-    expect(screen.getByTestId("event-seats-pkm-2027")).not.toHaveTextContent("28 places left");
+    expect(screen.getByTestId("event-status-badge-pkm-2027")).toHaveTextContent("Past");
+    expect(screen.queryByTestId("event-seats-pkm-2027")).not.toBeInTheDocument();
+    expect(screen.queryByText("28 places left")).not.toBeInTheDocument();
     expect(screen.getByTestId("event-seats-full-workshop")).toHaveTextContent("Registration full");
     expect(screen.getByTestId("event-seats-waitlist-workshop")).toHaveTextContent("Registration full · Waitlist");
     expect(screen.getByTestId("event-seats-open-workshop")).toHaveTextContent("12 places left");

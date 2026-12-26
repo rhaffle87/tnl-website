@@ -123,7 +123,6 @@ export function NewsArticleView({
                 <div className="tnl-container">
                     <div className="article-topline">
                         <Breadcrumb items={[{ label: t("nav_home"), to: "/" }, { label: t("nav_news"), to: "/news" }, { label: title }]} />
-                        <span className="article-imprint">TNL / ITS</span>
                     </div>
 
                     <div className="article-hero">
@@ -194,10 +193,6 @@ export function NewsArticleView({
 
             <div className="article-nav-shell">
                 <nav className="tnl-container article-nav" aria-label={locale === "id" ? "Navigasi artikel" : "Article navigation"}>
-                    <Link to="/news" viewTransition={!preview}>
-                        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t("back_to_news")}
-                    </Link>
                     <a href="#article-content">{locale === "id" ? "Naskah utama" : "Article"}</a>
                     {galleryImages.length > 0 ? <a href="#article-gallery">{locale === "id" ? "Galeri" : "Gallery"}</a> : null}
                     {post.related?.length ? <a href="#article-related">{t("related_news")}</a> : null}

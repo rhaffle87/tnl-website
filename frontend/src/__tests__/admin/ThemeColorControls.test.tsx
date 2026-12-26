@@ -62,7 +62,7 @@ const borderPicker = () => screen.getByTestId("theme-color-color_border");
 async function chooseReset(testId: string) {
     await userEvent.click(screen.getByTestId("theme-reset-menu"));
     await userEvent.click(await screen.findByTestId(testId));
-    return screen.findByTestId(`${testId}-confirm`);
+    return screen.findByTestId(`${testId}-slide-thumb`);
 }
 
 beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); });
@@ -314,7 +314,7 @@ describe("Theme actions", () => {
         await userEvent.click(screen.getByTestId("theme-reset-gsm-button-cancel"));
         expect(field("primary_color", "value")).toHaveValue("#123456");
         const confirm = await chooseReset("theme-reset-gsm-button");
-        await userEvent.click(confirm);
+        fireEvent.keyDown(confirm, { key: "End" });
         expect(field("primary_color", "value")).toHaveValue("#223027");
         expect(field("color_border", "value")).toHaveValue(defaults.color_border);
         expect(mocks.put).not.toHaveBeenCalled();
@@ -329,7 +329,7 @@ describe("Theme actions", () => {
         await userEvent.click(screen.getByTestId("theme-reset-button-cancel"));
         expect(field("primary_color", "value")).toHaveValue("#123456");
         const confirm = await chooseReset("theme-reset-button");
-        await userEvent.click(confirm);
+        fireEvent.keyDown(confirm, { key: "End" });
         await waitFor(() => expect(mocks.post).toHaveBeenCalledWith("/admin/theme/reset"));
         expect(field("primary_color", "value")).toHaveValue(defaults.primary_color);
         expect(mocks.apply).not.toHaveBeenCalled();
@@ -341,7 +341,7 @@ describe("Theme actions", () => {
         let finish!: (value: unknown) => void;
         if (action === "save") mocks.put.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
         else mocks.post.mockImplementation((path) => path === `/admin/theme/${action}` ? new Promise((resolve) => { finish = resolve; }) : Promise.resolve({ contrast: [] }));
-        if (action === "reset") await userEvent.click(await chooseReset("theme-reset-button"));
+        if (action === "reset") fireEvent.keyDown(await chooseReset("theme-reset-button"), { key: "End" });
         else fireEvent.click(screen.getByTestId(action === "save" ? "theme-save-draft-button" : "theme-publish-button"));
         await waitFor(() => expect(finish).toBeTypeOf("function"));
         await waitFor(() => {
@@ -352,7 +352,7 @@ describe("Theme actions", () => {
         fireEvent.click(screen.getByTestId("theme-save-draft-button"));
         fireEvent.click(screen.getByTestId("theme-publish-button"));
         if (action === "reset") {
-            fireEvent.click(screen.getByTestId("theme-reset-button-confirm"));
+            fireEvent.keyDown(screen.getByTestId("theme-reset-button-slide-thumb"), { key: "End" });
             expect(field("color_border", "value")).toBeDisabled();
             expect(field("color_border", "opacity")).toBeDisabled();
         }
@@ -404,12 +404,13 @@ describe("Theme actions", () => {
             if (attempts++ === 0) throw new Error("Reset unavailable");
             return { draft: defaults };
         });
-        await userEvent.click(await chooseReset("theme-reset-button"));
+        fireEvent.keyDown(await chooseReset("theme-reset-button"), { key: "End" });
         expect(await screen.findByRole("alert")).toBeInTheDocument();
         expect(field("primary_color", "value")).toHaveValue("#123456");
         expect(mocks.apply).not.toHaveBeenCalled();
-        expect(screen.getByTestId("theme-reset-button-confirm")).toBeEnabled();
-        await userEvent.click(screen.getByTestId("theme-reset-button-confirm"));
+        const retryThumb = await screen.findByTestId("theme-reset-button-slide-thumb");
+        expect(retryThumb).toBeEnabled();
+        fireEvent.keyDown(retryThumb, { key: "End" });
         await waitFor(() => expect(field("primary_color", "value")).toHaveValue(defaults.primary_color));
     });
 
@@ -417,6 +418,6 @@ describe("Theme actions", () => {
         await mount({ locale: "id" });
         await chooseReset("theme-reset-button");
         expect(screen.getByText("Kembalikan draf tersimpan ke warna bawaan? Perubahan saat ini akan diganti. Tema yang terbit tetap sama.")).toBeInTheDocument();
-        expect(screen.getByTestId("theme-reset-button-confirm")).toHaveTextContent("Reset draf tersimpan");
+        expect(screen.getByTestId("theme-reset-button-slide")).toHaveTextContent("Reset draf tersimpan");
     });
 });

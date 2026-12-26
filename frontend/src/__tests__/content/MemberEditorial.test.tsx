@@ -28,14 +28,16 @@ describe("CMS member editorial directory", () => {
   it("derives the active batch label from CMS records rather than a fixed year", () => {
     renderWithProviders(<MemberSections />);
     expect(screen.queryByText("Angkatan 2023 / 2024")).not.toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Angkatan 2027" })).toBeInTheDocument();
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(screen.getByTestId("member-active-batches-tab")).toHaveTextContent("Angkatan 2027");
     expect(screen.getByText("Unbatched Assistant")).toBeInTheDocument();
 
     localStorage.setItem("tnl-locale", "en");
     try {
       cleanup();
       renderWithProviders(<MemberSections />);
-      expect(screen.getByRole("tab", { name: "Batch 2027" })).toBeInTheDocument();
+      expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+      expect(screen.getByTestId("member-active-batches-tab")).toHaveTextContent("Batch 2027");
     } finally {
       localStorage.removeItem("tnl-locale");
     }

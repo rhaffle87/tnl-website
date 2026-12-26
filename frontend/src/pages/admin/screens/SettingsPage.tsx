@@ -339,7 +339,7 @@ export function SettingsPage() {
                                         {t("adminSettingsUnsaved")}
                                     </span>
                                 )}
-                                {(isStuck || isDirty) && (
+                                {isStuck && (
                                     <button
                                         type="button"
                                         onClick={() => void saveSettings()}

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -212,7 +212,7 @@ describe("MultiMediaField Component", () => {
         const removeBtn1 = await screen.findByTestId("test-multi-media-remove-1");
         await user.click(removeBtn1);
         expect(handleChange).not.toHaveBeenCalled();
-        await user.click(await screen.findByTestId("test-multi-media-remove-1-confirm"));
+        fireEvent.keyDown(await screen.findByTestId("test-multi-media-remove-1-slide-thumb"), { key: "End" });
         expect(handleChange).toHaveBeenCalledWith([
             "/api/media-files/events/photo1.webp",
             "/api/media-files/events/photo3.webp",

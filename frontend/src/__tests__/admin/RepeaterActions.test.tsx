@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { MemoryRouter } from "react-router-dom";
@@ -67,7 +67,7 @@ describe("repeater action safety and payloads", () => {
         await user.click(screen.getByTestId("objects-card-actions-0"));
         await user.click(await screen.findByTestId("objects-card-remove-0"));
         expect(JSON.parse(screen.getByTestId("objects-value").textContent!)).toHaveLength(2);
-        await user.click(screen.getByTestId("objects-card-remove-0-confirm"));
+        fireEvent.keyDown(await screen.findByTestId("objects-card-remove-0-slide-thumb"), { key: "End" });
         await waitFor(() => expect(JSON.parse(screen.getByTestId("objects-value").textContent!)).toEqual([
             { title: "Second", detail: "Authored second", metadata: { keep: false } },
         ]));
@@ -85,7 +85,7 @@ describe("repeater action safety and payloads", () => {
         await user.click(screen.getByTestId("form-question-actions-0"));
         await user.click(await screen.findByTestId("form-question-remove-0"));
         expect(JSON.parse(screen.getByTestId("form-value").textContent!)).toHaveLength(2);
-        await user.click(screen.getByTestId("form-question-remove-0-confirm"));
+        fireEvent.keyDown(await screen.findByTestId("form-question-remove-0-slide-thumb"), { key: "End" });
         await waitFor(() => expect(JSON.parse(screen.getByTestId("form-value").textContent!)).toEqual([
             { type: "email", label: "Second question", required: true, options: [] },
         ]));
@@ -97,7 +97,7 @@ describe("repeater action safety and payloads", () => {
         await user.click(screen.getByTestId("map-actions-custom"));
         await user.click(await screen.findByTestId("map-remove-custom"));
         expect(JSON.parse(screen.getByTestId("map-value").textContent!)).toEqual({ keep: "authored", custom: { enabled: true } });
-        await user.click(screen.getByTestId("map-remove-custom-confirm"));
+        fireEvent.keyDown(await screen.findByTestId("map-remove-custom-slide-thumb"), { key: "End" });
         await waitFor(() => expect(JSON.parse(screen.getByTestId("map-value").textContent!)).toEqual({ keep: "authored" }));
     });
 

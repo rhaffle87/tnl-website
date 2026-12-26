@@ -107,8 +107,8 @@ for (const locale of ["en", "id"] as const) {
             return request.method() === "GET" && new URL(request.url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort();
         });
         await page.addInitScript(value => localStorage.setItem("tnl-locale", value), locale);
-        await addCollaborationCta(page, "contact");
-        await page.goto("contact");
+        await addCollaborationCta(page, "home");
+        await page.goto("");
         const collaboration = page.getByTestId("block-cta-band");
         await expect(collaboration).toBeVisible();
         for (const width of [768, 1440]) {
@@ -480,7 +480,7 @@ for (const locale of ["en", "id"] as const) {
         const frame = page.frameLocator('[data-testid="event-portal-preview-frame"]');
         await page.getByTestId(`content-preview-lang-${locale}`).click();
         await expect(frame.getByRole("heading", { level: 1 })).toHaveText(locale === "id" ? event.title_id : event.title);
-        for (const [device, width] of [["mobile", 320], ["tablet", 768], ["desktop", 1280]] as const) {
+        for (const [device, width] of [["mobile", 390], ["tablet", 768], ["desktop", 1280]] as const) {
             await page.getByTestId(`content-preview-device-${device}`).click();
             await expect(page.getByTestId("event-portal-preview-frame")).toHaveCSS("width", `${width}px`);
             await expect.poll(() => page.getByTestId("event-portal-preview-frame").evaluate((node: HTMLIFrameElement) => node.contentWindow!.innerWidth)).toBe(width - 2);

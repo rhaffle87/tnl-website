@@ -1,12 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { EventPortal } from "@/pages/EventPortal";
-import { LocaleContext, STRINGS, type Locale } from "@/lib/i18n/i18n";
+import { PortalPreviewFrame, PREVIEW_WIDTHS, type PreviewDevice } from "@/components/admin/PortalPreviewFrame";
+import type { Locale } from "@/lib/i18n/i18n";
 import type { LabEvent } from "@/lib/types/types";
 
-export type PreviewDevice = "desktop" | "tablet" | "mobile";
-export const PREVIEW_WIDTHS = { desktop: 1280, tablet: 768, mobile: 320 } as const;
-const DOCUMENT = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TNL event preview</title></head><body style="margin:0"><main id="portal-preview-root"></main></body></html>';
+export { PREVIEW_WIDTHS, type PreviewDevice };
 
 /** Explicit public fields only: private invites and publication history stay out. */
 export function eventForPreview(input: Record<string, unknown>): LabEvent {
@@ -46,40 +43,19 @@ export function eventForPreview(input: Record<string, unknown>): LabEvent {
 
 /** A real viewport with the public renderer; no registration mutation hook mounts. */
 export function EventPortalPreview({ event, device, locale, onClose, customWidth }: { event: LabEvent; device: PreviewDevice; locale: Locale; onClose?: () => void; customWidth?: number | null }) {
-    const frame = useRef<HTMLIFrameElement>(null);
-    const [mount, setMount] = useState<HTMLElement | null>(null);
-    const copyStyles = () => {
-        const doc = frame.current?.contentDocument;
-        if (!doc) return;
-        doc.head.querySelectorAll("[data-preview-style]").forEach(node => node.remove());
-        document.head.querySelectorAll('style,link[rel="stylesheet"]').forEach(node => {
-            const clone = node.cloneNode(true) as HTMLElement;
-            clone.dataset.previewStyle = "true";
-            if (clone instanceof HTMLLinkElement) clone.href = (node as HTMLLinkElement).href;
-            doc.head.appendChild(clone);
-        });
-        doc.documentElement.className = document.documentElement.className;
-        doc.documentElement.style.cssText = document.documentElement.style.cssText;
-        doc.documentElement.lang = locale;
-        setMount(doc.getElementById("portal-preview-root"));
-    };
-    useEffect(() => { if (frame.current?.contentDocument) frame.current.contentDocument.documentElement.lang = locale; }, [locale]);
-    useEffect(() => {
-        const doc = mount?.ownerDocument;
-        if (!doc || !onClose) return;
-        const onKey = (event: KeyboardEvent) => {
-            if (event.key === "Escape") { event.preventDefault(); onClose(); }
-        };
-        doc.addEventListener("keydown", onKey);
-        return () => doc.removeEventListener("keydown", onKey);
-    }, [mount, onClose]);
-
-    return <div className="cms-preview-canvas" role="region" tabIndex={0} aria-label={locale === "id" ? "Kanvas pratinjau portal acara" : "Event portal preview canvas"}>
-        <iframe ref={frame} srcDoc={DOCUMENT} sandbox="allow-same-origin" referrerPolicy="no-referrer" onLoad={copyStyles}
-            title={locale === "id" ? "Pratinjau portal acara" : "Event portal preview"} data-testid="event-portal-preview-frame"
-            className="cms-portal-preview-frame" style={{ width: customWidth ?? PREVIEW_WIDTHS[device] }} />
-        {mount ? createPortal(<LocaleContext.Provider value={{ locale, setLocale: () => {}, t: key => STRINGS[locale][key] }}>
+    return (
+        <PortalPreviewFrame
+            documentTitle="TNL event preview"
+            rootId="portal-preview-root"
+            canvasLabel={locale === "id" ? "Kanvas pratinjau portal acara" : "Event portal preview canvas"}
+            frameTitle={locale === "id" ? "Pratinjau portal acara" : "Event portal preview"}
+            testId="event-portal-preview-frame"
+            device={device}
+            locale={locale}
+            onClose={onClose}
+            customWidth={customWidth}
+        >
             <EventPortal event={event} preview />
-        </LocaleContext.Provider>, mount) : null}
-    </div>;
+        </PortalPreviewFrame>
+    );
 }

@@ -56,7 +56,7 @@ describe("admin key lifecycle UI", () => {
 
     fireEvent.click(screen.getByTestId("api-key-actions-k-old"));
     fireEvent.click(await screen.findByTestId("api-key-purge-k-old"));
-    fireEvent.click(await screen.findByTestId("api-key-purge-k-old-confirm"));
+    fireEvent.keyDown(await screen.findByTestId("api-key-purge-k-old-slide-thumb"), { key: "End" });
     await waitFor(() => expect(api.apiDelete).toHaveBeenCalledWith("/admin/api-keys/k-old/purge"));
   });
 

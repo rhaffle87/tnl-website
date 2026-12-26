@@ -195,7 +195,7 @@ describe("cleanup, reorganization, and missing CMS UI features", () => {
         // Retention sweep
         fireEvent.click(screen.getByTestId("registrar-more-menu"));
         fireEvent.click(await screen.findByTestId("registrar-retention-sweep"));
-        fireEvent.click(await screen.findByTestId("registrar-retention-sweep-confirm"));
+        fireEvent.keyDown(await screen.findByTestId("registrar-retention-sweep-slide-thumb"), { key: "End" });
         await waitFor(() => expect(mocks.post).toHaveBeenCalledWith("/admin/registrations/retention-sweep", {}));
     });
 
@@ -306,6 +306,6 @@ describe("cleanup, reorganization, and missing CMS UI features", () => {
         expect(screen.queryByTestId("settings-unsaved-badge")).not.toBeInTheDocument();
         fireEvent.change(screen.getByTestId("settings-short-name"), { target: { value: "TNL ITS" } });
         expect(screen.getByTestId("settings-unsaved-badge")).toHaveTextContent("Unsaved changes");
-        expect(screen.getByTestId("settings-sticky-save-button")).toBeInTheDocument();
+        expect(screen.queryByTestId("settings-sticky-save-button")).not.toBeInTheDocument();
     });
 });

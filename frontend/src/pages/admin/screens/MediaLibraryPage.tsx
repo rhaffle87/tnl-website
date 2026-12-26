@@ -222,15 +222,6 @@ export function MediaLibrary() {
                                 />
                             ) : null}
                             <div className="mt-3 flex flex-wrap items-center gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() => setPreviewAsset(asset)}
-                                    className="tnl-btn tnl-btn-outline h-11 min-h-11 px-3 text-sm"
-                                    data-testid={`media-open-preview-${asset.id}`}
-                                >
-                                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                                    {t("adminEditorPreviewButton")}
-                                </button>
                                 <AdminActionMenu
                                     label={t("adminRowActions").replace("{name}", asset.filename)}
                                     testId={`media-actions-${asset.id}`}

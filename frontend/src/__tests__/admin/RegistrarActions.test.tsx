@@ -222,12 +222,13 @@ describe("registrar confirmed operations", () => {
             expect(mocks[api]).not.toHaveBeenCalled();
             await openMenu(user, `registration-actions${suffix}`);
             await user.click(screen.getByTestId(id));
-            await user.click(await screen.findByTestId(`${id}-confirm`));
-            await user.click(screen.getByTestId(`${id}-confirm`));
-            expect(mocks[api]).toHaveBeenCalledTimes(1);
+            const thumb = await screen.findByTestId(`${id}-slide-thumb`);
+            fireEvent.keyDown(thumb, { key: "End" });
+            fireEvent.keyDown(thumb, { key: "End" });
+            await waitFor(() => expect(mocks[api]).toHaveBeenCalledTimes(1));
             if ("body" in rest) expect(mocks[api]).toHaveBeenCalledWith(path, rest.body);
             else expect(mocks[api]).toHaveBeenCalledWith(path);
-            expect(screen.getByTestId(`${id}-confirm`)).toBeDisabled();
+            expect(screen.getByTestId(`${id}-slide-thumb`)).toBeDisabled();
             expect(screen.getByTestId(`${id}-cancel`)).toBeDisabled();
             await user.keyboard("{Escape}");
             expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -249,7 +250,7 @@ describe("registrar confirmed operations", () => {
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         await openMenu(user, "registrar-more-menu");
         await user.click(screen.getByTestId("registrar-retention-sweep"));
-        await user.click(await screen.findByTestId("registrar-retention-sweep-confirm"));
+        fireEvent.keyDown(await screen.findByTestId("registrar-retention-sweep-slide-thumb"), { key: "End" });
         await waitFor(() => expect(mocks.post).toHaveBeenCalledWith("/admin/registrations/retention-sweep", {}));
     });
 
@@ -258,10 +259,10 @@ describe("registrar confirmed operations", () => {
         const { user } = mount();
         await openMenu(user, "registration-actions-reg-1");
         await user.click(screen.getByTestId("registration-delete-reg-1"));
-        await user.click(await screen.findByTestId("registration-delete-reg-1-confirm"));
+        fireEvent.keyDown(await screen.findByTestId("registration-delete-reg-1-slide-thumb"), { key: "End" });
         expect(await screen.findByRole("alert")).toHaveTextContent("The action could not be completed");
         expect(mocks.error).toHaveBeenCalled();
-        await user.click(screen.getByTestId("registration-delete-reg-1-confirm"));
+        fireEvent.keyDown(await screen.findByTestId("registration-delete-reg-1-slide-thumb"), { key: "End" });
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         expect(mocks.remove).toHaveBeenCalledTimes(2);
     });

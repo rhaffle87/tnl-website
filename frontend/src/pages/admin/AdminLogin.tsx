@@ -1,10 +1,10 @@
 // TNL Studio sign-in: email + password, plus Direct Google OIDC sign-in
 // restricted to the ITS domains. Invite acceptance lives at /admin/invite/:token.
 
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, Fingerprint, KeyRound, Moon, Sun } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Fingerprint, KeyRound, Moon, Sun } from "lucide-react";
 import { ApiError, apiGet, apiPost } from "@/lib/api/api";
 import { beginSession } from "@/lib/api/session";
 import {
@@ -18,6 +18,7 @@ import { useQuery } from "@tanstack/react-query";
 import { TnlLogo } from "@/components/site/TnlLogo";
 import type { AuthUser, GoogleAuthConfig } from "@/lib/types/types";
 import { useAdminLocale, useAdminT } from "@/lib/i18n/admin-i18n";
+import { PasswordField } from "@/components/admin/PasswordField";
 import { PasswordRecoveryForm } from "@/components/admin/PasswordRecoveryForm";
 import "./admin-login.css";
 
@@ -187,8 +188,6 @@ export default function AdminLogin() {
     const [busy, setBusy] = useState(false);
     const [needsCode, setNeedsCode] = useState(googleChallenge);
     const [recoveryCode, setRecoveryCode] = useState(false);
-    const [showPassword, setShowPassword] = useState(false);
-    const [capsLockOn, setCapsLockOn] = useState(false);
     const [cooldown, setCooldown] = useState(0);
     const [inlineError, setInlineError] = useState(params.has("google_error") ? t("adminAuthLoginError") : "");
     const [passkeySupported, setPasskeySupported] = useState(false);
@@ -218,12 +217,6 @@ export default function AdminLogin() {
         }, 1000);
         return () => window.clearInterval(timer);
     }, [cooldown]);
-
-    const handlePasswordKey = (event: KeyboardEvent<HTMLInputElement>) => {
-        if (typeof event.getModifierState === "function") {
-            setCapsLockOn(event.getModifierState("CapsLock"));
-        }
-    };
 
     const { data: googleConfig } = useQuery({
         queryKey: ["auth", "google-config"],
@@ -438,54 +431,27 @@ export default function AdminLogin() {
                         data-testid="login-email-input"
                     />
                 </div>
-                <div>
-                    <span
-                        className="mb-1.5 block font-mono text-xs uppercase tracking-[0.2em]"
-                        style={{ color: "var(--tnl-tan-text)" }}
-                        data-testid="login-field-label-password"
-                    >
-                        {t("adminAuthPassword").toUpperCase()}
-                    </span>
-                    <label className="sr-only" htmlFor="login-password">{t("adminAuthPassword")}</label>
-                    <div className="relative">
-                        <input
-                            id="login-password"
-                            ref={passwordRef}
-                            name="password"
-                            type={showPassword ? "text" : "password"}
-                            className="tnl-field pr-14"
-                            required
-                            autoComplete="current-password"
-                            enterKeyHint={needsCode ? "next" : "done"}
-                            aria-invalid={inlineError ? "true" : undefined}
-                            aria-describedby={inlineError ? "login-error-message" : undefined}
-                            onChange={() => { if (inlineError) setInlineError(""); }}
-                            onKeyDown={handlePasswordKey}
-                            onKeyUp={handlePasswordKey}
-                            onBlur={() => setCapsLockOn(false)}
-                            data-testid="login-password-input"
-                        />
-                        <button
-                            type="button"
-                            className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-[var(--tnl-tan-text)] transition-colors hover:text-[var(--tnl-heading)]"
-                            aria-pressed={showPassword}
-                            aria-label={showPassword ? t("adminAuthHidePassword") : t("adminAuthShowPassword")}
-                            data-testid="login-password-toggle"
-                            onClick={() => setShowPassword((value) => !value)}
-                        >
-                            {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
-                        </button>
-                    </div>
-                    {capsLockOn ? (
-                        <p
-                            className="mt-1.5 flex items-center gap-1.5 text-xs text-[var(--tnl-warning-ink)]"
-                            data-testid="login-caps-lock-warning"
-                        >
-                            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                            <span>{t("adminAuthCapsLock")}</span>
-                        </p>
-                    ) : null}
-                </div>
+                <PasswordField
+                    id="login-password"
+                    name="password"
+                    label={t("adminAuthPassword")}
+                    uppercaseLabel
+                    labelTestId="login-field-label-password"
+                    labelClassName="mb-1.5 block font-mono text-xs uppercase tracking-[0.2em]"
+                    labelStyle={{ color: "var(--tnl-tan-text)" }}
+                    inputRef={passwordRef}
+                    autoComplete="current-password"
+                    enterKeyHint={needsCode ? "next" : "done"}
+                    ariaInvalid={Boolean(inlineError)}
+                    ariaDescribedByExtra={inlineError ? "login-error-message" : undefined}
+                    onChange={() => { if (inlineError) setInlineError(""); }}
+                    inputTestId="login-password-input"
+                    toggleTestId="login-password-toggle"
+                    showLabel={t("adminAuthShowPassword")}
+                    hideLabel={t("adminAuthHidePassword")}
+                    capsLockLabel={t("adminAuthCapsLock")}
+                    capsLockTestId="login-caps-lock-warning"
+                />
                 </> : null}
                 {needsCode ? (
                     <div className="tnl-login-2fa-reveal">
@@ -673,8 +639,6 @@ export function AdminInviteAccept() {
     const navigate = useNavigate();
     const t = useAdminT();
     const [busy, setBusy] = useState(false);
-    const [showPassword, setShowPassword] = useState(false);
-    const [showConfirm, setShowConfirm] = useState(false);
     const [inlineError, setInlineError] = useState("");
     const confirmRef = useRef<HTMLInputElement>(null);
 
@@ -709,45 +673,42 @@ export function AdminInviteAccept() {
     return (
         <Shell title={t("adminAuthInviteTitle")} subtitle={t("adminAuthInviteSubtitle")}>
             <form onSubmit={onSubmit} className="space-y-4" data-testid="invite-accept-form" aria-busy={busy}>
-                <div>
-                    <span className={labelClass} style={labelStyle} data-testid="invite-field-label-password">
-                        {t("adminAuthNewPassword").toUpperCase()}
-                    </span>
-                    <label className="sr-only" htmlFor="invite-password">{t("adminAuthNewPassword")}</label>
-                    <div className="relative">
-                        <input id="invite-password" name="password" type={showPassword ? "text" : "password"} autoComplete="new-password" className="tnl-field pr-14" required minLength={8} disabled={busy} data-testid="invite-password-input" />
-                        <button
-                            type="button"
-                            onClick={() => setShowPassword((value) => !value)}
-                            aria-pressed={showPassword}
-                            aria-label={showPassword ? t("adminAuthHidePassword") : t("adminAuthShowPassword")}
-                            className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-[var(--tnl-tan-text)] transition-colors hover:text-[var(--tnl-heading)]"
-                            data-testid="invite-password-toggle"
-                        >
-                            {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
-                        </button>
-                    </div>
-                    <p className="mt-1 text-xs text-[var(--tnl-body)]">{t("adminAuthPasswordHint")}</p>
-                </div>
-                <div>
-                    <span className={labelClass} style={labelStyle} data-testid="invite-field-label-confirm">
-                        {t("adminAuthRepeatPassword").toUpperCase()}
-                    </span>
-                    <label className="sr-only" htmlFor="invite-confirm">{t("adminAuthRepeatPassword")}</label>
-                    <div className="relative">
-                        <input id="invite-confirm" ref={confirmRef} name="confirm" type={showConfirm ? "text" : "password"} autoComplete="new-password" className="tnl-field pr-14" required minLength={8} disabled={busy} data-testid="invite-confirm-input" />
-                        <button
-                            type="button"
-                            onClick={() => setShowConfirm((value) => !value)}
-                            aria-pressed={showConfirm}
-                            aria-label={showConfirm ? t("adminAuthHidePassword") : t("adminAuthShowPassword")}
-                            className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-[var(--tnl-tan-text)] transition-colors hover:text-[var(--tnl-heading)]"
-                            data-testid="invite-confirm-toggle"
-                        >
-                            {showConfirm ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
-                        </button>
-                    </div>
-                </div>
+                <PasswordField
+                    id="invite-password"
+                    name="password"
+                    label={t("adminAuthNewPassword")}
+                    uppercaseLabel
+                    labelTestId="invite-field-label-password"
+                    labelClassName={labelClass}
+                    labelStyle={labelStyle}
+                    autoComplete="new-password"
+                    minLength={8}
+                    disabled={busy}
+                    hintBelow={t("adminAuthPasswordHint")}
+                    inputTestId="invite-password-input"
+                    toggleTestId="invite-password-toggle"
+                    showLabel={t("adminAuthShowPassword")}
+                    hideLabel={t("adminAuthHidePassword")}
+                    capsLockLabel={t("adminAuthCapsLock")}
+                />
+                <PasswordField
+                    id="invite-confirm"
+                    name="confirm"
+                    label={t("adminAuthRepeatPassword")}
+                    uppercaseLabel
+                    labelTestId="invite-field-label-confirm"
+                    labelClassName={labelClass}
+                    labelStyle={labelStyle}
+                    inputRef={confirmRef}
+                    autoComplete="new-password"
+                    minLength={8}
+                    disabled={busy}
+                    inputTestId="invite-confirm-input"
+                    toggleTestId="invite-confirm-toggle"
+                    showLabel={t("adminAuthShowPassword")}
+                    hideLabel={t("adminAuthHidePassword")}
+                    capsLockLabel={t("adminAuthCapsLock")}
+                />
                 <div role="alert" aria-live="polite" className="min-h-5 text-sm" style={{ color: "var(--tnl-danger)" }} data-testid="invite-error">
                     {inlineError}
                 </div>

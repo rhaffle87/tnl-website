@@ -1,19 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { NewsArticleView } from "@/pages/NewsPage";
 import { normalizeHtml, sanitizePreviewHtml } from "@/components/admin/editor/RichTextField";
-import { LocaleContext, STRINGS, type Locale } from "@/lib/i18n/i18n";
-import type { PreviewDevice } from "@/components/admin/EventPortalPreview";
+import { PortalPreviewFrame, PREVIEW_WIDTHS, type PreviewDevice } from "@/components/admin/PortalPreviewFrame";
+import type { Locale } from "@/lib/i18n/i18n";
 import type { Post } from "@/lib/types/types";
 
-export const ARTICLE_PREVIEW_WIDTHS: Record<PreviewDevice, number> = {
-    desktop: 1280,
-    tablet: 768,
-    mobile: 390,
-};
-
-const DOCUMENT =
-    '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TNL article preview</title></head><body style="margin:0"><main id="article-preview-root"></main></body></html>';
+export const ARTICLE_PREVIEW_WIDTHS: Record<PreviewDevice, number> = PREVIEW_WIDTHS;
 
 /** Whitelists public article fields and sanitizes draft HTML for preview rendering. */
 export function postForPreview(input: Record<string, unknown>): Post {
@@ -76,68 +67,19 @@ export function ArticlePortalPreview({
     onClose?: () => void;
     customWidth?: number | null;
 }) {
-    const frame = useRef<HTMLIFrameElement>(null);
-    const [mount, setMount] = useState<HTMLElement | null>(null);
-
-    const copyStyles = () => {
-        const doc = frame.current?.contentDocument;
-        if (!doc) return;
-        doc.head.querySelectorAll("[data-preview-style]").forEach((node) => node.remove());
-        document.head.querySelectorAll('style,link[rel="stylesheet"]').forEach((node) => {
-            const clone = node.cloneNode(true) as HTMLElement;
-            clone.dataset.previewStyle = "true";
-            if (clone instanceof HTMLLinkElement) clone.href = (node as HTMLLinkElement).href;
-            doc.head.appendChild(clone);
-        });
-        doc.documentElement.className = document.documentElement.className;
-        doc.documentElement.style.cssText = document.documentElement.style.cssText;
-        doc.documentElement.lang = locale;
-        setMount(doc.getElementById("article-preview-root"));
-    };
-
-    useEffect(() => {
-        if (frame.current?.contentDocument) frame.current.contentDocument.documentElement.lang = locale;
-    }, [locale]);
-
-    useEffect(() => {
-        const doc = mount?.ownerDocument;
-        if (!doc || !onClose) return;
-        const onKey = (event: KeyboardEvent) => {
-            if (event.key === "Escape") {
-                event.preventDefault();
-                onClose();
-            }
-        };
-        doc.addEventListener("keydown", onKey);
-        return () => doc.removeEventListener("keydown", onKey);
-    }, [mount, onClose]);
-
     return (
-        <div
-            className="cms-preview-canvas"
-            role="region"
-            tabIndex={0}
-            aria-label={locale === "id" ? "Kanvas pratinjau artikel editorial" : "Editorial article preview canvas"}
+        <PortalPreviewFrame
+            documentTitle="TNL article preview"
+            rootId="article-preview-root"
+            canvasLabel={locale === "id" ? "Kanvas pratinjau artikel editorial" : "Editorial article preview canvas"}
+            frameTitle={locale === "id" ? "Pratinjau artikel editorial" : "Editorial article preview"}
+            testId="article-portal-preview-frame"
+            device={device}
+            locale={locale}
+            onClose={onClose}
+            customWidth={customWidth}
         >
-            <iframe
-                ref={frame}
-                srcDoc={DOCUMENT}
-                sandbox="allow-same-origin"
-                referrerPolicy="no-referrer"
-                onLoad={copyStyles}
-                title={locale === "id" ? "Pratinjau artikel editorial" : "Editorial article preview"}
-                data-testid="article-portal-preview-frame"
-                className={device === "mobile" ? "cms-portal-preview-frame w-[390px]" : "cms-portal-preview-frame"}
-                style={{ width: customWidth ?? ARTICLE_PREVIEW_WIDTHS[device] }}
-            />
-            {mount
-                ? createPortal(
-                      <LocaleContext.Provider value={{ locale, setLocale: () => {}, t: (key) => STRINGS[locale][key] }}>
-                          <NewsArticleView post={post} preview />
-                      </LocaleContext.Provider>,
-                      mount,
-                  )
-                : null}
-        </div>
+            <NewsArticleView post={post} preview />
+        </PortalPreviewFrame>
     );
 }

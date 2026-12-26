@@ -745,7 +745,6 @@ SYSTEM_PAGES = [
         {"type": "contact_panel", "props": {}},
         {"type": "contact_form", "props": {}},
         {"type": "map", "props": {"label": "Gedung B, Institut Teknologi Sepuluh Nopember, Surabaya"}},
-        default_cta_block(),
     ]),
     ("terms", "Terms of Use", "Ketentuan Penggunaan", [
         inner_hero("Terms of Use", "Ketentuan Penggunaan",

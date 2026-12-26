@@ -8,6 +8,7 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 export function BackToTop({ hidden = false }: { hidden?: boolean } = {}) {
     const { locale } = useLocale();
     const [visible, setVisible] = useState(false);
+    const [footerVisible, setFooterVisible] = useState(false);
     const [progress, setProgress] = useState(0);
 
     useEffect(() => {
@@ -31,7 +32,21 @@ export function BackToTop({ hidden = false }: { hidden?: boolean } = {}) {
         };
     }, []);
 
-    if (!visible || hidden) return null;
+    useEffect(() => {
+        if (typeof window === "undefined" || typeof IntersectionObserver !== "function") return;
+        const footer = document.querySelector('footer[data-testid="site-footer"], footer.signal-footer');
+        if (!footer) return;
+        const io = new IntersectionObserver(
+            (entries) => {
+                setFooterVisible(entries.some((entry) => entry.isIntersecting));
+            },
+            { threshold: 0.01 },
+        );
+        io.observe(footer);
+        return () => io.disconnect();
+    }, []);
+
+    if (!visible || footerVisible || hidden) return null;
 
     const scrollToTop = () => {
         const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;

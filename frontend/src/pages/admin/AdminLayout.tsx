@@ -437,6 +437,19 @@ export default function AdminLayout() {
 
             {/* Zone 3: Pinned Account Footer */}
             <div className="relative z-10 shrink-0 border-t border-[var(--tnl-inverse-border)] px-3.5 py-3 bg-[var(--gsm-obsidian)] shadow-[0_-12px_20px_-10px_color-mix(in_oklab,var(--gsm-obsidian)_85%,transparent)]" data-testid="admin-sidebar-footer">
+                {isMobile && (
+                    <Link
+                        to="/"
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={() => setMobileOpen(false)}
+                        className="mb-2 flex min-h-11 w-full items-center justify-between gap-2 rounded-md border border-[var(--tnl-inverse-border)] px-3 py-2 text-sm font-medium text-white/85 transition-colors hover:bg-white/[0.08] hover:text-white"
+                        data-testid="admin-drawer-view-site-link"
+                    >
+                        <span>{t("adminLiveSite")}</span>
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    </Link>
+                )}
                 <div className="flex items-center justify-between gap-2">
                     <Link
                         to="/admin/account"
@@ -524,7 +537,9 @@ export default function AdminLayout() {
                         </button>
 
                         <div className="flex min-w-0 items-center gap-2">
-                            {location.pathname !== "/admin" && (
+                            {location.pathname !== "/admin" &&
+                                !/^\/admin\/pages\/[^/]+/.test(location.pathname) &&
+                                !/^\/admin\/content\/[^/]+\/[^/]+/.test(location.pathname) && (
                                 <button
                                     type="button"
                                     onClick={() => (location.key === "default" ? navigate("/admin") : navigate(-1))}
@@ -580,15 +595,6 @@ export default function AdminLayout() {
                             <span>{t("adminLiveSite")}</span>
                             <ArrowUpRight className="h-3 w-3" />
                         </Link>
-                        <button
-                            type="button"
-                            onClick={signOut}
-                            className="hidden min-[400px]:inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--tnl-body)] hover:text-[var(--tnl-danger)] transition-colors sm:hidden"
-                            aria-label={t("adminSignOut")}
-                            data-testid="admin-mobile-sign-out"
-                        >
-                            <LogOut className="h-4 w-4" />
-                        </button>
                     </div>
                 </header>
 

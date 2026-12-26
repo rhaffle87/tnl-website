@@ -19,48 +19,12 @@ dialog::backdrop {
     }
 }
 
-/* Lightbox open/close transition using native allow-discrete + @starting-style */
-.tnl-lightbox-dialog {
-    opacity: 0;
-    transform: scale(0.975);
-    transition:
-        opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-        transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
-        display 0.2s,
-        overlay 0.2s;
-    transition-behavior: allow-discrete;
-}
+/* Lightbox open display & backdrop tint (media-carousel.css handles swap motion) */
 .tnl-lightbox-dialog[open] {
     display: flex;
-    opacity: 1;
-    transform: scale(1);
-}
-.tnl-lightbox-dialog::backdrop {
-    background: color-mix(in oklab, var(--gsm-obsidian) 0%, transparent);
-    transition:
-        background-color 0.2s ease-out,
-        display 0.2s,
-        overlay 0.2s;
-    transition-behavior: allow-discrete;
 }
 .tnl-lightbox-dialog[open]::backdrop {
     background: color-mix(in oklab, var(--gsm-obsidian) 88%, transparent);
-}
-@starting-style {
-    .tnl-lightbox-dialog[open] {
-        opacity: 0;
-        transform: scale(0.975);
-    }
-    .tnl-lightbox-dialog[open]::backdrop {
-        background: color-mix(in oklab, var(--gsm-obsidian) 0%, transparent);
-    }
-}
-@media (prefers-reduced-motion: reduce) {
-    .tnl-lightbox-dialog,
-    .tnl-lightbox-dialog::backdrop {
-        transition: none;
-        transform: none;
-    }
 }
 
 /* Copy-to-clipboard icon swap */
@@ -159,82 +123,6 @@ dialog::backdrop {
         36%, 72% { transform: translateX(6px); }
         88% { transform: translateX(-2px); }
     }
-}
-
-/* Overlapping avatar stack with neighbor distance-falloff hover lift */
-.tnl-t-avatar-stack {
-    display: inline-flex;
-    flex-wrap: wrap;
-    max-inline-size: 100%;
-    align-items: center;
-    padding-inline-start: 0.25rem;
-}
-.tnl-t-avatar-item {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    margin-inline-start: -0.5rem;
-    border-radius: 9999px;
-    border: 2px solid var(--gsm-bg-page, var(--background));
-    background: var(--tnl-surface-2, var(--muted));
-    color: var(--tnl-heading);
-    font-size: 0.65rem;
-    font-weight: 700;
-    overflow: hidden;
-    padding: 0;
-    cursor: pointer;
-    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, box-shadow 0.2s ease;
-}
-.tnl-t-avatar-item:first-child {
-    margin-inline-start: 0;
-}
-@media (pointer: coarse) {
-    .tnl-t-avatar-stack {
-        gap: 0.35rem;
-        padding-inline-start: 0;
-    }
-    .tnl-t-avatar-item {
-        min-inline-size: 44px;
-        min-block-size: 44px;
-        margin-inline-start: 0;
-    }
-}
-.tnl-t-avatar-item:focus-visible {
-    outline: 2px solid var(--gsm-border-focus);
-    outline-offset: 2px;
-    z-index: 12;
-}
-@media (prefers-reduced-motion: no-preference) {
-    .tnl-t-avatar-item:hover {
-        transform: translateY(-5px) scale(1.08);
-        border-color: var(--gsm-accent);
-        z-index: 10;
-    }
-    .tnl-t-avatar-item:has(+ .tnl-t-avatar-item:hover),
-    .tnl-t-avatar-item:hover + .tnl-t-avatar-item {
-        transform: translateY(-2px) scale(1.03);
-        z-index: 5;
-    }
-}
-.tnl-t-avatar-overflow {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 1.75rem;
-    height: 1.75rem;
-    margin-inline-start: -0.45rem;
-    padding-inline: 0.35rem;
-    border-radius: 9999px;
-    border: 2px solid var(--gsm-bg-page, var(--background));
-    background: var(--gsm-primary);
-    color: #fff;
-    font-size: 0.65rem;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    z-index: 1;
 }
 
 /* File dropzone (transitions.dev file-dropzone) */

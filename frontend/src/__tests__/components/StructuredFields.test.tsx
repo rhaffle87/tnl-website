@@ -210,7 +210,7 @@ describe("Visual Repeater & Structured Field Builder Tests", () => {
             fireEvent.click(screen.getByTestId("modules-repeater-card-actions-0"));
             const removeBtn = await screen.findByTestId("modules-repeater-card-remove-0");
             fireEvent.click(removeBtn);
-            fireEvent.click(await screen.findByTestId("modules-repeater-card-remove-0-confirm"));
+            fireEvent.keyDown(await screen.findByTestId("modules-repeater-card-remove-0-slide-thumb"), { key: "End" });
             expect(onChange).toHaveBeenCalledWith([initialItems[1]]);
         });
 

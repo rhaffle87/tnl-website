@@ -117,7 +117,7 @@ describe("object repeater locale copy", () => {
         expect(confirmation).toHaveAccessibleDescription(locale === "en" ? "Are you sure?" : "Apakah Anda yakin?");
         expect(JSON.parse(screen.getByTestId("saved-items").textContent!)).toHaveLength(3);
         await waitFor(() => expect(within(confirmation).getByRole("button", { name: locale === "en" ? "Cancel" : "Batal" })).toHaveFocus());
-        fireEvent.click(within(confirmation).getByRole("button", { name: locale === "en" ? "Confirm" : "Konfirmasi" }));
+        fireEvent.keyDown(within(confirmation).getByRole("slider", { name: locale === "en" ? "Confirm" : "Konfirmasi" }), { key: "End" });
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         const saved = JSON.parse(screen.getByTestId("saved-items").textContent!);
         expect(saved).toEqual([{ title: "Title (English)", custom: "", file_type: "pdf" }, { title: "Title (English)", custom: "", file_type: "pdf" }]);
@@ -190,7 +190,7 @@ describe("form builder locale copy", () => {
         expect(confirmation).toHaveAccessibleDescription(locale === "en" ? "Are you sure?" : "Apakah Anda yakin?");
         expect(JSON.parse(screen.getByTestId("saved-fields").textContent!)).toHaveLength(2);
         await waitFor(() => expect(within(confirmation).getByRole("button", { name: locale === "en" ? "Cancel" : "Batal" })).toHaveFocus());
-        fireEvent.click(within(confirmation).getByRole("button", { name: locale === "en" ? "Confirm" : "Konfirmasi" }));
+        fireEvent.keyDown(within(confirmation).getByRole("slider", { name: locale === "en" ? "Confirm" : "Konfirmasi" }), { key: "End" });
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         fireEvent.click(screen.getByRole("button", { name: locale === "en" ? "Preview Form" : "Pratinjau Formulir" }));
         const preview = screen.getByTestId("form-fields-builder-preview-pane");

@@ -491,7 +491,7 @@ function BilingualCard({
             description={t("adminEditorBilingualDesc")}
             testId="content-section-bilingual"
         >
-            <div className="inline-flex items-center gap-1 rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1">
+            <div className="tnl-admin-segmented" role="group" aria-label={t("adminEditorBilingualTitle")}>
                 {(["en", "id"] as const).map((code) => {
                     const active = lang === code;
                     const tabHasContent = code === "en" ? enHas : idHas;
@@ -501,16 +501,11 @@ function BilingualCard({
                             type="button"
                             onClick={() => setLang(code)}
                             aria-pressed={active}
-                            className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                                active
-                                    ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]"
-                                    : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
-                            }`}
                             data-testid={`content-lang-${code}`}
                         >
                             {code === "en" ? "English" : "Bahasa Indonesia"}
                             {!active && tabHasContent ? (
-                                <span className="h-1.5 w-1.5 rounded-full bg-[var(--tnl-green)]" data-testid={`content-lang-dot-${code}`} />
+                                <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-[var(--tnl-green)] align-middle" data-testid={`content-lang-dot-${code}`} />
                             ) : null}
                         </button>
                     );
@@ -646,7 +641,7 @@ function FollowUpAnnouncementCard({
                 <div className="space-y-4 rounded-lg border p-4" style={{ borderColor: "var(--tnl-border)" }}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-xs font-semibold uppercase tracking-wider text-[var(--tnl-tan-text)]">{t("adminEditorAnnouncementSectionTitle")}</p>
-                        <div className="inline-flex items-center gap-1 rounded-lg border border-[var(--tnl-border)] bg-[var(--card)] p-1">
+                        <div className="tnl-admin-segmented" role="group" aria-label={t("adminEditorAnnouncementSectionTitle")}>
                             {(["en", "id"] as const).map((code) => {
                                 const active = lang === code;
                                 return (
@@ -655,11 +650,6 @@ function FollowUpAnnouncementCard({
                                         type="button"
                                         onClick={() => setLang(code)}
                                         aria-pressed={active}
-                                        className={`min-h-11 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                                            active
-                                                ? "bg-[var(--tnl-green)] text-[var(--primary-foreground)]"
-                                                : "text-[var(--tnl-body)] hover:text-[var(--tnl-heading)]"
-                                        }`}
                                         data-testid={`followup-lang-${code}`}
                                     >
                                         {code === "id" ? "Bahasa Indonesia" : "English"}
@@ -1008,9 +998,6 @@ export default function ContentEditor() {
     const onBack = (e: MouseEvent<HTMLAnchorElement>) => {
         if (!confirmLeave()) e.preventDefault();
     };
-    const onCancel = () => {
-        if (confirmLeave()) navigate(listUrl);
-    };
 
     const submit = () => {
         if (!spec || !canEditContent || saveMutation.isPending || restoreRevision.isPending) return;
@@ -1143,24 +1130,6 @@ export default function ContentEditor() {
                             label={t("adminMoreActions")}
                             testId="content-editor-more-actions"
                             items={[
-                                ...(resource === "events" && publishedNow && row ? [{
-                                    id: "public-event",
-                                    label: t("adminContentViewEventPage"),
-                                    href: `/activity/events/${encodeURIComponent(String(row.has_draft ? row.id : row.slug || row.id))}`,
-                                    testId: "content-editor-public-event",
-                                }] : []),
-                                ...(resource === "posts" && publishedNow && row ? [{
-                                    id: "public-post",
-                                    label: interfaceLocale === "id" ? "Lihat artikel live" : "View live article",
-                                    href: `/news/${encodeURIComponent(String(row.has_draft ? row.id : row.slug || row.id))}`,
-                                    testId: "content-editor-public-post",
-                                }] : []),
-                                {
-                                    id: "cancel",
-                                    label: t("adminCancel"),
-                                    onSelect: onCancel,
-                                    testId: "content-cancel-button",
-                                },
                                 ...(!isNew && (row?.has_draft || !publishedNow) && ["editor", "super_admin"].includes(me?.role ?? "") ? [{
                                     id: "publish",
                                     label: statusAction === "publish" ? t("adminEditorPublishing") : t("adminDraftPublish"),

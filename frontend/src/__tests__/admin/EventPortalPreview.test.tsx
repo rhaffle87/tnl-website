@@ -59,7 +59,7 @@ describe("Isolated event portal preview", () => {
         expect(frame.contentDocument!.documentElement.lang).toBe("id");
         expect(within(frame.contentDocument!.body).getByRole("img", { name: draft.title_id })).toHaveAttribute("src", draft.cover_image);
         rerender(wrap(<EventPortalPreview event={eventForPreview(draft)} device="mobile" locale="en" />));
-        expect(frame.style.width).toBe("320px");
+        expect(frame.style.width).toBe("390px");
         expect(within(frame.contentDocument!.body).getByRole("heading", { level: 1, name: draft.title })).toBeInTheDocument();
         expect(within(frame.contentDocument!.body).getByRole("img", { name: draft.title })).toHaveAttribute("src", draft.cover_image);
     });

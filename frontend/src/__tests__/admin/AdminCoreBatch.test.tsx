@@ -118,7 +118,7 @@ describe("admin core audit fixes (RED first)", () => {
 
     fireEvent.click(screen.getByTestId("content-actions-p1"));
     fireEvent.click(await screen.findByTestId("content-delete-p1"));
-    fireEvent.click(await screen.findByTestId("content-delete-p1-confirm"));
+    fireEvent.keyDown(await screen.findByTestId("content-delete-p1-slide-thumb"), { key: "End" });
 
     await waitFor(() => {
       expect(screen.queryByTestId("content-row-p1")).toBeNull();

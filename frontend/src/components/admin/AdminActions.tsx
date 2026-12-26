@@ -4,7 +4,6 @@ import { ChevronDown, MoreHorizontal, Plus, type LucideIcon } from "lucide-react
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { cn } from "@/lib/utils/utils";
 import { useAdminT } from "@/lib/i18n/admin-i18n";
 import { SlideToConfirm } from "@/components/admin/SlideToConfirm";
 
@@ -47,6 +46,7 @@ export function AdminActionMenu({ label, items, testId, primary = false, iconOnl
     const [confirmation, setConfirmation] = useState<AdminAction | null>(null);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState("");
+    const [slideResetKey, setSlideResetKey] = useState(0);
     const currentAction = confirmation ? items.find((item) => item.id === confirmation.id) : undefined;
     const confirmationUnavailable = disabled || !currentAction?.confirm || currentAction.disabled || currentAction.busy;
 
@@ -63,6 +63,7 @@ export function AdminActionMenu({ label, items, testId, primary = false, iconOnl
             setConfirmation(null);
         } catch {
             setError(t("adminActionFailed"));
+            setSlideResetKey((prev) => prev + 1);
         } finally {
             pendingRef.current = false;
             setPending(false);
@@ -153,8 +154,10 @@ export function AdminActionMenu({ label, items, testId, primary = false, iconOnl
                     {error ? <p role="alert" className="text-sm text-[var(--tnl-danger)]">{error}</p> : null}
                     {confirmation?.danger ? (
                         <div className="pt-1">
+                            <p className="mb-1.5 text-xs font-medium text-[var(--tnl-tan-text)]">{t("adminSlideToConfirm")}</p>
                             <SlideToConfirm
-                                label={t("adminSlideToConfirm")}
+                                key={`${confirmation.id}-${slideResetKey}`}
+                                label={confirmation.confirm?.confirmLabel || t("adminSlideToConfirm")}
                                 confirmedLabel={t("adminSlideConfirmed")}
                                 disabled={pending || confirmationUnavailable}
                                 onConfirm={() => void accept()}
@@ -166,21 +169,18 @@ export function AdminActionMenu({ label, items, testId, primary = false, iconOnl
                         <button ref={cancelRef} type="button" disabled={pending} onClick={() => setConfirmation(null)} className={ADMIN_ACTION_BUTTON_CLASS} data-testid={`${confirmation?.testId ?? confirmation?.id}-cancel`}>
                             {t("adminCancel")}
                         </button>
-                        <button
-                            type="button"
-                            disabled={pending || confirmationUnavailable}
-                            aria-busy={pending}
-                            onClick={() => void accept()}
-                            className={cn(
-                                "tnl-btn h-11 min-h-11 px-3 text-sm font-semibold disabled:opacity-50",
-                                confirmation?.danger
-                                    ? "border border-[var(--tnl-danger-border)] bg-[color-mix(in_srgb,var(--tnl-danger)_14%,var(--card))] text-[var(--tnl-danger)] hover:bg-[color-mix(in_srgb,var(--tnl-danger)_22%,var(--card))]"
-                                    : "bg-[var(--tnl-green)] text-[var(--primary-foreground)]",
-                            )}
-                            data-testid={`${confirmation?.testId ?? confirmation?.id}-confirm`}
-                        >
-                            {pending ? t("adminWorking") : confirmation?.confirm?.confirmLabel}
-                        </button>
+                        {!confirmation?.danger ? (
+                            <button
+                                type="button"
+                                disabled={pending || confirmationUnavailable}
+                                aria-busy={pending}
+                                onClick={() => void accept()}
+                                className="tnl-btn h-11 min-h-11 bg-[var(--tnl-green)] px-3 text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-50"
+                                data-testid={`${confirmation?.testId ?? confirmation?.id}-confirm`}
+                            >
+                                {pending ? t("adminWorking") : confirmation?.confirm?.confirmLabel}
+                            </button>
+                        ) : null}
                     </DialogFooter>
                 </DialogContent>
             </Dialog> : null}

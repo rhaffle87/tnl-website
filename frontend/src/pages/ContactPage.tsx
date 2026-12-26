@@ -252,7 +252,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                     <div className="editorial-contact-directory">
                         {/* Card 1: Laboratory Address */}
                         <div className="tnl-scroll-reveal">
-                        <div className="tnl-card tnl-scroll-reveal overflow-hidden flex flex-col" data-testid="contact-address-card">
+                        <div className="tnl-card overflow-hidden flex flex-col" data-testid="contact-address-card">
                             <div className="tnl-card-header flex items-center justify-between">
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--tnl-tan-text)]">
                                     {isId ? "LOKASI" : "LOCATION"}
@@ -303,7 +303,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
 
                         {/* Card 2: Email & Official Channels */}
                         <div className="tnl-scroll-reveal">
-                        <div className="tnl-card tnl-scroll-reveal overflow-hidden flex flex-col" data-testid="contact-channels-card">
+                        <div className="tnl-card overflow-hidden flex flex-col" data-testid="contact-channels-card">
                             <div className="tnl-card-header flex items-center justify-between">
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--tnl-tan-text)]">
                                     {isId ? "KANAL RESMI" : "CHANNELS"}
@@ -372,7 +372,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
 
                         {/* Card 3: Operational Hours & Quick Links — flex-1 to equalize column height */}
                         <div className="tnl-scroll-reveal flex flex-1 flex-col">
-                        <div className="tnl-card tnl-scroll-reveal overflow-hidden flex flex-col flex-1 justify-between" data-testid="contact-hours-card">
+                        <div className="tnl-card overflow-hidden flex flex-col flex-1 justify-between" data-testid="contact-hours-card">
                             <div>
                                 <div className="tnl-card-header flex items-center justify-between">
                                     <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--tnl-tan-text)]">
@@ -436,7 +436,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
     );
     const compose = (
                     <div className="editorial-contact-compose tnl-scroll-reveal">
-                        <div className="tnl-card tnl-scroll-reveal overflow-hidden flex flex-col h-full" data-testid="contact-form-container">
+                        <div className="tnl-card overflow-hidden flex flex-col h-full" data-testid="contact-form-container">
                             {/* Header Strip */}
                             <div className="tnl-card-header">
                                 <div className="inline-flex items-center gap-2 text-xs font-mono font-bold tracking-wider text-[var(--tnl-emerald-text)] uppercase">
@@ -777,7 +777,7 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
         const mapLabel = pickProp(locale, props, "label");
         return (
                 <section className="tnl-container tnl-section pt-0 tnl-scroll-reveal" data-testid="contact-map-section">
-                    <div className="tnl-card tnl-scroll-reveal overflow-hidden p-0">
+                    <div className="tnl-card overflow-hidden p-0">
                         {/* Map Header */}
                         <div className="tnl-card-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div className="min-w-0">
@@ -829,12 +829,6 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                                     referrerPolicy="no-referrer-when-downgrade"
                                     data-testid="google-maps-iframe"
                                 />
-
-                                {/* Floating Non-Blocking Info Badge */}
-                                <div className="pointer-events-none absolute bottom-4 left-4 z-10 hidden sm:flex items-center gap-2.5 rounded-xl border border-white/15 bg-[var(--gsm-obsidian)]/92 text-white px-3.5 py-2 text-xs font-medium shadow-lg backdrop-blur-md">
-                                    <span className="flex h-2 w-2 rounded-full bg-[var(--gsm-emerald)]" />
-                                    <span>{isId ? "Ruang B-301 · Lantai 3 Gedung B, Teknik Elektro ITS" : "Room B-301 · 3rd Floor Building B, Electrical Engineering ITS"}</span>
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -852,6 +846,11 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
     ];
     const seen = new Set<string>();
     const visible = visibleCmsBlocks(authored).filter(block => {
+        if (block.type === "cta_band") {
+            const props = block.props && typeof block.props === "object" && !Array.isArray(block.props) ? block.props : {};
+            const target = String(props.button_url ?? "").trim().replace(/\/+$/, "").toLowerCase();
+            if (target === "/contact") return false;
+        }
         if (!["contact_panel", "contact_form", "map"].includes(block.type)) return true;
         if (seen.has(block.type)) return false;
         seen.add(block.type);

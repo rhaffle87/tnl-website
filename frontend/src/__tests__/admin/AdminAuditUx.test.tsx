@@ -497,7 +497,7 @@ describe("admin UX/a11y audit fixes", () => {
     expect(screen.getByTestId("content-bulk-bar")).toHaveTextContent("1 selected");
     fireEvent.click(screen.getByTestId("bulk-actions-menu"));
     fireEvent.click(screen.getByTestId("bulk-delete-button"));
-    fireEvent.click(screen.getByTestId("bulk-delete-button-confirm"));
+    fireEvent.keyDown(await screen.findByTestId("bulk-delete-button-slide-thumb"), { key: "End" });
     await waitFor(() => expect(mocks.apiPost).toHaveBeenCalledWith("/admin/content/posts/bulk", { ids: ["d1"], action: "delete" }));
   });
 

@@ -26,25 +26,16 @@
 .utility-button:disabled { opacity: .55; cursor: not-allowed; }
 .utility-editorial :is(a,button,input,textarea,select):focus-visible { outline: 2px solid var(--gsm-border-focus); outline-offset: 4px; }
 .utility-note { border-block: 1px solid var(--tnl-border); padding: 1rem 0; }
-.open-house-facts { display: grid; gap: .75rem; font-size: .8rem; color: var(--tnl-body); }
-.open-house-facts > span { display: flex; gap: .65rem; align-items: center; border: 0; background: none; padding: 0; }
 .open-house-figure { border-top: 1px solid var(--tnl-border); padding-top: 1rem; }
 .open-house-figure > div:last-child { text-align: left; font: var(--tnl-type-label)/1.6 var(--font-mono); margin-top: 1rem; color: var(--tnl-tan-text); }
-.open-house-media { border-radius: 2px; }
 .open-house-form { border-top: 2px solid var(--tnl-heading); padding-top: 2rem; }
 .open-house-form > div:first-child { display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; padding-bottom: 2rem; border-color: var(--tnl-border); }
-.open-house-form h2,.open-house-success h2 { font-family: var(--font-heading, var(--font-sans)); font-weight: 500; }
+.open-house-form h2 { font-family: var(--font-heading, var(--font-sans)); font-weight: 500; }
 .open-house-form form { max-width: 700px; margin-left: auto; }
 .open-house-form :is(input:not([type=file]):not([type=checkbox]),textarea,select) { border: 1px solid var(--gsm-border-input); border-radius: 3px; background: var(--tnl-surface); color: var(--tnl-heading); min-height: 48px; }
 .open-house-form input[type=checkbox] { accent-color: var(--primary); }
 .open-house-form div:has(> input[type=file]) { border-radius: 3px; border-color: var(--gsm-border-input); }
 .open-house-form div:has(> input[type=file]):focus-within { outline: 2px solid var(--gsm-border-focus); outline-offset: 4px; }
-.open-house-success { border-top: 2px solid var(--tnl-heading); padding-top: 2rem; }
-.open-house-success > div:first-child { margin: 0; background: var(--gsm-bg-elevated); color: var(--tnl-heading); border-radius: 0; box-shadow: none; }
-.open-house-success > div { max-width: none; margin-inline: 0; }
-.open-house-success [data-testid=open-house-wa-group-card] { border: 1px solid var(--tnl-border); border-radius: 3px; background: var(--tnl-surface); }
-.open-house-success [data-testid=open-house-wa-group-card] > div > div:first-child { background: var(--gsm-bg-elevated); color: var(--tnl-heading); box-shadow: none; }
-.open-house-success > div:last-child { justify-content: flex-start; }
 /* Verification is a lookup desk, not a marketing-card stack. */
 .verify-intro { max-width: 44rem; margin-top: 1.5rem; line-height: 1.85; }
 .verify-desk { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); gap: clamp(2rem,5vw,5rem); align-items: start; }

@@ -6,7 +6,6 @@ import { ApiError, apiPost } from "@/lib/api/api";
 import { useEvent } from "@/lib/api/hooks";
 import { pick, useLocale } from "@/lib/i18n/i18n";
 import type { EventAnnouncementCheckResult } from "@/lib/types/types";
-import { TnlLogo } from "@/components/site/TnlLogo";
 import { EmptyState, formatDate, Spinner } from "@/components/site/Primitives";
 import { PublicRequestError } from "@/components/site/PublicRequestError";
 import "./utility-editorial.css";
@@ -194,10 +193,6 @@ function EventAnnouncementContent({ slug }: { slug?: string }) {
                             <ArrowLeft aria-hidden="true" className="size-4" />
                             {locale === "id" ? "Kembali ke portal acara" : "Back to event portal"}
                         </Link>
-                        <div className="flex items-center gap-3">
-                            <TnlLogo variant="white" className="size-7 shrink-0" />
-                            <span className="portal-imprint">TNL / ITS</span>
-                        </div>
                     </div>
 
                     <div className="announcement-main">

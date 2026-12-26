@@ -5,7 +5,7 @@ import { Shield, UserPlus, Users } from "lucide-react";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api";
 import { useAdminLocale, useAdminT } from "@/lib/i18n/admin-i18n";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { AdminActionMenu } from "@/components/admin/AdminActions";
+import { ADMIN_ACTION_BUTTON_CLASS, AdminActionMenu } from "@/components/admin/AdminActions";
 import { AdminCard, AdminErrorBanner, AdminLoadMore, AdminPageHeader, AdminSectionHeader, AdminSelect, AdminStatusBadge, adminError } from "@/pages/admin/AdminUI";
 import { Spinner } from "@/components/site/Primitives";
 import { DivisionSelector } from "@/components/admin/DivisionSelector";
@@ -60,7 +60,7 @@ function UsersConfirmDialog({
                     <button
                         type="button"
                         onClick={onCancel}
-                        className="tnl-btn tnl-btn-outline h-11 min-h-11 text-sm"
+                        className={ADMIN_ACTION_BUTTON_CLASS}
                         data-testid="confirm-cancel"
                     >
                         {t("adminCancel")}
@@ -369,8 +369,10 @@ export function UsersPage() {
                                                 {dirtyDivs ? (
                                                     <button
                                                         type="button"
+                                                        disabled={update.isPending}
                                                         onClick={() => setPendingChange({ id: user.id, name: user.name, label: `${t("adminDivisionsSave")}: ${user.name}?`, patch: { divisions: currentDivs } })}
                                                         className="tnl-btn tnl-btn-primary h-11 min-h-11 text-sm"
+                                                        data-testid={`divisions-save-${user.id}`}
                                                     >
                                                         {t("adminDivisionsSave")}
                                                     </button>
@@ -408,13 +410,6 @@ export function UsersPage() {
                                                                 onSelect: () => invitation.mutateAsync({ id: user.id, revoke: true }),
                                                             },
                                                         ] : []),
-                                                        {
-                                                            id: `divisions-save-${user.id}`,
-                                                            label: t("adminDivisionsSave"),
-                                                            testId: `divisions-save-${user.id}`,
-                                                            disabled: !dirtyDivs || update.isPending,
-                                                            onSelect: () => setPendingChange({ id: user.id, name: user.name, label: `${t("adminDivisionsSave")}: ${user.name}?`, patch: { divisions: currentDivs } }),
-                                                        },
                                                     ]}
                                                 />
                                             </div>

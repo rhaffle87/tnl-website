@@ -4,8 +4,7 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
 .site-surface { padding-block-end: var(--tnl-registration-bar-height, 0px); }
 
 .signal-header,
-.signal-mobile-dialog,
-.signal-collaboration {
+.signal-mobile-dialog {
     --chrome-ink: var(--gsm-text-primary);
     --chrome-muted: var(--gsm-text-secondary);
     --chrome-label: var(--tnl-tan-text);
@@ -359,25 +358,6 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
     .signal-header-row { flex-wrap: wrap; }
 }
 
-.signal-collaboration { background: var(--gsm-bg-elevated); border-top: 1px solid var(--chrome-rule); }
-.signal-collaboration-inner {
-    display: grid;
-    align-items: end;
-    gap: 1.4rem;
-    padding-block: clamp(2.5rem, 6vw, 5.75rem);
-}
-.signal-collaboration-title {
-    max-width: 23ch;
-    margin-block: .55rem .85rem;
-    color: var(--chrome-ink);
-    font-size: clamp(1.9rem, 3.7vw, 3.5rem);
-    line-height: 1.04;
-    letter-spacing: -.045em;
-    text-wrap: balance;
-}
-.signal-collaboration-note { max-width: 58ch; color: var(--chrome-muted); }
-.signal-collaboration-inner .signal-join { justify-self: start; padding-inline: 1rem; }
-
 /* The announcement is a bounded reading surface, including when text is enlarged. */
 .tnl-announcement-panel {
     min-inline-size: 0;
@@ -420,13 +400,7 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
     .tnl-announcement-content { padding-inline: min(1.75rem, 28px); }
 }
 .signal-join-arrow { transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1); }
-.signal-collaboration .signal-join:hover .signal-join-arrow,
-.signal-collaboration .signal-join:focus-visible .signal-join-arrow { transform: translate(2px, -2px); }
 
-@media (min-width: 768px) {
-    .signal-collaboration-inner { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); }
-    .signal-collaboration-inner .signal-join { justify-self: end; }
-}
 @media (hover: hover) {
     .signal-brand:hover .signal-brand-mark { transform: scale(1.06) rotate(-3deg); }
 }
@@ -445,6 +419,5 @@ html { scroll-padding-block-end: var(--tnl-registration-bar-height, 0px); }
     .signal-brand:hover .signal-brand-mark,
     .signal-language:hover svg,
     .signal-mobile-link:is(:hover, :focus-visible) .signal-mobile-arrow,
-    .signal-collaboration .signal-join:hover .signal-join-arrow,
     .signal-join:is(:hover, :focus-visible) .signal-join-arrow { transform: none; }
 }

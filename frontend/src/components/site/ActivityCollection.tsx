@@ -150,7 +150,7 @@ export function EventCard({ event, detail = false }: { event: LabEvent; detail?:
         registration.full || (typeof event.seats_left === "number" && event.seats_left <= 0)
     );
     const seatsBadgeLabel = isPastOrClosed
-        ? t("reg_closed")
+        ? null
         : notYetOpen
             ? t("reg_not_yet_open")
             : isSlotsFull
@@ -1701,14 +1701,16 @@ export function ActivityCollection() {
                                                 <X className="h-3.5 w-3.5" aria-hidden="true" />
                                             </button>
                                         ) : null}
-                                        <button
-                                            type="button"
-                                            onClick={() => { setEquipCat("all"); setEquipCabinet("all"); setEquipQuery(""); }}
-                                            className="min-h-[36px] px-2 text-xs font-semibold hover:underline"
-                                            style={{ color: "var(--tnl-link)" }}
-                                        >
-                                            {t("equipment_reset_filters")}
-                                        </button>
+                                        {filteredEquip.length > 0 ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => { setEquipCat("all"); setEquipCabinet("all"); setEquipQuery(""); }}
+                                                className="min-h-[36px] px-2 text-xs font-semibold hover:underline"
+                                                style={{ color: "var(--tnl-link)" }}
+                                            >
+                                                {t("equipment_reset_filters")}
+                                            </button>
+                                        ) : null}
                                     </div>
                                 ) : null}
 

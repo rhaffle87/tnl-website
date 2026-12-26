@@ -18,12 +18,6 @@ function openContentAction(id: string) {
   return screen.getByTestId(`content-toggle-publish-${id}`);
 }
 
-function openEditorAction(id: string) {
-  const menu = screen.getByTestId("content-editor-more-actions");
-  if (menu.getAttribute("aria-expanded") !== "true") fireEvent.click(menu);
-  return screen.getByTestId(id);
-}
-
 vi.mock("@/lib/api/api", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api/api")>("@/lib/api/api");
   return {
@@ -310,12 +304,8 @@ describe("Admin CMS Components", () => {
       if (href) expect(visiblePortal).toHaveAttribute("href", href);
       else expect(visiblePortal).not.toBeInTheDocument();
       fireEvent.click(screen.getByTestId("content-editor-more-actions"));
-      const link = screen.queryByTestId("content-editor-public-event");
-      if (href) {
-        expect(link?.tagName).toBe("A");
-        expect(link).toHaveAttribute("href", href);
-        expect(link).toHaveTextContent(locale === "id" ? "Portal acara" : "Event portal");
-      } else expect(link).not.toBeInTheDocument();
+      expect(screen.queryByTestId("content-editor-public-event")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("content-cancel-button")).not.toBeInTheDocument();
       expect(screen.getByTestId("content-dirty-badge")).toBeInTheDocument();
       expect(api.apiPost).not.toHaveBeenCalled();
     });
@@ -391,11 +381,11 @@ describe("Admin CMS Components", () => {
 
     fireEvent.click(delBtn);
 
-    const confirmBtn = await screen.findByTestId("registration-delete-reg-1-confirm");
+    const confirmBtn = await screen.findByTestId("registration-delete-reg-1-slide-thumb");
     expect(confirmBtn).toBeInTheDocument();
     expect(api.apiDelete).not.toHaveBeenCalled();
 
-    fireEvent.click(confirmBtn);
+    fireEvent.keyDown(confirmBtn, { key: "End" });
 
     await waitFor(() => {
       expect(api.apiDelete).toHaveBeenCalledWith("/admin/registrations/reg-1");
@@ -615,13 +605,13 @@ describe("Admin CMS Components", () => {
     await screen.findByTestId("content-dirty-badge");
 
     // Declining the confirm keeps us in the editor.
-    fireEvent.click(openEditorAction("content-cancel-button"));
+    fireEvent.click(screen.getByTestId("content-editor-back"));
     expect(confirmSpy).toHaveBeenCalled();
     expect(screen.getByTestId("content-editor-events")).toBeInTheDocument();
 
     // Accepting it navigates to the list view.
     confirmSpy.mockReturnValue(true);
-    fireEvent.click(openEditorAction("content-cancel-button"));
+    fireEvent.click(screen.getByTestId("content-editor-back"));
     expect(await screen.findByTestId("content-add-button")).toBeInTheDocument();
 
     confirmSpy.mockRestore();

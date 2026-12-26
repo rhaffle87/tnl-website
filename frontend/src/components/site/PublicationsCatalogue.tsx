@@ -134,14 +134,16 @@ export function PublicationsCatalogue() {
                                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                                 </button>
                             ) : null}
-                            <button
-                                type="button"
-                                onClick={() => { setYear(""); setPtype(""); setSearch(""); }}
-                                className="min-h-[44px] px-2 text-xs font-semibold hover:underline"
-                                style={{ color: "var(--tnl-link)" }}
-                            >
-                                {locale === "id" ? "Hapus semua" : "Clear all"}
-                            </button>
+                            {filtered.length > 0 ? (
+                                <button
+                                    type="button"
+                                    onClick={() => { setYear(""); setPtype(""); setSearch(""); }}
+                                    className="min-h-[44px] px-2 text-xs font-semibold hover:underline"
+                                    style={{ color: "var(--tnl-link)" }}
+                                >
+                                    {locale === "id" ? "Hapus semua" : "Clear all"}
+                                </button>
+                            ) : null}
                         </div>
                     ) : null}
                     <SignalStateSwap stateKey={`${year}|${ptype}|${q}|${Boolean(isLoading && !publications)}|${Boolean(isError && !publications)}|${filtered.length === 0}`}>

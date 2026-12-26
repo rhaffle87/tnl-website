@@ -66,7 +66,6 @@ function EventPortalContent({ event, preview = false, submitRegistration, staleE
                         <Link to="/activity?tab=events" viewTransition className="portal-back" data-testid="event-detail-back">
                             <ArrowLeft aria-hidden="true" className="size-4" />{locale === "id" ? "Semua acara" : "All events"}
                         </Link>
-                        <span className="portal-imprint">TNL / ITS</span>
                     </div>
                     <div className="portal-hero" data-has-media={images.length > 0}>
                         <div className="portal-hero-copy">
@@ -114,7 +113,6 @@ function EventPortalContent({ event, preview = false, submitRegistration, staleE
                 {description ? <a href="#event-overview">{overviewLabel}</a> : null}
                 {event.modules?.length ? <a href="#event-program-title">{t("modules")}</a> : null}
                 <a href="#form-section">{registrationLabel}</a>
-                {announcementEnabled ? <Link to={announcementHref} viewTransition>{locale === "id" ? "Pengumuman Seleksi" : "Selection Results"}</Link> : null}
                 {event.contacts?.length ? <a href="#event-contact-title">{contactsLabel}</a> : null}
             </nav></div>
             {description || images.length ? <section className="portal-section" aria-labelledby="event-overview">

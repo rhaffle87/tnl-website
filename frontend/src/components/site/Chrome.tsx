@@ -443,8 +443,6 @@ export interface FooterProps {
         instagram_url?: string;
         copyright?: { en?: string; id?: string };
     }) | null;
-    /** @deprecated CTA band is now a standalone CMS block (`cta_band`). */
-    showCollaborationBand?: boolean;
 }
 
 const FOOTER_COPY = {
@@ -1036,6 +1034,7 @@ export function MobileRegistrationBar({ announcementOpen = false }: { announceme
         dismissed ||
         announcementOpen ||
         location.pathname === "/open-house" ||
+        (location.pathname === "/activity" && new URLSearchParams(location.search).get("tab") === "events") ||
         location.pathname.startsWith("/activity/events/") ||
         location.pathname.startsWith("/announcement/") ||
         location.pathname.startsWith("/admin");
@@ -1101,7 +1100,7 @@ export function MobileRegistrationBar({ announcementOpen = false }: { announceme
                     }}
                     transition={reducedMotion ? { duration: 0 } : { duration: 0.28, ease: SIGNAL_EASE }}
                     aria-label={t("registration_bar_aria")}
-                    className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--tnl-inverse-border)] bg-[var(--gsm-obsidian)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl md:hidden"
+                    className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--tnl-inverse-border)] bg-[var(--gsm-obsidian)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl sm:hidden"
                     data-testid="mobile-registration-bar"
                 >
                     <div className="flex flex-wrap items-center justify-between gap-3">
