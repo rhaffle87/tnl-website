@@ -196,3 +196,47 @@ groups:
         annotations:
           summary: "MongoDB health metric is missing on CT 116"
           description: "Prometheus has no recent tnl_mongodb_up metric from CT 116."
+
+      - alert: GraphifyMcpDown
+        expr: probe_success{job="graphify_mcp"} == 0
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Graphify MCP server is down on CT 117"
+          description: "Tailscale MCP endpoint 100.114.215.48:8080 is unreachable for more than 3 minutes."
+
+      - alert: GraphifyViewerDown
+        expr: probe_success{job="graphify_viewer"} == 0
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Graphify viewer is down on CT 117"
+          description: "Tailscale viewer health endpoint 100.114.215.48:8081/healthz is not returning HTTP 2xx."
+
+      - alert: GraphifyBuildFailed
+        expr: tnl_graphify_build_success == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Graphify AST index rebuild failed on CT 117"
+          description: "The latest scheduled Graphify rebuild failed; the previous graph.json is retained."
+
+      - alert: GraphifyIndexStale
+        expr: (time() - tnl_graphify_last_timestamp_seconds) > 86400
+        labels:
+          severity: warning
+        annotations:
+          summary: "Graphify index is stale on CT 117"
+          description: "Last successful Graphify AST rebuild was more than 24 hours ago."
+
+      - alert: GraphifyMetricMissing
+        expr: absent(tnl_graphify_last_timestamp_seconds)
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Graphify freshness metric is missing on CT 117"
+          description: "Prometheus has no recent tnl_graphify_last_timestamp_seconds metric from CT 117."

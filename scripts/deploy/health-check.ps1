@@ -91,6 +91,8 @@ $results.Add((Test-NodeEndpoint -Name "CT 116 (MongoDB)" -HostTarget $DbIp -Port
 # 4. CT 117 (labtnl-monitor)
 $results.Add((Test-NodeEndpoint -Name "CT 117 (Prometheus)" -HostTarget $MonitorIp -Port 9090 -Type "TCP"))
 $results.Add((Test-NodeEndpoint -Name "CT 117 (Grafana)" -HostTarget $MonitorIp -Port 3000 -Type "TCP"))
+$results.Add((Test-NodeEndpoint -Name "CT 117 (Graphify MCP)" -HostTarget $MonitorIp -Port 8080 -Type "TCP"))
+$results.Add((Test-NodeEndpoint -Name "CT 117 (Graphify UI)" -HostTarget $MonitorIp -Type "JSON" -Url "http://${MonitorIp}:8081/healthz"))
 
 # 5. Backup Status (CT 116 DB & CT 103 Media)
 try {
