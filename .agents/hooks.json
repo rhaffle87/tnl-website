@@ -1,0 +1,16 @@
+{
+  "tnl-safety-gate": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"C:\\Users\\Rafli Alif\\.gemini\\tools\\agy-safety-gate.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
