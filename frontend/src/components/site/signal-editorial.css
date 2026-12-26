@@ -210,7 +210,7 @@
 /* Stats in the footer's voice: open surface, centred sans numerals that fade downwards, one drawn hairline. */
 .signal-stats { position: relative; background: var(--gsm-bg-elevated); color: var(--gsm-text-primary); padding-block: clamp(3.5rem, 8vw, 6.5rem); }
 .signal-stats::before { content: ""; position: absolute; inset: 0 0 auto; height: 1px; background: linear-gradient(90deg, transparent, var(--gsm-border-hairline) 20%, var(--gsm-border-hairline) 80%, transparent); }
-.signal-stats .signal-stats-value { font-size: clamp(2.75rem, 1.2rem + 5.5vw, 6rem); font-weight: 600; line-height: 1.05; letter-spacing: -.055em; white-space: nowrap; -webkit-mask-image: linear-gradient(to bottom, black 45%, color-mix(in srgb, black 40%, transparent)); mask-image: linear-gradient(to bottom, black 45%, color-mix(in srgb, black 40%, transparent)); }
+.signal-stats .signal-stats-value { font-size: min(clamp(2.75rem, 1.2rem + 5.5vw, 6rem), 14vw); font-weight: 600; line-height: 1.05; letter-spacing: -.055em; white-space: nowrap; -webkit-mask-image: linear-gradient(to bottom, black 45%, color-mix(in srgb, black 40%, transparent)); mask-image: linear-gradient(to bottom, black 45%, color-mix(in srgb, black 40%, transparent)); }
 .signal-stats-label { margin-top: .5rem; color: var(--gsm-text-secondary); font-size: clamp(.875rem, .82rem + .2vw, 1rem); letter-spacing: -.01em; }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {

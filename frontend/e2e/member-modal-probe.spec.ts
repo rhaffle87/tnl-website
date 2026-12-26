@@ -192,6 +192,29 @@ test("stats form a clean centered grid across desktop and mobile themes with liv
   const originalFill = await page.getByTestId("block-stats").evaluate((element) => getComputedStyle(element).backgroundColor);
   await page.evaluate(() => document.documentElement.style.setProperty("--gsm-bg-elevated", "#3a526b"));
   await expect.poll(() => page.getByTestId("block-stats").evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe(originalFill);
+  if (testInfo.project.name === "mobile") {
+    const initialViewport = page.viewportSize()!;
+    await page.evaluate(() => document.documentElement.style.setProperty("font-size", "200%", "important"));
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      expect(overflow, `mobile ${width}px @ 200% overflow`).toBeLessThanOrEqual(1);
+      const boxes = await page.locator('[data-testid="stats-grid"] > [data-testid^="stat-"]').evaluateAll((elements) => elements.map((element) => {
+        const { x, y, width: w, height: h } = element.getBoundingClientRect();
+        return { x, y, width: w, height: h };
+      }));
+      for (let i = 0; i < boxes.length; i++) {
+        for (let j = i + 1; j < boxes.length; j++) {
+          const a = boxes[i], b = boxes[j];
+          const overlaps = a.x < b.x + b.width - 1 && a.x + a.width > b.x + 1 && a.y < b.y + b.height - 1 && a.y + a.height > b.y + 1;
+          expect(overlaps, `mobile ${width}px @ 200%: stat ${i} overlaps ${j}`).toBe(false);
+        }
+      }
+    }
+    await page.evaluate(() => document.documentElement.style.removeProperty("font-size"));
+    await page.setViewportSize(initialViewport);
+  }
 });
 
 test("deployed public interactions preserve profiles, filters, and theme behavior", async ({ page }, testInfo) => {
