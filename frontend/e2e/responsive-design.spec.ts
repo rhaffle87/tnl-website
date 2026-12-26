@@ -671,12 +671,11 @@ for (const locale of ["en", "id"] as const) {
             return {
                 overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
                 barVisible: bar.getBoundingClientRect().height > 0,
-                topBtnMarginStart: getComputedStyle(topBtn).marginInlineStart,
+                topBtnHeight: topBtn.offsetHeight,
             };
         });
         expect(longLayout.overflowX).toBe(false);
         expect(longLayout.barVisible).toBe(true);
-        if (isDesktop) expect(longLayout.topBtnMarginStart).not.toBe("0px");
-        else expect(longLayout.topBtnMarginStart).toBe("0px");
+        expect(longLayout.topBtnHeight).toBeGreaterThanOrEqual(44);
     });
 }

@@ -54,10 +54,9 @@ export function SectionHeading({
     return (
         <div className="tnl-scroll-reveal mb-8 min-w-0 max-w-full sm:mb-10" data-testid={testId}>
             <div className="flex min-w-0 items-stretch gap-3">
-                <span className={cn("tnl-accent-bar", light && "bg-[var(--tnl-tan)]")} aria-hidden="true" />
                 <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">
                     <h2
-                        className={cn("tnl-h2 min-w-0 max-w-full break-words font-bold tracking-tight", light && "text-[var(--tnl-inverse-foreground)]")}
+                        className={cn("tnl-h2 min-w-0 max-w-full break-words font-medium tracking-[-0.045em]", light && "text-[var(--tnl-inverse-foreground)]")}
                     >
                         {title}
                     </h2>

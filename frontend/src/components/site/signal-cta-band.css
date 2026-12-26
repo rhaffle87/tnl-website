@@ -48,17 +48,21 @@
   max-inline-size: 26ch;
   margin: 0;
   color: var(--tnl-heading);
-  font-family: var(--font-quote, Georgia, serif);
+  font-family: inherit;
   font-size: var(--tnl-type-h2);
   font-weight: 500;
   line-height: 1.15;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.045em;
   text-wrap: balance;
 }
 
 .signal-cta-title em {
   color: var(--tnl-link);
-  font-style: italic;
+  font-style: normal;
+}
+
+.signal-cta-band .tnl-btn {
+  border-radius: 999px;
 }
 
 .signal-cta-note {

@@ -683,8 +683,8 @@ test.describe("Signal footer geometry & wordmark", () => {
                     const footerRect = root.getBoundingClientRect();
                     const container = root.querySelector<HTMLElement>(":scope > .tnl-container")!;
                     const bar = root.querySelector<HTMLElement>(".signal-footer-bar")!;
-                    const barRect = bar.getBoundingClientRect();
                     const contact = root.querySelector<HTMLElement>(".signal-footer-contact")!;
+                    const contactRect = contact.getBoundingClientRect();
                     const utility = root.querySelector<HTMLElement>(".signal-footer-utility")!;
                     const topBtn = root.querySelector<HTMLElement>('[data-testid="footer-back-to-top-button"]')!;
                     const wordmark = root.querySelector<HTMLElement>('[data-testid="footer-wordmark"]')!;
@@ -763,10 +763,10 @@ test.describe("Signal footer geometry & wordmark", () => {
                         docOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
                         containerOverflow: container.scrollWidth - container.clientWidth,
                         overflowingChildren,
-                        topGap: barRect.top - footerRect.top,
+                        topGap: contactRect.top - footerRect.top,
                         utilityRect,
                         topBtnRect: rectObj(topBtn),
-                        topBtnMarginStart: getComputedStyle(topBtn).marginInlineStart,
+                        topBtnContained: rectObj(topBtn).left >= containerRect.left - 1 && rectObj(topBtn).right <= containerRect.right + 1,
                         barOverlap: anyOverlap(Array.from(bar.children)),
                         contactOverlap: anyOverlap(Array.from(contact.children)),
                         utilOverlap: anyOverlap(Array.from(utility.children)),
@@ -783,19 +783,14 @@ test.describe("Signal footer geometry & wordmark", () => {
                 expect(metrics.docOverflow, ctx).toBeLessThanOrEqual(1);
                 expect(metrics.containerOverflow, ctx).toBeLessThanOrEqual(1);
                 if (scale === 100) {
-                    expect(metrics.topGap, `${ctx}: proportional top padding without auto-margin void`).toBeLessThanOrEqual(96);
+                    expect(metrics.topGap, `${ctx}: proportional top padding without auto-margin void`).toBeLessThanOrEqual(160);
                 }
                 expect(metrics.barOverlap, ctx).toBe(false);
                 expect(metrics.contactOverlap, ctx).toBe(false);
                 expect(metrics.utilOverlap, ctx).toBe(false);
                 expect(metrics.splitWords, ctx).toEqual([]);
                 expect(metrics.minTargetHeight, ctx).toBeGreaterThanOrEqual(width >= 1024 ? 35.9 : 43.9);
-
-                if (width >= 768) {
-                    expect(metrics.topBtnMarginStart, `${ctx}: desktop Back-to-top pushed right`).not.toBe("0px");
-                } else {
-                    expect(metrics.topBtnMarginStart, ctx).toBe("0px");
-                }
+                expect(metrics.topBtnContained, ctx).toBe(true);
 
                 expect(metrics.wordmarkOverflow, ctx).toBe("clip");
                 expect(metrics.wordmarkTransform.scaleX, ctx).toBeCloseTo(1, 2);
@@ -815,9 +810,13 @@ test.describe("Signal footer geometry & wordmark", () => {
             }
 
             await page.emulateMedia({ forcedColors: "active" });
-            await expect(page.getByTestId("footer-wordmark")).toBeVisible();
-            const forced = await page.getByTestId("footer-wordmark").evaluate((el) => getComputedStyle(el).forcedColorAdjust);
-            expect(forced).toBe("none");
+            await expect(page.getByTestId("footer-wordmark")).toBeHidden();
+            const forcedMail = await page.getByTestId("footer-email-link").evaluate((el) => {
+                const st = getComputedStyle(el);
+                return { borderTopWidth: Number.parseFloat(st.borderTopWidth), display: st.display };
+            });
+            expect(forcedMail.borderTopWidth).toBeGreaterThanOrEqual(1);
+            expect(forcedMail.display).not.toBe("none");
 
             await page.emulateMedia({ forcedColors: "none", reducedMotion: "reduce" });
             await page.evaluate(() => document.documentElement.style.removeProperty("font-size"));
@@ -836,7 +835,7 @@ test.describe("Signal footer geometry & wordmark", () => {
         });
     }
 
-    test("wraps worst-case long CMS instagram_handle cleanly at 320px without horizontal overflow", async ({ page }) => {
+    test("wraps worst-case long CMS contact strings cleanly at 320px without horizontal overflow", async ({ page }) => {
         await page.addInitScript(() => {
             let realFetch = window.fetch;
             Object.defineProperty(window, "fetch", {
@@ -849,6 +848,10 @@ test.describe("Signal footer geometry & wordmark", () => {
                         return new Response(
                             JSON.stringify({
                                 ...json,
+                                contact: {
+                                    ...(json?.contact ?? {}),
+                                    email: "telecommunication.network.laboratory@ee.its.ac.id",
+                                },
                                 instagram_handle: "@telecommunication_network_laboratory_its_surabaya",
                                 social: { ...(json?.social ?? {}), instagram: "telecommunication_network_laboratory_its_surabaya" },
                             }),
@@ -863,7 +866,10 @@ test.describe("Signal footer geometry & wordmark", () => {
 
         await page.goto("/geom.html?only=footer");
         const igLink = page.getByTestId("footer-instagram-link");
-        await expect(igLink).toContainText("@telecommunication_network_laboratory_its_surabaya");
+        const mailLink = page.getByTestId("footer-email-link");
+        await expect(igLink).toHaveAttribute("aria-label", /@telecommunication_network_laboratory_its_surabaya/);
+        await expect(igLink).toHaveText("Instagram");
+        await expect(mailLink).toContainText("telecommunication.network.laboratory@ee.its.ac.id");
         await page.evaluate(() => document.fonts.ready);
 
         for (const scale of [100, 200] as const) {
@@ -875,19 +881,25 @@ test.describe("Signal footer geometry & wordmark", () => {
             const metrics = await page.getByTestId("site-footer").evaluate((root) => {
                 const container = root.querySelector<HTMLElement>(":scope > .tnl-container")!;
                 const ig = root.querySelector<HTMLElement>('[data-testid="footer-instagram-link"]')!;
+                const mail = root.querySelector<HTMLElement>('[data-testid="footer-email-link"]')!;
                 const cr = container.getBoundingClientRect();
                 const ir = ig.getBoundingClientRect();
+                const mr = mail.getBoundingClientRect();
                 return {
                     docOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
                     containerOverflow: container.scrollWidth - container.clientWidth,
                     igContained: ir.left >= cr.left - 1 && ir.right <= cr.right + 1,
                     igHeight: ig.offsetHeight,
+                    mailContained: mr.left >= cr.left - 1 && mr.right <= cr.right + 1,
+                    mailHeight: mail.offsetHeight,
                 };
             });
             expect(metrics.docOverflow, `320px @ ${scale}%`).toBeLessThanOrEqual(1);
             expect(metrics.containerOverflow, `320px @ ${scale}%`).toBeLessThanOrEqual(1);
             expect(metrics.igContained, `320px @ ${scale}%`).toBe(true);
             expect(metrics.igHeight, `320px @ ${scale}%`).toBeGreaterThanOrEqual(44);
+            expect(metrics.mailContained, `320px @ ${scale}%`).toBe(true);
+            expect(metrics.mailHeight, `320px @ ${scale}%`).toBeGreaterThanOrEqual(44);
         }
     });
 });

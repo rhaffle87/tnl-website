@@ -1,314 +1,154 @@
-/* Signal footer, in the manner of the Cronicle footer: flat, calm and monochromatic.
-   One quiet row of links, a large line to write to the lab, a hairline strip of fine print,
-   and a big flat TNL wordmark closing the page. It follows the light and dark themes. */
+/* Signal footer, in the manner of the Cronicle footer: everything centred, one large line,
+   one dark pill, a row of underlined links and a huge wordmark that fades into the page. */
 
 .signal-footer {
     --footer-surface: var(--gsm-bg-elevated);
     --footer-ink: var(--gsm-text-primary);
     --footer-muted: var(--gsm-text-secondary);
-    --footer-dim: color-mix(in srgb, var(--footer-ink) 72%, var(--footer-surface));
-    --footer-rule: var(--gsm-border-hairline);
-    --footer-accent: var(--tnl-tan-text);
-    --footer-display: "Lora Variable", Georgia, "Times New Roman", serif;
     --footer-ease: cubic-bezier(0.22, 1, 0.36, 1);
-    --footer-reveal: 600ms;
+    --footer-reveal: 900ms;
     --chrome-focus: var(--gsm-border-focus);
-    position: relative;
     display: flex;
     flex-direction: column;
     overflow: clip;
     margin-top: auto;
-    border-top: 1px solid var(--footer-rule);
-    background: var(--footer-surface);
+    background:
+        radial-gradient(55% 22rem at 50% 0, color-mix(in srgb, var(--footer-ink) 7%, transparent), transparent 100%),
+        var(--footer-surface);
     color: var(--footer-muted);
-    font-size: 1rem;
+    text-align: center;
     line-height: 1.6;
     overflow-wrap: break-word;
 }
-
 .signal-footer > .tnl-container {
-    container-type: inline-size;
     display: flex;
     flex-direction: column;
+    align-items: center;
     inline-size: 100%;
-    flex: 1 1 auto;
-    padding-block: clamp(3rem, 7vw, 5.5rem) 0;
+    padding-block: clamp(5rem, 12vw, 9rem) 0;
 }
 
-/* Brand left, one row of links right. */
+.signal-footer-contact { display: flex; flex-direction: column; align-items: center; gap: clamp(2rem, 4vw, 3.5rem); max-inline-size: 100%; }
+.signal-footer-heading {
+    margin: 0;
+    max-inline-size: 100%;
+    color: var(--footer-ink);
+    font-family: inherit;
+    font-size: min(clamp(2rem, .8rem + 5.2vw, 6rem), 11.5vw);
+    font-weight: 500;
+    line-height: 1.08;
+    letter-spacing: -.045em;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+}
+.signal-footer-mail {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    max-inline-size: 100%;
+    min-block-size: 3.75rem;
+    padding: .75rem 2rem;
+    border-radius: 999px;
+    background: var(--footer-ink);
+    box-shadow: inset 0 1px 6px color-mix(in srgb, var(--footer-surface) 25%, transparent), 0 6px 18px rgb(0 0 0 / .08);
+    color: var(--footer-surface);
+    font-size: clamp(1rem, .9rem + .5vw, 1.375rem);
+    letter-spacing: -.02em;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition: transform 400ms var(--footer-ease);
+}
+.signal-footer-mail:is(:hover, :focus-visible) { color: var(--footer-surface); transform: translateY(-2px); }
+
 .signal-footer-bar {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: .75rem clamp(1.5rem, 5vw, 4rem);
+    justify-content: center;
+    gap: .25rem clamp(1.75rem, 5vw, 5rem);
+    margin-top: clamp(5rem, 11vw, 9rem);
 }
-.signal-footer-heading { margin: 0; font: inherit; min-inline-size: 0; }
-.signal-footer-home {
-    display: inline-flex;
-    align-items: center;
-    gap: .7rem;
-    inline-size: fit-content;
-    max-inline-size: 100%;
-    min-block-size: 44px;
-    color: var(--footer-ink);
-    font-size: .9375rem;
-    font-weight: 600;
-    letter-spacing: .01em;
-    text-decoration: none;
-}
-.signal-footer-mark { display: block; flex: 0 0 auto; }
-.signal-footer-name { min-inline-size: 0; }
-
-.signal-footer-nav ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 clamp(1.25rem, 2.6vw, 2.25rem);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
+.signal-footer-nav { display: flex; flex-wrap: wrap; justify-content: center; max-inline-size: 100%; }
+.signal-footer-nav ul { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem clamp(1.75rem, 5vw, 5rem); margin: 0; padding: 0; list-style: none; max-inline-size: 100%; }
 .signal-footer-link {
-    position: relative;
     display: inline-flex;
     align-items: center;
     min-block-size: 44px;
     color: var(--footer-ink);
-    text-decoration: none;
+    font-size: clamp(1rem, .9rem + .4vw, 1.25rem);
+    letter-spacing: -.02em;
+    text-decoration: underline;
+    text-underline-offset: .15em;
+    text-decoration-thickness: 1px;
     transition: opacity 300ms ease;
 }
-.signal-footer-nav .signal-footer-link {
-    font-family: var(--footer-display);
-    font-size: clamp(1.125rem, 1rem + .6vw, 1.5rem);
-    letter-spacing: -.01em;
-}
-/* The underline draws in from the left; its neighbours step back. */
-.signal-footer-nav .signal-footer-link::after,
-.signal-footer-mail::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 .6rem;
-    block-size: 1px;
-    background: currentColor;
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 500ms var(--footer-ease);
-}
-.signal-footer-nav .signal-footer-link:is(:hover, :focus-visible)::after,
-.signal-footer-mail:is(:hover, :focus-visible)::after { transform: scaleX(1); }
-@media (hover: hover) {
-    .signal-footer-nav ul:has(.signal-footer-link:hover) .signal-footer-link:not(:hover) { opacity: .45; }
-}
+.signal-footer-link:is(:hover, :focus-visible) { opacity: .6; }
 
-/* The one large line: the address to write to. */
-.signal-footer-contact {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .5rem clamp(1.5rem, 4vw, 3rem);
-    margin-top: clamp(2.5rem, 7vw, 5rem);
-}
-.signal-footer-mail {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: .6rem;
-    max-inline-size: 100%;
-    min-block-size: 44px;
-    color: var(--footer-ink);
-    font-family: var(--footer-display);
-    font-size: clamp(1.125rem, .65rem + 3vw, 3.25rem);
-    letter-spacing: -.025em;
-    line-height: 1.15;
-    text-decoration: none;
-}
-.signal-footer-mail span { min-inline-size: 0; overflow-wrap: anywhere; }
-.signal-footer-mail::after { inset-block-end: .1em; }
-.signal-footer-mail-arrow {
-    flex: 0 0 auto;
-    inline-size: .7em;
-    block-size: .7em;
-    color: var(--footer-accent);
-    transition: transform 500ms var(--footer-ease);
-}
-.signal-footer-mail:is(:hover, :focus-visible) .signal-footer-mail-arrow { transform: translate(.12em, -.12em); }
-.signal-footer-icon-link {
-    display: inline-flex;
-    align-items: center;
-    gap: .5rem;
-    min-block-size: 44px;
-    color: var(--footer-muted);
-    font-size: .9375rem;
-    text-decoration: none;
-    transition: color 250ms ease;
-}
-.signal-footer-icon-link:is(:hover, :focus-visible) { color: var(--footer-ink); }
-.signal-footer-icon-link svg { flex: 0 0 auto; }
-.signal-footer-icon-link span { min-inline-size: 0; overflow-wrap: anywhere; }
-
-/* Fine print on a single hairline. */
 .signal-footer-utility {
-    position: relative;
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     align-items: center;
     gap: .25rem 1.5rem;
-    margin-top: clamp(2.5rem, 6vw, 4.5rem);
-    padding-block: 1rem .25rem;
-    color: var(--footer-dim);
+    margin-top: clamp(3rem, 7vw, 5rem);
     font-size: .8125rem;
 }
-.signal-footer-utility::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto;
-    block-size: 1px;
-    background: var(--footer-rule);
-    transform-origin: left;
-}
-.signal-footer-institution { flex: 1 1 100%; margin: 0; min-inline-size: 0; }
-.signal-footer-address {
-    display: inline-flex;
-    align-items: flex-start;
-    gap: .5rem;
-    max-inline-size: min(40ch, 100%);
-    margin: 0;
-    min-inline-size: 0;
-    overflow-wrap: anywhere;
-}
-.signal-footer-address svg { flex: 0 0 auto; margin-top: .3em; color: var(--footer-accent); }
-.signal-footer-legal { display: flex; flex-wrap: wrap; gap: 0 1.5rem; min-inline-size: 0; }
-.signal-footer-legal .signal-footer-link {
-    color: var(--footer-dim);
-    font-size: .8125rem;
-    text-decoration: underline;
-    text-decoration-color: transparent;
-    text-underline-offset: .3em;
-    transition: color 250ms ease, text-decoration-color 250ms ease;
-}
-.signal-footer-legal .signal-footer-link:is(:hover, :focus-visible) {
-    color: var(--footer-ink);
-    text-decoration-color: currentColor;
-}
+.signal-footer-home,
 .signal-footer-top {
     display: inline-flex;
     align-items: center;
-    gap: .75rem;
+    gap: .5rem;
     min-block-size: 44px;
-    padding: 0;
-    border: 0;
-    background: none;
     color: var(--footer-muted);
-    font-size: .8125rem;
-    font-weight: 500;
-    letter-spacing: .04em;
-    transition: color 250ms ease;
+    text-decoration: none;
 }
-.signal-footer-top-icon {
-    display: inline-grid;
-    flex: 0 0 auto;
-    place-items: center;
-    inline-size: 2rem;
-    block-size: 2rem;
-    border: 1px solid var(--footer-rule);
-    border-radius: 50%;
-    transition: transform 400ms var(--footer-ease), border-color 300ms ease;
-}
-.signal-footer-top:is(:hover, :focus-visible) { color: var(--footer-ink); box-shadow: none; }
-.signal-footer-top:is(:hover, :focus-visible) .signal-footer-top-icon {
-    border-color: var(--footer-ink);
-    transform: translateY(-3px);
-}
+.signal-footer-top { padding: 0; border: 0; background: none; font-size: inherit; }
+.signal-footer-institution { margin: 0; }
+.signal-footer-address { display: inline-flex; align-items: flex-start; gap: .4rem; max-inline-size: 100%; margin: 0; }
+.signal-footer-address svg { flex: 0 0 auto; margin-top: .3em; }
+.signal-footer-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.5rem; }
+.signal-footer-legal .signal-footer-link { color: var(--footer-muted); font-size: inherit; }
 
-/* The big flat wordmark: full width, cropped by the bottom edge. */
+/* Full bleed, outside the container: cropped by the edges and dissolving downwards. */
 .signal-footer-wordmark {
-    --wordmark-size: min(46cqi, 60dvh);
+    --wordmark-size: min(52vw, 75dvh);
     display: flex;
     justify-content: center;
-    gap: min(1.5cqi, 2dvh);
-    inline-size: fit-content;
-    max-inline-size: 100%;
-    margin: clamp(1.5rem, 4vw, 3rem) auto 0;
-    block-size: calc(var(--wordmark-size) * .58);
+    inline-size: 100%;
+    block-size: calc(var(--wordmark-size) * .66);
+    margin-top: clamp(2rem, 6vw, 5rem);
     overflow: clip;
     user-select: none;
     pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, #000 10%, transparent 92%);
+    mask-image: linear-gradient(to bottom, #000 10%, transparent 92%);
 }
 .signal-footer-letter {
     display: block;
-    font-family: var(--footer-display);
     font-size: var(--wordmark-size);
-    font-weight: 500;
+    font-weight: 700;
     line-height: .8;
-    letter-spacing: -.04em;
-    color: var(--footer-ink);
+    letter-spacing: -.02em;
+    color: color-mix(in srgb, var(--footer-ink) 14%, var(--footer-surface));
 }
 
-@media (min-width: 1024px) and (pointer: fine) {
-    .signal-footer-link,
-    .signal-footer-home,
-    .signal-footer-icon-link,
-    .signal-footer-top { min-block-size: 36px; }
-}
-@media (min-width: 768px) {
-    .signal-footer-institution { flex: 0 1 auto; }
-    .signal-footer-top { margin-inline-start: auto; }
-}
-
-/* Calm motion: blocks settle upward, letters rise one after another. */
 @media (prefers-reduced-motion: no-preference) {
     .signal-footer [data-reveal] {
         transition:
-            opacity var(--footer-reveal) var(--footer-ease) var(--reveal-delay, 0ms),
-            transform var(--footer-reveal) var(--footer-ease) var(--reveal-delay, 0ms);
+            opacity var(--footer-reveal) var(--footer-ease),
+            transform var(--footer-reveal) var(--footer-ease);
     }
     .signal-footer[data-footer-reveal-ready="true"] [data-reveal]:not([data-revealed="true"]) {
         opacity: 0;
         transform: translate3d(0, 16px, 0);
     }
-    .signal-footer-contact { --reveal-delay: 80ms; }
-    .signal-footer-utility { --reveal-delay: 120ms; }
-    .signal-footer-utility::before { transition: transform 1100ms var(--footer-ease) 200ms; }
-    .signal-footer[data-footer-reveal-ready="true"] .signal-footer-utility:not([data-revealed="true"])::before {
-        transform: scaleX(0);
-    }
-
-    /* Each letter rises from below the crop line while the wordmark's own fade stays still. */
-    .signal-footer-wordmark[data-reveal] { transition: none; }
-    .signal-footer[data-footer-reveal-ready="true"] .signal-footer-wordmark[data-reveal]:not([data-revealed="true"]) {
-        opacity: 1;
-        transform: none;
-    }
-    .signal-footer-letter {
-        transition: transform 1100ms var(--footer-ease) calc(var(--letter-index, 0) * 110ms);
-    }
-    .signal-footer[data-footer-reveal-ready="true"] .signal-footer-wordmark:not([data-revealed="true"]) .signal-footer-letter {
-        transform: translateY(80%);
-    }
 }
-
-/* Keyboard navigation never waits for a decorative reveal. */
-.signal-footer [data-reveal]:focus-within {
-    opacity: 1 !important;
-    transform: none !important;
-    translate: none !important;
-    transition: none !important;
-}
+.signal-footer [data-reveal]:focus-within { opacity: 1 !important; transform: none !important; transition: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
-    .signal-footer a,
-    .signal-footer button,
-    .signal-footer svg,
-    .signal-footer-letter,
-    .signal-footer-nav .signal-footer-link::after,
-    .signal-footer-mail::after,
-    .signal-footer-mail-arrow,
-    .signal-footer-top-icon { transition: none; }
-    .signal-footer-mail:hover .signal-footer-mail-arrow,
-    .signal-footer-top:hover .signal-footer-top-icon { transform: none; }
+    .signal-footer a, .signal-footer button { transition: none; }
+    .signal-footer-mail:hover { transform: none; }
 }
-
 @media (forced-colors: active) {
-    .signal-footer-wordmark { forced-color-adjust: none; color: CanvasText; }
-    .signal-footer-letter { color: CanvasText; }
+    .signal-footer-mail { border: 1px solid CanvasText; }
+    .signal-footer-wordmark { display: none; }
 }

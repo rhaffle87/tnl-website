@@ -204,7 +204,7 @@ describe("status badge and announcement contract", () => {
         const primitives = read("components/site/Primitives.tsx");
         expect(primitives).not.toMatch(/text-\[(?:28|35)px\]/);
         const headingClasses = primitives.match(/<h2\s+className=\{cn\("([^"]+)"/)?.[1].split(/\s+/);
-        expect(headingClasses).toEqual(expect.arrayContaining(["tnl-h2", "font-bold", "tracking-tight"]));
+        expect(headingClasses).toEqual(expect.arrayContaining(["tnl-h2", "font-medium", "tracking-[-0.045em]"]));
     });
 
     it("compacts the announcement card on phones without hiding content", () => {

@@ -236,13 +236,13 @@ export function ContactContent({ blocks }: { blocks?: Block[] }) {
                     <div className="tnl-eyebrow mb-3">
                         <span>{(typeof pageEyebrow === "string" && pageEyebrow.trim()) || t("cta_kicker")}</span>
                     </div>
-                    <h1 className="tnl-hero-title font-bold" style={{ color: "var(--tnl-heading)" }} data-testid="inner-hero-title">
+                    <h1 className="tnl-hero-title" data-testid="inner-hero-title">
                         {(typeof pageTitle === "string" && pageTitle.trim()) || (isId ? "Hubungi Kami" : "Contact the Lab")}
                     </h1>
-                    <p className="mt-4 max-w-2xl text-base sm:text-lg" style={{ color: "var(--tnl-body)" }} data-testid="inner-hero-description">
-                        {(typeof pageDescription === "string" && pageDescription.trim()) || (isId
+                    <p className="signal-inner-intro" data-testid="inner-hero-description">
+                        <span>{(typeof pageDescription === "string" && pageDescription.trim()) || (isId
                             ? "Kolaborasi riset, pelatihan, praktikum, dan kunjungan Laboratorium TNL ITS."
-                            : "Research collaboration, training, practicums, and laboratory visits at ITS.")}
+                            : "Research collaboration, training, practicums, and laboratory visits at ITS.")}</span>
                     </p>
                 </div>
             </section>

@@ -1,7 +1,7 @@
 // Block renderer: every public page is a list of blocks authored in TNL Studio.
 // Each block type here matches an entry in the admin's block library.
 
-import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { handleSpotlightPointerMove } from "@/components/site/SpotlightCard";
@@ -133,37 +133,25 @@ function StatsBlock() {
         { label: t("stat_room"), value: failed ? "" : data?.room ?? "B-301", key: "room" },
     ];
     return (
-        <section className="border-y" style={{ background: "var(--gsm-obsidian)", borderColor: "var(--tnl-inverse-border)" }} data-testid="block-stats">
+        <section className="signal-stats" data-testid="block-stats">
             <div className="tnl-container">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-px" style={{ backgroundColor: "var(--tnl-inverse-border)" }} data-testid="stats-grid">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-12" data-testid="stats-grid">
                 {failed ? (
-                    <p className="col-span-full my-2 text-center text-sm" style={{ color: "var(--tnl-inverse-muted)" }}>
+                    <p className="col-span-full my-2 text-center text-sm" style={{ color: "var(--gsm-text-secondary)" }}>
                         {t("no_backend_note")}
                     </p>
                 ) : null}
                 {items.map((item, idx) => (
                     <div
                         key={item.key}
-                        className={`signal-stats-cell tnl-card-spotlight tnl-scroll-reveal flex min-w-0 flex-col justify-between p-3.5 sm:p-6 lg:p-7 ${idx === 0 ? "col-span-2 lg:row-span-2 lg:justify-center" : idx === 1 ? "col-span-2" : "col-span-1"}`}
-                        style={{ background: idx === 0 ? "color-mix(in srgb, var(--gsm-primary) 26%, var(--gsm-obsidian))" : "var(--gsm-obsidian)" }}
-                        onPointerMove={handleSpotlightPointerMove}
+                        className="signal-stats-item tnl-scroll-reveal min-w-0 text-center"
+                        style={{ "--reveal-i": idx } as CSSProperties}
                         data-testid={`stat-${item.key}`}
                     >
-                        <div className={idx === 0 ? "" : "text-left sm:text-right"}>
-                            <span className="signal-stats-index" aria-hidden="true">{String(idx + 1).padStart(2, "0")}</span>
-                            <div
-                                className={`signal-stats-value font-bold font-mono tracking-tight tabular-nums leading-none ${idx === 0 ? "text-[clamp(2.25rem,5vw,4.25rem)]" : "text-[clamp(1.75rem,3vw,2.75rem)]"}`}
-                                style={{ color: idx === 0 ? "var(--gsm-accent)" : "var(--tnl-tan)" }}
-                            >
-                                <CountUp value={item.value} />
-                            </div>
-                            <div
-                                className={`tnl-mono-label mt-2.5 break-normal tracking-[0.06em] uppercase sm:tracking-[0.12em] ${idx === 0 ? "" : "sm:text-right"}`}
-                                style={{ color: "var(--tnl-inverse-muted)" }}
-                            >
-                                {item.label}
-                            </div>
+                        <div className="signal-stats-value tabular-nums">
+                            <CountUp value={item.value} />
                         </div>
+                        <div className="signal-stats-label">{item.label}</div>
                     </div>
                 ))}
             </div>
@@ -234,7 +222,7 @@ function AboutBlock({ props }: { props: Record<string, unknown> }) {
                                 : [];
                             return (
                                 <div key={tile.name ?? tile.title ?? i} className="tnl-scroll-reveal pt-6 first:pt-0" data-testid={`about-topic-${i}`}>
-                                    <div className="tnl-mono-label text-[var(--tnl-muted)]">
+                                    <div className="text-sm text-[var(--tnl-muted)]">
                                         {eyebrow}
                                     </div>
                                     <p className="mt-2 text-sm leading-relaxed text-[var(--tnl-body)]">{description}</p>
@@ -687,7 +675,7 @@ function PartnersBlock({ props }: { props: Record<string, unknown> }) {
                 </span>
                 {category ? (
                     <span
-                        className="tnl-mono-label mt-1 rounded-full px-2.5 py-0.5 font-bold whitespace-nowrap"
+                        className="text-xs mt-1 rounded-full px-2.5 py-0.5 font-medium whitespace-nowrap"
                         style={{
                             background: "color-mix(in srgb, var(--tnl-tan) 18%, transparent)",
                             color: "var(--tnl-tan-text)",

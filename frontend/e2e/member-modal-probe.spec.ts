@@ -166,7 +166,7 @@ test("mobile profile keeps its close control and scrollable dossier reachable at
   }
 });
 
-test("stats form a filled grid across desktop and mobile themes with live theme tokens", async ({ page }, testInfo) => {
+test("stats form a clean centered grid across desktop and mobile themes with live theme tokens", async ({ page }, testInfo) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/geom.html?only=stats");
   await expect(page.getByTestId("stat-lecturers")).toContainText("12");
@@ -177,18 +177,21 @@ test("stats form a filled grid across desktop and mobile themes with live theme 
       return { x, y, width, height };
     }));
     expect(boxes).toHaveLength(4);
-    const left = Math.min(...boxes.map((box) => box.x));
-    const top = Math.min(...boxes.map((box) => box.y));
-    const width = Math.max(...boxes.map((box) => box.x + box.width)) - left;
-    const height = Math.max(...boxes.map((box) => box.y + box.height)) - top;
-    const filledArea = boxes.reduce((area, box) => area + box.width * box.height, 0);
-    expect(filledArea / (width * height)).toBeGreaterThan(0.98);
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i], b = boxes[j];
+        const overlaps = a.x < b.x + b.width - 1 && a.x + a.width > b.x + 1 && a.y < b.y + b.height - 1 && a.y + a.height > b.y + 1;
+        expect(overlaps, `stat ${i} overlaps ${j}`).toBe(false);
+      }
+    }
+    const rowCount = new Set(boxes.map((box) => Math.round(box.y))).size;
+    expect(rowCount).toBe(testInfo.project.name === "desktop" ? 1 : 2);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
     await page.screenshot({ path: `${shots}/stats-${testInfo.project.name}-${dark ? "dark" : "light"}.png` });
   }
-  const originalFill = await page.getByTestId("stat-lecturers").evaluate((element) => getComputedStyle(element).backgroundColor);
-  await page.evaluate(() => document.documentElement.style.setProperty("--gsm-primary", "#3a526b"));
-  await expect.poll(() => page.getByTestId("stat-lecturers").evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe(originalFill);
+  const originalFill = await page.getByTestId("block-stats").evaluate((element) => getComputedStyle(element).backgroundColor);
+  await page.evaluate(() => document.documentElement.style.setProperty("--gsm-bg-elevated", "#3a526b"));
+  await expect.poll(() => page.getByTestId("block-stats").evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe(originalFill);
 });
 
 test("deployed public interactions preserve profiles, filters, and theme behavior", async ({ page }, testInfo) => {

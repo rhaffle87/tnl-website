@@ -136,7 +136,7 @@ function LightPlaceholder({ member, isModal }: { member: Member; isModal?: boole
             >
                 {initials}
             </div>
-            <span className="mt-2.5 text-xs font-mono font-medium text-[var(--tnl-body)] tracking-wider uppercase">
+            <span className="mt-2.5 text-xs font-medium text-[var(--tnl-body)]">
                 {member.batch ? `${t("batch")} ${member.batch}` : "TNL"}
             </span>
             <span className="text-xs text-[var(--tnl-body)]">{t("photo_pending")}</span>

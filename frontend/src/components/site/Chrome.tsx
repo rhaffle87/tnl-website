@@ -9,7 +9,6 @@ import {
     ArrowUp,
     ArrowUpRight,
     Globe,
-    Instagram,
     MapPin,
     Menu,
     Moon,
@@ -590,15 +589,14 @@ export function SiteFooter({
             data-testid="site-footer"
         >
             <div className="tnl-container">
+                <div className="signal-footer-contact" data-reveal>
+                    <h2 className="signal-footer-heading">{lang === "id" ? "Riset yang menghubungkan" : "Research that connects"}</h2>
+                    <a href={`mailto:${email}`} className="signal-footer-mail" data-testid="footer-email-link">
+                        <span>{email}</span>
+                    </a>
+                </div>
+
                 <div className="signal-footer-bar" data-reveal>
-                    <h2 className="signal-footer-heading">
-                        <Link to="/" viewTransition className="signal-footer-home" data-testid="footer-brand">
-                            <span className="signal-footer-mark" aria-hidden="true">
-                                <TnlLogo variant="auto" alt="" className="h-6 w-6" />
-                            </span>
-                            <span className="signal-footer-name">{title}</span>
-                        </Link>
-                    </h2>
                     <nav className="signal-footer-nav" aria-label={t.exploreTitle}>
                         <ul>
                             {t.navLinks.map((item) => (
@@ -615,27 +613,23 @@ export function SiteFooter({
                             ))}
                         </ul>
                     </nav>
-                </div>
-
-                <div className="signal-footer-contact" data-reveal>
-                    <a href={`mailto:${email}`} className="signal-footer-mail" data-testid="footer-email-link">
-                        <span>{email}</span>
-                        <ArrowUpRight className="signal-footer-mail-arrow" aria-hidden="true" />
-                    </a>
                     <a
                         href={igUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`Instagram ${igHandle}`}
-                        className="signal-footer-icon-link"
+                        className="signal-footer-link"
                         data-testid="footer-instagram-link"
                     >
-                        <Instagram className="h-4 w-4" aria-hidden="true" />
-                        <span>{igHandle}</span>
+                        Instagram
                     </a>
                 </div>
 
                 <div className="signal-footer-utility" data-reveal>
+                    <Link to="/" viewTransition className="signal-footer-home" data-testid="footer-brand">
+                        <TnlLogo variant="auto" alt="" className="h-5 w-5" />
+                        <span>{title}</span>
+                    </Link>
                     <p className="signal-footer-institution" data-testid="footer-institution-line">
                         © {copyrightYear} {lang === "id" ? "Departemen Teknik Elektro, ITS Surabaya." : "Department of Electrical Engineering, ITS Surabaya."}
                     </p>
@@ -658,11 +652,11 @@ export function SiteFooter({
                     </button>
                 </div>
 
-                <div className="signal-footer-wordmark" aria-hidden="true" data-testid="footer-wordmark" data-reveal>
-                    {FOOTER_WORDMARK.map((letter, index) => (
-                        <span key={letter} className="signal-footer-letter" style={{ "--letter-index": index } as CSSProperties}>{letter}</span>
-                    ))}
-                </div>
+            </div>
+            <div className="signal-footer-wordmark" aria-hidden="true" data-testid="footer-wordmark" data-reveal>
+                {FOOTER_WORDMARK.map((letter, index) => (
+                    <span key={letter} className="signal-footer-letter" style={{ "--letter-index": index } as CSSProperties}>{letter}</span>
+                ))}
             </div>
         </footer>
     );

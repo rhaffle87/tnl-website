@@ -264,18 +264,20 @@ describe("Signal Editorial chrome", () => {
     expect(footer.getByTestId("footer-address")).toHaveTextContent("Gedung C");
   });
 
-  it("keeps the footer to a brand row, one link row, one contact line and one utility strip", () => {
+  it("keeps the footer to a contact CTA, one link row, and one utility strip", () => {
     renderWithProviders(<SiteFooter />, { route: "/" });
     const footer = screen.getByTestId("site-footer");
+    const contact = footer.querySelector(".signal-footer-contact")!;
     const bar = footer.querySelector(".signal-footer-bar")!;
-    expect(Array.from(bar.children).map((child) => child.tagName)).toEqual(["H2", "NAV"]);
+    const utility = footer.querySelector(".signal-footer-utility")!;
+    expect(contact.querySelector("h2.signal-footer-heading")).not.toBeNull();
+    expect(contact).toContainElement(screen.getByTestId("footer-email-link"));
+    expect(Array.from(bar.children).map((child) => child.tagName)).toEqual(["NAV", "A"]);
+    expect(bar).toContainElement(screen.getByTestId("footer-instagram-link"));
     expect(footer.querySelectorAll("h2")).toHaveLength(1);
     expect(footer.querySelectorAll("h3")).toHaveLength(0);
     expect(footer.querySelectorAll("nav")).toHaveLength(1);
-    expect(bar.querySelector(".signal-footer-heading .signal-footer-mark")).not.toBeNull();
-    expect(bar.querySelector(".signal-footer-heading .signal-footer-name")?.textContent?.trim()).not.toBe("");
-    expect(footer.querySelector(".signal-footer-contact")).toContainElement(screen.getByTestId("footer-email-link"));
-    expect(footer.querySelector(".signal-footer-contact")).toContainElement(screen.getByTestId("footer-instagram-link"));
+    expect(utility).toContainElement(screen.getByTestId("footer-brand"));
   });
 
   it("gives every footer link the same hook in a single row of six", () => {
@@ -285,17 +287,18 @@ describe("Signal Editorial chrome", () => {
     for (const link of Array.from(links)) expect(link).toHaveClass("signal-footer-link");
   });
 
-  it("orders the utility strip as institution, desk, legal pair, back to top", () => {
+  it("orders the utility strip as brand, institution, desk, legal pair, back to top", () => {
     renderWithProviders(<SiteFooter />, { route: "/" });
     const utility = screen.getByTestId("site-footer").querySelector(".signal-footer-utility")!;
     expect(Array.from(utility.children).map((child) => child.className.split(" ")[0])).toEqual([
+      "signal-footer-home",
       "signal-footer-institution",
       "signal-footer-address",
       "signal-footer-legal",
       "signal-footer-top",
     ]);
     expect(within(utility as HTMLElement).getByTestId("footer-address")).toBeInTheDocument();
-    expect(within(utility as HTMLElement).getAllByRole("link")).toHaveLength(2);
+    expect(within(utility as HTMLElement).getAllByRole("link")).toHaveLength(3);
   });
 
   it("closes with a decorative flat TNL wordmark below the fine print", () => {
